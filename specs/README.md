@@ -1,6 +1,6 @@
 # specs/ — active Spec index
 
-一份业务能力只有一份 active Spec。状态/版本以 Spec YAML 为准；运行状态在 `docs/review-tracking.md`。
+一份业务能力只有一份 active Spec。状态/版本以本索引为准；AC 状态以各 Spec 验收表为准；运行状态在台账。
 
 | ID | Title | Status | Version | Authority path | Owner | Supersedes | ADR |
 |---|---|---|---|---|---|---|---|

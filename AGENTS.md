@@ -1,6 +1,6 @@
-# AGENTS.md v3.1.0
+# AGENTS.md v3.2.0
 
-> 2026-11-28 v3.1.0（人类方向）；只写操作细节，冲突以宪法 v3.1.0 为准。
+> 2026-11-28 v3.2.0（MINOR：三层约束、状态源收敛、审查有界）；只写操作细节，冲突以宪法 v3.2.0 为准。
 
 ## 0. 读取层级
 
@@ -24,7 +24,11 @@
 
 ## 2. 流程
 
-- 变更范围/停止：见宪法 20；一个 change 只解决一个问题；同一问题 2 次 review FAIL 停止/分类/重置。
+- 变更范围/停止：见宪法 20。**高风险契约/代码**同一问题 2 次 review FAIL 停止/分类/重置；**文档类** FAIL 不计数，由人类裁决是否重审。
+- **三层约束**：① 机器门（不可放松）：构建/测试/`-race`/迁移/契约检查；文档用脚本查引用行号存在、禁用 token、版本/状态四源一致。② 审查：高风险全审；runbook/索引/非规范文档→作者自检 + 人类批准 + 抽样 N%（N 由人类定）；治理文本→独立审查只看逻辑/纰漏/冲突；出现逃逸则下一批全审（棘轮）。③ 人类：批准/合入/Release 不外包。
+- **质量指标（台账记）**：逃逸率（合入后缺陷 / change）、审查产出率（blocker 导致实质修改的比例）、文档类轮次 ≤1。
+
+**所有工件送审/报批前，作者必须自检（不过不送审）**：代码——自行构建/测试并通读 diff；文档——通读成稿、每个 `文件:行号` 打开确认、跨文档同义句对齐（附一致性表）、残留 token grep。
 
 ### 2.1 契约变更
 
@@ -53,7 +57,7 @@
 ### 2.3 Spec 布局
 
 - 所有 active Spec 在 `specs/<id>/spec.md`；`specs/README.md` 是唯一 index。
-- `0001` 为 historical reference（复审状态见 `docs/review-tracking.md`；不再新增/改 AC；§17 表为历史状态）；`0002` 为 active。
+- Spec 生命周期/版本以 `specs/README.md` 为准（草案期以 YAML `status` 为准）；AC 状态以各 Spec 验收状态表为准；运行状态见台账。
 - `docs/specs/` 只做重定向；`specs/sdd-struct-align-01` 为 historical，不进入当前 index。
 - 新工作 `specs/<feature>`；变更原地更新；evidence 放 `specs/<id>/evidence/<change_id>/`。
 - 不得同时维护同一能力的两份 active Spec。
@@ -82,6 +86,8 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 - Spec 阶段审：附录 A 是否都有落点/回答到位；是否违反 INV/ADR；AC 是否可达、落到测试/契约检查/可观测指标；跨服务 integration owner/baseline_impact；资金/库存/权限/跨服务必须写 INV。
 - 代码阶段：代码是否符合 Spec/ADR；证据是否支持 AC；是否使其他 Spec 已验证 AC 失效；高风险是否按宪法 12 有并发/故障证据。
 - HEAD 变化要重新确认差异和受影响验证。
+- 有界（仅文档类：runbook/索引/非规范文档/治理文本）：只列会导致错误行为、事实错误、或与已批准文本矛盾的缺陷；格式/版本/台账/证据记账只作非阻断注记；无上述缺陷即 PASS。业务 Spec/ADR/代码不适用本条，仍按宪法 9/11/13 列全并列证据。
+- 文档类输出模板：只答 ① 事实错误（有/无 + 位置）② 与已批准文本冲突（有/无 + 位置）③ 纰漏（有/无）；三项皆无即 PASS。不产出 AC 位移/INV/baseline/证据段；格式、版本、台账记账只作注记。Spec/ADR/代码仍按上方 1–6 全量输出。
 - `analyze`/`checklist` 只作 lint/自检，不构成 PASS；审查者不给补丁，不替作者设计。
 
 ## 4. 台账与提交
@@ -108,11 +114,9 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 
 每次代码交付满足宪法 11–15，并带对应 AC：
 
-- 证据：diff、测试日志（绑定 `git rev-parse HEAD`）、【测试范围】【未覆盖范围】【取舍】；代码阶段“已验证”必须在仓库内、绑定已提交 HEAD，并附独立 oracle。
-- 证据放 `specs/<id>/evidence/<change_id>/`；在途可沿用 `docs/implementation/**`；治理变更放 `docs/collab/qc-reports/`。
-- 台账写精确路径和 HEAD；AC 位移写路径。
-- 高风险按宪法 12 附并发/故障证据；不适用须人类书面豁免。
-- 缺一项，审查者按证据不足退回。
+- 证据（宪法 11–15）：diff、测试日志绑定 `git rev-parse HEAD`、【测试范围】【未覆盖范围】【取舍】；代码阶段“已验证”须仓内、绑定已提交 HEAD、附独立 oracle。
+- 证据路径：`specs/<id>/evidence/<change_id>/`；在途 `docs/implementation/**`；治理变更 `docs/collab/qc-reports/`。台账写精确路径与 HEAD。
+- 高风险按宪法 12 附并发/故障证据（不适用须人类书面豁免）；缺项按证据不足退回。
 
 ## 6. 工具（非规则）
 

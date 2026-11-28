@@ -13,6 +13,66 @@ and the stated verification exist; `partial` means a safe subset shipped and a
 named gap remains. This file was rewritten after a 2026-11-21 audit because the
 old table still described P2#10 as rejected and Phase 7 as not started.
 
+### 2026-11-29 人类批准: PAY-OPS-MANUAL-02 - SPEC-0002 v1.13 + SPEC-0001 v1.7 + ops-manual ADR
+
+- Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-pay-ops-manual-02`（B-1…B-4 闭环，PASS，`638901b`/`9d2001e`/`0f97e2a`）
+- 级别: 契约变更; 阶段: Spec; base..head: `b6703e7..工作树`（被批准规范正文：ADR `638901b`、0001 `9d2001e`、0002 `0f97e2a`；批准提交只加 YAML/§14/ADR Status/README 元数据 + 0002 头部位置/范围/版本描述修正，规范正文不变）
+- Spec 和 ADR: SPEC-0002 v1.13（approved）；SPEC-0001 v1.7（historical MINOR，approved）；ADR `0007-amd1-addendum-ops-manual.md` 1.0（ACCEPTED）；Addendum 0.6 的终态②单步行由本 ADR §9 取代
+- 结论: 批准（两步模型 + 终态①/②）；范围: 0002 AC-62/S20/§5.7/§5.10/AC-69/71 子句/§11/§12/§13；0001 §16.2 终态②；ADR 全篇；未覆盖: 代码/测试/运行时、AC-VERIFIED、Release、`AC-27-LIVE-01`；release_status: NOT RELEASE
+- 取代: 本 change 的 FAIL 记录（第 1 轮、第 2 轮 B-3 残余）与 PASS 前的草案状态；不取代 2026-11-27 ruling 6、2026-11-28 AC-27A SCOPED-PASS
+- 阻断项: 无; 待办: ①提交（spec + README + ADR + 台账）；②实现/证据阶段补 AC-62/69/71 的 `TestAC*`/drill（abandon 后 re-arm 拒绝、两步顺序）后才能升“已验证”；③`AC-27-NOWB-01` 终态② 的 drill evidence 待批准后跑；④`AC-27-LIVE-01` 另立；⑤AC-27/27A 仍 AC-REF；0001 §16.3 四项仍开；PAY-SETTLE T5 仍冻结
+- AC 位移: AC-62/69/71 有引用 -> 有引用（无位移）；AC-27/27A 有引用 -> 有引用；§15.2 无位移
+- 验证: 2026-11-29；批准规范字节 `638901b`/`9d2001e`/`0f97e2a`；`git diff --check` exit 0；YAML 解析 approved/historical；未跑测试（Spec 阶段、无代码 delta）
+- 注记: ① 0002 头部位置/范围/版本在 PASS 后仅作描述修正（“不改其他 AC” → 实际含 AC-69/71 子句），规范正文未变；② 审查者非阻断注记（ADR §4.3 摘要、§5.10 表头、AC-72:507、drill D7b、runbook doc errata、0.6 M-3）留待实现/文档阶段。
+
+### 2026-11-29 审查裁决: PAY-OPS-MANUAL-02 - NOWB abandon/release 两步（B-3 复跑；PASS，本范围）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ops-manual-02`（独立 subagent，未参与写作）; 级别: 契约变更; 阶段: Spec; base..head: `b6703e7..工作树`（被审 ADR blob `638901b`、0001 blob `9d2001e`、0002 规范正文 blob `0f97e2a`；§15.1 AC-62/69/71 仍“有引用”）
+- Spec 和 ADR: SPEC-0002 v1.13 draft；SPEC-0001 v1.7 draft；ADR DRAFT 1.0；Addendum 0.6；runbook `OPS-RUNBOOK-01`
+- 分档: 高风险
+- 结论: PASS（本范围；B-1/B-2/B-3/B-4 均关闭；只表示 Spec 审查范围通过，不是批准/Release/实现依据）；范围: B-3 复跑 + diff；未覆盖: 未改部分、代码/测试/运行时、ADR-0007 全文、runbook 全文、合并/Release；release_status: NOT RELEASE
+- 取代: 2026-11-29 B-3 第 2 轮 FAIL 的 B-3（已关闭）；不取代 B-1/B-2/B-4 的关闭结论；不取代人类 2026-11-29“新子问题”决定
+- 阻断项: 无（本范围）。B-3 关闭证据：`spec:335` 改为“permit 原值 + 申请原终止记录（`REJECTED/CANCELLED` 或 `FAILED_PERMANENT`）”；`spec:331` ② 按 ①/② 分开；ADR §4.2 唯一前置改为 `FAILED_PERMANENT`/② 路径、① 明确“申请 `REJECTED/CANCELLED`、admission 仍 `REVIEW_REQUIRED`（release 不改）”；ADR §4.3 删除“admission 不是 `REVIEW_REQUIRED`”；§5.10 图 release 分 ①/② 两条；§9 errata 不再写“AC-62 已验证”。
+- 非阻断注记: ① ADR:81 的 ① 括号是摘要式表述，按 §4.2 执行（① 误用会被 `USER_WITHDRAW`/`BUSINESS_REJECT` 校验拒绝）；② 0002 头部“位置/范围”仍写“不改其他 AC”，但 B-4 已改 AC-69/71——审批/台账按实际 diff 记录（作者在本轮后修描述，见批准条）；③ §5.10 分界表“是否收敛/可继续”列仍含 abandon，结论 `:700` 已三分，表头可后续统一；④ drill D7b 未实际断言 abandon 后 re-arm 被拒（脚本不在本 diff；实现/演练前补）；⑤ `ops.md:903-905` 待 doc errata；⑥ AC-72:507“复核终局”未区分 abandon 与 PRE/POST；⑦ 0.6 §1.3/M-3 由 §9 errata 收敛；⑧ AC-62/69/71 保持“有引用”，新子句无执行证据。
+- 待办: 人类批准 SPEC-0002 v1.13 + SPEC-0001 v1.7 + ADR Addendum；批准后同步 README（1.6→1.7、1.12→1.13）、YAML 元数据、§14/ADR Status，提交；实现/证据阶段按 §9 补 `TestAC*`/drill 后才能升“已验证”；AC 状态由审查者写，作者不自标。
+- AC 位移: SPEC-0002 **AC-62/AC-69/AC-71 有引用 -> 有引用**（无位移；B-3 修复不新增执行证据；§15.1 由审查者更新）；SPEC-0001 **AC-27/AC-27A 有引用 -> 有引用**（无位移）；§15.2 无位移；其余 AC 无位移。
+- 验证: 2026-11-29，base `b6703e7`；`git hash-object` = `638901b`/`9d2001e`/`0f97e2a`；`git diff --check` exit 0；`git diff --stat` 4 files（含台账记录，不在本轮对象）；独立 oracle = 实际字节、S20/AC-69、ADR §0/§4、台账人类决定；未跑测试（Spec 阶段、无代码 delta，不声称测试通过）。
+- 受影响 INV / baseline_impact: 无 INV 正文变化；B-3 关闭后 INV-45 与 S20/AC-69 的释放路径一致；无代码/schema/迁移；baseline 为 SPEC-0002 v1.13 + SPEC-0001 v1.7 + ADR DRAFT 1.0 + runbook，**Spec baseline 可接受**（B-1..B-4 关闭）；不构成 Release。
+
+### 2026-11-29 人类决定: PAY-OPS-MANUAL-02 - B-3 ① 后置条件分类为“新子问题”，允许定点修
+
+- Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）
+- 结论: 分类：**新子问题**（AC-62 v1.11 既有后置条件缺口：① `REJECTED/CANCELLED` 释放路径被 `spec:335` 写成“申请 `FAILED_PERMANENT` 记录”）；不按 B-3 同一问题第 2 次 FAIL 重置；允许**定点修** ①/② 后置条件并只复跑 **B-3 + diff**。B-3 闭前不得批准/进入实现。
+- 待办: ①AC-62 通用释放后置条件改为“保持申请原终止记录（`REJECTED/CANCELLED` 或 `FAILED_PERMANENT`）”；②AC-62 ②/ADR §4.2 明确 ① 路径保持 `REJECTED/CANCELLED`、② 路径保持 `FAILED_PERMANENT`；③ADR §4.3/§7/§9 的术语与 AC-62 状态注记同步；④复跑 B-3 + diff。
+- 取代: 不取代第 2 轮 FAIL 的 B-1/B-2/B-4 关闭结论；不改变 AC-62/69/71 的“有引用”状态。
+
+### 2026-11-29 审查裁决: PAY-OPS-MANUAL-02 - NOWB abandon/release 两步（B-1…B-4 复跑；第 2 轮 FAIL，B-3 残余）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ops-manual-02`（独立 subagent，未参与写作）; 级别: 契约变更; 阶段: Spec; base..head: `b6703e7..工作树`（被审 ADR blob `70afb28`、0001 blob `9d2001e`、0002 规范正文 blob `e9c7089`；审查者更新 §15.1 后 0002 blob `f0584cc`）
+- Spec 和 ADR: SPEC-0002 v1.13 draft；SPEC-0001 v1.7 draft；ADR DRAFT 1.0；Addendum 0.6；runbook `OPS-RUNBOOK-01`
+- 分档: 高风险
+- 结论: FAIL（只复跑 B-1…B-4 + diff）；范围: B-1/B-2/B-3/B-4 及 diff；未覆盖: 未改部分、代码/测试/运行时、ADR-0007 全文、runbook 全文、合并/Release；release_status: NOT RELEASE
+- 复跑: **B-1 CLOSED**（0.6 §8.2/§8.3 单步映射批准后由 ADR §4 两步取代；0.6 其余继续有效；0.6 §1.3/M-3 release 状态 errata）；**B-2 CLOSED**（admission 收敛只走 re-arm；abandon 不收敛，保持 REVIEW；release 只处理额度）；**B-4 CLOSED**（abandon 后禁止 re-arm；续办 Step 2 + 新 `refund_id`；D7/D11 期望补断言；AC-69/71/S20/0001 同步）；**B-3 部分关闭**：独立释放/未 abandon 释放已关闭（ADR §4.2 唯一前置），**残余**：AC-62 ② 的 ① `REJECTED/CANCELLED` 路径与 AC-62 通用释放后置条件 `spec:335`“保持申请 `FAILED_PERMANENT` 记录”冲突——① 的申请是 `REJECTED/CANCELLED`（`refund_commitment_release.go:248-266` 校验），不会变 `FAILED_PERMANENT`。同一句“不得在 abandon 前释放”紧接 ① 分支，AC 文本未把 ①/② 后置条件分开。
+- 2-FAIL: 本轮为 B-3 的第 2 次 FAIL（第 1 轮 B-3 前置/触发不唯一；第 2 轮 ① 后置条件冲突）。按宪法 20/AGENTS §2，高风险契约同一问题 2 次 FAIL 必须停止/分类/重置，不得第三版局部补丁；分类（契约缺口/设计问题/证据不足/环境）与重置方式待人类裁决。审查者同时指出：若人类认定 ① 后置条件是**新的子问题**（非同一 B-3），则允许定点修复并只复跑 B-3 + diff。
+- 非阻断注记: ① ADR:135“不改变 AC-62 release”与 §4.2 新前置口径宜改“release 的额度/许可/组语义不变，REVIEW 路径前置由两步模型定义”；② ADR:137“AC-62 已验证”与 §15.1 已“有引用”不一致，只应指 release 子行为；③ ADR:81“AC-62 ① 的 REJECTED/CANCELLED，不适用于 REVIEW_REQUIRED”术语歧义（admission vs application）；④ §5.10 图/表 release 转移只写 `FAILED_PERMANENT`，未画 ①；表的“是否收敛/可继续”仍列 abandon；⑤ AC-72:507“复核终局”未区分 abandon 与 PRE/POST 收敛；⑥ drill D7b 未实际尝试 re-arm 并断言拒绝（脚本不在本 diff）；⑦ 0.6 M-3 与 runbook `ops.md:903-905` 待 doc errata；⑧ README 1.6→1.7/1.12→1.13 待批准后登记。
+- 待办: 人类按 2-FAIL 分类/重置；不修第三版局部补丁；AC-62/69/71 已由审查者置“有引用”，作者不得自标；B-3 未闭前不得批准/进入实现。
+- AC 位移: **SPEC-0002 AC-62 已验证 -> 有引用**（reviewer 更新 §15.1；Step 1/两步顺序无执行证据）；**AC-69 已验证 -> 有引用**（“abandon 后禁止 re-arm”子句无负例证据）；**AC-71 已验证 -> 有引用**（“仅 abandon 前 re-arm”无负例证据）；SPEC-0001 AC-27/AC-27A 有引用不变；§15.2 无位移；其余 AC 无位移。
+- 验证: 2026-11-29，base `b6703e7`；`git hash-object` = `70afb28`/`9d2001e`/`e9c7089`（§15.1 后 `f0584cc`）；`git diff --check` exit 0；`git diff --stat` 4 files（含台账首轮记录，不在本轮对象）；独立 oracle = 实际字节、0.6/runbook、`refund_commitment_release.go:248-266`、台账 reset；未跑测试（Spec 阶段、无代码 delta）。
+- 受影响 INV / baseline_impact: 无 INV 正文变化；B-3 残余触 INV-45（release 触发/承诺释放纪律）与 AC-62；B-1/B-2/B-4 已闭；baseline 仍不可接受（①/② 后置条件不唯一）；release_status NOT RELEASE。
+
+### 2026-11-29 审查裁决: PAY-OPS-MANUAL-02 - NOWB abandon/release 两步（Spec 阶段；第 1 轮 FAIL）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ops-manual-02`（独立 subagent，未参与写作）; 级别: 契约变更; 阶段: Spec; base..head: `b6703e7..工作树`（被审字节 `specs/0002-payment-settlement-admission/spec.md` blob `ba7297a`、`specs/0001-fulfillment-quantity-split/spec.md` blob `8e74b2c`、`docs/adr/0007-amd1-addendum-ops-manual.md` blob `8665bb1`；工作树仅这三个 `M`）
+- Spec 和 ADR: SPEC-0002 v1.13 draft；SPEC-0001 v1.7 draft；ADR `0007-amd1-addendum-ops-manual.md` DRAFT 1.0；交叉 Addendum 0.6（ACCEPTED）、runbook `OPS-RUNBOOK-01`、台账 2026-11-28 reset
+- 分档: 高风险（作者声明；Spec/ADR 不得文档类；审查者同意）
+- 结论: FAIL; 范围: 三份被审字节的完整 delta，交叉 SPEC-0001/0002 的 AC/INV/S20/§15/§16.2、ADR-0007 Rev 2.3、Addendum 0.6、runbook、reset 决定与 TCC 驱动代码事实；未覆盖: 代码/测试/运行时（Spec 阶段；仅静态事实）、ADR-0007 Rev 2.3 全文、runbook 全文、合并/Release；release_status: NOT RELEASE
+- 阻断项: **B-1 与 Addendum 0.6 的“人工放弃→RELEASED”单步映射冲突**：新 ADR 称 0.6 继续有效，但 0.6 §8.2/§8.3（`0.6:602/620`）仍把 `REVIEW_REQUIRED` 的“人工放弃（AC-62 授权释放）”直接映射为“保留 REVIEW + 承诺 RELEASED + 申请 FAILED_PERMANENT”；v1.13 两步则 Step 1 不释放、Step 2 才释放。新 ADR 的“取代”只列 DRAFT 0.1/WITHDRAWN，未取代/errata 0.6 该行；同一输入两个结果（释放 vs 不释放），违反宪法 3（已批准 ADR 不得静默改写；要变就升版/新 ADR 取代并重新批准）。**B-2 把 abandon 说成 admission 的收敛路径**：`spec:918`/`ADR:22` 写“admission 的收敛只能走 re-arm 或 abandon”，但同一 Spec/ADR 明确 abandon 后 admission 仍 `REVIEW_REQUIRED/PENDING_REMOTE`（`spec:104/331/678`、`ADR:64`）；AC-69（`spec:453/459/461`）/INV-51 规定 REVIEW 非准入结果、不参与关闭；abandon 不收敛 admission，措辞错误。**B-3 Step 2 释放前置/触发未唯一**：`ADR:71` 写“只在 abandon 之后（或独立触发）”；独立触发时申请仍 PENDING，违反 `spec:335/343/679` 的“释放后申请 FAILED_PERMANENT”与 AC-62 两类触发（`spec:343`/INV-45）；runbook `ops.md:903-905` 亦未要求先 abandon；ADR 同句自相矛盾。**B-4 TCC abandon 后 re-arm 不可达/互斥未定义**：`ADR:63` 把 TCC `refund_applications.state` 置 `FAILED_PERMANENT`；`ADR:52` re-arm 只校验 admission/batch/task，不复位 application；`tcc_settlement.go:793-840` 对非 PENDING/PROCESSING 返回 not resumable（`tcc_admission.go:158` 注明 FAILED_PERMANENT human-owned）；按 ADR re-arm 后 batch `ADMITTING`、admission `PENDING_REMOTE`，app 仍 FAILED，TCC 卡死。ADR 未规定 abandon 后是否允许 re-arm / app 复位或拒绝；D7/D11 只演练 abandon。需 Spec/ADR 裁决（AC-69/AC-71/INV-42/51），不得实现补丁吸收。
+- 非阻断注记: ① SPEC-0001 v1.7 YAML `status: historical`/`approved_by: Director（v1.7 待批准）`/`approved_at: 2026-11-28` 与表头/§13 “v1.7 draft 待批准”不一致；批准前不得表现为已批准。② `spec:898` v1.11 §11 第 2 条仍写单步“人工放弃→AC-62 授权释放”，v1.13 块未明确取代。③ AC-69:465/§5.10:700 把 abandon 写成收敛/继续路径；措辞需对齐。④ ADR:67“§5/§6”悬空引用；ADR:110 INV-44 描述不准；ADR:77 的“AC-62 人工放弃/释放=Step 2”与新 AC-62 伞形概念不一致。⑤ AC-72 backlog 未区分“未处置”与“已处置但负债未清”，abandon 项可能永久触发日报阻断。⑥ ADR §4.1 TCC abandon CAS 未要求 `RowsAffected=1`。⑦ SPEC-0002:26/30 的“位置/范围”未含 §2 S20/§5.10 条目/表。⑧ 0.6 §1.3/M-3 的 release 未实现状态注记与 HEAD 的 release 实现/验证冲突，0.6“全部继续有效”需收敛。⑨ SPEC-0001 v1.7 批准后的 README 登记计划未写。
+- 待办: 作者一次修 B-1..B-4（B-1 明确 0.6 该行的取代/errata 与权威；B-2 把 abandon 从 admission 收敛句中移除；B-3 定义 Step 2 唯一前置/触发；B-4 定义 abandon/re-arm 互斥或 TCC app 复位/拒绝）；修后只复跑 B-1..B-4 + diff；AC-62 的 §15.1 状态由审查者更新为“有引用”，作者不得自标；B-1..B-4 未闭前不得批准/进入实现；若修复后再次 FAIL，按宪法 20 交人类分类，不得第三版局部补丁。
+- AC 位移: **SPEC-0002 AC-62 已验证 -> 有引用**（既有证据只覆盖 Step 2 release；新增 Step 1 abandon/两步顺序无执行证据；§15.1 由审查者更新）；SPEC-0001 **AC-27 有引用 -> 有引用**（无位移；§16.2 终态②仍无执行证据）；SPEC-0001 **AC-27A 有引用 -> 有引用**（无位移）；SPEC-0002 §15.2 的 AC-27/27A 行无位移；其余 AC 无位移。
+- 验证: 2026-11-29，base `b6703e7`；`git hash-object` = `ba7297a`/`8e74b2c`/`8665bb1`；sha256 `315a8a35…`/`926b9c59…`/`9c0745c5…`；`git diff --stat` 3 files +155/−163；`git diff --check` exit 0；逐行核对 spec `:104/331/335/343/453/459/461/463/465/487/678/679/700/898/918/939`、0001 `:4-8/645/868`、ADR `:22/52/63/64/66/67/71/77/110/131`、0.6 `:602/620/650`、ops.md `:903-905`、`tcc_settlement.go:711/793-840`、`tcc_admission.go:158`；未跑测试（Spec 阶段，无代码 delta，不声称测试通过）；独立 oracle = base/head 字节、0.6/runbook、代码事实、reset 决定。
+- 受影响 INV / baseline_impact: 无 INV 正文变化；B-3 违反 INV-45；B-2/B-4 违反 INV-51；B-4 触 INV-42 与 AC-69/AC-71。baseline: 三份 Markdown，无代码/schema/迁移；影响 AC-62 语义/验收状态；AC-27/27A 状态不变；B-1/B-3 使 release/abandon 权威与触发不唯一，B-4 使 TCC `MANUAL_HOLD→ADMITTING` re-arm 不可达，baseline 不可接受；release_status NOT RELEASE。
+
 ### 2026-11-29 人类批准: SPEC-0002-REF-SYNC-01 - SPEC-0002 v1.12 引用同步（0001 v1.6 / Addendum 0.6）
 
 - Actor / Reviewed-by: `lead`（作者，记录人类批准）/ `reviewer-spec0002-refsync`（B-1 复跑 PASS，`5db2f97`）; 级别: 契约变更; 阶段: Spec; base..head: `1392246..工作树`（被批准字节 `specs/0002-payment-settlement-admission/spec.md` blob `5db2f97`/sha256 `f81f0df5…`；批准提交只加 `status/approved_by/approved_at`/标题/§13/§14 元数据，规范正文不变）

@@ -2,11 +2,11 @@
 id: SPEC-0001
 title: 多仓按数量拆行、选仓优先级与承运商签收
 status: historical         # draft | in-review | approved | historical | superseded
-version: 1.6
-updated_at: 2026-11-28
+version: 1.7
+updated_at: 2026-11-29
 owner: Product Owner
-approved_by: Director
-approved_at: 2026-11-28
+approved_by: Director（2026-11-29 批准 v1.7）
+approved_at: 2026-11-29
 domain: fulfillment
 supersedes: []
 superseded_by: null
@@ -17,13 +17,13 @@ adr: [0005]               # Architect 出稿后回填
 
 | 项 | 值 |
 |---|---|
-| 版本 | v1.6（已批准 2026-11-28：QC delta 复审 B-1/B-2/B-3 修复；v1.5 已批准） |
-| 日期 | 2026-11-28（v1.6：ADR-0005 Amendment 3 追认；AC-27A 与 SPEC-0002 v1.11 的 `state = result` 谓词对齐；AC-50 引用升 v1.11） |
-| 状态 | **已批准 v1.6（2026-11-28；historical reference）**：QC delta 复审 B-1/B-2/B-3 关闭（§16.5）；按人类授权已于 2026-11-28 标回 `historical`；行为/AC 定义保留，不作为 current release evidence。见 §17 验收状态表。 |
+| 版本 | v1.7（已批准 2026-11-29：只改 §16.2 `AC-27-NOWB-01` 终态② 为 abandon/release 两步；v1.6 已批准 2026-11-28） |
+| 日期 | 2026-11-29（v1.7：`PAY-OPS-MANUAL-02` 两步同步；v1.6：2026-11-28） |
+| 状态 | **已批准 v1.7（2026-11-29；historical reference）**：只改 §16.2 终态② 两步；AC 正文/§17 未改；不作为 current release evidence。见 §17 验收状态表。 |
 | 作者 | Product Owner |
 | 下游 | System Architect（只接收本文件，不接收口头补充） |
-| 冻结规则 | v1.6 后任何业务口径变更必须升版为 v1.7 并注明影响的不变量与 AC；禁止在本文件上静默改写 |
-| 依据 | `AGENTS.md`、ADR [0005](../../docs/adr/0005-fulfillment-quantity-split.md)（Revision 1.3 / Amendment 3）、[architecture-baseline.md](../../docs/architecture-baseline.md)（INV-01…INV-16）、[SPEC-0002](../0002-payment-settlement-admission/spec.md) v1.11（AC-50/AC-69…72/INV-45/INV-51）、[QC-PAY-SETTLE-01-R0.3-AC27](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-R0.3-AC27.md)、[QC-PAY-SETTLE-01-SPEC-0001-V15](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-SPEC-0001-V15.md)、[QC-PAY-SETTLE-01-SPEC-0001-V15-R2](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-SPEC-0001-V15-R2.md) |
+| 冻结规则 | v1.7 后任何业务口径变更必须升版为 v1.8 并注明影响的不变量与 AC；禁止在本文件上静默改写 |
+| 依据 | `AGENTS.md`、ADR [0005](../../docs/adr/0005-fulfillment-quantity-split.md)（Revision 1.3 / Amendment 3）、[architecture-baseline.md](../../docs/architecture-baseline.md)（INV-01…INV-16）、[SPEC-0002](../0002-payment-settlement-admission/spec.md) v1.13（AC-50/AC-62/AC-69…72/INV-45/INV-51；v1.7 同批）、[QC-PAY-SETTLE-01-R0.3-AC27](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-R0.3-AC27.md)、[QC-PAY-SETTLE-01-SPEC-0001-V15](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-SPEC-0001-V15.md)、[QC-PAY-SETTLE-01-SPEC-0001-V15-R2](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-SPEC-0001-V15-R2.md) |
 
 > 本文件只定义业务边界、状态所有权、业务不变量与验收标准。任何实现方式、数据结构、接口形态、算法选择均不在本文件范围内，Architect 需要自行设计并接受本文件的验收。
 
@@ -763,6 +763,7 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 | **v1.4（冻结）** | 2026-11-24 | 基线迁移：AC-27 由行首 Gherkin 步骤改为 EARS，业务语义不变；只覆盖 `refund_state=REFUNDED`（不把 `REFUNDING` 写进“已完成”）；不新增/删除/重编号 AC；登记 AC-27 台账复核。影响：仅 AC-27 语法；不改变 INV-01/06/26/38 与 §6.6/§6.6.1 |
 | **v1.5（已批准；QC delta 整改中）** | 2026-11-26 | 按 Director 2026-11-26 授权，澄清 AC-27 与 §6.6.1/AC-25 的冲突并裁决 AC-50 偏差：① AC-27 EARS-1 的“订单投影/推进/不得停留”限定为 S2 读模型 `shipment_status`，持久化 `orders.status` 不因组退款完成写入；② 新增 AC-27A 关闭谓词（`CANCELLED` / `permit=REVOKED` / `CONSUMED+组退款准入 PRE_SHIP_REVOKED`；post-ship 守卫优先；`refund_state`/`reservation_state`/运单事实不参与；pre-ship `REFUNDING` 可关闭但≠退款完成）；③ AC-50 `CONSUMED+无运单` 保持 `REFUND_ADMISSION_CONFLICT`+告警，写路径前置缺陷 `AC-50-FIX-01` 见 §16.2；④ 修正 §7.5:405/:409（v1.4 行号）与 §4.2/§6.6.1/§6.7/§7.1 读模型口径、§9 AC-27/AC-27A。影响：AC-27/§7.5 读模型口径；不改变 INV-01/AC-25/AC-26；不删除/重编号 AC；AC-50 仍按 SPEC-0002 v1.10。QC-PAY-SETTLE-01-SPEC-0001-V15 与 R2 复核后按 B-1/B-2/B-3、M-1…M-9、N-1…N-4 整改，见 §16.1 |
 | **v1.6（DRAFT）** | 2026-11-28 | 只关闭 QC delta 复审 FAIL 的 B-1/B-2/B-3（§16.5）：① B-2 AC-27A 第 5/6 条与 IF 增加 `state = result`，准入成功谓词指向 SPEC-0002 v1.11 S20/AC-69；② B-3 AC-27A 注 `result` 取值改为 `PRE/POST/REVIEW_REQUIRED`，§16.3 的 AC-50 引用升 v1.11，关闭 `AC50-OUTCOME-SPEC-SYNC`；③ B-1 由 `ADR-0005` Amendment 3 追认 v1.5 的 S1/S2/S3 口径（本 Spec 不改 S1/S2/S3 正文）。登记 `AC-27A-STATE-01`（实现对齐 `state` 条件）与 `SPEC-0002-REF-SYNC-01`（0002 引用同步）。影响：仅 AC-27A 谓词与引用；不改 INV/§17 表；不新增/删除/重编号 AC。人类 2026-11-28 授权 historical 期内临时回到 approved 流程 |
+| **v1.7（approved，`PAY-OPS-MANUAL-02`）** | 2026-11-29 | 只改 §16.2 `AC-27-NOWB-01` 终态② 为 **NOWB abandon / AC-62 释放两步**（与 SPEC-0002 v1.13、ADR `0007-amd1-addendum-ops-manual.md` 1.0 同批）；不改 AC 正文/§17/其他 §16.2 行 | 仅 §16.2 终态② 措辞；不新增/删除/重编号 AC；AC-27/27A 仍 AC-REF；独立审查 PASS + 人类 2026-11-29 批准 |
 
 ---
 
@@ -786,10 +787,11 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 | 人类（Director） | 2026-11-28 授权：0001 在 historical 期内临时回到 approved 流程，仅修 QC delta 复审 FAIL 的 B-1/B-2/B-3（AC-27A `state = result`、ADR-0005 Amendment 3、AC-50 v1.11 引用）；批准后标回 `historical` | 2026-11-28 |
 | Product Owner | v1.6 DRAFT：§16.5 关闭矩阵、AC-27A 第 5/6 条与注、§16.2/§16.3/§13；未改 SPEC-0002/代码/台账；未 commit；待第 2 轮独立复审 | 2026-11-28 |
 | 人类（Director） | **批准 SPEC-0001 v1.6 与 ADR-0005 Amendment 3（同批，2026-11-28）**：QC delta 复审 B-1/B-2/B-3 关闭（第 3 轮 SCOPED-PASS）；按授权批准后标回 `historical` | 2026-11-28 |
+| 人类（Director） | **2026-11-29 批准 SPEC-0001 v1.7**（historical MINOR，`PAY-OPS-MANUAL-02`）：只改 §16.2 AC-27-NOWB-01 终态② 为两步；不改 AC 正文/§17/其他 §16.2 行；AC-27/27A 仍 AC-REF | 2026-11-29 |
 | System Architect | 已接收，产出 ADR-0005（accepted） | 2026-11-22 |
 | Developer | 实施中；偏差与待回写项见 [adr-0005-deviation-register.md](../../docs/implementation/adr-0005-deviation-register.md) | 2026-11-22 |
 
-交接顺序不可颠倒：`Spec.md`（本文件，v1.6 DRAFT 待复审；v1.5 已批准）→ `ADR.md`（Architect）→ 代码与测试（Developer）→ 对照本文件第 4/5/8/9 节审查（Reviewer）。
+交接顺序不可颠倒：`Spec.md`（本文件，v1.7 approved 2026-11-29；v1.6 已批准）→ `ADR.md`（Architect）→ 代码与测试（Developer）→ 对照本文件第 4/5/8/9 节审查（Reviewer）。
 
 ---
 
@@ -864,7 +866,7 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 | ID | 事实/风险 | 阻断与终态 | owner | expiry |
 |---|---|---|---|---|
 | **AC-50-FIX-01** | `CONSUMED+无运单` 写路径把“无运单行”映射为 `CANCELLED`/PRE；零元路径 `decideZeroRefundResult` 同样；ADR §5.3 `CancelIfCreatedReply` 无“无运单”结果。**不变量**：`PRE_SHIP_REVOKED` 只能由 AC-50 合法未离仓分支写入；`CONSUMED+无运单` 必须返回 `REFUND_ADMISSION_CONFLICT`、不得写 PRE。 | **阻断**：不得写 PRE、不得据此关闭；AC-27 不得 AC-VERIFIED。**修复**：覆盖正金额/TCC/`system_zero`/legacy；ADR §5.3 先做 additive amendment；修复后按 AC-50 合法分支重放。 | Developer（Architect 先 amendment） | 2026-12-31 |
-| **AC-27-NOWB-01** | `CONSUMED+无运单` 人工核对无终态/owner | **阻断**：组保持未关闭；退款申请 `REFUND_ADMISSION_CONFLICT`；不写 PRE/不打款/不释放；其他组不受影响。**终态**：①由 Fulfillment 提供/修复 S6 运单取消证据，ops 凭 Fulfillment 授权核对（Order 不写运单），补齐后按 AC-50 合法分支重放→PRE→组关闭；②无法补齐→退款申请保持可重试并由人工队列持有，仅在人工放弃时按 AC-62 记 `FAILED_PERMANENT` 并取得 SPEC-0002 owner 书面口径；组保持未关闭并由人工队列持有（不新增状态字段）并告警，不得自动关闭/自动退款/恢复 permit。 | Developer（Order 数据核对）/ops（重放、跨服务数据）/Fulfillment（S6 证据） | 2026-12-31 |
+| **AC-27-NOWB-01** | `CONSUMED+无运单` 人工核对无终态/owner | **阻断**：组保持未关闭；退款申请 `REFUND_ADMISSION_CONFLICT`；不写 PRE/不打款/不释放；其他组不受影响。**终态**：①由 Fulfillment 提供/修复 S6 运单取消证据，ops 凭 Fulfillment 授权核对（Order 不写运单），补齐后按 AC-50 合法分支重放→PRE→组关闭；②无法补齐→退款申请保持可重试并由人工队列持有；**人工放弃分两步**：①`NOWB abandon` 停止自动重试并记 `FAILED_PERMANENT`（有 task/application 时），admission 保持 `REVIEW_REQUIRED/PENDING_REMOTE`、承诺 `RESERVED`、许可原值、组保持未关闭（不新增状态字段）并告警，**不释放**、不打款、不恢复 permit，**且取得 SPEC-0002 owner 的 AC-62/D-24 书面口径**；**abandon 后禁止 re-arm**（application/task human-owned），续办只能 Step 2 释放 + 新 `refund_id`；②如需释放额度，按 AC-62/D-24 **另行授权**（只释放额度，不恢复 permit/不关闭组/不写 `DONE`）。不得把 abandon 当作 AC-62 release 或已退款。 | Developer（Order 数据核对）/ops（重放、跨服务数据）/Fulfillment（S6 证据） | 2026-12-31 |
 | **AC-27-LIVE-01** | `aftersale.completed` DLQ / AfterSales durable task 租约丢失导致 `PENDING_REMOTE` 永久不收敛 | **阻断**：保持未关闭并告警；提供 AC-61 人工重放入口。**终态**：重放收敛→PRE/关闭；重放仍冲突→转 `AC-27-NOWB-01` 人工队列，不得写 PRE/关闭/打款。 | ops（重放）/Developer（AfterSales durable task 重试） | 2026-12-31 |
 | **INV-44-MULTI-01** | 2 组订单当前不产生组级释放请求（`refund_release.go:182-186`）；Order 不可观测释放 | `[DEFERRED]` P1/manual 已知缺口；AC-27/27A PASS 不蕴含 INV-44 完成，不得用 Order fixture `RELEASED` 冒充；释放证据归 Inventory | Lead/Reviewer（台账） | 2026-12-31 |
 | **EARS-25/26-01** | AC-25/AC-26 仍为行首 Gherkin；本轮未修订 | `[DEFERRED]` EARS 迁移债；不影响 v1.5 的 AC-27/27A 判定 | PO | 2026-12-31 |

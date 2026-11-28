@@ -2,12 +2,12 @@
 id: SPEC-0002
 title: 支付结算与履约准入
 status: approved         # draft | in-review | approved | superseded
-version: 1.12
+version: 1.13
 updated_at: 2026-11-29
 owner: Product Owner
-change_id: SPEC-0002-REF-SYNC-01
+change_id: PAY-OPS-MANUAL-02
 parent_change_id: PAY-SETTLE-01   # 历史父变更；冻结/解冻状态见 docs/review-tracking.md（2026-11-27 B-4）
-approved_by: Director（2026-11-29 批准 v1.12；引用同步）
+approved_by: Director（2026-11-29 批准 v1.13）
 approved_at: 2026-11-29
 domain: payment
 supersedes: []
@@ -15,19 +15,19 @@ superseded_by: null
 adr: [0007]
 ```
 
-# SPEC-0002 — 支付结算与履约准入（P0，v1.12 approved — 0001/ADR 引用同步）
+# SPEC-0002 — 支付结算与履约准入（P0，v1.13 approved — NOWB abandon/release 两步）
 
 | 项 | 值 |
 |---|---|
-| 版本 | v1.12（approved：同步 SPEC-0001 引用 v1.5→v1.6 与 ADR addendum 0.5→0.6，关闭 `SPEC-0002-REF-SYNC-01`，并同步 `AC50-OUTCOME-SPEC-SYNC` 的关闭（0001 v1.6 §16.5）；不改任何 AC/INV/行为；人类 2026-11-29 批准） |
+| 版本 | v1.13（approved：AC-62 第 2 条 + S20 ③ 改为 **NOWB abandon / AC-62 释放两步**；AC-69/71 补 abandon 后禁止 re-arm；同步 SPEC-0001 v1.7 §16.2 终态②；不改其他 AC/INV/§15 表；人类 2026-11-29 批准） |
 | 日期 | 2026-11-29 |
-| change_id | **`SPEC-0002-REF-SYNC-01`**（引用同步；Parent `PAY-SETTLE-01` 为历史父变更；不改 `PAY-AC50-REVIEW-01` 的实现范围/批准点） |
-| 状态 | **已批准（approved v1.12）**：人类 2026-11-29 批准引用同步（独立审查 PASS，B-1 闭环）；不是 Release PASS，不声称 AC-VERIFIED；实现仍按各 AC/Plan 的批准点启动 |
-| 位置 | `specs/`：v1.12 只改本文件 §依据、§11（新增 v1.12 关系块 + §11.3 的 addendum 版本时点）、§15.2 注、§13 变更记录；不改 AC 正文/§15 验收表；v1.11 正文（S20/INV-51/52/AC-69…72 等）不变 |
+| change_id | **`PAY-OPS-MANUAL-02`**（契约变更；Parent `PAY-SETTLE-01` 历史；与 `docs/adr/0007-amd1-addendum-ops-manual.md` DRAFT 1.0 同批） |
+| 状态 | **已批准（approved v1.13）**：人类 2026-11-29 批准（B-1…B-4 闭环，PASS）；不是 Release PASS，不声称 AC-VERIFIED；AC-62/69/71 仍“有引用”；实现/证据另阶段 |
+| 位置 | `specs/`：v1.13 改本文件 AC-62 第 2 条、AC-69/AC-71 的 abandon 后禁止 re-arm 子句、§2 S20 ③、§5.7/§5.10（图/条目/表）、§11、§12、§13；§15.1 由审查者更新；不改 AC/INV 其他正文；release 实现不变；v1.12 引用同步内容不变 |
 | 作者 | Product Owner |
 | 下游 | System Architect（只接收本文件与 QC 报告，不接收口头补充） |
-| 依据 | `AGENTS.md` §4；`docs/architecture-baseline.md` INV-01…16；`specs/0001-fulfillment-quantity-split/spec.md` **v1.6**（`f1f7af1`；2026-11-28 approved，同日标 historical；AC-27/AC-27A/§16.2/§16.3）；`docs/adr/0007-payment-settlement-admission.md` Rev 2.3（latest）；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` **0.6（2026-11-26 C-5 ACCEPTED；R4 审查对象为 0.4；0.6 为 errata）**；`docs/collab/qc-reports/QC-PAY-SETTLE-01-AC50-NOWB.md` **R4/R5/R6**；`docs/lead/PAY-AC50-REVIEW-01/plan.md`（`d2149c0`）；`docs/review-tracking.md` 2026-11-26 Director 授权；`migrations/order/0016_settlement_admission.sql`、`0017_refund_batch_ledger.sql`、`migrations/aftersales/0010_settlement_protocol.sql` |
-| 范围 | H1/H2 批准的业务口径：首次支付、结算、取消竞态、库存就绪、发货准入、退款统一准入、缺货、收货；v1.8 增加 P-04/P-05/P-06、TCC Σ、历史队列 `COMPENSATING`、`order.settled` shadow；v1.9 增加零元售后闭环；v1.10 将退役机器门禁前置替换为 K-6 人工门禁；**v1.11 只增加 AC-50 准入复核决定（`REVIEW_REQUIRED`）及其 TCC/零元/legacy 处理语义与影响分析**；**v1.12 只同步 SPEC-0001 引用（v1.5→v1.6）与 ADR addendum（0.5→0.6）并关闭同步债，不改业务行为/AC/INV** |
+| 依据 | `AGENTS.md` §4；`docs/architecture-baseline.md` INV-01…16；`specs/0001-fulfillment-quantity-split/spec.md` **v1.6**（`f1f7af1`；2026-11-28 approved，同日标 historical；AC-27/AC-27A/§16.2/§16.3；v1.7 同批）；`docs/adr/0007-payment-settlement-admission.md` Rev 2.3（latest）；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` **0.6（2026-11-26 C-5 ACCEPTED；R4 审查对象为 0.4；0.6 为 errata）**；`docs/collab/qc-reports/QC-PAY-SETTLE-01-AC50-NOWB.md` **R4/R5/R6**；`docs/lead/PAY-AC50-REVIEW-01/plan.md`（`d2149c0`）；`docs/review-tracking.md` 2026-11-26 Director 授权；`migrations/order/0016_settlement_admission.sql`、`0017_refund_batch_ledger.sql`、`migrations/aftersales/0010_settlement_protocol.sql` |
+| 范围 | H1/H2 批准的业务口径：首次支付、结算、取消竞态、库存就绪、发货准入、退款统一准入、缺货、收货；v1.8 增加 P-04/P-05/P-06、TCC Σ、历史队列 `COMPENSATING`、`order.settled` shadow；v1.9 增加零元售后闭环；v1.10 将退役机器门禁前置替换为 K-6 人工门禁；**v1.11 只增加 AC-50 准入复核决定（`REVIEW_REQUIRED`）及其 TCC/零元/legacy 处理语义与影响分析**；**v1.12 只同步 SPEC-0001 v1.6 与 ADR Addendum 0.6 引用**；**v1.13 把人工放弃改为 NOWB abandon / AC-62 释放两步，并补 AC-69/71 的 abandon 后禁止 re-arm 子句；不改 release 实现/其他 AC** |
 
 > 本文件只定义业务边界、状态所有权、业务不变量与验收标准（EARS）。**不定义**表结构、事件名、RPC 形态、事务边界、重试算法或开关实现；这些由 Architect 在 ADR 中设计并接受本文件验收。
 
@@ -101,7 +101,7 @@ adr: [0007]
 - **准入时离仓事实的代理（v1.11）**：S6 归 Fulfillment，Order 不直读运单表。IF Order 无法直接取得 S6 离仓事实（例如 `CONSUMED` 组的部分金额请求），THEN SHALL 只用 Order 自有事实（S3 组投影、S5 许可、S9 进度）作保守代理：组投影 `SHIPPED/RECEIVED` → 按已离仓处理；组投影为未离仓（`PAID/ALLOCATED`，或无组行且 `orders.status ∈ {PAID, ALLOCATED}`）→ 按未离仓处理；组投影缺失且 `orders.status ∈ {SHIPPED, COMPLETED}` → 不可判定，按 S20 记 `REVIEW_REQUIRED`。代理规则 SHALL NOT 写回或制造 S3/S6 事实；不得用“取消运单”的副作用代替离仓查询。
 - **退款准入结果持久化**：Order 在许可行/准入记录上按 `refund_id` 持久化准入结果（`PRE_SHIP_REVOKED` 或 `POST_SHIP_ALLOWED`）或复核决定（`REVIEW_REQUIRED`，v1.11）；发起方的退款申请只保存自己的任务状态与同一裁决值，通过 `refund_id` 读取 Order 的准入结果，不得双写同一事实。重试 SHALL 在任何 Payment 读与任何远程探测之前先读 Order 的裁决；结果缺失（`PENDING_REMOTE`）才重跑准入。重试时若已处于目标状态（许可 `REVOKED`、运单 `CANCELLED`、结果已持久化），视为成功并返回同一结果，不得再改状态；若裁决为 `REVIEW_REQUIRED`，返回同一冲突结果且不再探测（AC-69）。
 - **S20 的唯一权威载体与分路径镜像（v1.11，QC R4-B1/R5-B1）**：复核决定的唯一权威载体是 Order 的 `order_refund_admissions`（按 `refund_id`，不删除）；**所有持久化路径**（普通售后、TCC 组级、legacy 组级）SHALL 写该行。发起方只镜像读取，不得双写同一事实：IF 发起方已有 `refund_applications` 行（TCC 组级等），THEN 写 `admission_result=REVIEW_REQUIRED`、`state=PENDING`；IF 发起方是普通售后或 legacy（`after_sale_refund_tasks`，无 `refund_applications` 行），THEN **AfterSales** 以该 task 的 `PENDING` + `last_error` 作为镜像（格式 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`，见 AC-72），**SHALL NOT** 为普通售后/legacy 新建 `refund_applications` 行，**且达到自动重试上限也不得自动置 `FAILED_PERMANENT`**（仅人工放弃）；零元不进入 S20（见下一条）。
-- **S20 的终态与有界性（v1.11，QC R5-B1）**：`REVIEW_REQUIRED` 是“自动路径终止、业务未终止”的复核标记：自动重试/worker/对账 SHALL NOT 改写或清除它；自动路径 SHALL NOT 打款、释放承诺、恢复许可、关闭组、置 `DONE`/`FAILED_PERMANENT`。**普通售后的 AfterSales 在自动重试达到上限（含 8 次）时 SHALL 保持 task `PENDING` 并停自动重试，不得自动 `FAILED_PERMANENT`**（仅人工放弃可置）。业务收敛只允许三条：①人工 re-arm（真实 S6 证据 + 授权 + 审计，同 `refund_id`）后重评；②用户改整组/改诉求后，经 AC-62/D-24 授权释放旧承诺并以新 `refund_id` 重新申请；③人工放弃（AC-62 授权释放，申请记 `FAILED_PERMANENT`，组仍不关闭）。处置 SLA 与升级见 AC-72。
+- **S20 的终态与有界性（v1.11，QC R5-B1）**：`REVIEW_REQUIRED` 是“自动路径终止、业务未终止”的复核标记：自动重试/worker/对账 SHALL NOT 改写或清除它；自动路径 SHALL NOT 打款、释放承诺、恢复许可、关闭组、置 `DONE`/`FAILED_PERMANENT`。**普通售后的 AfterSales 在自动重试达到上限（含 8 次）时 SHALL 保持 task `PENDING` 并停自动重试，不得自动 `FAILED_PERMANENT`**（仅人工放弃可置）。业务处置只允许三条：①人工 re-arm（真实 S6 证据 + 授权 + 审计，同 `refund_id`）后重评；②用户改整组/改诉求后，经 AC-62/D-24 授权释放旧承诺并以新 `refund_id` 重新申请；③人工放弃（`NOWB abandon`：停止自动重试、申请/task 记 `FAILED_PERMANENT`、admission 保持 REVIEW、承诺 `RESERVED`、组仍不关闭、**不释放**）；如需释放额度，按 AC-62/D-24 **另行授权**（只释放额度，不恢复 permit/不关闭组/不写 `DONE`）。处置 SLA 与升级见 AC-72。
 - **零元不进入 S20（v1.11，QC R4-B2）**：零元路径（`source=system_zero`）无 Tx1、无 Payment、无承诺，**SHALL NOT 持久化 `REVIEW_REQUIRED`、不写 admission/`S19`/`DONE`**；`CONSUMED+无运单` 时只返回 `REFUND_ADMISSION_CONFLICT` + 告警，同 `refund_id` 重放重新探测（无副作用），有限次后进人工队列（AC-67/AC-72）。不得为凑“可持久化”而伪造 `PENDING` 行或 `DONE(zero_amount)`。
 - **S20 的审计载体（v1.11，QC R4-B3，D-32）**：S20 是裁决状态，不是行级历史表。复核可追溯性由以下**既有载体**共同保证：①`order_refund_admissions` 行不删除，`version` 单调递增、`created_at`/`updated_at` 保留首次进入与最近处置时间；②发起方镜像 `last_error`（普通售后 `after_sale_refund_tasks.last_error`；TCC `refund_batches.last_error`）写入稳定 `reason` 与 ops 工单号；③结构化日志记录进入/每次 re-arm/处置事件；④ops 工单记录操作人/授权人/证据/金额/原因。**行内历史值或独立审计表＝`REVIEW-AUDIT-01`（DEFERRED，另立 L2）**；本版不要求、不阻塞 AC-69/AC-72 的后端验收，也不得声称行级历史已实现。
 
@@ -328,11 +328,11 @@ adr: [0007]
 **AC-62** 准入不可逆与退款承诺的人工释放
 
 - WHEN 组级退款已取得准入结果（`PRE_SHIP_REVOKED` 或 `POST_SHIP_ALLOWED`），THE SYSTEM SHALL 保持该组许可为终态；不得把 `REVOKED` 改回 `CONSUMED`，不得为同一组恢复可发货，也不得因退款失败/放弃而重建许可。
-- WHILE 某 `refund_id` 的裁决为 `REVIEW_REQUIRED`，THE SYSTEM SHALL 保持承诺 `RESERVED`、许可原值、组未关闭；`REVIEW_REQUIRED` 不是准入结果，不得据此触发任何自动释放或退款。IF 人工放弃该复核项，THEN THE SYSTEM SHALL 只按本条 D-24 授权释放承诺（只释放额度、不恢复许可、不关闭组、不写 `DONE`），并保留复核记录与审计。
+- WHILE 某 `refund_id` 的裁决为 `REVIEW_REQUIRED`，THE SYSTEM SHALL 保持承诺 `RESERVED`、许可原值、组未关闭；`REVIEW_REQUIRED` 不是准入结果，不得据此触发任何自动释放或退款。**人工放弃分两步**：①`NOWB abandon` 只停止自动重试并把申请/task 记 `FAILED_PERMANENT`（有 task/application 时），admission 保持 `REVIEW_REQUIRED/PENDING_REMOTE`、承诺 `RESERVED`、许可原值、组未关闭；**不释放**、不写 `DONE`、0 Payment，**且必须取得本条 D-24 的书面授权**（`owner_approval_ref`）；②仅在申请已 `FAILED_PERMANENT`（Step 1 之后，保持 `FAILED_PERMANENT` 记录）或 `REJECTED/CANCELLED`（打款前终止，保持 `REJECTED/CANCELLED` 记录）、且取得本条 D-24 授权时，THE SYSTEM SHALL 执行一次 `RESERVED→RELEASED`（只释放额度、不恢复许可、不关闭组、不写 `DONE`）；②路径不得在 abandon 前释放；①路径不要求 Step 1。**release 不改 admission（仍 `REVIEW_REQUIRED`）**；不得把 abandon 当作已释放/已退款。两步都必须保留复核记录与审计。
 - WHEN 退款执行进入 `FAILED_PERMANENT` 或运营决定放弃该笔退款，THE SYSTEM SHALL 保持该笔退款承诺为 `RESERVED`、继续占用可退额度，并进入人工授权队列；在人工授权完成前不得释放额度，也不得把该退款标成已退款/已完成。
 - WHEN 受理人工释放请求，THE SYSTEM SHALL 按 **D-24 已批准矩阵（HUMAN APPROVED 2026-11-24（默认））** 执行：仅授权角色可授权；金额 ≥1000 元必须双人复核；全量审计；并校验最小证据字段：授权单号、操作人/授权人、时间、金额、原因码、证据引用、有效期；IF 任一字段缺失、越权、超阈值未复核、授权过期/被撤销，THEN THE SYSTEM SHALL 拒绝 `RESERVED→RELEASED`，不得改变任何额度或状态，并返回 `REFUND_RELEASE_NOT_AUTHORIZED`。
 - IF 释放请求的 `refund_id` 不存在、承诺不属于该订单/组、或授权金额与承诺金额不一致，THEN THE SYSTEM SHALL 拒绝并返回 `REFUND_COMMITMENT_CONFLICT`，不得按最近记录猜测，也不得部分释放。
-- WHEN 人工授权释放同一 `refund_id`，THE SYSTEM SHALL 在满足版本/租约条件的前提下幂等执行**一次** `RESERVED→RELEASED`，只释放该笔承诺占用的额度，记录审计（授权人/时间/原因/释放前后额度/`refund_id`），并保持 permit 终态、退款申请 `FAILED_PERMANENT` 记录、组退款进度与订单生命周期不变。
+- WHEN 人工授权释放同一 `refund_id`，THE SYSTEM SHALL 在满足版本/租约条件的前提下幂等执行**一次** `RESERVED→RELEASED`，只释放该笔承诺占用的额度，记录审计（授权人/时间/原因/释放前后额度/`refund_id`），并保持 permit 原值、申请的原终止记录（`REJECTED/CANCELLED` 或 `FAILED_PERMANENT`）、组退款进度与订单生命周期不变。
 - IF 同一 `refund_id` 重复提交释放，THEN THE SYSTEM SHALL 返回首次释放结果，不重复释放额度；IF 两个执行者并发释放同一承诺，THEN THE SYSTEM SHALL 以版本化条件迁移与执行租约（CAS/lease）裁决，只允许一个成功，另一个返回当前状态且不得写状态。
 - IF 该承诺已 `SETTLED`（Payment 已退款）或已 `RELEASED`，THEN THE SYSTEM SHALL 拒绝再次释放并告警，不得双重扣减，也不得把已退金额退回额度；IF 释放金额与该承诺 `RESERVED` 金额不等，THEN THE SYSTEM SHALL 拒绝部分释放或超额释放，不得拆分承诺。
 - IF Payment 已有该 `refund_id` 的退款成功事实但承诺仍为 `RESERVED`（对账窗口），THEN THE SYSTEM SHALL 先按 Payment 事实收敛为 `SETTLED`，不得释放，也不得把已退金额重新计入可退余额。
@@ -460,9 +460,9 @@ adr: [0007]
 - IF 同一 `refund_id` 再次申请，THEN THE SYSTEM SHALL 在**任何 Payment 读与任何远程探测之前**先读取已持久化裁决并返回同一结果：`PRE`/`POST` 返回同一成功结果；`REVIEW_REQUIRED` 返回同一 `REFUND_ADMISSION_CONFLICT`（稳定 `reason`、`refund_id/order_no/group_no` 与 `manual_queue=AC-27-NOWB-01`），且 SHALL NOT 重新探测、SHALL NOT 新增任何写入（含 outbox/释放/commitment）。仅当裁决仍为 `PENDING_REMOTE` 且无复核标记时才重跑准入。
 - WHILE 裁决为 `REVIEW_REQUIRED`，THE SYSTEM SHALL 保持许可原值（`CONSUMED` 不得改 `REVOKED`）、承诺 `RESERVED`、订单生命周期/组退款进度/预留不变；不得调用 `Payment.Refund/RefundBatch`、不得写释放、不得关闭组、不得写 `DONE`。
 - IF 复核期间发起方自动重试（售后任务/TCC 批次），THEN THE SYSTEM SHALL 幂等返回同一裁决，不改变结论；**IF 普通售后的自动重试达到发起方上限（含既有 8 次），THEN AfterSales SHALL 保持 task `PENDING`、停止自动重试并转入人工队列，SHALL NOT 自动置 `FAILED_PERMANENT`**（`FAILED_PERMANENT` 只允许人工放弃并记录授权）；TCC 批次按 AC-71 置 `MANUAL_HOLD`。不得把复核结果当作已退款、已关闭或静默丢弃，也不得自动重新探测。
-- WHEN 受控人工 re-arm，THE SYSTEM SHALL 只允许授权角色在“真实 S6 证据 + 授权 + 审计工单”齐备时执行**一次**版本化清除，使该 `refund_id` 回到 `PENDING_REMOTE` 重评；IF 证据不足、越权、重复 re-arm、或 re-arm 后仍不可判定，THEN SHALL 拒绝/保持 `REVIEW_REQUIRED` 并保留审计，不得改许可/承诺/资金。
+- WHEN 受控人工 re-arm，THE SYSTEM SHALL 只允许授权角色在“真实 S6 证据 + 授权 + 审计工单”齐备时执行**一次**版本化清除，使该 `refund_id` 回到 `PENDING_REMOTE` 重评；IF 证据不足、越权、重复 re-arm、或 re-arm 后仍不可判定，THEN SHALL 拒绝/保持 `REVIEW_REQUIRED` 并保留审计，不得改许可/承诺/资金。**abandon 后禁止 re-arm**（application/task 已 `FAILED_PERMANENT`，human-owned）；续办只能 Step 2 释放 + 新 `refund_id`。
 - IF 需要以新 `refund_id` 继续同组退款，THEN THE SYSTEM SHALL 先按 AC-62/D-24 处置旧承诺（用户撤回/业务驳回，或人工放弃后授权释放），再由新申请重新准入；不得改动旧 `refund_id` 的金额、组或复用其复核结论。
-- WHEN 复核项收敛（PRE/POST/人工放弃/用户改整组），THE SYSTEM SHALL 保留**可追溯复核审计**（不是行级历史字段）：①`order_refund_admissions` 行不得删除，`version` 单调递增、`created_at`/`updated_at` 保留首次进入与最近处置时间；②复核进入与每次处置 SHALL 按 AC-72 的**唯一格式**写发起方镜像 `last_error`（普通售后 `after_sale_refund_tasks.last_error`；TCC `refund_batches.last_error`），长度受既有列宽（512/1024）约束；③结构化日志 SHALL 记录进入/每次 re-arm/处置事件；④ops 工单 SHALL 记录操作人/授权人/证据/时间/金额/原因（`ticket` 见 AC-72 的稳定 id）。行内历史值或独立审计表归 `REVIEW-AUDIT-01`（DEFERRED，另立 L2），本版不要求；不得以“删除/重置 admission 行、清空 `last_error`、缺失日志”作为复核处置。
+- WHEN 复核项处置（PRE/POST、NOWB abandon、AC-62 释放、用户改整组），THE SYSTEM SHALL 保留**可追溯复核审计**（不是行级历史字段）：①`order_refund_admissions` 行不得删除，`version` 单调递增、`created_at`/`updated_at` 保留首次进入与最近处置时间；②复核进入与每次处置 SHALL 按 AC-72 的**唯一格式**写发起方镜像 `last_error`（普通售后 `after_sale_refund_tasks.last_error`；TCC `refund_batches.last_error`），长度受既有列宽（512/1024）约束；③结构化日志 SHALL 记录进入/每次 re-arm/处置事件；④ops 工单 SHALL 记录操作人/授权人/证据/时间/金额/原因（`ticket` 见 AC-72 的稳定 id）。行内历史值或独立审计表归 `REVIEW-AUDIT-01`（DEFERRED，另立 L2），本版不要求；不得以“删除/重置 admission 行、清空 `last_error`、缺失日志”作为复核处置。
 
 **AC-70** 复核决定的产生条件（整组 / 部分金额 / legacy）
 
@@ -484,7 +484,7 @@ adr: [0007]
 - WHEN 该裁决已持久化，THE SYSTEM SHALL 将 TCC 批次置 `MANUAL_HOLD`（人工持有；不得 `DONE`/`ADMITTED`/`PAYING`/`FAILED_PERMANENT`），该组申请保持 `PENDING` 且 `admission_result=REVIEW_REQUIRED`，并记录可查询原因（`batch_id` 级 `last_error` 或等价持久字段）以便 ops 发现。
 - WHILE 批次为 `MANUAL_HOLD`，THE SYSTEM SHALL 停止自动重试/续跑/打款；不得只对已准入组打款（AC-51/AC-65 的“全部活动组准入后才打款”与 Σ 预检不变）；不得把该组当已退款/已释放/已关闭。
 - IF 同订单其他组、其他订单或其他 `payment_no` 的补偿/退款，THEN THE SYSTEM SHALL 不受本批 `MANUAL_HOLD` 阻塞：仅本批阻塞；同订单其他组保持未关闭、不得打款，直到本批处置完成；其他订单/批次不受影响。
-- WHEN 人工 re-arm 完成，THE SYSTEM SHALL 允许同一 `batch_id` 与同一组 `refund_id=tcc:<payment_no>:<group_no>` 重新进入准入（复用同一批次/标识，不新建第二套退款标识）；IF 重评得到 PRE/POST，THEN 继续原 Σ 预检与逐组打款（跳过已 `SETTLED`/已退款组，不重复打款）；IF 仍不可判定，THEN 再次回到 `MANUAL_HOLD`。
+- WHEN 人工 re-arm 完成（**仅 abandon 前**；abandon 后禁止 re-arm，续办新 `refund_id`），THE SYSTEM SHALL 允许同一 `batch_id` 与同一组 `refund_id=tcc:<payment_no>:<group_no>` 重新进入准入（复用同一批次/标识，不新建第二套退款标识）；IF 重评得到 PRE/POST，THEN 继续原 Σ 预检与逐组打款（跳过已 `SETTLED`/已退款组，不重复打款）；IF 仍不可判定，THEN 再次回到 `MANUAL_HOLD`。
 - IF 批次 `MANUAL_HOLD` 超过 AC-72 的处置 SLA，THEN THE SYSTEM SHALL 升级告警至运营负责人/财务；不得自动关闭批次、自动释放、自动退款或删除批次记录。
 
 **AC-72** 复核决定的可见性、SLA、owner 与对账（后端段；告警规则/用户入口另立）
@@ -625,7 +625,7 @@ PENDING --> PROCESSING --> DONE
 ```text
 RESERVED --Payment 退款成功--> SETTLED（终态）
 RESERVED --打款前 REJECTED/CANCELLED--> RELEASED（终态）
-RESERVED --FAILED_PERMANENT/人工放弃 + 人工授权--> RELEASED（终态）
+RESERVED --FAILED_PERMANENT/abandon + AC-62/D-24 授权（另行动作，不得由 abandon 顺带）--> RELEASED（终态）
 
 禁止：SETTLED -> RELEASED；RELEASED -> RESERVED；任何 worker 自动 RELEASED
 ```
@@ -675,28 +675,30 @@ PENDING_REMOTE --AC-50 合法未离仓分支（NONE→REVOKED / REVOKED 幂等 /
 PENDING_REMOTE --已离仓（S6 或 Order 组投影 SHIPPED/RECEIVED）--> POST_SHIP_ALLOWED（准入成功终态）
 PENDING_REMOTE --CONSUMED+无运单（整组） / 部分金额不可判定 / legacy 不可判定--> REVIEW_REQUIRED（自动路径终止；业务未终）
 REVIEW_REQUIRED --人工 re-arm（真实 S6 证据 + 授权 + 审计，一次）--> PENDING_REMOTE（重评）
-REVIEW_REQUIRED --人工放弃（AC-62/D-24 授权释放）--> REVIEW_REQUIRED 保留 + 承诺 RELEASED + 申请 FAILED_PERMANENT（组仍未关闭）
+REVIEW_REQUIRED --NOWB abandon（不释放）--> REVIEW_REQUIRED 保留 + 申请/task FAILED_PERMANENT + 承诺 RESERVED + 组仍未关闭
+REVIEW_REQUIRED --AC-62/D-24 释放（② FAILED_PERMANENT 路径）--> REVIEW_REQUIRED 保留 + 承诺 RELEASED + 申请 FAILED_PERMANENT（组仍未关闭）
+REVIEW_REQUIRED --AC-62 ① REJECTED/CANCELLED（申请终止）--> REVIEW_REQUIRED 保留 + 承诺 RELEASED + 申请 REJECTED/CANCELLED（组仍未关闭）
 REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请重新准入（旧复核记录保留）
 
 禁止：REVIEW_REQUIRED -> PRE/POST（自动）；REVIEW_REQUIRED -> 已退款/已关闭/已释放（自动）；
-      自动 re-arm；删除 REVIEW_REQUIRED 记录；把 PENDING_REMOTE 当结果；用取消运单副作用分类部分金额
+      自动 re-arm；abandon 后 re-arm；删除 REVIEW_REQUIRED 记录；把 PENDING_REMOTE 当结果；用取消运单副作用分类部分金额
 ```
 
 - 准入成功终态只有 `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED`，且必须 `state = result`；`REVIEW_REQUIRED` 是**自动路径终止、业务未终止**的复核标记，非终态，SHALL NOT 参与关闭/打款/释放判定。
 - `REVIEW_REQUIRED` 不改变 S5 许可、S15 承诺、S9 进度、订单生命周期、预留；S20 只表达“该 `refund_id` 的准入需要人工复核”。
 - **载体与审计（v1.11，R4-B1/B3 + R5-B1）**：S20 的唯一权威行是 `order_refund_admissions`（按 `refund_id`）；普通售后/TCC/legacy 组级都写该行，发起方镜像按 AC-69/AC-72 分路径（有 `refund_applications` 行才写该行；普通售后/legacy 由 **AfterSales** 写 `after_sale_refund_tasks.last_error`＝`REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`，task 保持 `PENDING`、不得新建 `refund_applications`、达到重试上限不自动 `FAILED_PERMANENT`）。审计不是行级历史：`admission` 行不删除 + `version`/时间戳 + 镜像 `last_error` + 日志 + ops 工单（D-32）；`REVIEW-AUDIT-01` 为 DEFERRED。
-- 同一 `refund_id` 的自动重试幂等返回同一裁决且不重探；人工 re-arm 与 AC-62 释放是唯一继续路径（AC-69/AC-72）。
+- 同一 `refund_id` 的自动重试幂等返回同一裁决且不重探；人工 re-arm、NOWB abandon（停止重试，不释放）与 AC-62/D-24 释放（另行动作）是仅有的人工路径（AC-69/AC-72）。
 
 **“持久化后同 `refund_id` 返回同一结果”与“申请保持可重试”的分界（QC R3-B4）**：
 
 | 情形 | 结果 | 是否收敛/可继续 | 可重试口径 |
 |---|---|---|---|
 | `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED`（`state=result`） | 准入成功终态 | 已完成准入 | 不重评；重复申请返回同一成功结果（供幂等重放） |
-| `REVIEW_REQUIRED`（`state=PENDING_REMOTE`） | 复核决定（非终态、非结果） | 自动路径终止 | 自动重试只返回同一 `REFUND_ADMISSION_CONFLICT`（幂等、不收敛）；**人工 re-arm 后可重评**；或经 AC-62 释放后以**新 `refund_id`** 重新申请 |
+| `REVIEW_REQUIRED`（`state=PENDING_REMOTE`） | 复核决定（非终态、非结果） | 自动路径终止 | 自动重试只返回同一 `REFUND_ADMISSION_CONFLICT`（幂等、不收敛）；**人工 re-arm 后可重评**；或 **NOWB abandon（停止重试，不释放）**；或经 AC-62 释放后以**新 `refund_id`** 重新申请 |
 | `PENDING_REMOTE`（无复核标记） | 未决 | 继续探测 | 自动重试重跑准入并收敛（可重试） |
 | 零元 `CONSUMED+无运单` | 冲突（不持久化） | 未决 | 重放重新探测（无副作用）；有限次后人工队列 |
 
-**结论**：`REVIEW_REQUIRED` 既不是“可自动重试收敛”，也不是“业务终态”；它是**自动路径终态 + 业务未终**的人工持有态。AC-50:228 的“保持可重试”在 v1.11 收窄为“申请不丢失、幂等可重放；只有人工 re-arm（同 `refund_id`）或 AC-62 释放后新 `refund_id` 才能继续”，不得两者兼得而不定义。
+**结论**：`REVIEW_REQUIRED` 既不是“可自动重试收敛”，也不是“业务终态”；它是**自动路径终态 + 业务未终**的人工持有态。AC-50:228 的“保持可重试”在 v1.11 收窄为“申请不丢失、幂等可重放；只有人工 re-arm（继续准入）、NOWB abandon（停止重试，不继续准入）或 AC-62 释放后新 `refund_id`（继续退款）才能继续”，不得两者兼得而不定义。
 
 - 零元路径（`source=system_zero`）**不进入 S20**：不持久化 `REVIEW_REQUIRED`（无 Tx1/无承诺/无 Payment），只返回同一冲突并进人工队列（AC-67/AC-72）；不得因此伪造 `PENDING`/`DONE` 行。
 
@@ -910,6 +912,13 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 3. **取代 v1.11 §11 第 2/6 条与 `## 改动影响` §6 的旧引用口径**；§11 第 3 条的 addendum 版本时点已按本版改为“v1.11 批准时为 0.5；v1.12 起以 0.6 为准”。v1.6 已关闭 `AC50-OUTCOME-SPEC-SYNC`（§16.5 B-3：注改为 `PRE/POST/REVIEW_REQUIRED`，成功谓词指向 S20/AC-69），`SPEC-0002-REF-SYNC-01`（0001 §16.2）由本版关闭；v1.11 的对应段落作为历史记录保留，不再作为当前引用依据。
 4. **ADR addendum 0.5→0.6 在本版同步**：依据行与 §11 第 3 条统一指向 **0.6 errata（2026-11-26 C-5 `ACCEPTED`）**；0.6 追加 Tx2 CAS 双谓词（`REVIEW_REQUIRED` 行不可被自动探测覆盖，与 S20/AC-69/INV-51 一致）、ops.md 仅 runbook、proto 生成物提交方式、删除 gateway 文案、发布顺序/兼容矩阵、AfterSales 收窄到 `workers.go` 等实现约束，不改变 0002 的 AC/裁决语义。**不在本版**：`docs/ops.md:941-1210` 的 runbook 行号刷新、`REVIEW-REQUIRED-*`/`REVIEW-AUDIT-01` 交付，另案同步。
 
+**v1.13 与既有契约的关系**：
+
+1. 本 Spec v1.13 不废止 v1.12 的任何 INV/AC；只把 AC-62 第 2 条、S20 ③ 与 §5.7/§5.10 图的“人工放弃”改为**两步模型**（NOWB abandon 不释放；AC-62/D-24 释放另行动作），并同步 SPEC-0001 v1.7 §16.2 终态②；**取代 v1.11 §11 第 2 条的单步“人工放弃→AC-62 授权释放”表述（作为历史记录保留）**；不新增/删除/重编号 AC，不改 §15 表。
+2. 两步模型的人类依据：2026-11-28 reset（abandon/release 两步）+ 2026-11-29 `OPS-RUNBOOK-01`（abandon ≠ AC-62 release）；规程见 `docs/adr/0007-amd1-addendum-ops-manual.md` DRAFT 1.0（`PAY-OPS-MANUAL-02`）；Addendum 0.6 §8.2/§8.3 的终态② 单步映射由 ADR §9 取代。
+3. **能力边界**：人工 replay 只修 `aftersale.completed` 组投影，不能驱动 `order_refund_admissions`；admission 的收敛只能走 re-arm（终态①）；abandon（终态②）不收敛 admission（保持 `REVIEW_REQUIRED/PENDING_REMOTE`），只停止自动重试；AC-62/D-24 释放只处理额度。
+4. 不登记 AC-61/62 整体；`AC-27-LIVE-01` 另立；AC-27/27A 仍按台账 ruling 6 = AC-REF；不 presets AC-VERIFIED。
+
 ---
 
 ## 12. 数据兼容、上线与回滚
@@ -928,6 +937,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 - 既有 `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED`/`PENDING_REMOTE` 行语义不变；`REVIEW_REQUIRED` 为新增值。旧代码读到该值必须 fail-closed（不得当 PRE/POST、不得打款/关闭），因此在回滚到旧版本前必须先审计是否存在 `REVIEW_REQUIRED` 行；不得自动把复核行重映射为 PRE/POST。
 - 本版**不新增 down migration**；回滚 = 新代码保留列/行、旧代码忽略未知值并阻断相关退款；数据回滚只允许人工审计修复（沿用 0017 口径）。
 - 存量由“无运单→PRE”写出的错误 PRE 不因本版自动合法，仍按 SPEC-0001 §16.2 `AC-27-NOWB-01` 一次性审计；本版不改 SPEC-0001 文本，也不替代该审计。
+- **abandon ≠ 已退款/已关闭/已释放（v1.13）**：abandon 后 admission 仍 `REVIEW_REQUIRED/PENDING_REMOTE`、承诺仍 `RESERVED`，计入 AC-72 backlog；AC-62 释放只释放额度，不改变 permit/组/订单生命周期。AC-72 的“未处置”口径不含已 abandon 的人工持有项；abandon 项按负债单列，不触发 7 天未处置阻断（告警规则归 REVIEW-REQUIRED-ALERTS-01）。
 - 复核决定的持久性依赖既有准入记录/申请行；若 Architect 为人工队列新增持久索引/字段或独立审计表，须另立 L2（迁移 + 回滚 + 旧镜像 smoke），不得夹带在本版实现。
 
 ---
@@ -1017,6 +1027,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | **v1.10（approved）** | 2026-11-25 | 按 Director K-8 指示做 PO amendment：AC-66、§5.9、D-27、§9、§12 将已退役 `G-4` / 已删除 `--release --range` 替换为 K-6 人工门禁口径——`SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + review-tracking 记录（协作闸门已退役，无命令可跑）`；保留 Director/人类批准、§7 矩阵、五方终态、移除日期与回滚路径；Director 2026-11-25 批准 | 仅 AC-66 语义更新；D-27 改引 ADR-0007 Rev 2.3（latest）；不新增/删除 AC、INV；v1.10 approved |
 | **v1.11（approved，`PAY-AC50-REVIEW-01`）** | 2026-11-26 | **change_id `PAY-AC50-REVIEW-01`（L2，Phase 0 L2-C1；Parent `PAY-SETTLE-01` 冻结，仅历史引用）；Director 2026-11-26 授权 PO 升版**（QC R3 delta + **R4 delta + R5 delta + R6 delta**）：为 AC-50 `CONSUMED+无运单` 增加有界、可持久化的复核决定 `REVIEW_REQUIRED`（唯一权威载体 `order_refund_admissions`；发起方镜像分路径：TCC `refund_applications.admission_result`/`PENDING`、普通售后 `after_sale_refund_tasks.PENDING`+`last_error`、不得新建 `refund_applications`；TCC 批次 `MANUAL_HOLD`；错误码仍 `REFUND_ADMISSION_CONFLICT`）；明确“持久化后同 `refund_id` 返回同一裁决”与“可重试”的分界；部分金额 `CONSUMED` 禁止取消副作用（D-31）；**零元不进入 S20、不持久化（R4-B2）**；**审计载体复用 admission 行 + `version`/时间戳 + 镜像 `last_error` + 日志 + ops 工单，行级历史归 `REVIEW-AUDIT-01`（R4-B3，D-32）**；**AC-72 三段：用户入口归 `REVIEW-REQUIRED-ENTRY-01`（R4-M2，D-33）、5 分钟告警规则归 `REVIEW-REQUIRED-ALERTS-01`（R5-M3，D-34）**；**`last_error` 统一为 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（R5-M4，含 512/1024 截断规则）**；**普通售后由 AfterSales 写 task 镜像、保持 `PENDING`、达到重试上限不自动 `FAILED_PERMANENT`（R5-B1）**；**canonical 定稿 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（无 `arm`、含 `truncated=1` 截断与解析契约；D-35），O19/O23/TestAC69/TestAC72 同一解析器（R6-B2）**；ADR 引用改 0.5（R4-M1）；`tcc_*.go` 实现批准点写清（R4-M3）；新增 S20、INV-51/52、AC-69…72、§5.10、E32…E35、D-30…D-34、`## 改动影响` | 影响 AC-50/51/61/62/65/67（不重编号）、INV-45/46/36/43/44/50；新增 S20/INV-51/52/AC-69…72；无 schema/迁移/回填；普通售后不新增 `refund_applications` 行；BFF 入口不在本 change；AC-69…72 以延期行登记且 AC-72 分段；实现须 QC round 7 + ADR 0.5 `ADR_APPROVED` + SPEC `SPEC_APPROVED` + Lead Plan/Tasks；不交付 T2/T3/T4.4/T5；SPEC 仍非 Release PASS |
 | **v1.12（approved，`SPEC-0002-REF-SYNC-01`）** | 2026-11-29 | 只同步 SPEC-0001 引用 v1.5（`4215b3c`）→ v1.6（`f1f7af1`；historical 2026-11-28）与 ADR addendum 0.5→0.6（`ACCEPTED`）：更新 §依据、§11（新增 v1.12 关系块 + §11.3 版本时点）、§15.2 注；关闭 `SPEC-0002-REF-SYNC-01`（0001 §16.2）；同步 `AC50-OUTCOME-SPEC-SYNC` 的关闭（0001 v1.6 §16.5）；不改 AC/INV/行为/§15 表 | 仅引用/版本元数据；无 schema/代码/AC 状态变化；独立审查 PASS（B-1 闭环）+ 人类 2026-11-29 批准 |
+| **v1.13（approved，`PAY-OPS-MANUAL-02`）** | 2026-11-29 | AC-62 第 2 条 + S20 ③/§5.7/§5.10 改为 **NOWB abandon / AC-62 释放两步**；AC-69/71 补 abandon 后禁止 re-arm；同步 SPEC-0001 v1.7 §16.2 终态②；ADR `0007-amd1-addendum-ops-manual.md` 1.0；不改 AC/INV 其他正文/§15 表（release 实现不变） | 仅契约措辞/边界；无代码/schema/迁移；独立审查 PASS（B-1…B-4 闭环）+ 人类 2026-11-29 批准 |
 
 
 ---
@@ -1049,6 +1060,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | Product Owner | `PAY-AC50-REVIEW-01` **R6 delta**（QC R6）：**canonical 定稿**为 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（无 `arm`；`ticket` 系统派生非空；确定性截断追加 ` truncated=1`；解析契约：未截断逐字符相等、截断匹配固定正则、未知 key/空 ticket/`arm`＝不可解析告警；单一解析器覆盖 512/1024；新增 D-35）；`TestAC69`/`TestAC72`/O19/O23 按同一契约（ADR 的 O19/O23 不得要求 `arm`/空 ticket）；全文档确认 REVIEW 任务 ≥8 次仍 `PENDING`、不自动 `FAILED_PERMANENT`（R6-B1，ADR §7.3 须删除该句）；仅改本文件、未 commit | 2026-11-26 |
 | 甲方（Director） | **2026-11-26 批准 SPEC-0002 v1.11**（approved）；同日 `ADR_APPROVED`（0.5）；QC R8 `READY`（`edebb85`）；实现仍须按 §11 批准点与 `PAY-AC50-REVIEW-01` Plan/Tasks 启动，不构成 Release PASS/AC-VERIFIED | 2026-11-26 |
 | 甲方（Director） | **2026-11-29 批准 SPEC-0002 v1.12**（approved）：只同步 SPEC-0001 v1.6（`f1f7af1`；historical）与 ADR Addendum 0.6（C-5 ACCEPTED）引用；不改 AC/INV/行为/§15 表；不构成 Release PASS/AC-VERIFIED | 2026-11-29 |
+| 甲方（Director） | **2026-11-29 批准 SPEC-0002 v1.13**（approved）：NOWB abandon / AC-62 释放两步；AC-62/69/71 保持“有引用”；不构成 Release PASS/AC-VERIFIED | 2026-11-29 |
 
 ---
 
@@ -1087,16 +1099,16 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | AC-59 | 未验证 | 测试 | -（无证据；`ac-coverage.tsv:28`） | reviewer-r04（T5.0） |
 | AC-60 | 已验证 | 测试 | `TestAC60LegacyRefundAllocationIdempotent`/`TestAC60ShippingConfirmsHeldAndBlocksMissing` + T5 `TestT5RealMigration...`/`TestAC60Historical...`；无售后自动分配 `legacy:<order_no>:<seq>`；HELD→Confirm、MISSING→缺货/退款；CONFIRMED 代码路径；`REV-PAY-SETTLE-01-T5-AC60.md`；D-11 重试上限为 NB | reviewer-syntax |
 | AC-61 | 有引用 | 可观测指标 | `docs/ops.md`（runbook/人工重放）；`internal/services/order/ac50_review_audit_fault_test.go:18` | reviewer-r04（T0–T8） |
-| AC-62 | 已验证 | 测试 | T3.2 ops CLI：`ReleaseRefundCommitment` 只 `RESERVED→RELEASED`、D-24 字段/阈值/双人/过期/金额/幂等/并发/dry-run；`TestReleaseCommitment*` 7 PASS；`REV-PAY-SETTLE-01-T3.2.md`；“仅授权角色”/Payment 对账窗口为 ops 部署控制 NB | reviewer-syntax |
+| AC-62 | 有引用 | 测试 | T3.2 ops CLI：`ReleaseRefundCommitment` 只 `RESERVED→RELEASED`、D-24 字段/阈值/双人/过期/金额/幂等/并发/dry-run；`TestReleaseCommitment*` 7 PASS；`REV-PAY-SETTLE-01-T3.2.md`；“仅授权角色”/Payment 对账窗口为 ops 部署控制 NB；v1.13 Step 1 abandon/两步顺序未验证（`PAY-OPS-MANUAL-02` Spec 草案，§15.1 由审查者更新） | reviewer-syntax；reviewer-pay-ops-manual-02（v1.13 状态） |
 | AC-63 | 已验证 | 测试 | `TestLegacy24hAckThenPaymentAndExpiredRefund`/`TestLegacy24hFailedAckKeepsCompensatingAndPaysNothing` + T5 `TestAC63LegacyResolutionAndQueue`（unique/ambiguous/zero/COMPENSATING）+ 既有 expiry/Payment；多组人工按 ADR-0011 A；`REV-PAY-SETTLE-01-T5-P3B.md` | reviewer-syntax |
 | AC-64 | 未验证 | 测试 | -（无证据；`ac-coverage.tsv:33`） | reviewer-r04（T5.0） |
 | AC-65 | 有引用 | 测试 | `internal/services/order/t17_evidence_integration_test.go:26,83,204,306,371,442`；`internal/services/order/tcc_review_integration_test.go:34,137,228`（MySQL+race @ 3ce0d7d） | reviewer-r04（T0–T8） |
 | AC-66 | 未验证 | 测试 | -（无证据；`ac-coverage.tsv:35`） | reviewer-r04（T5.0） |
 | AC-67 | 有引用 | 测试 | `internal/services/order/ac50_review_integration_test.go:159,567,597`；`internal/services/aftersales/zero_refund_integration_test.go:497` | reviewer-r04（T0–T8） |
 | AC-68 | 未验证 | 测试 | -（无证据；`ac-coverage.tsv:37`） | reviewer-r04（T5.0） |
-| AC-69 | 已验证 | 测试 | `internal/services/order/ac50_review_integration_test.go:102,159,261`；`internal/services/order/ac50_review_audit_fault_test.go:18`；`internal/services/order/ac50_review_race_test.go:179`；`internal/services/aftersales/review_task_integration_test.go:33,64`（MySQL+race @ 3ce0d7d） | reviewer-r04（T0–T8） |
+| AC-69 | 有引用 | 测试 | `internal/services/order/ac50_review_integration_test.go:102,159,261`；`internal/services/order/ac50_review_audit_fault_test.go:18`；`internal/services/order/ac50_review_race_test.go:179`；`internal/services/aftersales/review_task_integration_test.go:33,64`（MySQL+race @ 3ce0d7d）；v1.13 新增“abandon 后禁止 re-arm”子句未验证（`PAY-OPS-MANUAL-02` Spec 草案） | reviewer-r04（T0–T8）；reviewer-pay-ops-manual-02（v1.13 状态） |
 | AC-70 | 已验证 | 测试 | `internal/services/order/ac50_review_integration_test.go:203,347,374,405,438,469,510,537`（MySQL+race @ 3ce0d7d） | reviewer-r04（T0–T8） |
-| AC-71 | 已验证 | 测试 | `internal/services/order/tcc_review_integration_test.go:34,137,228`；`internal/services/order/ac50_review_integration_test.go:640`（MySQL+race @ 3ce0d7d） | reviewer-r04（T0–T8） |
+| AC-71 | 有引用 | 测试 | `internal/services/order/tcc_review_integration_test.go:34,137,228`；`internal/services/order/ac50_review_integration_test.go:640`（MySQL+race @ 3ce0d7d）；v1.13 新增“仅 abandon 前 re-arm”子句未验证（`PAY-OPS-MANUAL-02` Spec 草案） | reviewer-r04（T0–T8）；reviewer-pay-ops-manual-02（v1.13 状态） |
 | AC-72（后端段） | 已验证 | 测试 / 可观测指标 | `internal/services/order/worker_test.go:14`；`internal/platform/metrics/metrics_test.go:11`；`docs/ops.md`（Refund review queue） | reviewer-r04（T0–T8）；reviewer-c3（分段落表） |
 
 **AC-72 不是整体已验证**：上表只含后端段（复核 metric/结构化事件字段可供采集、SLA/升级、owner、对账）；`REVIEW-REQUIRED-ALERTS-01`（5 分钟告警规则/值班部署）与 `REVIEW-REQUIRED-ENTRY-01`（用户可见文案/人工入口）为 **未验证**，见 §15.3。不得据本表声称“5 分钟告警已上线”。

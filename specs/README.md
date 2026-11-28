@@ -4,11 +4,11 @@
 
 | ID | Title | Status | Version | Authority path | Owner | Supersedes | ADR |
 |---|---|---|---|---|---|---|---|
-| SPEC-0001 | 多仓按数量拆行、选仓优先级与承运商签收 | historical (QC delta closed 2026-11-28) | 1.6 | [specs/0001-fulfillment-quantity-split/spec.md](0001-fulfillment-quantity-split/spec.md) | Product Owner | 无 | ADR-0005 |
-| SPEC-0002 | 支付结算与履约准入 | approved | 1.12 | [specs/0002-payment-settlement-admission/spec.md](0002-payment-settlement-admission/spec.md) | Product Owner | 无 | ADR-0007 / Amd1 |
+| SPEC-0001 | 多仓按数量拆行、选仓优先级与承运商签收 | historical (QC delta closed 2026-11-28) | 1.7 | [specs/0001-fulfillment-quantity-split/spec.md](0001-fulfillment-quantity-split/spec.md) | Product Owner | 无 | ADR-0005 |
+| SPEC-0002 | 支付结算与履约准入 | approved | 1.13 | [specs/0002-payment-settlement-admission/spec.md](0002-payment-settlement-admission/spec.md) | Product Owner | 无 | ADR-0007 / Amd1 |
 
-- `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭）：行为/AC 定义保留；不再新增/改 AC；§17 表为历史状态，不作 current release evidence。
-- `SPEC-0002` 为 active；AC 状态以本 Spec §15 为准。v1.12 只同步 SPEC-0001 v1.6 与 ADR Addendum 0.6 引用（2026-11-29 批准），不改 AC/行为。
+- `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭；v1.7 2026-11-29 只同步 §16.2 终态② 为两步）：行为/AC 定义保留；不再新增/改 AC；§17 表为历史状态，不作 current release evidence。
+- `SPEC-0002` 为 active；AC 状态以本 Spec §15 为准。v1.13（2026-11-29 批准）把人工放弃改为 NOWB abandon / AC-62 释放两步；AC-62/69/71 仍“有引用”；v1.12 引用同步不变。
 - `specs/sdd-struct-align-01` 为 historical，不进入本 index，不再作为当前证据。
 - 新工作 `specs/<feature>/spec.md`；变更原地更新；evidence 放 `specs/<id>/evidence/<change_id>/`。
 - legacy `docs/specs/` 仅保留重定向；无 active Spec。

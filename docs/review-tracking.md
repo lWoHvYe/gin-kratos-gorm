@@ -13,6 +13,16 @@ and the stated verification exist; `partial` means a safe subset shipped and a
 named gap remains. This file was rewritten after a 2026-11-21 audit because the
 old table still described P2#10 as rejected and Phase 7 as not started.
 
+### 2026-11-29 人类批准: SPEC-0002-REF-SYNC-01 - SPEC-0002 v1.12 引用同步（0001 v1.6 / Addendum 0.6）
+
+- Actor / Reviewed-by: `lead`（作者，记录人类批准）/ `reviewer-spec0002-refsync`（B-1 复跑 PASS，`5db2f97`）; 级别: 契约变更; 阶段: Spec; base..head: `1392246..工作树`（被批准字节 `specs/0002-payment-settlement-admission/spec.md` blob `5db2f97`/sha256 `f81f0df5…`；批准提交只加 `status/approved_by/approved_at`/标题/§13/§14 元数据，规范正文不变）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` v1.12（approved）；SPEC-0001 v1.6（`f1f7af1`；historical `dee75b0`）；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` 0.6（C-5 ACCEPTED）
+- 结论: 批准（引用同步）；范围: 只批准 v1.12 的 0001 v1.6 / Addendum 0.6 引用同步与两个同步债的关闭；不改 0002 的 AC/INV/行为/§15 表；release_status: NOT RELEASE
+- 取代: 2026-11-29 SPEC-0002-REF-SYNC-01 首轮 FAIL（B-1 已由 PASS 关闭）；不取代 ruling 6/AC-27A SCOPED-PASS
+- 阻断项: 无; 待办: ①提交 v1.12（spec + README + 台账）；②0001 §16.2 的 `SPEC-0002-REF-SYNC-01` 行由台账记关闭（0001 文本不改）；③`AC-27-NOWB-01` 终态②/`AC-27-LIVE-01` 重放、`AC-50-FIX-01`、`AC-27A-STATE-01` 仍开；AC-27/27A 仍 AC-REF；④PAY-SETTLE T5 仍冻结
+- AC 位移: 无（未改 AC/§15 表；AC-27/27A 有引用不变；两个同步债不是 AC）
+- 验证: 2026-11-29；被批准字节 blob `5db2f97`/sha256 `f81f0df5…`；`git diff --check` exit 0；批准元数据提交后以提交字节为准；未跑测试（纯 Spec 引用同步，不声称测试通过）
+
 ### 2026-11-29 审查裁决: SPEC-0002-REF-SYNC-01 - SPEC-0002 v1.12 引用同步（B-1 复跑；PASS，本范围）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-spec0002-refsync`（独立 subagent，未参与写作）; 级别: 契约变更; 阶段: Spec; base..head: `1392246..工作树`（被审字节 `specs/0002-payment-settlement-admission/spec.md` blob `5db2f97`/sha256 `f81f0df5…`；工作树另含 `M docs/review-tracking.md`，不在本审查对象）

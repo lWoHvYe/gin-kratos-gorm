@@ -8,7 +8,7 @@
 2. **bugfix 不设特殊路由。** 已有行为被破坏、且已被批准 Spec 覆盖、且不触及契约主题时，按实现变更处理；否则按契约变更处理。不得用“bug”名义绕过 Spec/ADR。契约主题 = 新增/修改行为或 AC，或命中附录 B。
 3. **ADR 与修订。** 跨服务协议/事件、数据模型/迁移、状态机、并发控制方案、技术选型必须写 ADR；ADR 与 Spec 同批审查、同批批准。已批准 Spec/ADR 不得静默改写；要变就升版或写新 ADR 取代，并重新批准。Spec 写业务/AC，机制写 ADR；plan 只承载不需要 ADR 的局部设计。核心交易链路重构不得 Break Change；用双写/版本化事件/影子消费，并写收口、移除日期、回滚。
 4. **Spec 权威。** 一份业务能力只有一份权威 Spec；AC 状态只在权威 Spec 的验收状态表；已批准 Spec 的版本/生命周期只在 `specs/README.md`（草案期例外见 5）；运行状态只在台账。所有 active Spec 在 `specs/<id>/spec.md`；`docs/specs/` 只做重定向；不得同时维护两份权威。
-5. **状态唯一来源。** AC 状态只在权威 Spec 的验收状态表；Spec 版本/生命周期只在 `specs/README.md`；运行状态（裁决、冻结、批准、Release）只在 `docs/review-tracking.md`。plan/tasks/汇总文档不保存状态；任务勾选只是执行进度。草案期以 Spec YAML 的 `status` 为权威（不进 README）；批准后登记 `specs/README.md`，YAML 转为副本，冲突以 README 与台账为准。
+5. **状态唯一来源。** AC 状态只在权威 Spec 的验收状态表；Spec 版本/生命周期只在 `specs/README.md`；运行状态（裁决、冻结、批准、Release）只在 `docs/review-tracking.md`。plan/tasks/汇总文档不保存状态；任务勾选只是执行进度。草案期以 Spec YAML 的 `status`/`version` 为权威（不进 README）；批准后登记 `specs/README.md`，YAML 转为副本，冲突以 README 与台账为准。
 
 ## II. 独立审查
 

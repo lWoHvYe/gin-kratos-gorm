@@ -947,9 +947,10 @@ backend gauge values (`mall_refund_review_backlog`,
 > change ticket, DB audit logs and independent Reviewer verification. Do not
 > claim AC-62 “technical closure”, “the tool exists” or non-repudiation.
 > Waiver scope is `AC-27-NOWB-01` / `AC-27-LIVE-01` only; **AC-27A stays
-> AC-REF**, and AC-61/62 are not fully verified by this runbook. AC-27 may be
-> marked AC-VERIFIED only after the D1–D11 drill in
-> `scripts/drill-ops-replay.sh` plus the Reviewer's evidence.
+> AC-REF**. AC-27/27A status is owned by the ledger (2026-11-27 ruling 6:
+> AC-27 = AC-REF); this runbook **never presets AC-VERIFIED**. Drill + Reviewer
+> evidence are prerequisites at most; the status decision stays with the
+> reviewer and the human.
 >
 > Nothing here authorizes automatic re-arm, automatic release, automatic
 > group closure, permit restore or a second refund.
@@ -1041,12 +1042,16 @@ Do not touch the admission/amount; keep `last_error` for audit (the worker
 clears it on success). `FAILED_PERMANENT` tasks are never replayed; use a new
 `refund_id` under AC-62. REVIEW tasks take the NOWB path below.
 
-### D5/D5b/D6/D10 — NOWB re-arm (AC-27-NOWB-01 terminal ①)
+### D5/D5b/D6/D10 — NOWB re-arm (AC-27-NOWB-01 terminal ①; D6 already-shipped branch)
 
 **S6 evidence first.** Accept only Fulfillment-owned records for the exact
-`order_no` **and** `group_no`: a `shipments` row with `status='CANCELLED'`, a
-`shipment_events` CANCELLED row whose shipment belongs to the order, or an
-archived `shipment.cancelled`/carrier cancellation receipt. The Fulfillment
+`order_no` **and** `group_no`: for the PRE branch, a `shipments` row with
+`status='CANCELLED'`, a `shipment_events` CANCELLED row **joined to
+`shipments` on `shipment_no` and matching the same `order_no` +
+`fulfillment_group_no`**, or a carrier cancellation receipt / archived
+equivalent (the repo has **no** `shipment.cancelled` event); for the D6
+already-shipped branch, a `shipments` row with `status='SHIPPED'` for the
+same `order_no`+`group_no` (POST, group stays open, never PRE). The Fulfillment
 authorizer signs the `order_no+group_no` evidence on the ticket and archives
 its id/query output; `evidence_ref` must name it. A `shipments` row alone is
 not group proof, and “it existed but was lost” is accepted only from those
@@ -1092,8 +1097,9 @@ worker (5s tick), a TCC batch uses the existing `TccCancelMarkPaid`/DTM retry
 guess the source (`order_refund_admissions` has no source column). Still no
 waybill → `REVIEW_REQUIRED` again (`MANUAL_HOLD` batch, canonical task
 `last_error`); never write PRE/pay. Real `CANCELLED` converges to
-`PRE_SHIP_REVOKED`; real `SHIPPED` converges to `POST_SHIP_ALLOWED` (D6):
-a re-armed shipped group is never “PRE”.
+`PRE_SHIP_REVOKED`; `SHIPPED`/`ALREADY_SHIPPED` is the separate already-shipped
+branch and converges to `POST_SHIP_ALLOWED` (D6) — it is **not** cancellation
+evidence, never writes PRE, and leaves the group open (D6).
 Crash recovery: if Order committed but the task was not reset, re-run and
 only do the task; if the task was reset but the worker did not run, wait or
 restart it; if TCC is `ADMITTING` but not driven, re-run the existing TCC
@@ -1136,8 +1142,9 @@ UPDATE refund_applications
 
 The batch stays `MANUAL_HOLD` with `last_error`; admission stays
 `REVIEW_REQUIRED/PENDING_REMOTE`; commitment stays `RESERVED`; permit keeps
-its value; the group is not closed. A normal TCC retry is rejected by
-`ensureTccApplicationTx` (`TCC_APP_ABANDONED`).
+its value; the group is not closed. A normal TCC retry is rejected by the
+batch `MANUAL_HOLD` gate (`TCC_BATCH_REQUIRES_MANUAL_HANDLING`); there is no
+`TCC_APP_ABANDONED` token in the repo.
 Legacy with no task/application → `NO_TERMINAL_CARRIER`; do not create rows.
 
 **User initiates Refund again (D7b/D11).** There is no code guard: an explicit
@@ -1154,10 +1161,11 @@ Reject with zero writes when: `authorization_id`/`op_id` missing; operator ==
 authorizer; `amount_cent >= 100000` without a reviewer or reviewer ==
 authorizer; `expires_at` in the past or >24h after `authorized_at`;
 `ticket != RVW:<refund_id>`; abandon without `owner_approval_ref`; re-arm
-without an S6 `evidence_ref` for the exact `order_no+group_no`; S6 not
-`CANCELLED` (or `SHIPPED` for the D6 POST mapping); forged/unverifiable
-authorization id. Record the rejection reason in the ticket; run the SQL
-snapshot before/after and show no row changed. The Reviewer must inspect the
+without an S6 `evidence_ref` for the exact `order_no+group_no`; S6 evidence
+that is neither `CANCELLED` nor `SHIPPED`/`ALREADY_SHIPPED` (a shipped row
+takes only the D6 POST branch, never PRE); forged/unverifiable authorization
+id. Record the rejection reason in the ticket; run the SQL snapshot
+before/after and show no row changed. The Reviewer must inspect the
 original authorization/owner document — ticket-reported ids are audit-only.
 
 ### Audit, failure, rollback, forbidden
@@ -1176,7 +1184,8 @@ original authorization/owner document — ticket-reported ids are audit-only.
   migrations/workers/automation; automatic re-arm/release/closure; treating
   abandon as release; restoring permits; writing PRE/POST for a rejected
   review; forging S6 records; using `ticket=RVW` as authorization; shared DBA
-  accounts; marking AC-VERIFIED without the drill + Reviewer evidence.
+  accounts; marking AC-VERIFIED (the drill and this runbook never preset it;
+  the status remains the Reviewer's/human's).
 
 ### D1–D11 drill acceptance
 

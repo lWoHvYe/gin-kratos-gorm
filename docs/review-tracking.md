@@ -13,6 +13,19 @@ and the stated verification exist; `partial` means a safe subset shipped and a
 named gap remains. This file was rewritten after a 2026-11-21 audit because the
 old table still described P2#10 as rejected and Phase 7 as not started.
 
+### 2026-11-29 人类批准: OPS-RUNBOOK-01 - docs/ops.md 人工运维 runbook 定稿（S6 组证明 / AC-27 状态归属 / TCC token）
+
+- Actor / Reviewed-by: `lead`（作者，记录人类批准） / `human`（2026-11-29 文档类批准；按宪法 6 runbook 自检 + 人类批准，未抽样独立审查）; 级别: 文档类（runbook）; 阶段: Spec（文档类，无 AC）; base..head: `6c41755..工作树`（`docs/ops.md` HEAD blob `196fd90` → 工作树 blob `2a0b446`；提交后以提交字节为准）
+- Spec 和 ADR: 无（runbook，`docs/ops.md:941-1198`；不新建/不改 ADR；`docs/adr/0007-amd1-addendum-ops-manual.md` DRAFT 0.1 仍为另案）
+- 豁免（人类 2026-11-29 正式化）: 范围 `AC-27-NOWB-01`/`AC-27-LIVE-01` 的人工运维入口（无 `cmd/ops`/授权表/新 RPC；补偿控制 = 命名 DBA + 双人 + 变更单 + DB 审计 + 独立 Reviewer）；期限 2026-12-31；受影响不变量 INV-38/42/43/44/45/51；**不** 解除 `AC-50-FIX-01`/`AC-27A-STATE-01`/`SPEC-0002-REF-SYNC-01`，**不** 授权 AC-VERIFIED
+- 结论: 批准（文档类；只批 runbook 文本，不批任何 AC-27/27A/61/62 状态）；范围: `docs/ops.md:941-1198` 的 runbook 文本与 5 处实质修正（AC-27 状态归台账、S6 join 组证明、SHIPPED=D6 POST 分支、TCC `MANUAL_HOLD` 门、页脚 AC-VERIFIED 收口）+ 标题注记；未覆盖: 代码/测试复跑、D1–D11 drill 在本 HEAD 的执行、ADR 重写、`AC-27-NOWB-01` 终态②/`AC-27-LIVE-01` 的实际重放；release_status: NOT RELEASE
+- 取代: 无（不取代 `PAY-OPS-REPLAY-01` 的两次 FAIL/reset；本条只批 runbook 文本）
+- 阻断项: 无; 待办: ①`AC-27-NOWB-01` 终态②/AC-62 人工放弃、`AC-27-LIVE-01` 重放仍开（按 SPEC-0001 §16.2 expiry 2026-12-31）；②`SPEC-0002-REF-SYNC-01`、`EARS-25/26-01`、`INV-44-MULTI-01`、`SPEC-INDEX-01` 仍开；③PAY-SETTLE T5 仍冻结；④ops-manual ADR 重写与 DRAFT 0.1 的旧表述待另案清理
+- 注记: ①`docs/ops.md:941` 段标题仍写 `PAY-OPS-REPLAY-01`，是 runbook 内容来源；批准主体为本条 `OPS-RUNBOOK-01`。②`docs/adr/0007-amd1-addendum-ops-manual.md` DRAFT 0.1（未批准）仍含 `TCC_APP_ABANDONED` 与“演练+Reviewer 后可标 AC-VERIFIED”，与已批准 runbook/台账冲突，读者不得引用。③D6 是已发货分支（POST，组保持未关闭），不是 `AC-27-NOWB-01` 终态①（PRE/关闭）。
+- AC 位移: 无（未改任何 Spec 的 AC/§15/§17；AC-27/27A 仍按 2026-11-27 ruling 6 = AC-REF；AC-61/62 状态不变）
+- 验证: 2026-11-29，HEAD `6c41755`，工作树；`git diff --check` exit 0；`git diff docs/ops.md`（6 hunk，+25/−16）；事实核对 `migrations/fulfillment/0002_shipment_events.sql:1-10`（`shipment_events` 仅 `shipment_no`）、`0003_group_shipments.sql:1-6`（`shipments.fulfillment_group_no` 唯一键）、`internal/platform/events/registry.go:370-377`（无 `shipment.cancelled`）、`internal/services/order/tcc_settlement.go:131,538-566`（`TCC_BATCH_REQUIRES_MANUAL_HANDLING`；`MANUAL_HOLD`/`FAILED_PERMANENT` 拒绝自动续跑）、`internal/services/order/refund_admission.go:950-954`（CANCELLED→PRE；ALREADY_SHIPPED/RECEIVED→POST）；残留 token grep（`TCC_APP_ABANDONED`/`shipment.cancelled`/`AC-VERIFIED` 仅剩“无此 token/事件”与“never presets”语境）；未跑测试（纯文档，不声称测试通过）；独立 oracle: 上述代码/迁移事实 + 已批准 SPEC-0001 v1.6 §16.2/§16.3 + 台账 2026-11-27 ruling 6。
+- 受影响 INV / baseline_impact: 文档类无业务 INV 变化；人工处置约束见“豁免”行（INV-38/42/43/44/45/51）。baseline_impact: runbook 从“D1–D11 + Reviewer 后可标 AC-27 AC-VERIFIED”改为“状态归台账/Reviewer/human，runbook 不 presets”；S6 组证明 join、SHIPPED D6 POST、TCC `MANUAL_HOLD` 门与代码/已批准 Spec 对齐；不改代码/schema/迁移/AC 状态；本条批准不构成 Release。
+
 ### 2026-11-28 审查裁决: GOV-TIERING-01 - 宪法 6/20 + AGENTS §2/§3 三层约束、状态源收敛、审查有界（9e89e68；第 5 轮 FAIL）
 
 - Actor / Reviewed-by: `lead`（作者） / `reviewer-core-v32-r3`（独立 subagent，未参与写作）; 级别: 治理变更; 阶段: Spec; base..head: `64cedcc..9e89e68`（HEAD `9e89e68`；被审字节：`.specify/memory/constitution.md` blob `1758cb5`/sha256 `0a6b6f5a…`、`AGENTS.md` blob `f4da775`/sha256 `aefb1fba…`、`specs/README.md` blob `9982677`/sha256 `99c592ea…`；本条目写入前工作树仅 `M docs/ops.md`（`PAY-OPS-REPLAY-01`），不在本审查范围；无 `docs/collab/qc-reports/EVID-2026-11-28-GOV-TIERING-01.md`）

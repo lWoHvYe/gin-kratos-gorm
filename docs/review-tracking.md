@@ -58,6 +58,16 @@ old table still described P2#10 as rejected and Phase 7 as not started.
 - 验证: 2026-11-28，HEAD `64cedcc`，工作树；`git status --porcelain`、`git diff --stat 64cedcc`、`git diff --check`（exit 0）、`git diff 64cedcc -- .specify/memory/constitution.md AGENTS.md specs/README.md`、`git hash-object`（宪法 `63ee8de`、AGENTS `3cfd5cf`、README `9982677`）、`shasum -a 256`（宪法 `66f8ff68…`、AGENTS `e8368d48…`、README `99c592ea…`、EVID `16b9640f…`、台账写入前 `eb38807b…`）、grep/read 静态核对；未跑测试（Spec 阶段纯文档，不声称测试通过）。独立 oracle: 宪法/AGENTS/README 的 base `64cedcc` 原文与工作树 delta、宪法 3/6/7/9/11/12/13/15/18/19/20 与 Governance `:87-89` 原文、AGENTS §3 任务书与 §5 原文、2026-11-28 人类裁定/决定（台账 `:31-36`/`:91-102`）、EVID；非作者自述。
 - 受影响 INV / baseline_impact: 资金=无业务 INV 变化（B-2 使证据/版本阻断降级，影响资金类高风险证据门；INV-01…52 未改）、库存=同上、履约=同上、权限=同上、跨服务=同上、迁移=同上、状态机=同上；安全/数据完整性=仅宪法 6 `:15` 路由新增，业务 INV 未改；AC 语义=未改。baseline_impact: 若按本 diff 接受，宪法 4/5 的状态权威、6/20 的分级/停止口径、AGENTS §2/§3/§5 的审查与证据规则将改变，影响后续所有 change 的审查强度/证据负担；但 B-1..B-3 未闭，批准无法绑定唯一可执行 baseline，故 baseline 不可接受。本审查不改文本/版本/AC 状态；无代码阶段，release_status NOT RELEASE。
 
+### 2026-11-29 人类批准: GOV-TIERING-01 - 宪法/AGENTS v3.2.0 + review-task
+
+- Actor / Reviewed-by: lead（记录人类批准） / reviewer-core-v32-r5（靶向复审 PASS，`ba34f62`）
+- 级别: 治理变更; 阶段: Spec; base..head: `64cedcc..04f49b1`
+- Spec 和 ADR: 无（治理变更）；`.specify/memory/constitution.md` v3.2.0、`AGENTS.md` v3.2.0、`.specify/memory/review-task.md`（新增）、`specs/README.md` 状态行、`docs/collab/qc-reports/EVID-2026-11-28-GOV-TIERING-01.md`
+- 结论: 批准；release_status: NOT RELEASE
+- 取代: 本日 GOV-TIERING-01 的 r1–r7 FAIL 条目（已修复或被替代）
+- 阻断项: 无; 待办: §7/§8 **仅适用文档类**（人类 2026-11-29 确认）；质量指标台账字段、doc-check 脚本延后
+- AC 位移: 无
+
 ### 2026-11-28 人类裁定: GOV-TIERING-01 - 一次一个问题仅限最高级别；FAIL 后是否重审由人判定
 
 - Actor / Reviewed-by: lead（记录人类方向） / human（2026-11-28）

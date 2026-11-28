@@ -5,7 +5,7 @@
 ## 0. 读取层级
 
 - **每次变更必读**：本文件、宪法、目标 Spec、它链接的 ADR。
-- **按阶段读**：plan/tasks、测试日志/证据、台账顶部（运行状态）、目标模块代码。
+- **按阶段读**：plan/tasks、测试日志/证据、台账顶部（运行状态）、目标模块代码；**代码阶段另读 `docs/development.md`**（构建/测试/集成环境）。
 - **按需读**：`docs/checklists/**`、`docs/guides/**`、`docs/adr/template.md`；非规范，不作为验收依据。
 - **历史/参考**：`docs/archive/**`、`docs/specs/README.md`（重定向）、旧台账条目；不作为 current authority。
 - 不要默认加载整个 `docs/`；先读必读，再按问题取用。

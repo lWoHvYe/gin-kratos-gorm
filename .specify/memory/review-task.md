@@ -7,6 +7,7 @@
 
 ## 2. 先读
 - 宪法、AGENTS、本文件、目标 Spec 与它链接的 ADR；台账顶部（运行状态）。
+- **代码阶段另读 `docs/development.md`**：构建/测试/集成命令、环境变量（`TEST_MYSQL_DSN`/`TEST_NATS_URL`）、SKIP≠PASS、不同包不共用 schema、`-race` 要求。
 
 ## 3. 分档与输出模板
 | 工件 | 输出 |

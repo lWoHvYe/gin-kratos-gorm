@@ -13,6 +13,45 @@ and the stated verification exist; `partial` means a safe subset shipped and a
 named gap remains. This file was rewritten after a 2026-11-21 audit because the
 old table still described P2#10 as rejected and Phase 7 as not started.
 
+### 2026-11-29 人类批准: GOV-REVIEW-TIERS-01 - 宪法/AGENTS v4.0.0 + review-task v1.2（R0–R3 分层审查）
+
+- Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-gov-review-tiers-01`（R3 第 2/2 轮 SCOPED-PASS，`0c13a75`/`8d1992b`/`059b51c`；N-1…N-6 后仅摘要/白名单修正，最终字节 `c8df612`/`cc90b7e`/`e53a6c4`）
+- 级别: 治理变更; 阶段: Spec; base..head: `7c44376..工作树`（最终字节 `c8df612`/`cc90b7e`/`e53a6c4`；提交只加批准元数据/台账，规范正文不变）
+- Spec 和 ADR: 无（治理变更）；`.specify/memory/constitution.md` v4.0.0、`AGENTS.md` v4.0.0、`.specify/memory/review-task.md` v1.2
+- 结论: 批准（治理变更；SCOPED-PASS + 人类批准）；范围: R0–R3 分层、白名单、轮次上限、模型表/自检、已知限制、风险层升级、R0 批准点；未覆盖: 三文件无关句全量重审、未改宪法 1–5/7/8/14–17、其他 Spec/ADR、代码/测试、台账；release_status: NOT RELEASE
+- 取代: 2026-11-29 第 1 轮 FAIL 的 B-1…B-6（已关闭）；v3.2.0 审查规则由本 change 取代（自本批准生效）；不取代 GOV-TIERING-01 的其他批准
+- 阻断项: 无; 待办: 观察期 2 个 change 按人类决定指标（R0/R1 ≤1、R2/R3 ≤2、送审前自检捕获率、PASS 后逃逸率、误报阻断率、R3 未决清零）；不达标回滚 v3.2.0；B-1…B-6 已闭
+- AC 位移: 无（治理变更；未改任何 Spec AC/§15/§17）
+- 验证: 2026-11-29；最终字节 `c8df612`/`cc90b7e`/`e53a6c4`；`git diff --check` exit 0；静态审查、未跑测试（无代码 delta，不声称测试通过）
+- 风险层/模型/轮次: R3（治理流程/状态机）；模型: 全模型（变更+相邻）；轮次: 2/2；升级: 无；未决: 无（B-1…B-6 关闭，N-1…N-6 已收口/记录）
+
+### 2026-11-29 审查裁决: GOV-REVIEW-TIERS-01 - R0–R3 分层审查（R3 第 2/2 轮；SCOPED-PASS，本范围）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-gov-review-tiers-01`（独立 subagent，未参与写作）; 级别: 治理变更; 阶段: Spec; base..head: `7c44376..工作树`（被审 宪法 blob `0c13a75`、AGENTS `8d1992b`、review-task `059b51c`；SCOPED-PASS 后按 N-1/N-2/N-3/N-6 仅修摘要/白名单/悬空引用，规范模型未变，最终字节 `c8df612`/`cc90b7e`/`e53a6c4`）
+- Spec 和 ADR: 无（治理变更）；`.specify/memory/constitution.md` v4.0.0、`AGENTS.md` v4.0.0、`.specify/memory/review-task.md` v1.2
+- 分档: R3（治理流程/状态机；reviewer 同意）；模型: 全模型（变更+相邻）；轮次: 2/2；未决: 无（B-1…B-6 关闭；N-1…N-6 非阻断已收口/记录）
+- 结论: SCOPED-PASS（本范围；只复跑 B-1…B-6 + diff + 相邻模型；不是全量 PASS/批准/Release）；范围: B-1…B-6 关闭、相邻状态（R0 治理/非治理、R1→R2/R3、R2→R3 升级、R3 known limitation/未决、delta-only、2-FAIL/冻结）、diff；未覆盖: 三文件无关句全量重审、未改宪法 1–5/7/8/14–17、其他 Spec/ADR、代码/测试、台账；release_status: NOT RELEASE
+- 取代: 2026-11-29 第 1 轮 FAIL 的 B-1…B-6（已关闭）；不取代 GOV-TIERING-01 的批准
+- 阻断项: 无（本范围）；N-1…N-6 非阻断注记（R0 白名单摘要、R0 known limitation 字段、R1 白名单措辞、指标 baseline、台账字段、§2.1 悬空引用）已按建议收口或记录
+- 待办: 人类批准 v4.0.0；批准后提交；观察期 2 个 change 按人类决定指标；B-1…B-6 已闭，不触发 2-FAIL 重置
+- AC 位移: 无（治理变更；未改任何 Spec AC/§15/§17）
+- 验证: base `7c44376`；被审 blobs `0c13a75`/`8d1992b`/`059b51c`；`git diff --check` exit 0；`git diff --stat` 4 files（含台账，不在被审三文件）；静态审查、未跑测试（无代码 delta，不声称测试通过）；独立 oracle = base/HEAD 字节与已批准 v3.2.0 文本
+- 受影响 INV / baseline_impact: 无业务 INV；治理状态机变更（R0–R3/轮次/升级/判定/证据/批准点）；baseline 由人类批准确定；不构成 Release
+
+### 2026-11-29 人类决定: GOV-REVIEW-TIERS-01 - R0–R3 分层审查直接落地（观察期 2 个 change）
+
+- Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）
+- 结论: 按宪法 18 书面决定**直接落地**（不先试点）；观察期 2 个 change / 2 周；目标/指标/停止/回滚如下。
+- 目标: 治理/文档类不再 6–7 轮；高危严格但有界；自检前移，避免“只修一句、下一轮又冒一处”。
+- 指标: ①R0/R1 轮次 ≤1、R2/R3 ≤2；②送审前自检捕获率（作者抓到的模型矛盾/总矛盾）上升；③PASS 后逃逸率下降；④误报阻断率（nit/风格被当 blocker）≈0；⑤R3 未决问题清零。
+- Baseline/口径/owner: R0 治理文本 6–7 轮（GOV-TIERING-01 先例）、R2/R3 2–3 轮（PAY-OPS-MANUAL-02 B-3 3 轮）；②③④ 以观察期前 2 个 change 的实测为 baseline（首测记录，观察期结束对比）；measurement = 台账轮次/送审前自检记录/误报阻断记录；owner = lead；观察期结束由 human 复盘。
+- 风险层/模型/轮次: R3（治理流程/状态机）；模型: 全模型（变更+相邻）；轮次: 2/2（第 1 轮 FAIL、第 2 轮 SCOPED-PASS）；升级: 无；未决: 无（B-1…B-6 关闭，N-1…N-6 非阻断已收口）。
+- 停止/回滚: 若 R0/R1 >1 轮、R2/R3 >2 轮、或误报阻断率显著上升，回滚到 v3.2.0 审查规则；回滚由作者起草、审查者确认、人类批准；观察期结束由人类复盘决定保留/调整。
+- 范围: 宪法 6/7/9/10/11/12/13/18/19/20、AGENTS §1/§2/§2.1/§3/§4/§5/§6、review-task §1–§8；不改 AC/业务行为/代码。
+- 待办: 独立审查（R3）→ 人类批准 → 提交；观察期指标记台账。
+- 取代: 不取代 GOV-TIERING-01 的批准；v3.2.0 审查规则由本 change 取代（批准后生效）。
+- AC 位移: 无（治理变更；未改任何 Spec AC）。
+
 ### 2026-11-29 人类批准: PAY-OPS-MANUAL-02 - SPEC-0002 v1.13 + SPEC-0001 v1.7 + ops-manual ADR
 
 - Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-pay-ops-manual-02`（B-1…B-4 闭环，PASS，`638901b`/`9d2001e`/`0f97e2a`）

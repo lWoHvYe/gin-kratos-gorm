@@ -25,7 +25,7 @@
 ## 2. 流程
 
 - 变更范围/停止：见宪法 20。**高风险契约/代码**同一问题 2 次 review FAIL 停止/分类/重置；**文档类** FAIL 不计数，由人类裁决是否重审。
-- **三层约束**：① 机器门（不可放松）：构建/测试/`-race`/迁移/契约检查；文档用脚本查引用行号存在、禁用 token、版本/状态四源一致。② 审查：高风险全审；runbook/索引/非规范文档→作者自检 + 人类批准 + 抽样 N%（N 由人类定）；治理文本→独立审查只看逻辑/纰漏/冲突；出现逃逸则下一批全审（棘轮）。③ 人类：批准/合入/Release 不外包。
+- **三层约束**：见宪法 6；文档类路由与输出模板见 `.specify/memory/review-task.md`。
 - **质量指标（台账记）**：逃逸率（合入后缺陷 / change）、审查产出率（blocker 导致实质修改的比例）、文档类轮次 ≤1。
 
 **所有工件送审/报批前，作者必须自检（不过不送审）**：代码——自行构建/测试并通读 diff；文档——通读成稿、每个 `文件:行号` 打开确认、跨文档同义句对齐（附一致性表）、残留 token grep。
@@ -57,7 +57,7 @@
 ### 2.3 Spec 布局
 
 - 所有 active Spec 在 `specs/<id>/spec.md`；`specs/README.md` 是唯一 index。
-- Spec 生命周期/版本以 `specs/README.md` 为准（草案期以 YAML `status` 为准）；AC 状态以各 Spec 验收状态表为准；运行状态见台账。
+- 状态源见宪法 4/5。
 - `docs/specs/` 只做重定向；`specs/sdd-struct-align-01` 为 historical，不进入当前 index。
 - 新工作 `specs/<feature>`；变更原地更新；evidence 放 `specs/<id>/evidence/<change_id>/`。
 - 不得同时维护同一能力的两份 active Spec。
@@ -67,28 +67,16 @@
 作者启动审查者时只用下面这段，不得增删。
 
 ```text
-你是独立审查者。先读 .specify/memory/constitution.md 与 AGENTS.md，再读 Spec 和它链接的 ADR。
+你是独立审查者。先读 .specify/memory/constitution.md、AGENTS.md、.specify/memory/review-task.md，再读 Spec 和它链接的 ADR。
 change_id: <编号>; 级别: 契约变更 | 实现变更 | 治理变更; Spec/ADR: <路径，治理变更写"无">
 声称受影响的其他 Spec 的 AC: <编号，没有写"无">
 base: <sha>; head: <sha>; 阶段: Spec | 代码
 只依据 Spec/ADR/宪法，以及 base/head 之间的代码、plan、测试日志判断，不依据作者自述；其他输入只作问题提案（宪法 7），不作证据。
-输出:
-1. 裁决 PASS / SCOPED-PASS / FAIL；范围由审查者确定并写明，作者声明只是输入；列出未覆盖 AC/路径。
-2. 逐条问题，指向被违反的 AC/INV/ADR/必备章节/宪法条款；摘不到的记 [TODO]。
-3. AC 位移：受影响 AC 的旧/新状态、检查类型、证据路径。代码阶段标“已验证”必须有仓库内、绑定已提交 HEAD 的证据和独立 oracle；Spec 阶段审草案，不要求已提交 HEAD；否则只能标“有引用”或“未验证”。
-4. 能写台账就按 AGENTS §4 写入 docs/review-tracking.md 并更新 Spec 验收表；不能写就输出同格式条目。
-5. 写明 review_scope、release_status、spec_version/adr_revision、verification、受影响 INV、baseline_impact；资金/库存/履约/权限/跨服务/迁移/状态机必须逐条列 INV；这些高风险阻断未解决时不得 PASS。
-6. 代码阶段不能复跑时写明原因/未覆盖，并引用台账里的人类书面豁免；没有豁免不得代码阶段 PASS。
+按 `.specify/memory/review-task.md` 分档输出裁决。
 
 一次给全所有 blocking 问题；只追 blocker；作者修完后只复跑失败项+diff；不给补丁；发现设计缺口就停代码，回 Spec/ADR。
 ```
 
-- Spec 阶段审：附录 A 是否都有落点/回答到位；是否违反 INV/ADR；AC 是否可达、落到测试/契约检查/可观测指标；跨服务 integration owner/baseline_impact；资金/库存/权限/跨服务必须写 INV。
-- 代码阶段：代码是否符合 Spec/ADR；证据是否支持 AC；是否使其他 Spec 已验证 AC 失效；高风险是否按宪法 12 有并发/故障证据。
-- HEAD 变化要重新确认差异和受影响验证。
-- 有界（仅文档类：runbook/索引/非规范文档/治理文本）：只列会导致错误行为、事实错误、或与已批准文本矛盾的缺陷；格式/版本/台账/证据记账只作非阻断注记；无上述缺陷即 PASS。业务 Spec/ADR/代码不适用本条，仍按宪法 9/11/13 列全并列证据。
-- 文档类输出模板：只答 ① 事实错误（有/无 + 位置）② 与已批准文本冲突（有/无 + 位置）③ 纰漏（有/无）；三项皆无即 PASS。不产出 AC 位移/INV/baseline/证据段；格式、版本、台账记账只作注记。Spec/ADR/代码仍按上方 1–6 全量输出。
-- `analyze`/`checklist` 只作 lint/自检，不构成 PASS；审查者不给补丁，不替作者设计。
 
 ## 4. 台账与提交
 
@@ -114,9 +102,7 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 
 每次代码交付满足宪法 11–15，并带对应 AC：
 
-- 证据（宪法 11–15）：diff、测试日志绑定 `git rev-parse HEAD`、【测试范围】【未覆盖范围】【取舍】；代码阶段“已验证”须仓内、绑定已提交 HEAD、附独立 oracle。
-- 证据路径：`specs/<id>/evidence/<change_id>/`；在途 `docs/implementation/**`；治理变更 `docs/collab/qc-reports/`。台账写精确路径与 HEAD。
-- 高风险按宪法 12 附并发/故障证据（不适用须人类书面豁免）；缺项按证据不足退回。
+- 证据与复跑按宪法 11–15 与 `review-task.md` §5；路径 `specs/<id>/evidence/<change_id>/`（在途 `docs/implementation/**`，治理变更 `docs/collab/qc-reports/`）；台账写精确路径与 HEAD。缺项按证据不足退回。
 
 ## 6. 工具（非规则）
 

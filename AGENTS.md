@@ -71,8 +71,9 @@
 change_id: <编号>; 级别: 契约变更 | 实现变更 | 治理变更; Spec/ADR: <路径，治理变更写"无">
 声称受影响的其他 Spec 的 AC: <编号，没有写"无">
 base: <sha>; head: <sha>; 阶段: Spec | 代码
+分档: 高风险 | 文档类（作者声明；审查者不同意则写明理由并升级为高风险）
 只依据 Spec/ADR/宪法，以及 base/head 之间的代码、plan、测试日志判断，不依据作者自述；其他输入只作问题提案（宪法 7），不作证据。
-按 `.specify/memory/review-task.md` 分档输出裁决。
+按 `.specify/memory/review-task.md` 中该分档的模板输出；作者声明的分档只是输入，不同意可升级并说明。
 
 一次给全所有 blocking 问题；只追 blocker；作者修完后只复跑失败项+diff；不给补丁；发现设计缺口就停代码，回 Spec/ADR。
 ```

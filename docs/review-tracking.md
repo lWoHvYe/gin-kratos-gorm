@@ -13,6 +13,34 @@ and the stated verification exist; `partial` means a safe subset shipped and a
 named gap remains. This file was rewritten after a 2026-11-21 audit because the
 old table still described P2#10 as rejected and Phase 7 as not started.
 
+### 2026-11-29 审查裁决: SPEC-0002-REF-SYNC-01 - SPEC-0002 v1.12 引用同步（B-1 复跑；PASS，本范围）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-spec0002-refsync`（独立 subagent，未参与写作）; 级别: 契约变更; 阶段: Spec; base..head: `1392246..工作树`（被审字节 `specs/0002-payment-settlement-admission/spec.md` blob `5db2f97`/sha256 `f81f0df5…`；工作树另含 `M docs/review-tracking.md`，不在本审查对象）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` v1.12 draft；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` 0.6 ACCEPTED；SPEC-0001 v1.6（`f1f7af1`；historical `dee75b0`）
+- 分档: 高风险（按 AGENTS §3 / review-task §3 类型边界；首轮“文档类”声明无效，已记录在首轮 FAIL）
+- 结论: PASS（本范围；只表示首轮 B-1 已修复且 diff 无新增 blocking，不是 Spec 全量验收/批准/Release/实现依据）；范围: 只复跑 B-1 + `1392246..工作树` 的完整 v1.12 delta，核对 SPEC-0001 v1.6 AC-27/AC-27A/§16.2/§16.3/§16.5、Addendum 0.6 头部、`specs/README.md`、台账 ruling 6；未覆盖: 代码/测试/运行时（Spec 阶段不要求）、ADR-0007 与 Addendum 0.6 全文（只核头部/errata 摘要）、0002 的 AC/INV 正文（本 diff 未改）、`docs/review-tracking.md` 工作树改动（不在对象）、`docs/ops.md` 正文、合并/Release；release_status: NOT RELEASE
+- 取代: 2026-11-29 对 SPEC-0002-REF-SYNC-01 的首轮 FAIL 的 B-1（已关闭）；不取代 2026-11-27 ruling 6 与 2026-11-28 AC-27A SCOPED-PASS 的 AC 状态；不取代首轮 FAIL 条目中 B-1 以外的文字
+- 阻断项: 无（本范围）；B-1 CLOSED：`:29` 依据已改 0.6；`:898` 明确“v1.11 批准时为 0.5；v1.12 起以 0.6 errata 为准”；`:900` 实现批准点同步；`:910` 取代清单覆盖第 3 条版本时点；`:911` 改为“0.5→0.6 在本版同步”并列 0.6 errata 的 Tx2 CAS 等约束；0.5 只作 v1.11 历史时点，二者不再并列。非阻断注记: ① `:909`“AC-27/27A 仍按 ruling 6 = AC-REF”引用不精确（ruling 6 字面只裁 AC-27；AC-27A 依据 §15.2:1112 与 2026-11-28 复核），当前状态正确；② `:909`“AC-50-FIX-01/AC-27-NOWB-01/AC-27-LIVE-01 终态①/②”为概括（仅 AC-27-NOWB-01 有①②），AC-27A-STATE-01 已单独写准；③ `:911` `docs/ops.md:941-1210` 行号含下一节，已声明不在本版；均不要求本轮修。
+- 待办: 人类批准 v1.12；批准后更新 `specs/README.md`（1.12 approved）、YAML `status/approved_by/approved_at`、§14 批准记录；关闭 `SPEC-0002-REF-SYNC-01`/`AC50-OUTCOME-SPEC-SYNC` 待批准后生效；仍不得据本版声称 AC-VERIFIED/Release；0001 §16.3 四项仍开，AC-27/27A 仍 AC-REF。
+- AC 位移: SPEC-0001 **AC-27 有引用 -> 有引用**（无位移；当前值 SPEC-0002 §15.2:1112）；SPEC-0001 **AC-27A 有引用 -> 有引用**（无位移；同 §15.2 行）；SPEC-0002 **§15.1/§15.2 表无状态位移**（只改 §15.2 注）；两个同步债不是 AC，本 PASS 不改 AC 状态，最终关闭待人类批准。
+- 验证: 2026-11-29，base `1392246`；`git status --porcelain` = `M docs/review-tracking.md`、`M specs/0002-payment-settlement-admission/spec.md`；`git hash-object` = `5db2f97…`；`shasum -a 256` = `f81f0df5…`；`git diff --stat 1392246 -- specs/...` = 1 file +25/−17；`git diff --check` exit 0；逐行核对 `:29/:898/:900/:910/:911`、Addendum 0.6 `:1-8`、0001 v1.6 `:592-645`/`:862-888`/`:890-900`、`specs/README.md:8`、台账 ruling 6；未跑测试（Spec 阶段纯文档，不声称测试通过）；独立 oracle: 上述实际文本/字节；非作者自述。
+- 受影响 INV / baseline_impact: 无 INV 变化（0002 INV-30…52、baseline INV-01…16 未改）；AC-27A 依赖 INV-45/51/01；0.6 errata 的 Tx2 CAS 双谓词是 INV-51 实现约束，现已正确引用。baseline_impact: 0002 契约基线引用 = SPEC-0001 v1.6（`f1f7af1`；historical `dee75b0`）+ Addendum 0.6；0002 自身 AC/INV/行为不变；无代码/schema/迁移；v1.12 仍 draft，`specs/README.md:8` 仍 approved 1.11，批准后才登记；本 PASS 不构成实现/Release 依据；0001 §16.3 四项仍开，AC-27/27A 仍 AC-REF。
+
+### 2026-11-29 审查裁决: SPEC-0002-REF-SYNC-01 - SPEC-0002 v1.12 引用同步（Spec 阶段；第 1 轮 FAIL）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-spec0002-refsync`（独立 subagent，未参与写作）; 级别: 契约变更; 阶段: Spec; base..head: `70dd969..工作树`（实际 HEAD `1392246`；被审字节 `specs/0002-payment-settlement-admission/spec.md` blob `4dc0ffa`/sha256 `b77e0379…`；工作树仅该文件有改动）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` v1.12 draft；`docs/adr/0007-payment-settlement-admission.md` Rev 2.3；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` 0.6 ACCEPTED
+- spec_version/adr_revision: SPEC-0002 v1.12 draft（v1.11 approved 的引用同步草案）；ADR-0007 Rev 2.3；Amd1 Addendum 0.6
+- 分档: 作者声明“文档类”无效；审查者按**高风险**档审（AGENTS §3 / review-task §3 类型边界：Spec/ADR 永远不是文档类）
+- 结论: FAIL; 范围: 只审 `specs/0002-payment-settlement-admission/spec.md` 在 `70dd969..工作树` 的 delta（YAML/表头、§依据、§11 新增 v1.12 关系块、§15.2 注、§13 变更记录），及其与 SPEC-0001 v1.6 AC-27/AC-27A/§16.2/§16.3/§16.5、ADR-0007 Rev 2.3、Addendum 0.6、`specs/README.md`、台账 2026-11-27 ruling 6 的一致性；未覆盖: 代码/测试/运行时（Spec 阶段不要求）、ADR-0007 与 Addendum 0.6 全文（只核头部状态/版本）、0002 的 AC/INV 正文（本 diff 未改）、`docs/ops.md` 正文、合并/Release；release_status: NOT RELEASE
+- 取代: 无（不取代同 change 的既有裁决——无；不取代 2026-11-27 ruling 6 与 2026-11-28 AC-27A SCOPED-PASS 的 AC 状态）
+- 阻断项: **B-1（事实错误 + 文本内部冲突）ADR addendum 的权威修订在同一 Spec 内同时是 0.5 和 0.6，且 v1.12 的取代清单没有覆盖旧的 0.5 陈述。** `spec.md:29`（依据行）仍写 addendum **0.5**；`:898`（v1.11 §11 第 3 条）仍写该 addendum **当前为 0.5**；`:911`（v1.12 §11 第 4 条）却写“0.5→0.6 不在本版；以 HEAD 的 **0.6 ACCEPTED** 为准”；`:910`（v1.12 §11 第 3 条）只取代 v1.11 §11 第 2/6 条与 `## 改动影响` §6，未取代第 3 条。仓库事实：Addendum 0.6 头部 `:5-6` 为 **ACCEPTED（2026-11-26，human C-5；QC R9 READY）**、Revision **0.6**（ERRATA；含 Tx2 CAS 双谓词、REVIEW 行不可被自动探测覆盖）。实现者无法确定 0002 的 addendum 依据是 0.5 还是 0.6；0.6 errata 的 Tx2 CAS 双谓词直接关系到 S20/AC-69 的 `REVIEW_REQUIRED` 行不被自动探测覆盖（INV-51 实现约束）。这不是纯记账，是契约依据的事实错误与内部冲突，并与 accepted ADR 文本冲突；作者“ADR 同步不在本版”的声明不能消除“:911 断言 0.6 权威、:29/:898 断言 0.5 当前”的并存。需统一 addendum 权威版本：`依据`、§11.3、§11.4 指向同一权威修订；若不做 0.5→0.6 同步，则不能同时保留“以 0.6 ACCEPTED 为准”的断言，或必须把 `:29/:898` 明确标为历史/延后。
+- 非阻断注记: ① 台账 2026-11-27 ruling 6 的字面只直接裁决 AC-27；AC-27A 的 AC-REF 依据是 §15.2:1112 行与 2026-11-28 AC-27A 复核，v1.12 §11 的合并表述不改变当前状态，但引用不精确。② §11 v1.12 第 2 条把 §16.2 四项概括为“前置与终态①/②不变”，而 `AC-27A-STATE-01` 是 v1.6 新登记阻断项且无终态①②；建议修 B-1 时写准。③ P-1 程序性：作者声明 Spec 为“文档类”无效；后续同一 change 送审必须用高风险模板。
+- 待办: 作者一次修 **B-1**（统一 addendum 权威版本；若不同步 0.5→0.6，则删除/改写“以 0.6 ACCEPTED 为准”的断言，或把 `:29/:898` 明确标为历史/延后，不能二者并存）；修后只复跑 **B-1 + diff**；B-1 未闭前不得批准、不得进入代码阶段、不得据本版关闭 `SPEC-0002-REF-SYNC-01` 或声称任何 AC-VERIFIED。
+- AC 位移: SPEC-0001 **AC-27 有引用 -> 有引用**（无位移；当前值在 SPEC-0002 §15.2:1112；证据 `internal/services/order/ops_replay_convergence_test.go:55,145,182,220-295`、`ac27a_closure_integration_test.go:20,158-220`、`docs/ops.md:941-1210`、`scripts/drill-ops-replay.sh`；本 change 不改该行）；SPEC-0001 **AC-27A 有引用 -> 有引用**（无位移；同一 §15.2 行，证据含 `specs/0001-fulfillment-quantity-split/evidence/AC-27A-STATE-01/evidence.md`；2026-11-28 复核保持 AC-REF；本 change 不改该行）；SPEC-0002 **§15.1/§15.2 表无状态位移**（v1.12 只改 §15.2 注 v1.5→v1.6，不改表行）。关闭 `SPEC-0002-REF-SYNC-01`/`AC50-OUTCOME-SPEC-SYNC` 两个同步债不是 AC，且 B-1 未闭前不接受该关闭。
+- 验证: 2026-11-29，实际 HEAD `1392246`；`git status --porcelain` = `M specs/0002-payment-settlement-admission/spec.md`；`git hash-object` = `4dc0ffaa…`；`shasum -a 256` = `b77e0379…`；`git diff --stat 70dd969 -- specs/...` = 1 file +23/−15；`git diff --check` exit 0；`git show -s --format='%h %ci %s' f1f7af1 dee75b0 4215b3c 70dd969`；静态核对 SPEC-0001 v1.6 `:592-645`/`:862-888`/`:890-900`、SPEC-0002 `:29`/`:898`/`:909-911`/`:1105`/`:1112`、Addendum 0.6 `:1-8`、`specs/README.md:8`、台账 ruling 6 与 2026-11-29 OPS 条目；未跑测试（Spec 阶段纯文档，不声称测试通过）；独立 oracle: SPEC-0001 v1.6 实际文本、Addendum 0.6 头部、`specs/README.md`、台账、git 提交字节；非作者自述。
+- 受影响 INV / baseline_impact: 无 INV 变化（0002 INV-30…52、baseline INV-01…16 未改；v1.12 不改 AC/INV 正文）；受影响的是 AC-27A 依赖的 INV-45、INV-51、INV-01；0.6 errata 的 Tx2 CAS 双谓词是 INV-51 的实现约束，B-1 使其版本不确定。baseline_impact: 0002 的契约基线引用从 SPEC-0001 v1.5（`4215b3c`）→ v1.6（`f1f7af1`；同日 historical `dee75b0`）；v1.6 的 AC-27A 第 5/6 条与 IF 增加 `state = result`，注的 `result` 取值含 `REVIEW_REQUIRED`，§16.2 新登记 `AC-27A-STATE-01` 阻断项；§16.2 的 `AC-50-FIX-01`/`AC-27-NOWB-01`/`AC-27-LIVE-01` 继续适用。0002 自身 AC/INV/行为不变；无代码/schema/迁移；v1.12 是 draft；`specs/README.md:8` 仍为 approved 1.11，批准后才登记新版本。若批准，0002 的 AC-27A 依赖为 v1.6；0001 §16.3 四项仍未关闭，AC-27/27A 仍 AC-REF。B-1 使 addendum 版本基线（0.5 vs 0.6）不可绑定，故 baseline 不可接受。
+
 ### 2026-11-29 人类批准: OPS-RUNBOOK-01 - docs/ops.md 人工运维 runbook 定稿（S6 组证明 / AC-27 状态归属 / TCC token）
 
 - Actor / Reviewed-by: `lead`（作者，记录人类批准） / `human`（2026-11-29 文档类批准；按宪法 6 runbook 自检 + 人类批准，未抽样独立审查）; 级别: 文档类（runbook）; 阶段: Spec（文档类，无 AC）; base..head: `6c41755..工作树`（`docs/ops.md` HEAD blob `196fd90` → 工作树 blob `2a0b446`；提交后以提交字节为准）
@@ -70,6 +98,16 @@ old table still described P2#10 as rejected and Phase 7 as not started.
 - AC 位移: 无（治理变更；未改任何 Spec 的 AC 文本/§15/§17 验收表，本裁决不迁移 AC 状态。检查类型: 静态文档一致性；证据路径: 宪法 `:10-11`/`:15`/`:40-42`、AGENTS `:28-31`/`:60`/`:89`、`specs/README.md:3`、EVID、台账 `:31-36`/`:91-102`）
 - 验证: 2026-11-28，HEAD `64cedcc`，工作树；`git status --porcelain`、`git diff --stat 64cedcc`、`git diff --check`（exit 0）、`git diff 64cedcc -- .specify/memory/constitution.md AGENTS.md specs/README.md`、`git hash-object`（宪法 `63ee8de`、AGENTS `3cfd5cf`、README `9982677`）、`shasum -a 256`（宪法 `66f8ff68…`、AGENTS `e8368d48…`、README `99c592ea…`、EVID `16b9640f…`、台账写入前 `eb38807b…`）、grep/read 静态核对；未跑测试（Spec 阶段纯文档，不声称测试通过）。独立 oracle: 宪法/AGENTS/README 的 base `64cedcc` 原文与工作树 delta、宪法 3/6/7/9/11/12/13/15/18/19/20 与 Governance `:87-89` 原文、AGENTS §3 任务书与 §5 原文、2026-11-28 人类裁定/决定（台账 `:31-36`/`:91-102`）、EVID；非作者自述。
 - 受影响 INV / baseline_impact: 资金=无业务 INV 变化（B-2 使证据/版本阻断降级，影响资金类高风险证据门；INV-01…52 未改）、库存=同上、履约=同上、权限=同上、跨服务=同上、迁移=同上、状态机=同上；安全/数据完整性=仅宪法 6 `:15` 路由新增，业务 INV 未改；AC 语义=未改。baseline_impact: 若按本 diff 接受，宪法 4/5 的状态权威、6/20 的分级/停止口径、AGENTS §2/§3/§5 的审查与证据规则将改变，影响后续所有 change 的审查强度/证据负担；但 B-1..B-3 未闭，批准无法绑定唯一可执行 baseline，故 baseline 不可接受。本审查不改文本/版本/AC 状态；无代码阶段，release_status NOT RELEASE。
+
+### 2026-11-29 人类批准: GOV-TIERING-01 - 类型边界补丁（1392246 + 1145b31）
+
+- Actor / Reviewed-by: lead（记录人类批准） / reviewer-core-v32-r5（`1392246` PASS；`1145b31` 为其非阻断注记修正，未送审）
+- 级别: 治理变更; 阶段: Spec; base..head: `6c41755..1145b31`
+- Spec 和 ADR: 无（治理变更）；`review-task.md` §3 类型边界与白名单、`AGENTS.md` §3 分档槽
+- 结论: 批准；release_status: NOT RELEASE
+- 取代: 无
+- 阻断项: 无; 待办: ①“evidence 记录”**不含** `specs/<id>/evidence/**`（Spec 验收证据随 Spec 走高风险 11/13）；②版本仍 v3.2.0（补丁不升版）
+- AC 位移: 无
 
 ### 2026-11-29 人类批准: GOV-TIERING-01 - 宪法/AGENTS v3.2.0 + review-task
 

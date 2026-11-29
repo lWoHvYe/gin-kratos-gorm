@@ -1,3 +1,17 @@
+### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R2 审查）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..8327849`（证据/docs 随后提交）
+- Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
+- 结论: B0（E7 证据绑定）+ B1（AC-43/57 新测试）完成，**待独立 R2 审查**；release_status: NOT RELEASE
+- B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order 45.246s、aftersales 5.791s；MySQL+NATS，无 SKIP）
+- B1: `payment/t5_ac43_test.go`（崩溃续跑 + CANCELLED 退款）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS
+- 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2–B4 待后续批次
+- 已知限制（owner/expiry）: **错误码约定未决**——AC 点名的 `SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN`/`PAYMENT_AMOUNT_MISMATCH`/`DUPLICATE_PAYMENT`/`INVENTORY_NOT_READY` 全仓不存在，需 PO 裁决（影响 39/41/42/44/45/47/49/57/59/64），owner PO/expiry 2026-12-31；AC-57 只断言行为
+- 待办: R2 审查；B2–B4；PO 错误码裁决
+- AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: 0/2; 升级: 无; 未决: 1（错误码约定，PO）
+
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 
 - Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）

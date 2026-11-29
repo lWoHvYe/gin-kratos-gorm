@@ -1,0 +1,18 @@
+# PAY-T5-01 tasks（R2，test-only）
+
+> 范围：`SPEC0002-CUT-01` 的 T5 只补证据。`FEATURE-GAP`/`BLOCKED` 不在本 change。
+
+- [x] T0 审计基线：`docs/implementation/PAY-T5-01/audit.md`（HEAD `6896ced`；E7/T11/F9/B3）
+- [x] T1（B0）E 证据绑定：AC-50/51/60/63/65/67/68 复跑 + `evidence_path`
+      `ADR: §9`
+- [x] T2（B1）AC-43：结算崩溃续跑 + CANCELLED 退款；AC-57：收货门禁（错误码待 PO）
+      `ADR: §9`
+- [ ] T3（B2）AC-46/48/52/54：许可/缺货/整单全退
+- [ ] T4（B3）AC-40/53/55：零元/资金投影/对账
+- [ ] T5（B4）AC-58/62：争议保留/释放矩阵（KL 保留）
+- [ ] T6 证据矩阵 + `evidence/` 提交，绑定 HEAD
+- [ ] T7 独立 R2 审查；Review 更新 §15（作者不标 AC-VERIFIED）
+
+## 停止
+
+任一测试暴露实现缺陷（非断言缺失）→ 停，记 `FEATURE-GAP`；需要新契约/proto → 停，记 PO 问题。

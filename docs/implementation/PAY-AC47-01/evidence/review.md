@@ -177,3 +177,137 @@ TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac47_rev_payrepro?parseTime=t
 3. B3：D-11 的新 `CancelOrder` 无 Deadline → worker 可被挂起，fail-closed/退款不可保证；违反 C1。
 
 作者需在 plan 允许路径内修 B1–B3，并重跑受影响状态（初始/HELD 明确与技术失败、`TccConfirmMarkPaid` abort、D-11 前/后、非 Inventory 失败、CancelOrder 失败/超时、正常首笔、AC-39/41/43 回归）后提交绑定新 HEAD 的证据；不得用局部补丁绕过。按 `review-task.md` §6，下一轮由独立审查者复验 blocker + 相邻状态。**release_status: NOT RELEASE；AC-47 仍 `未验证`；合入/Release 由人类决定。**
+
+---
+
+# Round 2（2026-11-29，head `eb70148`；最终轮）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC47-01` |
+| 级别 / 阶段 / 风险层 | 实现变更（Order + Payment）/ **代码** / **R3** |
+| 任务书 base..head | `49c2e65..eb70148`（round 1 `98534fb`；round 2 `eb70148`） |
+| 审查时仓库 HEAD | `eb70148`（`eb70148..0b54d5a` 仅 `evidence.md`/台账） |
+| 审查者 | `reviewer-pay-ac41-01`（同域复用；只读；只追加本段并更新台账该条） |
+| 裁决 | **FAIL（round 2/2；2 blocker residual；B1 关闭）** |
+| 未覆盖（SCOPED 边界） | TCC→DTM→Order 真实端到端；跨实例 worker；`CancelOrder`/取消/发货竞态；`TccConfirmMarkPaid` abort；`INVENTORY_NOT_READY_WAIT` 非法值/边界；`handleSettlementFailure` 的 `GetOrder` 超时；AC-47 仍 `未验证` |
+| release_status | **NOT RELEASE**；本 round 2 FAIL 触发 review-task §6 的 2-FAIL 停止/分类 |
+
+## R2.0 结论摘要
+
+**B1 关闭；B2/B3 只关闭了声明的一半，仍有 2 个 blocker。** 作者 round 2 测试全通过（payment 3/3、order 4/4），全包 `-race` PASS（payment 19.014s、order 345.220s）。独立 overlay：
+
+- **B1 关闭**：`order/service.go:939-948` 的 `HELD` 分支改用 `definiteInventoryFailure(cerr)`；技术失败返回 `Unavailable`，`TccConfirmMarkPaid`/`MarkPaid` 不再 abort。作者 `TestAC47HeldConfirmTransientStaysPending` 与审查者 overlay 均 PASS（订单仍 `PENDING_PAYMENT`，非 definite 文案）。
+- **B2 残留（false negative，资金）**：`isInventoryFailure` 仅匹配 message 含 `INVENTORY_NOT_READY`（`payment/settlement.go:280-284`）。`MarkPaid` 的**初始 `Confirm` 循环**技术失败返回 `"confirm inventory before payment: <inventory error>"`（`order/service.go:708`），不保证含该 token；真实 `Unavailable "inventory unavailable"` 时 D-11 不触发，任务重试到 `FAILED_PERMANENT`，无退款。作者 positive D-11 测试用 `markPaidErr` 人工构造 token，未覆盖此真实路径。
+- **B3 残留（未覆盖所有 D-11 跨服务调用）**：`CancelOrder` 已加 `context.WithTimeout(ctx, orderCallTimeout)`（`settlement.go:169-174`，overlay 确认有 deadline），但 D-11 分支随后调用的 `handleSettlementFailure`（`:208`）仍用无 deadline 的 `GetOrder`；`markPaidDirect` 错误路径的 `GetOrder`（`tcc.go:113`）同样无 deadline。Order 服务挂起时 worker 仍被阻塞，`CancelOrder` 的 3s 超时覆盖不到。
+- 按 `review-task.md` §6，round 1 FAIL + round 2 FAIL 的同一 B2/B3 根因触发 **2-FAIL 停止/分类**，不做第三版局部补丁。
+
+## R2.1 独立复跑
+
+```bash
+export GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOMODCACHE=$PWD/.tmp/modcache \
+       GOPATH=$PWD/.tmp/gopath GOFLAGS=-mod=readonly
+TEST_MYSQL_DSN='.../mall_ac47_r2_pay?parseTime=true' go test -race ./internal/services/payment -run 'TestAC47' -count=1 -v
+# PASS TestAC47D11EscalationCancelsAndRefunds / TestAC47BeforeD11RetriesWithoutRefund / TestAC47D11NonInventoryFailureDoesNotCancel
+TEST_MYSQL_DSN='.../mall_ac47_r2_ord?parseTime=true' go test -race ./internal/services/order -run 'TestAC47' -count=1 -v
+# PASS MarkPaidConfirmFailureCompensates / DefiniteInventoryFailureCancelsOrder / TransientInventoryFailureStaysPending / HeldConfirmTransientStaysPending
+TEST_MYSQL_DSN='.../mall_ac47_r2_payfull2?parseTime=true' go test -race ./internal/services/payment -count=1
+# ok 19.014s（作者 13.4s）
+TEST_MYSQL_DSN='.../mall_ac47_r2_ordfull2?parseTime=true' go test -race ./internal/services/order -count=1
+# ok 345.220s（作者 314s）
+```
+
+- B1 overlay：`TestReproAC47R2HeldConfirmTransientStaysPending` **PASS**。
+- B2 非 Inventory overlay：`TestReproAC47R2NonInventoryDoesNotCancel` **PASS**（不取消/不退款）。
+- B2 初始 `Confirm` overlay：`TestReproAC47R2InitialConfirmTransientMissedByD11` **FAIL**（无 `CancelOrder`/退款）。
+- B3 `CancelOrder` deadline overlay：`TestReproAC47R2D11CancelOrderDeadline` **PASS**。
+- B3 post-cancel `GetOrder` overlay：`TestReproAC47R2D11PostCancelGetOrderNoDeadline` **FAIL**（worker 阻塞 >300ms）。
+- `gofmt -l`/`git diff --check` 无输出；范围仍只有 Order/Payment+测试+docs（无 Spec/ADR/迁移/proto）。
+
+## R2.2 B1–B3 逐条
+
+| Blocker | 代码 | 结论 |
+|---|---|---|
+| B1 HELD Confirm 技术失败 | `order/service.go:939-948`（`definiteInventoryFailure(cerr)`；transient → `Unavailable`） | **关闭**；overlay/作者测试 PASS |
+| B2 D-11 仅 Inventory 失败 | `payment/settlement.go:169` + `isInventoryFailure:280-284` | **残留**：初始 `Confirm` 技术失败无 token → 不升级；message 依赖误判/漏判 |
+| B3 CancelOrder deadline | `payment/settlement.go:169-174`（`context.WithTimeout`） | **部分**：`CancelOrder` 有 deadline；`handleSettlementFailure` `GetOrder`（`:208`）/`markPaidDirect` `GetOrder`（`tcc.go:113`）无 deadline |
+
+### B2 residual — `isInventoryFailure` 漏判初始 `Confirm` 的 Inventory 技术失败（资金）
+
+**违反**：AC-47 第三条（Inventory 技术失败/超时未决 → 持续重试，超过 D-11 按明确失败退款/取消）；人类决策 #2。
+
+**代码**：
+
+- `order/service.go:705-708`：初始 `inventory.Confirm` 的技术失败（如 `Unavailable`）返回 `apperr.Unavailable("confirm inventory before payment: "+err.Error(), err)`，message 是否含 `INVENTORY_NOT_READY` 取决于 Inventory 的 `Confirm` 错误文本。
+- `payment/settlement.go:280-284` `isInventoryFailure` 只做 `strings.Contains(err.Error(), "INVENTORY_NOT_READY")`；`markPaidDirect` 的 `mapOrderError`（`tcc.go:126-137`）把该错误映射成 `apperr.Unavailable("order service unavailable", err)`，若初始 Confirm 错误不含 token，D-11 分支不执行。
+- 结果：任务继续 `releaseSettlementTask`，`attempts` 到 10 → `FAILED_PERMANENT`；订单 PENDING、捕获资金不退款，AC-47 D-11 的 2h 终态未实现。
+
+**可达性**：`MarkPaid` 对每个 item 的初始 `Confirm` 是 direct 路径的第一道库存调用；Inventory 瞬时 `Unavailable` 是 AC-47 的典型技术失败；`PAYMENT_TCC_ENABLED=false` 回退或 TCC 外的 direct 路径均可达。TCC 路径的 Inventory Try 技术失败同样不保证携带 token（TCC 端到端未覆盖）。
+
+**复现**：
+
+```bash
+TEST_MYSQL_DSN='.../mall_ac47_r2_payrepro?parseTime=true' \
+  go test -overlay=.tmp/repro/overlay-ac47-payment-r2.json ./internal/services/payment \
+  -run 'TestReproAC47R2InitialConfirmTransientMissedByD11' -count=1 -v
+# --- FAIL: D-11 missed the inventory technical failure from the initial Confirm loop:
+#     no CancelOrder (message-based isInventoryFailure false)
+```
+
+**测试真实性**：作者 `TestAC47D11EscalationCancelsAndRefunds` 用 `markPaidErr: status.Error(codes.Unavailable, "INVENTORY_NOT_READY: inventory confirmation temporarily failed")`，是人工 token；真实初始 `Confirm` 错误是 `"confirm inventory before payment: ..."`。`TestAC47D11NonInventoryFailureDoesNotCancel` 只证明“无 token 不升级”，没有证明“有 inventory 技术失败但无 token 时应升级”。
+
+### B3 residual — D-11 的 `handleSettlementFailure.GetOrder` 仍无 deadline（fail-closed）
+
+**违反**：宪法 C1“跨服务调用必须有 Deadline/Timeout”；AC-47/INV-34 fail-closed；任务书 #3“B3 的超时是否覆盖所有 D-11 跨服务调用”。
+
+**代码**：
+
+- `payment/settlement.go:169-174`：`CancelOrder` 已用 `callCtx, cancelOrder := context.WithTimeout(ctx, orderCallTimeout)`；但 `:179` 之后 `handleSettlementFailure(ctx, in)` 内的 `s.orders.GetOrder(ctx, ...)`（`:208`）仍用无 deadline 的 worker `ctx`。
+- `payment/tcc.go:113` 的 `markPaidDirect` 错误路径 `GetOrder(ctx, ...)` 同样无 deadline；在 D-11 之前就可达。
+- 结果：Order 服务半开/挂起时，`CancelOrder` 的 3s 超时结束后，worker 仍可能阻塞在 `GetOrder`；`RunSettlementWorker` 单循环停止，无法处理其它任务/退款/告警。
+
+**复现**：
+
+```bash
+TEST_MYSQL_DSN='.../mall_ac47_r2_payrepro?parseTime=true' \
+  go test -overlay=.tmp/repro/overlay-ac47-payment-r2.json ./internal/services/payment \
+  -run 'TestReproAC47R2D11PostCancelGetOrderNoDeadline' -count=1 -v
+# --- FAIL: D-11 post-CancelOrder GetOrder has no deadline: worker still blocked (>300ms)
+```
+
+**测试真实性/证据**：作者 evidence 的 B3 修复只写“代码审查（调用点）”，没有 B3 测试；`TestAC47...` 的 fake `GetOrder` 立即返回，不会暴露无 deadline。
+
+## R2.3 回归/通过的检查
+
+- **B1 关闭**：`TestAC47Held...` + overlay PASS；`checkOrderReady` 的 `HELD` 技术失败返回 `Unavailable`，订单 PENDING，不 abort。
+- **初始 `Confirm` 明确/技术**：`TestAC47Definite...`（NotFound→CANCELLED/INVENTORY_NOT_READY）、`TestAC47Transient...`（Unavailable→PENDING）PASS；`definiteInventoryFailure` 新增的 apperr 码（NotFound/Conflict/InvalidArgument/FailedPrecondition）使 AC-48 既有 `apperr.Failed` 用例仍走 definite，order 全包 PASS。
+- **D-11 前/后**：`TestAC47Before...` 不退款/不取消；`TestAC47D11...` 3h 旧任务 → fake CANCELLED → `pay:<no>:cancel` → DONE（但 fake 错误含人工 token，见 B2 residual）。
+- **D-11 非 Inventory**：`TestAC47D11NonInventoryFailureDoesNotCancel` PASS；`isInventoryFailure` 对 `"order unavailable"` 不升级。
+- **`CancelOrder` deadline**：overlay 确认 `context.WithTimeout` 生效；`CancelOrder` 仅 PENDING、CANCELLED 幂等、PAID/SHIPPED/... 拒绝。
+- **回归**：payment 全包 `-race` PASS、order 全包 `-race` PASS；AC-39/AC-41/AC-43/cancel/legacy 随全包通过；`INVENTORY_NOT_READY` 仍只 message、无 wire。
+- **范围**：`49c2e65..eb70148` 只 Order/Payment+测试+docs；无 Spec/ADR/迁移/proto；`gofmt`/`git diff --check` 干净。
+
+## R2.4 非阻断观察 / 测试缺口
+
+1. **`isInventoryFailure` 的 message 依赖**：除了 B2 的 false negative，还可能 false positive（任何错误文本含 `INVENTORY_NOT_READY` 即升级，包括非 Inventory 的包装错误）；更稳的判据应是显式错误类型/码（例如 Order 侧返回可分类的 sentinel/错误码），而不是字符串。
+2. **B1 transient message 含 definite token**：`checkOrderReady` 技术失败返回 `apperr.Unavailable("INVENTORY_NOT_READY: ... temporarily failed")`；这既让 D-11 gate 命中，也把 AC-47 的 definite 码放进 transient message；BFF/用户可能按 message 误读。属于与 B2 相关的语义混用。
+3. **`definiteInventoryFailure` apperr 码不全**：新增 apperr NotFound/Conflict/InvalidArgument/FailedPrecondition，但未覆盖 apperr `CodeRateLimited`（gRPC ResourceExhausted，人类决策的 definite）；in-process `apperr.RateLimited` 会被当 transient。生产 Inventory 走 gRPC，影响有限。
+4. **B1 测试的 item 缺失**：`TestAC47HeldConfirmTransientStaysPending` 用 `seedTccPendingOrder` 但未 `seedLegacyItem`，`checkOrderReady` 的 HELD line 来自 fake；覆盖了 HELD 分支，但不是完整订单行。
+5. **B3 无测试**：evidence 的 B3 只有“代码审查”；未覆盖 `CancelOrder` 超时/失败、`handleSettlementFailure.GetOrder` 挂起、`markPaidDirect.GetOrder` 挂起。
+6. **D-11 正例测试的 token 是人工构造**（B2）；没有真实的 Order `MarkPaid` 初始 Confirm 技术失败到 Payment D-11 的端到端。
+7. **evidence 已知限制**仍只列 TCC/取消竞态；未列 B2 初始 Confirm false negative、B3 GetOrder 无 deadline、`isInventoryFailure` 脆弱性；需在修复后同步。
+8. **plan 允许路径**仍只列 `order/{service.go,tcc.go}`，实际改 `order/settlement.go`/`payment/ports.go`（机械适配，N1 沿袭）。
+
+## R2.5 未覆盖 / 边界
+
+- TCC 启用下 Payment→DTM→Order 端到端（`TccConfirmMarkPaid` abort、TCC Inventory Try 技术失败、TCC cancel 竞态）。
+- 跨实例 settlement worker、`CancelOrder` 与用户取消/发货/退款的真实竞态。
+- `handleSettlementFailure.GetOrder`/`markPaidDirect.GetOrder` 的超时与挂起；`INVENTORY_NOT_READY_WAIT` 非法值/边界；`created_at` 零值/历史任务。
+- `order.cancelled → Inventory` 消费的端到端释放（INV-44）；Payment cancel 退款失败/重放；渠道 ack/`ERRCODE-CLOSE-01`。
+- AC-47 仍 `未验证`；本报告不写 AC 状态、不批准合入/Release。
+
+## R2.6 结论
+
+**FAIL（round 2/2；2 blocker residual；B1 关闭）。** B1 的 HELD 分类已修；B2 的 `isInventoryFailure` 仍有 **初始 `Confirm` 技术失败漏判**（任务重试到 FAILED_PERMANENT，无 D-11 退款）；B3 的 `CancelOrder` deadline 已加，但 `handleSettlementFailure`/`markPaidDirect` 的 `GetOrder` 仍无 deadline（worker 可被挂起）。两者均为 AC-47 资金/fail-closed 路径的实际缺陷。
+
+按 `review-task.md` §6，round 1 FAIL + round 2 FAIL 的同一 B2/B3 根因触发 **2-FAIL 停止**；人类需在“实现错误/证据不足/设计问题/契约缺口/环境”中分类并决定后续（不得第三版局部补丁）。**release_status: NOT RELEASE；AC-47 仍 `未验证`；合入/Release 由人类决定。**

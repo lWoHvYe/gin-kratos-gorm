@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only |
 | 依据 | SPEC-0002 AC-41；ADR-0007 §2.3/§4.1/§5.1/§5.4 |
 | base | `760e3fc` |
-| head | `PENDING`（round 2；round 1 `64cd040`） |
+| head | `22f49be`（round 2；round 1 `64cd040`） |
 | 结论 | 实现完成，**待独立 R3 审查**；AC-41 在 §15.1 仍 `未验证`，本 change 不声称升级 |
 
 ## 变更

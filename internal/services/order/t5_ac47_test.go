@@ -112,8 +112,8 @@ func TestAC47TransientInventoryFailureStaysPending(t *testing.T) {
 	if got := orderStatus(t, db, "ORD-AC47-TRA"); got != statusPendingPayment {
 		t.Fatalf("order status = %q, want PENDING_PAYMENT", got)
 	}
-	if strings.Contains(err.Error(), "INVENTORY_NOT_READY") {
-		t.Fatalf("transient failure must not surface INVENTORY_NOT_READY: %v", err)
+	if !strings.Contains(err.Error(), "INVENTORY_NOT_READY") {
+		t.Fatalf("transient inventory failure must carry the shared marker for D-11: %v", err)
 	}
 }
 

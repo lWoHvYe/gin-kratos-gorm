@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only |
 | 依据 | SPEC-0002 AC-47/INV-34；ADR-0007 §2.3/§2.4、§3.2、D-11 |
 | base | `49c2e65` |
-| head | `eb70148`（round 2；round 1 `98534fb`） |
+| head | `PENDING`（round 3；round 1 `98534fb`，round 2 `eb70148`） |
 | 决策 | 人类 2026-11-29：D-11 计时器 = Payment worker（A）；明确/技术失败按 gRPC 状态分类 |
 | 结论 | 实现完成，**待独立 R3 审查**；AC-47 §15 仍 `未验证` |
 
@@ -37,6 +37,13 @@
 | B1 HELD 分支任何 Confirm 错误都判 definite | `checkOrderReady` 的 HELD 分支改用 `definiteInventoryFailure(cerr)`；技术失败返回 `Unavailable`（message 含 `INVENTORY_NOT_READY`，可重试） | `TestAC47HeldConfirmTransientStaysPending` |
 | B2 D-11 扩到非 Inventory 失败 | `runSettlementOnce` 的 D-11 分支增加 `isInventoryFailure(err)`（仅 message 含 `INVENTORY_NOT_READY` 才升级）；Order/TCC 故障继续重试 | `TestAC47D11NonInventoryFailureDoesNotCancel` |
 | B3 CancelOrder 无 deadline | D-11 的 `CancelOrder` 用 `context.WithTimeout(ctx, orderCallTimeout)` | 代码审查（调用点） |
+
+## Round 3（人类授权的针对性重置）
+
+| Blocker | 修复 | 测试 |
+|---|---|---|
+| B2 初始 Confirm 技术失败缺稳定标记、判据依赖 message | 新增 `internal/platform/inventoryfail`（`Marker`/`Mark`/`Is`），Order 所有库存失败消息统一加标记；Payment 用 `inventoryfail.Is` | Order 瞬态测试断言标记；Payment D-11 用同一标记 |
+| B3 worker 的 `GetOrder` 无 deadline | `handleSettlementFailure`、`markPaidDirect`/`markPaidTCC` 错误路径的 `GetOrder` 均用 `context.WithTimeout(ctx, orderCallTimeout)` | `TestAC47D11GetOrderHasDeadline`（hung Order ≤ 3s+2s） |
 
 ## 已知限制（owner/expiry）
 

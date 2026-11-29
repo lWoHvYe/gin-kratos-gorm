@@ -5,12 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
-	"strings"
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/id"
+	"gin-kratos-gorm/internal/platform/inventoryfail"
 )
 
 const (
@@ -209,7 +209,9 @@ func (s *Service) handleSettlementFailure(ctx context.Context, in *intent) (bool
 	if s.orders == nil {
 		return false, nil
 	}
-	order, err := s.orders.GetOrder(ctx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true})
+	callCtx, cancel := context.WithTimeout(ctx, orderCallTimeout)
+	defer cancel()
+	order, err := s.orders.GetOrder(callCtx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true})
 	if err != nil {
 		return false, err
 	}
@@ -282,5 +284,5 @@ func d11InventoryWait() time.Duration {
 // problem. D-11 escalation is only valid for inventory technical failures
 // (AC-47); an Order/TCC outage must keep retrying, not cancel the order.
 func isInventoryFailure(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "INVENTORY_NOT_READY")
+	return inventoryfail.Is(err)
 }

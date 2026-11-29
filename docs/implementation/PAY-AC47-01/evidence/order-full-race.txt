@@ -1,1 +1,1 @@
-ok  	gin-kratos-gorm/internal/services/order	314.439s
+ok  	gin-kratos-gorm/internal/services/order	236.953s

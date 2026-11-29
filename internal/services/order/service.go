@@ -17,6 +17,7 @@ import (
 	"gin-kratos-gorm/internal/platform/db"
 	"gin-kratos-gorm/internal/platform/dtm"
 	"gin-kratos-gorm/internal/platform/id"
+	"gin-kratos-gorm/internal/platform/inventoryfail"
 	"gin-kratos-gorm/internal/platform/mq"
 	"gin-kratos-gorm/internal/platform/outbox"
 
@@ -619,7 +620,7 @@ func (s *Service) abortForInventory(ctx context.Context, orderNo string) error {
 	}); err != nil {
 		return apperr.Internal("cancel order after inventory rejection", err)
 	}
-	return apperr.Failed("INVENTORY_NOT_READY: inventory cannot fulfill the order").
+	return apperr.Failed(inventoryfail.Mark("inventory cannot fulfill the order")).
 		WithDetails(map[string]any{"order_no": orderNo, "reason": "INVENTORY_NOT_READY"})
 }
 
@@ -711,7 +712,7 @@ func (s *Service) MarkPaid(ctx context.Context, req *pb.MarkPaidRequest) (*pb.Or
 				if definiteInventoryFailure(err) {
 					return nil, s.abortForInventory(ctx, orderNo)
 				}
-				return nil, apperr.Unavailable("confirm inventory before payment: "+err.Error(), err)
+				return nil, apperr.Unavailable(inventoryfail.Mark("confirm inventory before payment: "+err.Error()), err)
 			}
 			confirmed = append(confirmed, item)
 		}
@@ -916,10 +917,10 @@ func (s *Service) checkOrderReady(ctx context.Context, orderNo string, items []*
 	reply, err := s.inventory.CheckOrderReady(checkCtx, req)
 	if err != nil {
 		if definiteInventoryFailure(err) {
-			return true, apperr.Failed("INVENTORY_NOT_READY: inventory readiness check failed").
+			return true, apperr.Failed(inventoryfail.Mark("inventory readiness check failed")).
 				WithDetails(map[string]any{"order_no": orderNo})
 		}
-		return false, apperr.Unavailable("INVENTORY_NOT_READY: inventory readiness check temporarily failed: "+err.Error(), err)
+		return false, apperr.Unavailable(inventoryfail.Mark("inventory readiness check temporarily failed: "+err.Error()), err)
 	}
 	if len(reply.GetLines()) == 0 {
 		if !reply.GetReady() {
@@ -944,7 +945,7 @@ func (s *Service) checkOrderReady(ctx context.Context, orderNo string, items []*
 						WithDetails(map[string]any{"order_no": orderNo, "sku_id": line.GetSkuId(),
 							"warehouse_id": line.GetWarehouseId(), "status": line.GetStatus()})
 				}
-				return false, apperr.Unavailable("INVENTORY_NOT_READY: inventory confirmation temporarily failed: "+cerr.Error(), cerr)
+				return false, apperr.Unavailable(inventoryfail.Mark("inventory confirmation temporarily failed: "+cerr.Error()), cerr)
 			}
 		default:
 			return true, apperr.Failed("inventory cannot be confirmed; shortage/refund required").

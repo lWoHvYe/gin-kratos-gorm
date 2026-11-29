@@ -86,7 +86,10 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 		s.log.Error("payment tcc failed", "payment_no", in.PaymentNo, "order_no", in.OrderNo, "error", err)
 		// The order may have been cancelled between settlement and confirm. The
 		// captured money must not disappear; refund it idempotently.
-		if latest, lerr := s.orders.GetOrder(ctx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true}); lerr == nil {
+		latestCtx, latestCancel := context.WithTimeout(ctx, orderCallTimeout)
+		latest, lerr := s.orders.GetOrder(latestCtx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true})
+		latestCancel()
+		if lerr == nil {
 			if latest.GetPayCent() != in.CapturedCent {
 				return s.refundNonEffective(ctx, in, "mismatch")
 			}
@@ -112,7 +115,10 @@ func (s *Service) markPaidDirect(ctx context.Context, in *intent) error {
 	if err == nil {
 		return nil
 	}
-	if latest, lerr := s.orders.GetOrder(ctx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true}); lerr == nil {
+	latestCtx, latestCancel := context.WithTimeout(ctx, orderCallTimeout)
+	latest, lerr := s.orders.GetOrder(latestCtx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true})
+	latestCancel()
+	if lerr == nil {
 		if latest.GetPayCent() != in.CapturedCent {
 			return s.refundNonEffective(ctx, in, "mismatch")
 		}

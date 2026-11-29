@@ -5,6 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"gin-kratos-gorm/internal/platform/inventoryfail"
+
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -127,5 +130,42 @@ func TestAC47D11NonInventoryFailureDoesNotCancel(t *testing.T) {
 	}
 	if refunds != 0 {
 		t.Fatalf("non-inventory failure refunded %d row(s)", refunds)
+	}
+}
+
+type blockingOrderPort struct {
+	pb.OrderServiceClient
+}
+
+func (blockingOrderPort) GetOrder(ctx context.Context, _ *pb.GetOrderRequest, _ ...grpc.CallOption) (*pb.Order, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+func (blockingOrderPort) MarkPaid(context.Context, *pb.MarkPaidRequest, ...grpc.CallOption) (*pb.Order, error) {
+	return nil, status.Error(codes.Unavailable, inventoryfail.Mark("inventory confirmation temporarily failed"))
+}
+
+func (blockingOrderPort) TccQueryMarkPaid(context.Context, *pb.TccPaymentRequest, ...grpc.CallOption) (*pb.TccQueryReply, error) {
+	return &pb.TccQueryReply{}, nil
+}
+
+func (blockingOrderPort) CancelOrder(context.Context, *pb.CancelOrderRequest, ...grpc.CallOption) (*pb.Order, error) {
+	return &pb.Order{}, nil
+}
+
+// AC-47/D-11: every worker Order call is bounded; a hung Order must not block
+// the settlement loop (orderCallTimeout = 3s).
+func TestAC47D11GetOrderHasDeadline(t *testing.T) {
+	db := paymentTestDB(t)
+	svc := New(db, blockingOrderPort{}, "", nil)
+	start := time.Now()
+	_, err := svc.handleSettlementFailure(context.Background(), &intent{PaymentNo: "PAY-DEADLINE", OrderNo: "ORD-DEADLINE"})
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Fatal("hung Order must surface an error")
+	}
+	if elapsed > orderCallTimeout+2*time.Second {
+		t.Fatalf("GetOrder blocked for %v, want <= %v", elapsed, orderCallTimeout+2*time.Second)
 	}
 }

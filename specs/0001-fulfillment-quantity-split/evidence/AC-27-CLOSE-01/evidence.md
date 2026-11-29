@@ -5,48 +5,64 @@
 | change_id | `AC-27-CLOSE-01` |
 | 级别 | 证据/审查（无代码） |
 | base | `68ddf42` |
-| head | 本 change 提交（审查者绑定） |
-| 结论 | **待 R3 审查**；提议 **SCOPED-PASS（不是 AC-VERIFIED）**；AC-27 仍 有引用；不声称 Release |
+| head | `ca8fe2b`（证据/plan；代码同 `68ddf42`；reviewer 绑定） |
+| 结论 | **SCOPED-PASS（不是 AC-VERIFIED）**；AC-27 仍 **有引用**；不声称 Release PASS/merge |
 
-## 1. 四前置
+## 1. 四前置（不把 SCOPED-PASS 写成 closed）
 
-| 前置 | 状态 | 关键证据 |
+| 前置 | 状态 | 证据 |
 |---|---|---|
-| `AC-50-FIX-01` | closed | SPEC-0002 AC-50 已验证；`TestAC50*`；`TestOpsReplayNowbRearmConvergesToPre`；`AC-27-OPS-CONV-01` |
-| `AC-27-NOWB-01` | SCOPED-PASS | ① T5（`reviewer-ac27-ops-conv-01`；KL-1）；② `PAY-OPS-MANUAL-02`（`reviewer-pay-ops-impl-01`；AC-62/69/71） |
-| `AC-27-LIVE-01` | SCOPED-PASS | `reviewer-ac27-live-01`；lease/DLQ；KL-1 |
-| `AC-27A-STATE-01` | SCOPED-PASS | `TestAC27A*`；`state=result` 谓词；AC-27A 告警未新增 |
+| `AC-50-FIX-01` | **实质 closed**（正式台账记录见 §6） | SPEC-0002 AC-50 已验证；`TestAC50*`（正金额/TCC/`system_zero`/legacy）；`TestOpsReplayNowbRearmConvergesToPre`；`AC-27-OPS-CONV-01` |
+| `AC-27-NOWB-01` | **SCOPED-PASS（not closed）** | ① T5（KL-1）；② `PAY-OPS-MANUAL-02`（carrier-first/AC-62/69/71） |
+| `AC-27-LIVE-01` | **SCOPED-PASS（not closed）** | lease/DLQ；KL-1；test-only |
+| `AC-27A-STATE-01` | **SCOPED-PASS（not closed）** | `state=result` 谓词；AC-27A IF 告警未新增 |
 
-## 2. AC-27 EARS-1/2
+**§16.3 的“四项未关闭前不得 AC-VERIFIED”未被满足。**
 
-- **EARS-1**：`TestGroupRefundStateProjection`、`TestMultiGroupShadowAllocatedTogether`、`TestAC27AConsumedPreAdmissionClosesFromRealRows` —— 关闭组不计入剩余组；S2 `shipment_status` 派生；不写持久化 `orders.status`。
-- **EARS-2**：`TestOpsReplayNowbRearmConvergesToPre`、`TestAC27AAdmissionResultDerivation`、`TestGroupRefundStateProjection` —— 组关闭后 `orders.status` 保持原值；`shipment_status` 派生关闭。
-- **AC-27A 谓词**：`state=result` 且 `result∈{PRE_SHIP_REVOKED,POST_SHIP_ALLOWED}`；`REVIEW_REQUIRED/PENDING_REMOTE` 永不参与；post-ship 守卫优先。
+## 2. AC-27 EARS-1/2（正确测试）
 
-## 3. 开放缺口（known limitations / deferred）
+- **EARS-1（S2 投影）**：`TestAC27RefundedGroupProjectionFromRows`、`TestAC27AThreeGroupBoundary`、`TestAC27AConsumedPreAdmissionClosesFromRealRows` —— 已关闭组不计入剩余组；2/3 组边界；PRE 关闭。
+- **EARS-2（不写生命周期）**：`TestAC27AClosedGroupKeepsCancelledLifecycle`、`TestAC27RefundedGroupProjectionFromRows`、`TestAC27PostShipRefundedGroupStillCountsAsShipped`、`TestAC27PostShipRefundingGroupStaysShipped` —— `orders.status` 保持；post-ship 守卫。
+- **AC-27A 谓词**：`TestAC27AAdmissionResultDerivation`、`TestAC27AConsumedPreAdmissionClosesFromRealRows` —— `state=result`；REVIEW 不关闭。
+- **不作为 EARS-1/2 证据**：`TestGroupRefundStateProjection`/`TestMultiGroupShadowAllocatedTogether` 只断言 `refund_state`/TCC 组状态（reviewer 修正 1）。
 
-| 缺口 | 状态 | owner / expiry |
+## 3. 开放缺口（SCOPED-PASS 未覆盖）
+
+| 缺口 | 状态 | owner/expiry |
 |---|---|---|
-| AC-27A IF 告警 | open（`AC-27A-STATE-01` 不新增告警） | `ops` / 2026-12-31 |
-| AC-61 人工入口/30min 可见性/对账 | DEFERRED（`REVIEW-REQUIRED-ENTRY-01`/`ALERTS-01`/`AUDIT-01`） | `ops`/`PO` / 2026-12-31 |
-| 部署式多服务 LIVE | test-only；非部署验证 | `lead` / 2026-12-31 |
+| AC-27A IF 告警 | open（无代码/测试） | `ops` / 2026-12-31 |
+| AC-61 人工入口/30min/每日对账 | DEFERRED | `ops`/`PO` / 2026-12-31 |
+| 部署式多服务 LIVE | test-only | `lead` / 2026-12-31 |
 | explicit `Refund` RPC 重开 `FAILED_PERMANENT` | ADR §4.1 无代码 guard；B-2 | `lead` / 2026-12-31 |
 | KL-1（pre-abandon admission re-arm） | `AC-27-OPS-CONV-01` | `lead`/`ops` / 2026-12-31 |
-| AC-27A 迟到 `SHIPPED/RECEIVED` | spec N-1 已定义；无专项用例 | `lead` / 2026-12-31 |
+| AC-27A 迟到 `SHIPPED/RECEIVED` | **读模型用例存在**（`TestAC27ALateShippedStatusWinsOverPreAdmission`）；告警/端到端未覆盖 | `lead` / 2026-12-31 |
 | 存量 `result=PRE,state≠result` 审计 | 未做 | `Developer` / 2026-12-31 |
 
-## 4. 复跑
+受影响不变量：INV-38/42/43/44/45/51/52。
 
-| 命令 | 结果 |
-|---|---|
-| `go test ./internal/services/order -run 'TestOpsReplay|TestAC27A|TestAC50|TestGroupRefundStateProjection|TestMultiGroupShadow|TestAC62|TestAC71' -count=1` | **PASS 44.089s** |
-| `go test -race -p 1 ./internal/services/order -count=1` | **PASS 175.751s** |
-| `go test -race ./internal/services/aftersales -run 'TestOpsReplayAfterSale' -count=1` | **PASS 3.816s** |
+## 4. 复跑（HEAD `ca8fe2b`；reviewer + author）
 
-独立 oracle：生产 `AdmitRefund`/`TccCancelMarkPaid`/`runRefundBatch` + DB 事实 + 读模型派生；不依赖作者自述。
+| 命令 | reviewer | author |
+|---|---|---|
+| focused（`TestOpsReplay|TestAC27A|TestAC50|TestGroupRefundStateProjection|TestMultiGroupShadow|TestAC62|TestAC71`） | **PASS 32.927s** | 44.089s |
+| `-race -p 1 ./internal/services/order` | **PASS 277.039s** | 175.751s |
+| aftersales `-race` lease | **PASS 3.599s** | 3.816s |
+| AC-27 projection 专项 | **PASS 1.567s** | — |
 
-## 5. 结论（待 reviewer）
+独立 oracle：生产 `AdmitRefund`/`TccCancelMarkPaid`/`runRefundBatch` + DB 行事实 + 读模型派生；`git diff --check` 0；diff 仅 evidence/plan。
 
-- 四前置均已关闭/接受；AC-27 EARS-1/2 有测试；但 AC-27A 告警、AC-61、部署 LIVE、explicit Refund RPC 开放。
-- 提议 **AC-27 整体 SCOPED-PASS**（不是 AC-VERIFIED）；AC-27 仍 **有引用**；不声称 Release PASS/merge。
-- 若 reviewer 认为 AC-27A 告警/AC-61 属独立 AC、不影响 EARS-1/2，裁决中明确；“已验证”仅指 EARS-1/2，仍不得覆盖开放项。
+## 5. 结论
+
+- **AC-27 整体 SCOPED-PASS（不是 AC-VERIFIED）**；AC-27 仍 **有引用**；不声称 Release PASS/merge。
+- 四前置中仅 `AC-50-FIX-01` 实质 closed；其余三项 SCOPED-PASS（not closed）。
+- EARS-1/2 的已测子集支持“有引用”，不写“已验证”，不覆盖任何开放项。
+
+## 6. AC-50-FIX-01 正式记录
+
+```text
+### 2026-11-29 状态变化: AC-50-FIX-01 - 实质关闭（代码/测试确认；SPEC-0002 AC-50 已验证）
+- Actor / Reviewed-by: lead / reviewer-ac27-close-01（AC-27-CLOSE-01 SCOPED-PASS）
+- 结论: 实质 closed；本台账作为 §16.2 正式记录；不影响 AC-27 整体（仍 有引用；其他三前置 SCOPED-PASS）
+- 证据: SPEC-0002 AC-50 已验证；TestAC50*；TestOpsReplayNowbRearmConvergesToPre；AC-27-OPS-CONV-01；HEAD ca8fe2b
+- 待办: AC-27 整体 SCOPED-PASS；其他三前置 SCOPED-PASS；开放项按 §16.2 owner/expiry
+```

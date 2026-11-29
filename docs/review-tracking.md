@@ -1,3 +1,11 @@
+### 2026-11-29 状态变化: AC-50-FIX-01 - 实质关闭（代码/测试确认；SPEC-0002 AC-50 已验证）
+
+- Actor / Reviewed-by: `lead` / `reviewer-ac27-close-01`（AC-27-CLOSE-01 SCOPED-PASS）
+- 结论: 实质 closed；本台账作为 §16.2 正式记录；不影响 AC-27 整体（仍 有引用；其他三前置 SCOPED-PASS）
+- 证据: SPEC-0002 AC-50 **已验证**；`TestAC50*`（正金额/TCC/`system_zero`/legacy）；`TestOpsReplayNowbRearmConvergesToPre`；`AC-27-OPS-CONV-01`；HEAD `ca8fe2b`
+- 待办: AC-27 整体 SCOPED-PASS（不是 AC-VERIFIED）；其他三前置 SCOPED-PASS（not closed）；开放项按 §16.2 owner/expiry 跟踪
+- AC 位移: AC-50 **已验证**（无位移）；AC-27 仍 **有引用**
+
 ### 2026-11-29 人类批准: AC-27-OPS-CONV-01 - T5 SCOPED-PASS + KL-1（pre-abandon admission re-arm）
 
 - Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-ac27-ops-conv-01`（T5 补审 SCOPED-PASS；`cd34f70..8040776`；证据 `7482f63`）

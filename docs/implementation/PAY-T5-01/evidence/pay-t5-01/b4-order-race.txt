@@ -4,35 +4,35 @@
 === RUN   TestAC62ReleaseRequiresAppTermination/failed-manual-abandon
 === RUN   TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw
 === RUN   TestAC62ReleaseRequiresAppTermination/failed-user-withdraw
---- PASS: TestAC62ReleaseRequiresAppTermination (5.05s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/pending-manual-abandon (1.44s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-manual-abandon (1.21s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw (1.20s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-user-withdraw (1.21s)
+--- PASS: TestAC62ReleaseRequiresAppTermination (3.87s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/pending-manual-abandon (0.68s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-manual-abandon (0.93s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw (1.11s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-user-withdraw (1.16s)
 === RUN   TestReleaseCommitmentSuccessAndIdempotent
---- PASS: TestReleaseCommitmentSuccessAndIdempotent (1.18s)
+--- PASS: TestReleaseCommitmentSuccessAndIdempotent (0.64s)
 === RUN   TestReleaseCommitmentRejectsSettled
---- PASS: TestReleaseCommitmentRejectsSettled (1.02s)
+--- PASS: TestReleaseCommitmentRejectsSettled (1.10s)
 === RUN   TestReleaseCommitmentSecondReview
---- PASS: TestReleaseCommitmentSecondReview (1.00s)
+--- PASS: TestReleaseCommitmentSecondReview (1.29s)
 === RUN   TestReleaseCommitmentExpiredAndMismatch
---- PASS: TestReleaseCommitmentExpiredAndMismatch (1.00s)
+--- PASS: TestReleaseCommitmentExpiredAndMismatch (1.06s)
 === RUN   TestReleaseCommitmentTrigger
---- PASS: TestReleaseCommitmentTrigger (1.03s)
+--- PASS: TestReleaseCommitmentTrigger (0.78s)
 === RUN   TestReleaseCommitmentDryRunWritesNothing
---- PASS: TestReleaseCommitmentDryRunWritesNothing (0.97s)
+--- PASS: TestReleaseCommitmentDryRunWritesNothing (0.61s)
 === RUN   TestReleaseCommitmentConcurrentOnlyOne
---- PASS: TestReleaseCommitmentConcurrentOnlyOne (1.00s)
+--- PASS: TestReleaseCommitmentConcurrentOnlyOne (0.69s)
 === RUN   TestReleaseCommitmentTriggerVariants
---- PASS: TestReleaseCommitmentTriggerVariants (1.13s)
+--- PASS: TestReleaseCommitmentTriggerVariants (0.62s)
 === RUN   TestReleaseCommitmentAuthorizationReuse
---- PASS: TestReleaseCommitmentAuthorizationReuse (0.86s)
+--- PASS: TestReleaseCommitmentAuthorizationReuse (0.67s)
 === RUN   TestAC52ShortageRefundShipmentFacts
 === RUN   TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE
 === RUN   TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST
 === RUN   TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share
---- PASS: TestAC52ShortageRefundShipmentFacts (3.23s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (1.03s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (1.07s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (1.12s)
-ok  	gin-kratos-gorm/internal/services/order	18.768s
+--- PASS: TestAC52ShortageRefundShipmentFacts (2.21s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (0.70s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (0.66s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (0.84s)
+ok  	gin-kratos-gorm/internal/services/order	14.701s

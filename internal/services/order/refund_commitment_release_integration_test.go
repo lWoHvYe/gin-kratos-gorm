@@ -218,6 +218,7 @@ func TestReleaseCommitmentTrigger(t *testing.T) {
 	if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err == nil {
 		t.Fatal("PENDING application trigger was accepted")
 	}
+	assertReleaseRejectedNoStateChange(t, db, "R-TRIGGER", commitmentReserved)
 	if _, err := db.Exec(`UPDATE refund_applications SET state = 'REJECTED' WHERE refund_id = 'R-TRIGGER'`); err != nil {
 		t.Fatal(err)
 	}

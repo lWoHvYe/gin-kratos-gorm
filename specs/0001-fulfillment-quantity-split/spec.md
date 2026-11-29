@@ -872,7 +872,7 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 | **EARS-25/26-01** | AC-25/AC-26 仍为行首 Gherkin；本轮未修订 | `[DEFERRED]` EARS 迁移债；不影响 v1.5 的 AC-27/27A 判定 | PO | 2026-12-31 |
 | **AC50-OUTCOME-SPEC-SYNC** | 0001 AC-27A 注的 `result` 枚举与 §16.3 的 AC-50 版本引用未同步 SPEC-0002 v1.11/ADR 0.5（0002 §11.6 已登记该同步债）。 | **关闭（v1.6，2026-11-28）**：注已改为 `PRE/POST/REVIEW_REQUIRED`，成功谓词指向 S20/AC-69；§16.3 引用 v1.11。 | PO | 已关闭 2026-11-28 |
 | **AC-27A-STATE-01** | AC-27A 关闭谓词的实现只判 `result=PRE_SHIP_REVOKED`（`internal/services/order/fulfillment_groups.go:105-118` 的 EXISTS 未含 `state = result`）；v1.6 起谓词含 `state = result`。 | **阻断**：未修前 AC-27A 不得 AC-VERIFIED；修复只加 `a.state = a.result` 条件，不改 schema/迁移；存量 `result=PRE` 且 `state≠result` 的行按 `AC-27-NOWB-01` 审计口径处置。 | Developer | 2026-12-31 |
-| **SPEC-0002-REF-SYNC-01** | SPEC-0002 v1.11 §依据与 §11.2 仍以 0001 v1.5（`4215b3c`）为基准并称“文本不变”；v1.6 已改 AC-27A 正文。 | 不阻断 v1.6；由 SPEC-0002 下次升版（owner PO）把引用指向 v1.6——不得在 0002 原地改写已批准正文。 | PO | 2026-12-31 |
+| **SPEC-0002-REF-SYNC-01** | SPEC-0002 v1.11 §依据与 §11.2 仍以 0001 v1.5（`4215b3c`）为基准并称“文本不变”；v1.6 已改 AC-27A 正文。 | **关闭（2026-11-29，SPEC-0002 v1.12）**：v1.12 只同步 0001 v1.6 与 Addendum 0.6 引用（`docs/review-tracking.md` 同日 `SPEC-0002-REF-SYNC-01` 批准条目）；未原地改写 0002 已批准正文。 | PO | 已关闭 2026-11-29 |
 
 > 注：以上前置缺陷/残余风险的 expiry `2026-12-31` 与 WIP waiver 到期同日；任何延期需重新裁决，Lead 在台账注明，不得默认续期。
 

@@ -7,7 +7,7 @@
 | 风险层 | R3 |
 | base | `49c2e65` |
 | 依据 | SPEC-0002 AC-47/INV-34；ADR-0007 §2.3/§2.4、§3.2、D-11（2h 可配） |
-| 状态 | **DRAFT：有 2 个设计决策待人类确认，未实现** |
+| 状态 | 决策已确认（2026-11-29）：D-11 = Payment worker；错误按 gRPC 状态分类 |
 
 ## 目标（AC-47 三条）
 
@@ -22,7 +22,7 @@
 - Payment worker：`handleSettlementFailure` 只处理 mismatch/dup/`CANCELLED`；技术失败会重试到 `FAILED_PERMANENT`，**没有 D-11 的 2h 升级**。
 - 没有 `INVENTORY_NOT_READY` 错误字符串（仅文档）。
 
-## 设计（待确认）
+## 设计（已确认）
 
 ### 决策 1：D-11 2h 计时器的所有者
 

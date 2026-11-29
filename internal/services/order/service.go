@@ -590,6 +590,33 @@ func (s *Service) CancelOrderInner(ctx context.Context, req *pb.CancelOrderInner
 // rollback and old callers.
 // settledStatus reports an order that already reached PAID (and maybe later
 // lifecycle states). A second payment can only be a duplicate for these.
+// definiteInventoryFailure reports an inventory error that means the order can
+// never be fulfilled (missing/released reservation, quantity mismatch, a line
+// that cannot be confirmed). Unavailable/DeadlineExceeded/Internal stay
+// transient and keep the settlement retrying (AC-47).
+func definiteInventoryFailure(err error) bool {
+	switch status.Code(err) {
+	case codes.NotFound, codes.InvalidArgument, codes.FailedPrecondition,
+		codes.Aborted, codes.AlreadyExists, codes.ResourceExhausted:
+		return true
+	default:
+		return false
+	}
+}
+
+// abortForInventory cancels a still-PENDING_PAYMENT order when inventory proves
+// it cannot fulfil the order, and returns the INVENTORY_NOT_READY signal. The
+// captured money is refunded by Payment's cancel path once it sees CANCELLED.
+func (s *Service) abortForInventory(ctx context.Context, orderNo string) error {
+	if _, err := s.CancelOrder(ctx, &pb.CancelOrderRequest{
+		OrderNo: orderNo, Admin: true, Reason: "INVENTORY_NOT_READY",
+	}); err != nil {
+		return apperr.Internal("cancel order after inventory rejection", err)
+	}
+	return apperr.Failed("INVENTORY_NOT_READY: inventory cannot fulfill the order").
+		WithDetails(map[string]any{"order_no": orderNo, "reason": "INVENTORY_NOT_READY"})
+}
+
 func settledStatus(status string) bool {
 	switch status {
 	case statusPaid, statusAllocated, statusShipped, statusCompleted, statusPartiallyRefunded, statusRefunded:
@@ -675,13 +702,20 @@ func (s *Service) MarkPaid(ctx context.Context, req *pb.MarkPaidRequest) (*pb.Or
 							errors.Join(err, cerr, qerr))
 					}
 				}
+				if definiteInventoryFailure(err) {
+					return nil, s.abortForInventory(ctx, orderNo)
+				}
 				return nil, apperr.Unavailable("confirm inventory before payment: "+err.Error(), err)
 			}
 			confirmed = append(confirmed, item)
 		}
 	}
-	if err := s.checkOrderReady(ctx, orderNo, items); err != nil {
-		return nil, err
+	definite, rerr := s.checkOrderReady(ctx, orderNo, items)
+	if rerr != nil {
+		if definite {
+			return nil, s.abortForInventory(ctx, orderNo)
+		}
+		return nil, rerr
 	}
 	operator := "payment"
 	if paymentNo != "" {
@@ -857,12 +891,12 @@ func (s *Service) refundCancelledAfterConfirm(ctx context.Context, record *order
 // fail-closed check: if Inventory is configured and not ready, settlement must
 // not proceed. A nil client is only possible in unit tests that never wire
 // Inventory; production cmd/order always wires it.
-func (s *Service) checkOrderReady(ctx context.Context, orderNo string, items []*pb.OrderItem) error {
+func (s *Service) checkOrderReady(ctx context.Context, orderNo string, items []*pb.OrderItem) (bool, error) {
 	if s.inventory == nil {
 		if s.requireInventory {
-			return apperr.Unavailable("inventory client is required for settlement", nil)
+			return false, apperr.Unavailable("inventory client is required for settlement", nil)
 		}
-		return nil
+		return false, nil
 	}
 	req := &pb.CheckOrderReadyRequest{OrderNo: orderNo}
 	for _, item := range items {
@@ -875,13 +909,13 @@ func (s *Service) checkOrderReady(ctx context.Context, orderNo string, items []*
 	defer cancel()
 	reply, err := s.inventory.CheckOrderReady(checkCtx, req)
 	if err != nil {
-		return apperr.Unavailable("inventory readiness check failed", err)
+		return definiteInventoryFailure(err), apperr.Unavailable("inventory readiness check failed", err)
 	}
 	if len(reply.GetLines()) == 0 {
 		if !reply.GetReady() {
-			return apperr.Failed("inventory is not ready for settlement")
+			return true, apperr.Failed("inventory is not ready for settlement")
 		}
-		return nil
+		return false, nil
 	}
 	// AC-60: historical orders may start from HELD reservations. Confirm HELD
 	// before requesting the shipping permit; MISSING/other states are a
@@ -895,17 +929,17 @@ func (s *Service) checkOrderReady(ctx context.Context, orderNo string, items []*
 				OrderNo: orderNo, SkuId: line.GetSkuId(), WarehouseId: line.GetWarehouseId(),
 				Quantity: line.GetQuantity(),
 			}); cerr != nil {
-				return apperr.Failed("inventory confirmation failed; shortage/refund required").
+				return true, apperr.Failed("inventory confirmation failed; shortage/refund required").
 					WithDetails(map[string]any{"order_no": orderNo, "sku_id": line.GetSkuId(),
 						"warehouse_id": line.GetWarehouseId(), "status": line.GetStatus()})
 			}
 		default:
-			return apperr.Failed("inventory cannot be confirmed; shortage/refund required").
+			return true, apperr.Failed("inventory cannot be confirmed; shortage/refund required").
 				WithDetails(map[string]any{"order_no": orderNo, "sku_id": line.GetSkuId(),
 					"warehouse_id": line.GetWarehouseId(), "status": line.GetStatus()})
 		}
 	}
-	return nil
+	return false, nil
 }
 
 func (s *Service) afterPaid(ctx context.Context, record *orderRecord) {

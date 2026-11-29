@@ -50,6 +50,13 @@ func (f *ac43OrderPort) MarkPaid(_ context.Context, req *pb.MarkPaidRequest, _ .
 	return f.order, nil
 }
 
+func (f *ac43OrderPort) CancelOrder(_ context.Context, _ *pb.CancelOrderRequest, _ ...grpc.CallOption) (*pb.Order, error) {
+	if f.order != nil {
+		f.order.Status = "CANCELLED"
+	}
+	return f.order, nil
+}
+
 func (f *ac43OrderPort) TccQueryMarkPaid(context.Context, *pb.TccPaymentRequest, ...grpc.CallOption) (*pb.TccQueryReply, error) {
 	return &pb.TccQueryReply{}, nil
 }

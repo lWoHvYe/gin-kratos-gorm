@@ -21,6 +21,9 @@ func (f *fakeOrderPort) MarkPaid(context.Context, *pb.MarkPaidRequest, ...grpc.C
 func (f *fakeOrderPort) TccQueryMarkPaid(context.Context, *pb.TccPaymentRequest, ...grpc.CallOption) (*pb.TccQueryReply, error) {
 	return &pb.TccQueryReply{}, nil
 }
+func (f *fakeOrderPort) CancelOrder(context.Context, *pb.CancelOrderRequest, ...grpc.CallOption) (*pb.Order, error) {
+	return f.order, nil
+}
 
 func TestCreateIntentValidatesOrderAmount(t *testing.T) {
 	svc := New(nil, &fakeOrderPort{order: &pb.Order{

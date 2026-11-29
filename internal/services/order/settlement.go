@@ -341,7 +341,7 @@ func (s *Service) AuthorizeShipment(ctx context.Context, req *pb.ShipmentPermitR
 			}
 		}
 	}
-	if err := s.checkOrderReady(ctx, orderNo, items); err != nil {
+	if _, err := s.checkOrderReady(ctx, orderNo, items); err != nil {
 		return nil, err
 	}
 	if err := db.WithTx(ctx, s.db, func(tx *sql.Tx) error {

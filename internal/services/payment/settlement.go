@@ -25,6 +25,7 @@ type settlementTask struct {
 	OrderNo   string
 	Attempts  int
 	GID       string
+	CreatedAt time.Time
 }
 
 // ensureSettlementTask is called in the same transaction as the SUCCEEDED
@@ -62,11 +63,11 @@ func claimSettlementTask(ctx context.Context, database *sql.DB, owner string, le
 	}
 	defer func() { _ = tx.Rollback() }()
 	var task settlementTask
-	err = tx.QueryRowContext(ctx, `SELECT payment_no, order_no, attempts, dtm_gid
+	err = tx.QueryRowContext(ctx, `SELECT payment_no, order_no, attempts, dtm_gid, created_at
 		FROM payment_settlement_tasks
 		WHERE state IN (?, ?) AND (lease_until IS NULL OR lease_until < NOW(3))
 		ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED`, settlementPending, settlementProcessing).
-		Scan(&task.PaymentNo, &task.OrderNo, &task.Attempts, &task.GID)
+		Scan(&task.PaymentNo, &task.OrderNo, &task.Attempts, &task.GID, &task.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -161,6 +162,28 @@ func runSettlementOnce(ctx context.Context, database *sql.DB, svc *Service, logg
 			return herr
 		}
 		if !handled {
+			// AC-47/D-11: an inventory confirmation that never settles must not
+			// retry forever. After the wait limit, cancel the order so the
+			// captured money is refunded through the cancel path, and alert.
+			if !task.CreatedAt.IsZero() && time.Since(task.CreatedAt) >= d11InventoryWait() {
+				if _, cerr := svc.orders.CancelOrder(ctx, &pb.CancelOrderRequest{
+					OrderNo: task.OrderNo, Admin: true, Reason: "INVENTORY_NOT_READY",
+				}); cerr != nil {
+					_ = releaseSettlementTask(ctx, database, task.PaymentNo, "D-11 cancel failed: "+cerr.Error())
+					return cerr
+				}
+				if logger != nil {
+					logger.Error("inventory confirmation exceeded D-11; order cancelled and refund queued",
+						"payment_no", task.PaymentNo, "order_no", task.OrderNo)
+				}
+				handled, herr = svc.handleSettlementFailure(ctx, in)
+				if herr != nil {
+					_ = releaseSettlementTask(ctx, database, task.PaymentNo, herr.Error())
+					return herr
+				}
+			}
+		}
+		if !handled {
 			_ = releaseSettlementTask(ctx, database, task.PaymentNo, err.Error())
 			return err
 		}
@@ -238,4 +261,15 @@ func settledByAnotherPayment(order *pb.Order, paymentNo string) bool {
 	default:
 		return false
 	}
+}
+
+// d11InventoryWait is the D-11 wait limit for inventory confirmation. It is
+// configurable and defaults to two hours (SPEC-0002 §decision D-11).
+func d11InventoryWait() time.Duration {
+	raw := envOr("INVENTORY_NOT_READY_WAIT", "2h")
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		return 2 * time.Hour
+	}
+	return d
 }

@@ -14,4 +14,5 @@ type orderPort interface {
 	GetOrder(ctx context.Context, in *pb.GetOrderRequest, opts ...grpc.CallOption) (*pb.Order, error)
 	MarkPaid(ctx context.Context, in *pb.MarkPaidRequest, opts ...grpc.CallOption) (*pb.Order, error)
 	TccQueryMarkPaid(ctx context.Context, in *pb.TccPaymentRequest, opts ...grpc.CallOption) (*pb.TccQueryReply, error)
+	CancelOrder(ctx context.Context, in *pb.CancelOrderRequest, opts ...grpc.CallOption) (*pb.Order, error)
 }

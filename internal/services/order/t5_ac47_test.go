@@ -11,6 +11,8 @@ import (
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type ac47Inventory struct {
@@ -58,5 +60,58 @@ func TestAC47MarkPaidConfirmFailureCompensates(t *testing.T) {
 	}
 	if got := countRows(t, db, `SELECT COUNT(*) FROM outbox_events WHERE aggregate_id = 'ORD-AC47' AND event_type = 'order.paid'`); got != 0 {
 		t.Fatalf("paid events = %d, want 0", got)
+	}
+}
+
+// AC-47: an inventory error that proves the order can never be fulfilled
+// cancels the order (so Payment refunds) and surfaces INVENTORY_NOT_READY.
+func TestAC47DefiniteInventoryFailureCancelsOrder(t *testing.T) {
+	db := orderTestDB(t)
+	inventory := &ac47Inventory{confirmErr: status.Error(codes.NotFound, "reservation missing")}
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	svc.inventory = inventory
+	seedTccPendingOrder(t, db, "ORD-AC47-DEF", 10000, 0, 0)
+	seedLegacyItem(t, db, "ORD-AC47-DEF", 10000)
+	_, err := svc.MarkPaid(context.Background(), &pb.MarkPaidRequest{
+		OrderNo: "ORD-AC47-DEF", PaymentNo: "PAY-AC47-DEF", PaidCent: 10000,
+	})
+	if err == nil || !strings.Contains(err.Error(), "INVENTORY_NOT_READY") {
+		t.Fatalf("MarkPaid error = %v, want INVENTORY_NOT_READY", err)
+	}
+	if got := orderStatus(t, db, "ORD-AC47-DEF"); got != statusCancelled {
+		t.Fatalf("order status = %q, want CANCELLED", got)
+	}
+	if got := countRows(t, db, `SELECT COUNT(*) FROM outbox_events WHERE aggregate_id = 'ORD-AC47-DEF' AND event_type = 'order.paid'`); got != 0 {
+		t.Fatalf("paid events = %d, want 0", got)
+	}
+	var reason string
+	if err := db.QueryRow(`SELECT reason FROM order_status_logs WHERE order_no = 'ORD-AC47-DEF' AND to_status = 'CANCELLED' ORDER BY id DESC LIMIT 1`).Scan(&reason); err != nil {
+		t.Fatal(err)
+	}
+	if reason != "INVENTORY_NOT_READY" {
+		t.Fatalf("cancel reason = %q, want INVENTORY_NOT_READY", reason)
+	}
+}
+
+// AC-47: a technical inventory failure keeps the order PENDING for retry and
+// does not cancel or refund.
+func TestAC47TransientInventoryFailureStaysPending(t *testing.T) {
+	db := orderTestDB(t)
+	inventory := &ac47Inventory{confirmErr: status.Error(codes.Unavailable, "inventory unavailable")}
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	svc.inventory = inventory
+	seedTccPendingOrder(t, db, "ORD-AC47-TRA", 10000, 0, 0)
+	seedLegacyItem(t, db, "ORD-AC47-TRA", 10000)
+	_, err := svc.MarkPaid(context.Background(), &pb.MarkPaidRequest{
+		OrderNo: "ORD-AC47-TRA", PaymentNo: "PAY-AC47-TRA", PaidCent: 10000,
+	})
+	if err == nil {
+		t.Fatal("transient inventory failure must surface as retryable")
+	}
+	if got := orderStatus(t, db, "ORD-AC47-TRA"); got != statusPendingPayment {
+		t.Fatalf("order status = %q, want PENDING_PAYMENT", got)
+	}
+	if strings.Contains(err.Error(), "INVENTORY_NOT_READY") {
+		t.Fatalf("transient failure must not surface INVENTORY_NOT_READY: %v", err)
 	}
 }

@@ -98,8 +98,12 @@ func (s *Service) TccConfirmMarkPaid(ctx context.Context, req *pb.TccPaymentRequ
 	if paymentNo != "" {
 		operator = truncate("payment:"+paymentNo, 64)
 	}
-	if err := s.checkOrderReady(ctx, orderNo, items); err != nil {
-		return nil, err
+	definite, rerr := s.checkOrderReady(ctx, orderNo, items)
+	if rerr != nil {
+		if definite {
+			return nil, s.abortForInventory(ctx, orderNo)
+		}
+		return nil, rerr
 	}
 	settled := false
 	err = db.WithTx(ctx, s.db, func(tx *sql.Tx) error {

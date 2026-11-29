@@ -2,6 +2,7 @@ package order
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -59,6 +60,9 @@ func TestAC62ReleaseRequiresAppTermination(t *testing.T) {
 			} else {
 				if err == nil {
 					t.Fatal("release accepted an application that is not in a legal termination state")
+				}
+				if !strings.Contains(err.Error(), "REFUND_RELEASE_NOT_AUTHORIZED") {
+					t.Fatalf("release error = %v, want REFUND_RELEASE_NOT_AUTHORIZED", err)
 				}
 				var state string
 				if err := db.QueryRow(`SELECT state FROM order_refund_commitments WHERE refund_id = ?`, refundID).Scan(&state); err != nil {

@@ -37,7 +37,7 @@ func TestAC71TccNoRearmAfterAbandon(t *testing.T) {
 		SET result = 'PENDING_REMOTE', version = version + 1, updated_at = NOW(3)
 		WHERE refund_id = ? AND result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE'
 		  AND NOT EXISTS (SELECT 1 FROM refund_applications
-		                   WHERE refund_id = ? AND state = 'FAILED_PERMANENT')`, refundID, refundID)
+		                   WHERE refund_id = ? AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED'))`, refundID, refundID)
 	if err != nil {
 		t.Fatalf("guarded admission re-arm: %v", err)
 	}
@@ -48,7 +48,7 @@ func TestAC71TccNoRearmAfterAbandon(t *testing.T) {
 		SET state = 'ADMITTING', version = version + 1, updated_at = NOW(3)
 		WHERE batch_id = ? AND state = 'MANUAL_HOLD'
 		  AND NOT EXISTS (SELECT 1 FROM refund_applications
-		                   WHERE refund_id = ? AND state = 'FAILED_PERMANENT')`, batch.BatchID, refundID)
+		                   WHERE refund_id = ? AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED'))`, batch.BatchID, refundID)
 	if err != nil {
 		t.Fatalf("guarded batch re-arm: %v", err)
 	}

@@ -13,6 +13,17 @@ and the stated verification exist; `partial` means a safe subset shipped and a
 named gap remains. This file was rewritten after a 2026-11-21 audit because the
 old table still described P2#10 as rejected and Phase 7 as not started.
 
+### 2026-11-29 审查裁决: PAY-OPS-MANUAL-02 - R3 代码审查第 1 轮 FAIL（abandon 后 re-arm 守卫未覆盖 ordinary admission / ① 终止 / 多组 batch；设计缺口）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ops-impl-01`（独立 subagent，未参与写作）; 级别: 实现变更; 阶段: 代码; base..head: `a73f240..f9e6edb`
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` v1.13（approved）；`docs/adr/0007-amd1-addendum-ops-manual.md` 1.0（ACCEPTED）；声称受影响: SPEC-0001 AC-27/27A（仍 AC-REF；本 change 不声称 AC-VERIFIED）
+- 结论: FAIL; 范围: HEAD `f9e6edb` 的 `internal/services/order/refund_commitment_release.go` release guard、`docs/ops.md` re-arm guard、`scripts/drill-ops-replay.sh` D7b、`ac62_*`/`ac71_*` 测试、plan/evidence；未覆盖: 全量 Spec/Release、`AC-27-LIVE-01`、跨服务 AfterSales task 校验
+- 取代: 无
+- 阻断项: **B-1（设计缺口）** ordinary task `FAILED_PERMANENT` 后 admission CAS 仍可 re-arm（ADR §3 step 2 在 step 3 之前；`docs/ops.md:1070-1088`；drill 只跑 task CAS；复现 admission CAS RowsAffected=1）；**B-2** TCC app `REJECTED/CANCELLED`（AC-62 ① 终止路径）未被 re-arm guard 拦截（仅检查 `FAILED_PERMANENT`）；**B-3** 多组 TCC batch 的 batch CAS 仅按单个 `refund_id` 校验，另一组 `FAILED_PERMANENT` 时仍可 CAS（ADR §3.7 要求 `refund_id`/`batch_id`）；待办: 回 Spec/ADR 修 ADR §3 顺序 + runbook guard + drill 全序列，重跑失败项+diff+相邻模型
+- AC 位移: 无（AC-62/69/71 仍有引用；未写 verified；SPEC-0001 AC-27/27A 仍 AC-REF）
+- 风险层/模型/轮次: R3; 模型: 全模型（变更+相邻）; 轮次: 1/2（reviewer 计数）; 升级: 无; 未决: B-1/B-2/B-3
+- 验证: HEAD `f9e6edb`；targeted tests PASS（12.2s）；order `-race -p 1` PASS（243s）；drill PASS（69/0，`/tmp/drill-review.log` HEAD 行 `f9e6edb`）；`git diff --check` exit 0；独立 oracle = AC/ADR 后置条件 + drill 快照 + 独立 SQL 复现（B-1 ordinary admission CAS=1；B-2 REJECTED admission CAS=1；B-3 多组 batch CAS=1→ADMITTING）；证据原文仍写“base + 工作树”，由本次 HEAD 复跑绑定
+
 ### 2026-11-29 人类批准: GOV-REVIEW-TIERS-01 - 宪法/AGENTS v4.0.0 + review-task v1.2（R0–R3 分层审查）
 
 - Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-gov-review-tiers-01`（R3 第 2/2 轮 SCOPED-PASS，`0c13a75`/`8d1992b`/`059b51c`；N-1…N-6 后仅摘要/白名单修正，最终字节 `c8df612`/`cc90b7e`/`e53a6c4`）

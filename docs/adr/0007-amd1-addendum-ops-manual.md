@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **ACCEPTED（2026-11-29，human；独立审查 `reviewer-pay-ops-manual-02` PASS）**（不代表 Release/AC-VERIFIED；实现/证据另阶段） |
+| Status | **ACCEPTED 1.0（2026-11-29，human；独立审查 `reviewer-pay-ops-manual-02` PASS）**；**errata 1.1（`PAY-OPS-MANUAL-02` 实现/证据）：§3 载体预检先于任何 Order 写、终态含 `REJECTED/CANCELLED`、batch 按 `batch_id` 全组；人类 2026-11-29 批准方向，R3 第 2 轮复审后生效**（不代表 Release/AC-VERIFIED） |
 | Change ID | **`PAY-OPS-MANUAL-02`**（人工处置契约；Parent `PAY-SETTLE-01` 为历史父变更） |
 | Parent | `PAY-SETTLE-01`（historical parent；冻结/解冻状态见台账 2026-11-27 B-4） |
 | Tier | **L2**（资金/履约准入、跨服务恢复、人工运维） |
@@ -48,13 +48,18 @@
 
 ## 3. 终态①：NOWB re-arm（AC-27-NOWB-01 ①）
 
+> **errata 1.1（`PAY-OPS-MANUAL-02` 实现/证据，人类 2026-11-29 批准方向）**：终态载体预检/加锁必须在**任何 Order 写之前**；终态含 `FAILED_PERMANENT`/`REJECTED`/`CANCELLED`；TCC batch 按 `batch_id` 校验**全部**组。旧顺序（先 Order CAS、后 task 检查）在 ordinary 无 `refund_applications` 行时会把 admission 改写为 `PENDING_REMOTE`（B-1），并把 ① 终态与多组 batch 放行（B-2/B-3），已否决。
+
 1. **先审计**：变更单 + 结构化 `review_rearm` 日志（authorization/op/ticket/refund/order/group/version/evidence/operator/authorizer/reviewer）；有 task 时在 AfterSales 事务内补 `after_sale_logs`。
-2. **Order 事务**：`order_refund_admissions` `FOR UPDATE`，必须 `REVIEW_REQUIRED/PENDING_REMOTE`；`UPDATE ... SET result='PENDING_REMOTE', version=version+1 WHERE refund_id=? AND result='REVIEW_REQUIRED' AND state='PENDING_REMOTE' AND version=?`，RowsAffected=1；有 batch 时 `refund_batches` 必须 `MANUAL_HOLD`，`UPDATE ... SET state='ADMITTING', version=version+1 WHERE ... AND state='MANUAL_HOLD' AND version=?`，RowsAffected=1；**保留 canonical `last_error`**；`refund_applications.admission_result` 保持 `REVIEW_REQUIRED`，不新建行。
-3. **AfterSales 事务（有 task）**：`FOR UPDATE`，要求 `PENDING/PROCESSING` 且 lease 空闲/过期；`FAILED_PERMANENT` 拒绝；`UPDATE ... SET status='PENDING', attempts=0, lease_owner='', lease_until=NULL`；**`last_error` 保持 canonical**；`INSERT after_sale_logs('OPS_NOWB_REARM', remark≤512)`。task 表无 `version` 列，第三维是 `status+lease_owner+lease_until+attempts` 的行锁 CAS。
-4. **重驱动**：有 task → 既有 worker（5s tick）；有 batch → 既有 `TccCancelMarkPaid`/DTM 重试；无 driver → `NO_REPLAY_DRIVER`，不猜 source（admission 无 source 列）。
-5. **结果**：真实 `CANCELLED` → `PRE_SHIP_REVOKED`（组关闭）；`SHIPPED/ALREADY_SHIPPED` → `POST_SHIP_ALLOWED`（D6，组未关闭，不写 PRE）；仍无运单 → `REVIEW_REQUIRED`（`MANUAL_HOLD`/canonical `last_error`），0 Payment。
-6. **崩溃恢复**：Order 已提交/task 未复位 → 重跑且只做 task；task 已复位/worker 未跑 → 等待/重启；TCC `ADMITTING` 未驱动 → 重跑既有 TCC 入口；不重复 CAS。
-7. **abandon / re-arm 互斥**：re-arm 仅适用于**未 abandon** 的 `REVIEW_REQUIRED/PENDING_REMOTE` 项；一旦 Step 1 abandon（application/task `FAILED_PERMANENT`），禁止再 re-arm 同一 `refund_id`/`batch_id`（application 是 human-owned 终态）；续办只能 Step 2 释放 + 新 `refund_id`。
+2. **终态载体预检/加锁（任何写之前；必须）**：
+   - **普通售后（有 task）**：AfterSales 事务 `SELECT status, lease_owner, lease_until, attempts FROM after_sale_refund_tasks WHERE after_sale_no='<refund_id>' FOR UPDATE`；必须 `PENDING/PROCESSING` 且 lease 空闲/过期；`FAILED_PERMANENT` → **停止，零写**（不得先做 Order CAS）。保持该行锁到 task 更新提交。
+   - **TCC（有 `refund_applications`）**：Order 事务 `SELECT state FROM refund_batches WHERE batch_id='<batch_id>' FOR UPDATE`（必须 `MANUAL_HOLD`）；`SELECT refund_id, state FROM refund_applications WHERE batch_id='<batch_id>' FOR UPDATE`；**任一** app `FAILED_PERMANENT/REJECTED/CANCELLED` → **停止，零写**。目标 app 必须是 `PENDING`（re-arm 的合法起点）；不得以“目标 app 正常”放行已含终态组件的 batch。
+3. **Order 写（仅在预检通过后）**：`order_refund_admissions` 目标必须 `REVIEW_REQUIRED/PENDING_REMOTE`；`UPDATE ... SET result='PENDING_REMOTE', version=version+1 WHERE refund_id=? AND result='REVIEW_REQUIRED' AND state='PENDING_REMOTE' AND version=?`，RowsAffected=1；**且** `NOT EXISTS` 目标 app 终态。有 batch 时 `refund_batches` 必须 `MANUAL_HOLD`；`UPDATE ... SET state='ADMITTING', version=version+1 WHERE batch_id=? AND state='MANUAL_HOLD' AND version=?`，RowsAffected=1；**且** `NOT EXISTS (SELECT 1 FROM refund_applications WHERE batch_id=? AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED'))`。保留 canonical `last_error`；`refund_applications.admission_result` 保持 `REVIEW_REQUIRED`，不新建行。
+4. **AfterSales task 更新（有 task；预检锁仍持有）**：`UPDATE ... SET status='PENDING', attempts=0, lease_owner='', lease_until=NULL WHERE after_sale_no='<refund_id>' AND status IN ('PENDING','PROCESSING')`；**`last_error` 保持 canonical**；`INSERT after_sale_logs('OPS_NOWB_REARM', remark≤512)`；提交。task 表无 `version` 列，第三维是 `status+lease_owner+lease_until+attempts` 的行锁 CAS。
+5. **重驱动**：有 task → 既有 worker（5s tick）；有 batch → 既有 `TccCancelMarkPaid`/DTM 重试；无 driver → `NO_REPLAY_DRIVER`，不猜 source（admission 无 source 列）。
+6. **结果**：真实 `CANCELLED` → `PRE_SHIP_REVOKED`（组关闭）；`SHIPPED/ALREADY_SHIPPED` → `POST_SHIP_ALLOWED`（D6，组未关闭，不写 PRE）；仍无运单 → `REVIEW_REQUIRED`（`MANUAL_HOLD`/canonical `last_error`），0 Payment。
+7. **崩溃恢复**：预检/锁阶段失败 → 零写，重跑；Order CAS 已提交/task 未更新 → 只重做 task 更新（task 仍 `PENDING/PROCESSING`）；task 已更新/worker 未跑 → 等待/重启；TCC `ADMITTING` 未驱动 → 重跑既有 TCC 入口；不重复 CAS。
+8. **abandon / re-arm 互斥**：re-arm 仅适用于**未 abandon** 的 `REVIEW_REQUIRED/PENDING_REMOTE` 项；一旦 Step 1 abandon（application/task `FAILED_PERMANENT`）或 ① 终态（application `REJECTED/CANCELLED`），禁止再 re-arm 同一 `refund_id`/`batch_id`（**同一 `batch_id` 的任一 app 终态即禁止**）；续办只能 Step 2 释放 + 新 `refund_id`（或 ① 的 `REJECTED/CANCELLED` + 新 `refund_id`）。
 
 ## 4. 终态②：NOWB abandon 与 AC-62 释放（两步）
 

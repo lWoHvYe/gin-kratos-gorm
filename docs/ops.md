@@ -1059,23 +1059,48 @@ archives/events/receipts. No record → **stop and go to abandon**; never create
 a shipment row/event to manufacture evidence. A group mismatch (D5b/D10b) or
 a forged `authorization_id` → reject, zero writes.
 
-**Audit first, then two/three CAS.** Log the structured `review_rearm` event
+**Audit first, then carrier precheck/lock, then Order CAS, then task update.**
+Log the structured `review_rearm` event
 (authorization/op/ticket/refund/order/group/version/evidence/operator/
-authorizer/reviewer) before executing. Then, in one Order transaction:
+authorizer/reviewer) before executing. The terminal carrier must be locked and
+checked **before any Order write**; a post-hoc task check after the Order CAS
+is invalid (it leaves the admission rewritten).
+
+**Step 1 — carrier precheck/lock (no Order write):**
+
+```sql
+-- ordinary after-sale (has task): lock the task FIRST; FAILED_PERMANENT -> stop
+SELECT status, lease_owner, lease_until, attempts
+  FROM after_sale_refund_tasks
+ WHERE after_sale_no = '<refund_id>' FOR UPDATE; -- must PENDING/PROCESSING
+-- TCC: lock the batch and ALL its applications; any terminal -> stop
+SELECT state FROM refund_batches
+ WHERE batch_id = '<batch_id>' FOR UPDATE;        -- must MANUAL_HOLD
+SELECT refund_id, state FROM refund_applications
+ WHERE batch_id = '<batch_id>' FOR UPDATE;        -- NONE in FAILED_PERMANENT/REJECTED/CANCELLED
+```
+
+If the ordinary task is `FAILED_PERMANENT`, or any TCC app is
+`FAILED_PERMANENT`/`REJECTED`/`CANCELLED`, **stop with zero writes**; keep the
+task row lock / batch lock until the operator decides. Do not run the Order
+CAS "to see if it works".
+
+**Step 2 — Order CAS (only after Step 1):** in one Order transaction:
 
 ```sql
 SELECT result, state, version FROM order_refund_admissions
  WHERE refund_id = '<refund_id>' FOR UPDATE;   -- must be REVIEW_REQUIRED/PENDING_REMOTE
 SELECT state FROM refund_applications
- WHERE refund_id = '<refund_id>' FOR UPDATE;   -- must NOT be FAILED_PERMANENT (abandon 后禁止 re-arm)
+ WHERE refund_id = '<refund_id>' FOR UPDATE;   -- target must be PENDING (TCC); no terminal
 UPDATE order_refund_admissions
    SET result = 'PENDING_REMOTE', version = version + 1, updated_at = NOW(3)
  WHERE refund_id = '<refund_id>'
    AND result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE'
    AND version = <version_before>
    AND NOT EXISTS (SELECT 1 FROM refund_applications
-                    WHERE refund_id = '<refund_id>' AND state = 'FAILED_PERMANENT');
-                                                  -- RowsAffected must be 1; 0 = abandon 后禁止 re-arm
+                    WHERE refund_id = '<refund_id>'
+                      AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED'));
+                                                  -- RowsAffected must be 1; 0 = terminal/no longer re-armable
 
 SELECT state, version, last_error FROM refund_batches
  WHERE batch_id = '<batch_id>' FOR UPDATE;      -- must be MANUAL_HOLD
@@ -1084,28 +1109,33 @@ UPDATE refund_batches
  WHERE batch_id = '<batch_id>' AND state = 'MANUAL_HOLD'
    AND version = <batch_version_before>
    AND NOT EXISTS (SELECT 1 FROM refund_applications
-                    WHERE refund_id = '<refund_id>' AND state = 'FAILED_PERMANENT');
-                                                  -- RowsAffected must be 1; 0 = abandon 后禁止 re-arm
+                    WHERE batch_id = '<batch_id>'
+                      AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED'));
+                                                  -- RowsAffected must be 1; 0 = any group terminal
 ```
 
-**Abandon is terminal for re-arm.** If `refund_applications.state` is
-`FAILED_PERMANENT` (Step 1 NOWB abandon happened), both CAS above must return
+**Abandon/① is terminal for re-arm.** If a target app is
+`FAILED_PERMANENT` (Step 1 abandon) or `REJECTED`/`CANCELLED` (① release
+terminal), or any group in the batch is terminal, both CAS must return
 **0 rows** and the operator must stop: do not retry, do not force the batch to
 `ADMITTING`, keep `MANUAL_HOLD`/`REVIEW_REQUIRED`, and go to the release
-decision (AC-62) if quota must be freed. The `NOT EXISTS ... FAILED_PERMANENT`
-guard is the runbook's enforcement; the TCC driver also rejects a
-`FAILED_PERMANENT` application (0 Payment) if the guard is bypassed.
+decision (AC-62) if quota must be freed. The `NOT EXISTS` guards are the
+runbook's enforcement; the TCC driver also rejects a terminal application
+(0 Payment) if the guard is bypassed.
+
+**Step 3 — ordinary task update (task lock still held):** after the Order CAS
+committed, `UPDATE after_sale_refund_tasks SET status='PENDING', attempts=0,
+lease_owner='', lease_until=NULL WHERE after_sale_no='<refund_id>' AND status
+IN ('PENDING','PROCESSING')`, keep the canonical `last_error`, insert
+`after_sale_logs('OPS_NOWB_REARM', remark≤512)`, commit. The task table has
+**no version**; its third dimension is the row lock on
+`status+lease_owner+lease_until+attempts` — never invent a version. If the
+task update fails, the Order CAS is already committed; re-run only the task
+update (the task is still PENDING/PROCESSING).
 
 Keep `refund_batches.last_error` canonical; keep
 `refund_applications.admission_result='REVIEW_REQUIRED'` (waiting for
-re-evaluation) and do not create rows. With an AfterSales task, in one
-AfterSales transaction lock the task (must be `PENDING`/`PROCESSING` with a
-free/expired lease; `FAILED_PERMANENT` → reject), then
-`status='PENDING', attempts=0, lease_owner='', lease_until=NULL` while
-**keeping** the canonical `last_error`, and insert
-`after_sale_logs('OPS_NOWB_REARM', remark≤512)`. The task table has **no
-`version` column**; its third dimension is the row lock on
-`status+lease_owner+lease_until+attempts` — never invent a version.
+re-evaluation) and do not create rows.
 
 Drive the review again only through the existing entry: a task wakes the
 worker (5s tick), a TCC batch uses the existing `TccCancelMarkPaid`/DTM retry
@@ -1116,10 +1146,10 @@ waybill → `REVIEW_REQUIRED` again (`MANUAL_HOLD` batch, canonical task
 `PRE_SHIP_REVOKED`; `SHIPPED`/`ALREADY_SHIPPED` is the separate already-shipped
 branch and converges to `POST_SHIP_ALLOWED` (D6) — it is **not** cancellation
 evidence, never writes PRE, and leaves the group open (D6).
-Crash recovery: if Order committed but the task was not reset, re-run and
-only do the task; if the task was reset but the worker did not run, wait or
-restart it; if TCC is `ADMITTING` but not driven, re-run the existing TCC
-entry; never repeat a CAS.
+Crash recovery: if the carrier precheck/lock failed, zero writes; if Order
+committed but the task was not reset, re-run only the task; if the task was
+reset but the worker did not run, wait or restart it; if TCC is `ADMITTING`
+but not driven, re-run the existing TCC entry; never repeat a CAS.
 
 ### D7/D7b/D11 — NOWB abandon (AC-27-NOWB-01 terminal ②)
 

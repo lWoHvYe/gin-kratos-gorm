@@ -446,47 +446,90 @@ assert_eq "D7 no release event" "0" "$(release_events)"
 assert_eq "D7 audit log written" "1" "$(mysql_q mall_aftersales -e "SELECT COUNT(*) FROM after_sale_logs WHERE action='OPS_NOWB_ABANDON'")"
 
 log ""
-log "== D7b/D11 re-Refund requires a new review (no automatic reopen/retry) =="
-assert_eq "D7b task remains FAILED_PERMANENT (no auto reopen)" "FAILED_PERMANENT" "$(mysql_q mall_aftersales -e "SELECT status FROM after_sale_refund_tasks WHERE after_sale_no='REF-OPS-ABANDON'")"
+log "== D7b/D11 re-arm after abandon is rejected (carrier precheck first) =="
+# ordinary: carrier precheck FIRST; FAILED_PERMANENT -> zero Order write.
+assert_eq "D7b ordinary task FAILED_PERMANENT" "FAILED_PERMANENT" "$(mysql_q mall_aftersales -e "SELECT status FROM after_sale_refund_tasks WHERE after_sale_no='REF-OPS-ABANDON' FOR UPDATE;")"
+assert_eq "D7b ordinary admission untouched" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission_row REF-OPS-ABANDON)"
+assert_eq "D7b ordinary commitment RESERVED" "RESERVED" "$(mysql_q mall_order -e "SELECT state FROM order_refund_commitments WHERE refund_id='REF-OPS-ABANDON'")"
+TASK_REOPEN="$(mysql_q mall_aftersales -e "UPDATE after_sale_refund_tasks SET status='PENDING', attempts=0, lease_owner='', lease_until=NULL WHERE after_sale_no='REF-OPS-ABANDON' AND status IN ('PENDING','PROCESSING'); SELECT ROW_COUNT();")"
+assert_eq "D7b ordinary direct task re-arm 0 rows" "0" "$TASK_REOPEN"
+
+# TCC: app FAILED_PERMANENT; carrier precheck stops before any Order write.
 mysql_q mall_order <<'SQL'
 INSERT INTO order_refund_admissions (refund_id,order_no,group_no,result,state,amount_cent,version)
-VALUES ('REF-OPS-TCC-ABANDON','ORD-OPS','G1','REVIEW_REQUIRED','PENDING_REMOTE',10000,1);
+VALUES ('tcc:PAY-OPS-2:G1','ORD-OPS','G1','REVIEW_REQUIRED','PENDING_REMOTE',10000,1);
 INSERT INTO order_refund_commitments (order_no,group_no,refund_id,amount_cent,state,version)
-VALUES ('ORD-OPS','G1','REF-OPS-TCC-ABANDON',10000,'RESERVED',1);
+VALUES ('ORD-OPS','G1','tcc:PAY-OPS-2:G1',10000,'RESERVED',1);
 INSERT INTO refund_batches (batch_id,source,order_no,payment_no,attempt_seq,state,captured_snapshot_cent,refunded_snapshot_cent,sum_group_cap_cent,remaining_captured_cent,last_error,version)
 VALUES ('tcc:PAY-OPS-2:1','tcc','ORD-OPS','PAY-OPS-2',1,'MANUAL_HOLD',10000,0,10000,10000,
-        'REVIEW_REQUIRED reason=CONSUMED_WITHOUT_SHIPMENT ticket=RVW:REF-OPS-TCC-ABANDON',1);
+        'REVIEW_REQUIRED reason=CONSUMED_WITHOUT_SHIPMENT ticket=RVW:tcc:PAY-OPS-2:G1',1);
 INSERT INTO refund_applications
  (refund_id,batch_id,source,order_no,group_no,non_effective_capture,amount_cent,goods_cent,freight_cent,state,admission_result,version)
-VALUES ('REF-OPS-TCC-ABANDON','tcc:PAY-OPS-2:1','tcc','ORD-OPS','G1',0,10000,10000,0,'PENDING','REVIEW_REQUIRED',1);
+VALUES ('tcc:PAY-OPS-2:G1','tcc:PAY-OPS-2:1','tcc','ORD-OPS','G1',0,10000,10000,0,'PENDING','REVIEW_REQUIRED',1);
 SQL
 mysql_q mall_order <<'SQL' >/dev/null
-START TRANSACTION;
 UPDATE refund_applications SET state='FAILED_PERMANENT', version=version+1, updated_at=NOW(3)
- WHERE refund_id='REF-OPS-TCC-ABANDON' AND state='PENDING' AND version=1;
-COMMIT;
+ WHERE refund_id='tcc:PAY-OPS-2:G1' AND state='PENDING' AND version=1;
 SQL
-assert_eq "D11 app FAILED_PERMANENT" "FAILED_PERMANENT" "$(mysql_q mall_order -e "SELECT state FROM refund_applications WHERE refund_id='REF-OPS-TCC-ABANDON'")"
+assert_eq "D11 app FAILED_PERMANENT" "FAILED_PERMANENT" "$(mysql_q mall_order -e "SELECT state FROM refund_applications WHERE refund_id='tcc:PAY-OPS-2:G1'")"
 assert_eq "D11 batch still MANUAL_HOLD" "MANUAL_HOLD" "$(mysql_q mall_order -e "SELECT state FROM refund_batches WHERE batch_id='tcc:PAY-OPS-2:1'")"
-assert_eq "D11 batch canonical last_error preserved" "REVIEW_REQUIRED reason=CONSUMED_WITHOUT_SHIPMENT ticket=RVW:REF-OPS-TCC-ABANDON" "$(mysql_q mall_order -e "SELECT last_error FROM refund_batches WHERE batch_id='tcc:PAY-OPS-2:1'")"
-assert_eq "D11 commitment RESERVED" "RESERVED" "$(mysql_q mall_order -e "SELECT state FROM order_refund_commitments WHERE refund_id='REF-OPS-TCC-ABANDON'")"
-assert_eq "D11 admission REVIEW" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission_row REF-OPS-TCC-ABANDON)"
+assert_eq "D11 commitment RESERVED" "RESERVED" "$(mysql_q mall_order -e "SELECT state FROM order_refund_commitments WHERE refund_id='tcc:PAY-OPS-2:G1'")"
+assert_eq "D11 admission REVIEW" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission_row tcc:PAY-OPS-2:G1)"
 assert_eq "D11 permit CONSUMED" "CONSUMED" "$(permit_state ORD-OPS G1)"
 assert_eq "D11 no release event" "0" "$(release_events)"
-
-log "== D7b/D11 re-arm after abandon is rejected (ordinary task + TCC) =="
-TASK_REOPEN="$(mysql_q mall_aftersales -e "UPDATE after_sale_refund_tasks SET status='PENDING', attempts=0, lease_owner='', lease_until=NULL WHERE after_sale_no='REF-OPS-ABANDON' AND status IN ('PENDING','PROCESSING'); SELECT ROW_COUNT();")"
-assert_eq "D7b ordinary re-arm 0 rows" "0" "$TASK_REOPEN"
-assert_eq "D7b task stays FAILED_PERMANENT" "FAILED_PERMANENT" "$(mysql_q mall_aftersales -e "SELECT status FROM after_sale_refund_tasks WHERE after_sale_no='REF-OPS-ABANDON'")"
-TCC_ADM="$(mysql_q mall_order -e "UPDATE order_refund_admissions SET result='PENDING_REMOTE', version=version+1 WHERE refund_id='REF-OPS-TCC-ABANDON' AND result='REVIEW_REQUIRED' AND state='PENDING_REMOTE' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE refund_id='REF-OPS-TCC-ABANDON' AND state='FAILED_PERMANENT'); SELECT ROW_COUNT();")"
+TCC_ADM="$(mysql_q mall_order -e "UPDATE order_refund_admissions SET result='PENDING_REMOTE', version=version+1 WHERE refund_id='tcc:PAY-OPS-2:G1' AND result='REVIEW_REQUIRED' AND state='PENDING_REMOTE' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE refund_id='tcc:PAY-OPS-2:G1' AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED')); SELECT ROW_COUNT();")"
 assert_eq "D7b TCC re-arm admission 0 rows" "0" "$TCC_ADM"
-TCC_BATCH="$(mysql_q mall_order -e "UPDATE refund_batches SET state='ADMITTING', version=version+1 WHERE batch_id='tcc:PAY-OPS-2:1' AND state='MANUAL_HOLD' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE refund_id='REF-OPS-TCC-ABANDON' AND state='FAILED_PERMANENT'); SELECT ROW_COUNT();")"
+TCC_BATCH="$(mysql_q mall_order -e "UPDATE refund_batches SET state='ADMITTING', version=version+1 WHERE batch_id='tcc:PAY-OPS-2:1' AND state='MANUAL_HOLD' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE batch_id='tcc:PAY-OPS-2:1' AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED')); SELECT ROW_COUNT();")"
 assert_eq "D7b TCC re-arm batch 0 rows" "0" "$TCC_BATCH"
 assert_eq "D7b TCC batch stays MANUAL_HOLD" "MANUAL_HOLD" "$(mysql_q mall_order -e "SELECT state FROM refund_batches WHERE batch_id='tcc:PAY-OPS-2:1'")"
-assert_eq "D7b TCC app FAILED_PERMANENT" "FAILED_PERMANENT" "$(mysql_q mall_order -e "SELECT state FROM refund_applications WHERE refund_id='REF-OPS-TCC-ABANDON'")"
-assert_eq "D7b TCC admission REVIEW" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission_row REF-OPS-TCC-ABANDON)"
-assert_eq "D7b TCC commitment RESERVED" "RESERVED" "$(mysql_q mall_order -e "SELECT state FROM order_refund_commitments WHERE refund_id='REF-OPS-TCC-ABANDON'")"
+assert_eq "D7b TCC app FAILED_PERMANENT" "FAILED_PERMANENT" "$(mysql_q mall_order -e "SELECT state FROM refund_applications WHERE refund_id='tcc:PAY-OPS-2:G1'")"
+assert_eq "D7b TCC admission REVIEW" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission_row tcc:PAY-OPS-2:G1)"
+assert_eq "D7b TCC commitment RESERVED" "RESERVED" "$(mysql_q mall_order -e "SELECT state FROM order_refund_commitments WHERE refund_id='tcc:PAY-OPS-2:G1'")"
 assert_eq "D7b TCC no release" "0" "$(release_events)"
+
+log "== D7b TCC ① terminal (REJECTED) is not re-armable =="
+mysql_q mall_order <<'SQL'
+INSERT INTO order_refund_admissions (refund_id,order_no,group_no,result,state,amount_cent,version)
+VALUES ('tcc:PAY-OPS-4:G1','ORD-OPS','G1','REVIEW_REQUIRED','PENDING_REMOTE',10000,1);
+INSERT INTO order_refund_commitments (order_no,group_no,refund_id,amount_cent,state,version)
+VALUES ('ORD-OPS','G1','tcc:PAY-OPS-4:G1',10000,'RESERVED',1);
+INSERT INTO refund_batches (batch_id,source,order_no,payment_no,attempt_seq,state,captured_snapshot_cent,refunded_snapshot_cent,sum_group_cap_cent,remaining_captured_cent,last_error,version)
+VALUES ('tcc:PAY-OPS-4:1','tcc','ORD-OPS','PAY-OPS-4',1,'MANUAL_HOLD',10000,0,10000,10000,
+        'REVIEW_REQUIRED reason=CONSUMED_WITHOUT_SHIPMENT ticket=RVW:tcc:PAY-OPS-4:G1',1);
+INSERT INTO refund_applications
+ (refund_id,batch_id,source,order_no,group_no,non_effective_capture,amount_cent,goods_cent,freight_cent,state,admission_result,version)
+VALUES ('tcc:PAY-OPS-4:G1','tcc:PAY-OPS-4:1','tcc','ORD-OPS','G1',0,10000,10000,0,'REJECTED','REVIEW_REQUIRED',1);
+SQL
+REJ_ADM="$(mysql_q mall_order -e "UPDATE order_refund_admissions SET result='PENDING_REMOTE', version=version+1 WHERE refund_id='tcc:PAY-OPS-4:G1' AND result='REVIEW_REQUIRED' AND state='PENDING_REMOTE' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE refund_id='tcc:PAY-OPS-4:G1' AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED')); SELECT ROW_COUNT();")"
+assert_eq "D7b TCC ① admission re-arm 0 rows" "0" "$REJ_ADM"
+REJ_BATCH="$(mysql_q mall_order -e "UPDATE refund_batches SET state='ADMITTING', version=version+1 WHERE batch_id='tcc:PAY-OPS-4:1' AND state='MANUAL_HOLD' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE batch_id='tcc:PAY-OPS-4:1' AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED')); SELECT ROW_COUNT();")"
+assert_eq "D7b TCC ① batch re-arm 0 rows" "0" "$REJ_BATCH"
+assert_eq "D7b TCC ① batch MANUAL_HOLD" "MANUAL_HOLD" "$(mysql_q mall_order -e "SELECT state FROM refund_batches WHERE batch_id='tcc:PAY-OPS-4:1'")"
+assert_eq "D7b TCC ① app REJECTED" "REJECTED" "$(mysql_q mall_order -e "SELECT state FROM refund_applications WHERE refund_id='tcc:PAY-OPS-4:G1'")"
+assert_eq "D7b TCC ① admission REVIEW" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission_row tcc:PAY-OPS-4:G1)"
+assert_eq "D7b TCC ① commitment RESERVED" "RESERVED" "$(mysql_q mall_order -e "SELECT state FROM order_refund_commitments WHERE refund_id='tcc:PAY-OPS-4:G1'")"
+
+log "== D7b multi-group batch with any terminal group is not re-armable =="
+mysql_q mall_order <<'SQL'
+INSERT INTO refund_batches (batch_id,source,order_no,payment_no,attempt_seq,state,captured_snapshot_cent,refunded_snapshot_cent,sum_group_cap_cent,remaining_captured_cent,last_error,version)
+VALUES ('tcc:PAY-OPS-5:1','tcc','ORD-OPS','PAY-OPS-5',1,'MANUAL_HOLD',20000,0,20000,20000,
+        'REVIEW_REQUIRED reason=CONSUMED_WITHOUT_SHIPMENT ticket=RVW:tcc:PAY-OPS-5:G2',1);
+INSERT INTO order_refund_admissions (refund_id,order_no,group_no,result,state,amount_cent,version)
+VALUES ('tcc:PAY-OPS-5:G1','ORD-OPS','G1','REVIEW_REQUIRED','PENDING_REMOTE',10000,1),
+       ('tcc:PAY-OPS-5:G2','ORD-OPS','G2','REVIEW_REQUIRED','PENDING_REMOTE',10000,1);
+INSERT INTO order_refund_commitments (order_no,group_no,refund_id,amount_cent,state,version)
+VALUES ('ORD-OPS','G1','tcc:PAY-OPS-5:G1',10000,'RESERVED',1),
+       ('ORD-OPS','G2','tcc:PAY-OPS-5:G2',10000,'RESERVED',1);
+INSERT INTO refund_applications
+ (refund_id,batch_id,source,order_no,group_no,non_effective_capture,amount_cent,goods_cent,freight_cent,state,admission_result,version)
+VALUES ('tcc:PAY-OPS-5:G1','tcc:PAY-OPS-5:1','tcc','ORD-OPS','G1',0,10000,10000,0,'FAILED_PERMANENT','REVIEW_REQUIRED',1),
+       ('tcc:PAY-OPS-5:G2','tcc:PAY-OPS-5:1','tcc','ORD-OPS','G2',0,10000,10000,0,'PENDING','REVIEW_REQUIRED',1);
+SQL
+MULTI_BATCH="$(mysql_q mall_order -e "UPDATE refund_batches SET state='ADMITTING', version=version+1 WHERE batch_id='tcc:PAY-OPS-5:1' AND state='MANUAL_HOLD' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE batch_id='tcc:PAY-OPS-5:1' AND state IN ('FAILED_PERMANENT','REJECTED','CANCELLED')); SELECT ROW_COUNT();")"
+assert_eq "D7b multi-group batch re-arm 0 rows" "0" "$MULTI_BATCH"
+assert_eq "D7b multi-group batch MANUAL_HOLD" "MANUAL_HOLD" "$(mysql_q mall_order -e "SELECT state FROM refund_batches WHERE batch_id='tcc:PAY-OPS-5:1'")"
+assert_eq "D7b multi-group G2 admission REVIEW" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission_row tcc:PAY-OPS-5:G2)"
+assert_eq "D7b multi-group G2 commitment RESERVED" "RESERVED" "$(mysql_q mall_order -e "SELECT state FROM order_refund_commitments WHERE refund_id='tcc:PAY-OPS-5:G2'")"
 
 log ""
 log "== D8 authorization rejections (missing reviewer/expired/same-person/owner) =="
@@ -547,7 +590,7 @@ assert_eq "final no release events" "0" "$(release_events)"
 assert_eq "final permit CONSUMED" "CONSUMED" "$(permit_state ORD-OPS G1)"
 assert_eq "final refunded_cent 0" "0" "$(refunded_cent ORD-OPS)"
 assert_eq "final one admission per refund" "1" "$(mysql_q mall_order -e "SELECT COUNT(*) FROM order_refund_admissions WHERE refund_id='REF-OPS'")"
-assert_eq "final no duplicate TCC app" "1" "$(mysql_q mall_order -e "SELECT COUNT(*) FROM refund_applications WHERE refund_id='REF-OPS-TCC-ABANDON'")"
+assert_eq "final no duplicate TCC app" "1" "$(mysql_q mall_order -e "SELECT COUNT(*) FROM refund_applications WHERE refund_id='tcc:PAY-OPS-2:G1'")"
 
 log ""
 log "== result: $PASS passed, $FAIL failed =="

@@ -1,1 +1,102 @@
-ok  	gin-kratos-gorm/internal/services/order	45.246s
+# cmd: TEST_MYSQL_DSN=mall_order_t5b0 TEST_NATS_URL=nats://127.0.0.1:4222 go test ./internal/services/order -run TestAC50Review|TestT17|TestAC60|TestAC63|TestLegacy24h|TestRefundReleaseAck|TestT5RealMigration -count=1 -v
+=== RUN   TestAC50ReviewAuditAndRearmRetention
+--- PASS: TestAC50ReviewAuditAndRearmRetention (1.45s)
+=== RUN   TestAC50ReviewCrashReplayConverges
+--- PASS: TestAC50ReviewCrashReplayConverges (1.33s)
+=== RUN   TestAC50ReviewShipCancelRace
+--- PASS: TestAC50ReviewShipCancelRace (0.88s)
+=== RUN   TestAC50ReviewConsumerNoAutoPre
+--- PASS: TestAC50ReviewConsumerNoAutoPre (0.74s)
+=== RUN   TestAC50ReviewMapping
+--- PASS: TestAC50ReviewMapping (0.73s)
+=== RUN   TestAC50ReviewZeroNotPersisted
+--- PASS: TestAC50ReviewZeroNotPersisted (0.72s)
+=== RUN   TestAC50ReviewLegacy
+--- PASS: TestAC50ReviewLegacy (1.01s)
+=== RUN   TestAC50ReviewReplay
+--- PASS: TestAC50ReviewReplay (0.91s)
+=== RUN   TestAC50ReviewPartialUnshipped
+--- PASS: TestAC50ReviewPartialUnshipped (0.79s)
+=== RUN   TestAC50ReviewPartialConsumedUnshipped
+--- PASS: TestAC50ReviewPartialConsumedUnshipped (0.96s)
+=== RUN   TestAC50ReviewPartialShipped
+--- PASS: TestAC50ReviewPartialShipped (0.86s)
+=== RUN   TestAC50ReviewPartialUnclassifiable
+--- PASS: TestAC50ReviewPartialUnclassifiable (0.83s)
+=== RUN   TestAC50ReviewPartialPreseedUnshipped
+--- PASS: TestAC50ReviewPartialPreseedUnshipped (0.93s)
+=== RUN   TestAC50ReviewWholeGroupProjectionShipped
+--- PASS: TestAC50ReviewWholeGroupProjectionShipped (0.90s)
+=== RUN   TestAC50ReviewLegacyUnclassifiable
+--- PASS: TestAC50ReviewLegacyUnclassifiable (0.82s)
+=== RUN   TestAC50ReviewZeroTransientNoWrites
+--- PASS: TestAC50ReviewZeroTransientNoWrites (0.92s)
+=== RUN   TestAC50ReviewZeroNoWaybillThenCancelled
+--- PASS: TestAC50ReviewZeroNoWaybillThenCancelled (0.88s)
+=== RUN   TestAC50ReviewUnknownProbeStatus
+--- PASS: TestAC50ReviewUnknownProbeStatus (0.88s)
+=== RUN   TestAC50ReviewOrdinaryAfterSaleNoApplicationRow
+--- PASS: TestAC50ReviewOrdinaryAfterSaleNoApplicationRow (1.05s)
+=== RUN   TestAC50ReviewConcurrent
+--- PASS: TestAC50ReviewConcurrent (1.04s)
+=== RUN   TestAC50ReviewConcurrentCancelled
+--- PASS: TestAC50ReviewConcurrentCancelled (0.94s)
+=== RUN   TestAC50ReviewTx2Disappeared
+--- PASS: TestAC50ReviewTx2Disappeared (0.83s)
+=== RUN   TestAC50ReviewLateCancelDoesNotWash
+--- PASS: TestAC50ReviewLateCancelDoesNotWash (0.89s)
+=== RUN   TestLegacy24hAckThenPaymentAndExpiredRefund
+--- PASS: TestLegacy24hAckThenPaymentAndExpiredRefund (1.11s)
+=== RUN   TestLegacy24hFailedAckKeepsCompensatingAndPaysNothing
+--- PASS: TestLegacy24hFailedAckKeepsCompensatingAndPaysNothing (0.97s)
+=== RUN   TestLegacy24hPaymentFailureKeepsCompensating
+--- PASS: TestLegacy24hPaymentFailureKeepsCompensating (1.02s)
+=== RUN   TestRefundReleaseAckAdvancesReceipt
+--- PASS: TestRefundReleaseAckAdvancesReceipt (0.89s)
+=== RUN   TestRefundReleaseAckFailedAndUnknown
+--- PASS: TestRefundReleaseAckFailedAndUnknown (0.99s)
+=== RUN   TestT17SigmaMismatchWritesAuditAndNeverCallsPayment
+--- PASS: TestT17SigmaMismatchWritesAuditAndNeverCallsPayment (0.83s)
+=== RUN   TestT17RefundingRejectsConcurrentAuthorizeShipment
+--- PASS: TestT17RefundingRejectsConcurrentAuthorizeShipment (1.14s)
+=== RUN   TestT17CrashAfterTx1ResumesOnlyUnfinishedGroups
+--- PASS: TestT17CrashAfterTx1ResumesOnlyUnfinishedGroups (1.00s)
+=== RUN   TestT17PartialGroupFailureBlocksAllPaymentsAndStaysRecoverable
+--- PASS: TestT17PartialGroupFailureBlocksAllPaymentsAndStaysRecoverable (1.01s)
+=== RUN   TestT17LegacyNoGroupUsesG1OnlyWithEvidence
+=== RUN   TestT17LegacyNoGroupUsesG1OnlyWithEvidence/line_evidence_maps_the_historical_order_to_G1
+=== RUN   TestT17LegacyNoGroupUsesG1OnlyWithEvidence/no_group_and_no_line_evidence_fails_closed_without_guessing_G1
+--- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence (1.99s)
+    --- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence/line_evidence_maps_the_historical_order_to_G1 (1.13s)
+    --- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence/no_group_and_no_line_evidence_fails_closed_without_guessing_G1 (0.86s)
+=== RUN   TestT17ShippedGroupPostWritesNoReleaseAndNoRestock
+--- PASS: TestT17ShippedGroupPostWritesNoReleaseAndNoRestock (1.34s)
+=== RUN   TestAC60HistoricalPaidReadBackfillRefundShip
+=== RUN   TestAC60HistoricalPaidReadBackfillRefundShip/read_and_backfill_unique_capture
+=== RUN   TestAC60HistoricalPaidReadBackfillRefundShip/refund_with_after-sale_identity_and_idempotent_retry
+=== RUN   TestAC60HistoricalPaidReadBackfillRefundShip/shipping_after_legacy_resolution
+--- PASS: TestAC60HistoricalPaidReadBackfillRefundShip (3.73s)
+    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/read_and_backfill_unique_capture (1.30s)
+    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/refund_with_after-sale_identity_and_idempotent_retry (1.40s)
+    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/shipping_after_legacy_resolution (1.03s)
+=== RUN   TestAC63LegacyResolutionAndQueue
+=== RUN   TestAC63LegacyResolutionAndQueue/unique_capture_resolves
+=== RUN   TestAC63LegacyResolutionAndQueue/ambiguous_capture_queues
+=== RUN   TestAC63LegacyResolutionAndQueue/no_capture_zero_expires_to_EXPIRED_ZERO
+=== RUN   TestAC63LegacyResolutionAndQueue/captured_unshipped_enters_COMPENSATING_and_does_not_release
+--- PASS: TestAC63LegacyResolutionAndQueue (3.83s)
+    --- PASS: TestAC63LegacyResolutionAndQueue/unique_capture_resolves (1.10s)
+    --- PASS: TestAC63LegacyResolutionAndQueue/ambiguous_capture_queues (0.91s)
+    --- PASS: TestAC63LegacyResolutionAndQueue/no_capture_zero_expires_to_EXPIRED_ZERO (0.88s)
+    --- PASS: TestAC63LegacyResolutionAndQueue/captured_unshipped_enters_COMPENSATING_and_does_not_release (0.94s)
+=== RUN   TestAC60LegacyRefundAllocationIdempotent
+--- PASS: TestAC60LegacyRefundAllocationIdempotent (0.98s)
+=== RUN   TestAC60ShippingConfirmsHeldAndBlocksMissing
+=== RUN   TestAC60ShippingConfirmsHeldAndBlocksMissing/HELD_is_confirmed_before_the_permit
+=== RUN   TestAC60ShippingConfirmsHeldAndBlocksMissing/MISSING_fails_closed_and_keeps_the_permit
+--- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing (1.95s)
+    --- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing/HELD_is_confirmed_before_the_permit (1.05s)
+    --- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing/MISSING_fails_closed_and_keeps_the_permit (0.90s)
+=== RUN   TestT5RealMigrationSchemaAndAC60Backfill
+--- PASS: TestT5RealMigrationSchemaAndAC60Backfill (2.47s)
+ok  	gin-kratos-gorm/internal/services/order	46.720s

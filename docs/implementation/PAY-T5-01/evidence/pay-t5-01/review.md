@@ -1,0 +1,144 @@
+# PAY-T5-01 独立 R2 代码审查（test-only 证据矩阵）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-T5-01` |
+| 级别 / 阶段 / 风险层 | 实现变更（test-only）/ 代码 / R2（作者声明；审查者未升级） |
+| 审查绑定 | 测试提交 `8327849`；文档提交 `21b79e6`；base `7cae2c5`。审查期间工作区 HEAD 前移到 `5880d1e`（`ERRCODE-01` 的 SPEC-0003/ADR-0012 docs，独立 change；`git diff 21b79e6..5880d1e -- internal/` 为空，不触碰本 change 测试或 evidence） |
+| Spec/ADR | SPEC-0002 **v1.13** §4.2/§4.7/§15、INV-37/INV-43/INV-44；`specs/0002-payment-settlement-admission/scope-cut.md`；ADR-0007 Amd1 §4.5/§4.8；ADR-0011（背景） |
+| 审查者 | `reviewer-pay-t5-01`（独立实例，未参与写作；只读 + disposable MySQL/NATS 复跑） |
+| 裁决 | **FAIL** |
+| 轮次 | **1/2** |
+| AC 位移 | 无（本审查不改 §15；B0/B1 证据不构成 AC-VERIFIED） |
+
+## 1. 结论
+
+**FAIL（R2 1/2）**。范围合规（只有 2 个 `_test.go` + `docs/**`，无生产代码/proto/迁移）；B0/B1 在当前环境可复跑，无 FAIL/SKIP；AC-57 的错误码缺口被诚实标注为 known limitation，**不作为本次 blocker**。但 B1 的两条 AC-43 证据不成立或不完整：
+
+- **B1**：AC-43 `CANCELLED` 退款测试实际走的是 `refundUnpayable`（reason `order not payable`、幂等键 `auto-not-payable:<payment_no>`、`non_effective_capture` 未置位），而不是 ADR-0007 Amd1 §4.5/§4.8 要求的支付级取消退款身份 `pay:<payment_no>:cancel` + `non_effective_capture=true`。测试用 `reason` 字符串断言把这条非契约路径固化成“通过”，没有断言 INV-37/INV-43 的单独记账事实；这既不能证明“不是发货退款”，也会使后续修正路径时测试反而 FAIL。
+- **B2**：`TestAC43CaptureSurvivesSettlementCrash` 自己 seed 了 capture 与 settlement task，再断言自己写入的 `captured_cent` 未变；它没有经过 `Callback` 的“捕获提交 + 同事务持久化结算意图”，也没有模拟崩溃（首轮是返回错误后 `releaseSettlementTask`，不是 lease 过期/进程崩溃）。它只证明了“预置 task 的 transient 失败可重试并结算一次”，不能证明 AC-43 的 capture 提交/崩溃恢复子句；HELD/CONFIRMED 释放与 INV-44 收敛也未由本测试覆盖。
+
+错误码问题（`SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN` 全仓不存在）**不是本次 blocker**：作者在 plan/evidence/ledger 明确标注为 known limitation（owner `PO`、expiry 2026-12-31），AC-57 测试也未声称错误码已验证；独立的 `ERRCODE-01` 契约草案已另行推进但尚未批准。该问题在本 change 中应保持“未验证”，不得回写成 AC-57 已验证。
+
+## 2. 审查范围
+
+- 代码：`git show 8327849` = `internal/services/payment/t5_ac43_test.go`（+161）、`internal/services/fulfillment/t5_ac57_test.go`（+91）；共 252 行，均为新增测试。
+- 文档：`git show 21b79e6` = `docs/implementation/PAY-T5-01/{plan,tasks,audit}.md`、`evidence/pay-t5-01/**`、`docs/review-tracking.md`；另核对了 SPEC-0002 v1.13 §4.2/§4.7/§15、INV-37/43/44、ADR-0007 Amd1 §4.5/§4.8、ADR-0011。
+- 未覆盖：FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2–B4 尚未提交。未覆盖项不作为 PASS 依据。
+- 范围/越界核对：
+  - `git diff --stat 7cae2c5..8327849` 只有上述 2 个 `_test.go`；
+  - `git diff --stat 7cae2c5..HEAD -- internal/services/order internal/services/aftersales` 为空（B0 包代码与 `7cae2c5` 相同）；
+  - 无 `api/**`、`migrations/**`、生产代码变更；
+  - `git diff --name-status 7cae2c5..HEAD` 中的 `docs/adr/0012-business-error-codes.md`、`specs/0003-business-error-codes/spec.md` 来自 `5880d1e`（`ERRCODE-01`，独立 change），不属于本 change；未将其纳入裁决。
+
+## 3. 独立复跑（命令与结果）
+
+环境：MySQL 8 `mysql-unicorn`（root/root@127.0.0.1:3306，disposable 库）、NATS `nats://127.0.0.1:4222`；`GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOMODCACHE=$PWD/.tmp/modcache GOPATH=$PWD/.tmp/gopath GOFLAGS=-mod=readonly`。
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `git diff --stat 7cae2c5..8327849` | 2 files / 252 insertions；无生产代码/proto/迁移 |
+| 2 | `go test -race ./internal/services/payment -run 'TestAC43' -count=1 -v`（DB `mall_payment_t5rev`） | **2 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.668s` |
+| 3 | `go test -race ./internal/services/fulfillment -run 'TestAC57' -count=1 -v`（DB `mall_fulfillment_t5rev`） | **1 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.798s` |
+| 3b | `go test -race ./internal/services/payment -count=1`；`go test -race ./internal/services/fulfillment -count=1` | 两个 package 全量 `-race`：payment **8.587s**、fulfillment **17.169s**，均 exit 0，**0 FAIL / 0 SKIP**（确认 `-race` 确实作用于对应包，不只是单测名） |
+| 4 | B0 order 子集（audit §7 Batch 0 的 `-run`：`TestAC50Review\|TestT17\|TestTccCancel\|TestTCCReview\|TestAC60\|TestAC63\|TestLegacy24h\|TestRefundReleaseAck\|TestT5RealMigration`，DB `mall_order_t5rev`） | **109 PASS / 0 FAIL / 0 SKIP**；`ok ... 66.751s`（`-v` 复跑 `103.676s`） |
+| 5 | B0 aftersales 子集（`go test ./internal/services/aftersales -run 'TestZero' -count=1 -v`，DB `mall_aftersales_t5rev`） | **9 PASS / 0 FAIL / 0 SKIP**；`ok ... 6.519s` |
+| 6 | 测试后查询 payment outbox：`SELECT JSON_EXTRACT(payload,'$.non_effective_capture'), JSON_EXTRACT(payload,'$.refund_id') FROM outbox_events WHERE aggregate_id='PAY-AC43-C'` | `non_effective_capture = NULL`（即 false/未写），`refund_id = "auto-not-payable:PAY-AC43-C"` |
+| 7 | 全仓检索 AC 点名的错误码（`SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN`/`PAYMENT_AMOUNT_MISMATCH`/`DUPLICATE_PAYMENT`/`INVENTORY_NOT_READY`） | Go/proto/SQL 实现中均不存在；仅测试注释、SPEC/ADR、审计/台账文档出现 |
+
+## 4. R2 变更切片模型
+
+| 状态/事实 | 所有者 | 迁移/后置 | 触发 | 权威 | 本次审查 |
+|---|---|---|---|---|---|
+| `payment_intents` 捕获事实（`captured_cent/status`） | Payment | 捕获后不因子结算失败回滚；退款后 `refunded_cent` 增加 | 支付回调 / `Refund` | AC-43、AC-53、INV-37/43 | 测试直接 seed，未走 `Callback`（B2） |
+| `payment_settlement_tasks` | Payment | `PENDING → PROCESSING → DONE/FAILED_PERMANENT`；失败重试 attempts+1；租约恢复 | `ensureSettlementTask`（回调同事务）/ worker | AC-43、ADR-0007 | B1 测试预置 task；未验证回调同事务持久化（B2） |
+| 订单 `CANCELLED` 与支付级取消退款 | Order 写订单；Payment 执行退款 | 订单保持 `CANCELLED`；退款身份应为 `pay:<payment_no>:cancel`、`non_effective_capture=true` | 取消 CAS / 结算发现 CANCELLED | AC-43/AC-46、INV-37/43、ADR-0007 Amd1 §4.5/§4.8 | 测试用 fake 静态 CANCELLED，未验证订单终态；实际 outbox 身份/标志不符（B1） |
+| `payment.refunded` 投影 | Payment 发事件；Order 消费 | `non_effective_capture=true` 时 Order 不累加订单级退款（INV-37） | `Refund` 成功 | AC-53/INV-37 | B1 测试未断言该标志；实际事件为 false/缺失（B1） |
+| `shipments.status` / `shipment_receipts` | Fulfillment | `SHIPPED → RECEIVED` 只写一次 receipt；`CREATED/CANCELLED` 拒绝；争议未决拒绝 | `ConfirmReceipt` / 承运商签收 | AC-57 | 测试覆盖用户确认的 CREATED/CANCELLED/幂等/争议；未覆盖承运商签收 |
+| `delivery_disputes` 未决争议 | Fulfillment | `OPEN` 时拒绝 receipt | `OpenReceiptDispute` | AC-57 | 测试断言拒绝且无 receipt；未断言 status 不变 |
+| AC 状态（§15） | Review | 本 change 不写 VERIFIED；AC-43/57 仍“未验证” | — | SPEC-0002 §15 | 一致；不因 B1/B2 证据标任何 AC |
+
+**模型矛盾清单**
+
+1. 支付级取消退款身份：测试期望 `reason = order not payable` / `auto-not-payable`；ADR-0007 Amd1 §4.5/§4.8 要求 `pay:<payment_no>:cancel` + `non_effective_capture=true`；实际事件 `non_effective_capture` 缺失。测试与契约不一致（B1）。
+2. 崩溃窗口：AC-43 要求“捕获已提交、结算未完成之间进程崩溃”；测试首轮是返回错误后 `releaseSettlementTask`，没有 `PROCESSING` 租约崩溃窗口，且 task 是 seed 的（B2）。
+3. AC-43 的 HELD/CONFIRMED 释放与 INV-44 收敛未由本测试覆盖；现有 `t16_payment_cancel_integration_test.go` 覆盖 Order 侧 `TccCancelConfirm` 与 `order.refund_requested`，但 B1 evidence 未绑定该证据，不能据此声称 AC-43 全条已覆盖。
+4. AC-57 错误码条款与实现不符，已被单独列为 known limitation，不构成模型矛盾（测试注释也明确“不作 code clauses verified”）。
+
+## 5. Blockers
+
+### B1（阻断）AC-43 `CANCELLED` 退款测试固化了非 ADR 的退款身份/标志
+
+- 违反：AC-43 `specs/0002-payment-settlement-admission/spec.md:183-185`（订单 `CANCELLED` 时全额退款并保持取消终态）；INV-37 `:133`、INV-43 `:139`；ADR-0007 Amd1 `docs/adr/0007-payment-settlement-admission-amd1.md:300`（支付级退款 `refund_id=pay:<payment_no>:<reason>`）与 `:331`（取消分支 `pay:<payment_no>:cancel`、`non_effective_capture=true`）。
+- 证据：
+  - 测试 `internal/services/payment/t5_ac43_test.go:137-157` 只断言 `refunds` 行数、`reason = "order not payable"`、intent `REFUNDED/refunded=1000`；`:158-160` 断言 `MarkPaid` 被调用 1 次（失败），没有断言订单状态、没有断言 outbox 的 `non_effective_capture`/`refund_id`。
+  - 测试走 `New(db, port, "", nil)`（TCC 关闭）→ `markPaidDirect` → `MarkPaid` 失败 → `refundUnpayable`：`internal/services/payment/tcc.go:89-101` 以 `Reason: "order not payable", IdempotencyKey: "auto-not-payable:"+PaymentNo` 调 `Refund`，未传 `NonEffectiveCapture`；`internal/services/payment/service.go:427` 将 `req.GetNonEffectiveCapture()`（false）写入 `payment.refunded`。
+  - 实际事件（复跑 #6）：`non_effective_capture = NULL`、`refund_id = "auto-not-payable:PAY-AC43-C"`；与 ADR 的 `pay:PAY-AC43-C:cancel` / `true` 不符。
+  - 合规 helper 已存在但未被本测试覆盖：`internal/services/payment/settlement.go:199-220` 的 `refundNonEffective` 使用 `key = "pay:"+paymentNo+":"+reason` 且 `NonEffectiveCapture: true`；若实现改用该 helper，`:146` 的 `reason` 断言会 FAIL，说明测试锁定的是非契约路径。
+- 影响：该测试不能支撑“capture correction，不是发货退款”的 AC-43 结论；若用其标记 AC-43，会把一个支付级退款记账/幂等身份缺陷写成通过。`order/refund_consumer.go:54` 只在 `NonEffectiveCapture` 为 true 时跳过订单投影；false 时会进入订单退款投影（`:71` 对 `paidCent<=0` 返回 `EVENT_OUT_OF_ORDER` 重试），与 INV-37 冲突。
+- 说明：本审查不给补丁。作者需决定是修正测试断言/走合规路径，还是将该实现缺陷登记为 FEATURE-GAP/known limitation；在此之前不得把 AC-43 的 CANCELLED 分支作为已验证证据。
+
+### B2（阻断）AC-43 “crash” 测试是 seed + transient retry，未证明 capture→task 持久化与崩溃恢复
+
+- 违反：AC-43 `specs/0002-payment-settlement-admission/spec.md:183-185`（捕获已提交 → 持久化结算意图；进程在“捕获已提交、结算未完成”之间崩溃 → 重启从持久意图继续，不依赖渠道重放）。
+- 证据：
+  - `internal/services/payment/t5_ac43_test.go:62-63` 先 `seedPaymentIntent` 写入 `captured_cent=1000`，再用 `ac43SeedTask` 直接 `ensureSettlementTask` 插入 task；生产回调路径 `internal/services/payment/service.go:313` 的“捕获与 task 同事务”没有被调用。
+  - `:71-73` 首轮 `runSettlementOnce` 返回错误后，`releaseSettlementTask` 把 task 释放为 `PENDING`（`internal/services/payment/settlement.go:97-120`）；这不是进程崩溃（崩溃会留下 `PROCESSING` + lease，下一次 claim 需等 lease 过期）。测试没有模拟该窗口。
+  - `:87-92` 断言 `captured_cent` 仍为 1000，但该值正是测试自己 `seed` 的；结算 worker 不写 `captured_cent`，该断言是空洞的（不能证明“capture 未丢”）。
+  - 现有 `TestSettlementTaskCrashResume`（`settlement_task_integration_test.go:68-105`）用 lease 过期模拟 crash，但同样 seed task，且不跑 `runSettlementOnce`/不验证 capture→task；两者叠加仍缺“capture 提交时持久化 task”的证据。
+- 影响：测试只证明“预置 task 在 transient 失败后可重试并最终 DONE，且 completed task 不可再 claim”；不能支撑文件名/plan 所称的 crash-resume，也不能支撑“capture 已提交、崩溃后不丢”。若用其作为 AC-43 证据，属于证据缺口。
+- 说明：本审查不给补丁。至少应把 evidence 的该行降为“transient retry on a pre-seeded task”，或由作者决定补真实 capture/lease 边界（不在本 change 修生产代码）。
+
+## 6. 未覆盖范围（不得作为 PASS 依据）
+
+- **AC-43 第三子句**：`HELD` 释放 / `CONFIRMED` 补偿释放 + INV-44 收敛，未被 `t5_ac43_test.go` 覆盖；现有 `t16_payment_cancel_integration_test.go` 覆盖 Order 侧 `TccCancelConfirm`，但 B1 evidence 未绑定，且未验证 Payment 结算 worker 该分支。
+- **AC-43 “订单保持 CANCELLED”**：测试用静态 fake order（`t5_ac43_test.go:122-124`），没有真实 orders 行/状态迁移断言。
+- **AC-43 capture→task 原子持久化**：`service.go:313` 未被测试（B2）。
+- **AC-57 承运商签收**：AC-57 `:300` 的“用户已确认或承运商已签收”只覆盖用户确认；承运商 `DELIVERED`/T+1 auto receipt 路径不在本测试。现有 fulfillment 测试可能覆盖部分 auto-confirm，但 B1 evidence 未绑定。
+- **AC-57 错误码子句**：`SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN` 未实现；测试只断言 error 非 nil 与当前 message（`t5_ac57_test.go:66-69`），不构成 code 验证（known limitation）。
+- **AC-57 `CANCELLED` 状态不变**：测试只断言无 receipt（`:38-40`），未断言 `shipments.status` 仍为 `CANCELLED`；`CREATED` 分支有状态断言（`:30-32`），CANCELLED 分支缺。
+- **AC-57 幂等返回值**：重复收货只断言无 error 与 receipt 数=1（`:50-55`），未断言返回状态为 `RECEIVED`。
+- **B2–B4**：AC-46/48/52/54、AC-40/53/55、AC-58/62 未提交，未审查。
+
+## 7. 错误码问题（专项判断，非 blocker）
+
+- 事实：全仓 Go/proto/SQL 实现无 `SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN`/`PAYMENT_AMOUNT_MISMATCH`/`DUPLICATE_PAYMENT`/`INVENTORY_NOT_READY`（复跑 #7）；实现为 generic `apperr` code + message。作者在 `evidence.md:54-55`、`plan.md:70`、台账 known limitation 中已声明 owner `PO`/expiry 2026-12-31，并明确“AC-57 只断言行为、不能据此标 AC-VERIFIED”。
+- 裁决：**不阻断本 change**；这属于 AC 文本与实现的契约缺口，应由 PO/Architect 一次裁决（`ERRCODE-01`/SPEC-0003 draft 正在独立推进，未批准）。
+- 但不得把 AC-57 标为已验证；若后续把“generic message”写成 code 已验证，才升级为 blocker。测试当前对 `"open receipt dispute"` message 的断言是行为/现状证据，不是 AC-57 的 `RECEIPT_DISPUTE_OPEN` 子句。
+
+## 8. 切线圈定与 AC 状态
+
+- `FEATURE-GAP`（39/41/44/45/47/49/56/59/64）与 `BLOCKED`（42/61/66）未被测试“偷偷验证”，也未写入 B1 结论；`evidence.md:45-50` 明确列为未纳入，符合 `scope-cut.md` §2。
+- B0 只绑定 `EVIDENCE-READY` 7 条（50/51/60/63/65/67/68）；`evidence.md:33` 与台账明确 AC-51/65/67 仍“有引用”，未升级。
+- §15 中 AC-43/57 仍为“未验证”；本审查不修改 §15。B1 的 FAIL 意味着 AC-43/57 不能因本 change 转“已验证”。
+
+## 9. 与 evidence 的差异/注记（非阻断项）
+
+| 项 | evidence 断言 | 独立结果 | 判断 |
+|---|---|---|---|
+| B1 耗时 | AC-43 `-race` 1.449s；AC-57 `-race` 1.529s | 1.668s / 1.798s；均 PASS、无 SKIP | 环境差异，不阻断 |
+| B1 `-race` 命令 | `b1-*.txt` 只有 `ok` 行，未记录命令/包/`-run` | 本次用 `-race` 对两个 package 复跑（仅选测例执行）通过 | 建议补命令；不阻断 |
+| B0 order 耗时 | 45.246s | 66.751s（另一次 `-v` 103.676s）；109 PASS/0 FAIL/0 SKIP | 环境/DB 差异；不阻断，但证据无法逐字复现 |
+| B0 aftersales 耗时 | 5.791s | 5.772s / 6.519s；9 PASS/0/0 | 基本一致 |
+| AC-67 时间归因 | `evidence.md:28` 写“order + aftersales PASS（5.791s）” | 5.791s 是 `b0-aftersales.txt` 的 aftersales-only 时间；order 是 45.246s | **证据表述错误**；AC-67 事实仍由两次 run 支撑，非阻断，合入前应改正 |
+| B0 命令/DB/SKIP | `b0-*.txt` 仅一行 `ok`，无命令/DSN/SKIP 计数 | 按 audit §7 Batch 0 命令复跑通过；0 SKIP | 建议补命令/SKIP/DB；不阻断（本次已独立复跑补证） |
+| AC-43 “capture 未丢” | `evidence.md:39` | 断言的是 seed 值；worker 不写该列 | 空洞断言，已计入 B2 |
+| AC-43 “不标记已付” | `evidence.md:40` | fake `MarkPaid` 被强制失败，测试期望调用 1 次；未验证成功路径/订单终态 | 弱断言，已计入 B2 |
+| AC-57 错误码 | `evidence.md:55` 明确未满足 | 全仓无该 code；测试仅 message | known limitation 成立，非 B1/B2 |
+
+## 10. 硬化（观察项）
+
+- 本 change 的 blocker 涉及资金/退款身份与 AC 证据，属于**可能复发**的约束（支付级退款必须固定 `refund_id=pay:<payment_no>:<reason>` 且 `non_effective_capture=true`；AC 测试不得只断言自己 seed 的值）。按 AGENTS 2.1/review-task §7，建议作者在 plan/tasks 登记一条可机械化的检查（例如对 `payment.refunded` outbox 的支付级退款身份/标志做断言，或在现有测试矩阵中复用该检查）；**未登记不阻断，只记 hardening backlog**。
+- 不新增独立门禁；优先扩展现有 payment/outbox 测试断言。
+
+## 11. 交付三件事
+
+- **【测试范围】**：新增 2 个 `_test.go`（AC-43 2 个测试、AC-57 1 个测试）；B0 order 子集 109 PASS、aftersales 子集 9 PASS；`-race` 复跑两个 package；`git diff` 范围核对；payment outbox 身份查询；错误码全仓检索。
+- **【未覆盖范围】**：AC-43 HELD/CONFIRMED + INV-44、订单终态、capture→task 原子持久化；AC-57 承运商签收、CANCELLED 状态不变、幂等返回值、错误码子句；B2–B4；FEATURE-GAP/BLOCKED 全量；生产/UAT/部署。
+- **【取舍】**：为保持只读，不修改代码/测试/迁移/配置；B1/B2 用现有测试 + DB 查询证明，不替作者设计修复；错误码不纳入本 change 的 blocker，保持 known limitation/`ERRCODE-01` 独立推进。
+
+## 12. 审查者声明
+
+- 未修改任何代码、测试、proto、迁移或配置；只写本文件与 `docs/review-tracking.md` 中 **PAY-T5-01 这一条**的 `Reviewed-by`/`结论`/`待办`/`轮次`。
+- 未给补丁；B1/B2 的修复方式（修测试断言、降级为未覆盖，或登记 FEATURE-GAP/known limitation）由作者按 Spec/ADR 决定。
+- 本次为 R2 第 1/2 轮；按宪法 20，同一问题 2 次 FAIL 必须停止/分类/重置，不做第三版局部补丁或逐轮加严。

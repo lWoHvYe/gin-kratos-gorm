@@ -6,9 +6,9 @@
 | 级别 | 实现变更（test-only；无生产代码/迁移/proto） |
 | 关联 | `specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
 | base | `7cae2c5` |
-| head | `8327849`（B1 测试提交；B0 为复跑证据，无代码 diff） |
+| head | `d9f546d`（B1 测试提交；round 1 FAIL 后修订） |
 | 阶段 | 代码 |
-| 结论 | B0 + B1 完成，**待独立 R2 审查**；不声称 AC-VERIFIED、不是 Release |
+| 结论 | B0 + B1 完成，**round 1 FAIL 的两项已修，待 round 2 复审**；不声称 AC-VERIFIED、不是 Release |
 
 ## 1. 范围
 
@@ -16,19 +16,19 @@
 
 ## 2. B0 — E 证据绑定（7 AC，无新测试）
 
-环境：MySQL 8（`mysql-unicorn`，`mall_order_t5b0` / `mall_aftersales_t5b0`）、NATS 2.10（`nats://127.0.0.1:4222`）、HEAD `7cae2c5`。
+环境：MySQL 8（`mysql-unicorn`；`mall_order_t5b0`、`mall_aftersales_t5b0`）、NATS 2.10、HEAD `7cae2c5`。
 
-| AC | 现有证据（测试） | 命令结果 |
+| AC | 现有证据（测试） | 结果 |
 |---|---|---|
-| AC-50 | `ac50_review_integration_test.go`、`ac50_review_audit_fault_test.go`、`ac50_review_race_test.go` | order 子集 PASS（45.246s） |
+| AC-50 | `ac50_review_integration_test.go`、`ac50_review_audit_fault_test.go`、`ac50_review_race_test.go` | order 子集：**50 RUN / 50 PASS / 0 SKIP / 0 FAIL** |
 | AC-51 | `t17_evidence_integration_test.go`、`tcc_review_integration_test.go` | 同上 |
 | AC-60 | `t5_ac60_ac63_integration_test.go`、`t5_migration_integration_test.go` | 同上 |
 | AC-63 | `t5_ac60_ac63_integration_test.go`（legacy 24h ack / Payment 最后） | 同上 |
 | AC-65 | `t17_evidence_integration_test.go`、`tcc_*` | 同上 |
-| AC-67 | `refund_admission_integration_test.go`、`zero_refund_integration_test.go` | order + aftersales PASS（5.791s） |
-| AC-68 | `aftersales/zero_refund_integration_test.go` | aftersales PASS |
+| AC-67 | `refund_admission_integration_test.go`（order 子集）+ `zero_refund_integration_test.go`（aftersales） | order 50/50；aftersales **9 RUN / 9 PASS / 0 SKIP / 0 FAIL** |
+| AC-68 | `aftersales/zero_refund_integration_test.go` | aftersales 9/9 |
 
-证据文件：`b0-order.txt`、`b0-aftersales.txt`、`head.txt`。
+命令与逐条输出：`b0-order.txt`、`b0-aftersales.txt`；计数：`test-counts.txt`；HEAD：`head.txt`。
 
 > AC-51/65/67 的矩阵状态仍按 §15 为"有引用"；本 change 只提供可复跑的绑定，不主张升级。
 
@@ -36,26 +36,32 @@
 
 | AC | 新增测试 | 断言 | 结果 |
 |---|---|---|---|
-| AC-43 | `internal/services/payment/t5_ac43_test.go`：`TestAC43CaptureSurvivesSettlementCrash` | 结算 transient 失败后任务非 `DONE`、`attempts=1`、capture 未丢；第二次 worker 续跑 → `DONE`；`MarkPaid` 只成功一次；已完成任务不被再次 claim | PASS（含 `-race`，1.449s） |
-| AC-43 | `TestAC43CancelledOrderRefundsInsteadOfMarkingPaid` | 订单 `CANCELLED` → 捕获修正退款 1 条（reason `order not payable`）、intent `REFUNDED/refunded=1000`、任务 `DONE`、不标记已付 | PASS（含 `-race`） |
-| AC-57 | `internal/services/fulfillment/t5_ac57_test.go`：`TestAC57ReceiptGates` | `CREATED`/`CANCELLED` 拒绝且无 receipt/状态副作用；重复收货幂等（1 条事实）；未决争议拒绝 | PASS（含 `-race`，1.529s） |
+| AC-43 | `payment/t5_ac43_test.go`：`TestAC43CallbackPersistsCaptureAndSettlementTask` | 走 `Callback`（生产入口）：capture（`captured_cent=1000` 由 `updateIntentStatus` 写入）与 `payment_settlement_tasks` 同事务落库；结算失败后任务 `PENDING`、`attempts=0`；新 worker 续跑 → `DONE`；`MarkPaid` 恰好成功一次；完成任务不被再次 claim | PASS（`-race`） |
+| AC-43 | `TestAC43SettlementResumesAfterLeaseExpiry` | 崩溃 owner 占租约 → 租约过期 → 新 worker 可 resume 同一持久任务 → `DONE` | PASS（`-race`） |
+| AC-57 | `fulfillment/t5_ac57_test.go`：`TestAC57ReceiptGates` | `CREATED`/`CANCELLED` 拒绝且无 receipt/状态副作用；重复收货幂等（1 条事实）；未决争议拒绝 | PASS（`-race`） |
 
-证据文件：`b1-ac43-race.txt`、`b1-ac57-race.txt`。
+证据：`b1-ac43-race.txt`（2 PASS）、`b1-ac57-race.txt`（1 PASS）。
 
-## 4. 未纳入（FEATURE-GAP 9 / BLOCKED 3，来自 audit）
+### 3.1 AC-43 CANCELLED 分支 → FEATURE-GAP（round 1 B1）
+
+`round 1` 发现：`CANCELLED` 的捕获修正走的是 `refundUnpayable`（`refund_id=auto-not-payable:<payment_no>`、`non_effective_capture` 缺省），而 ADR-0007 Amd1 §4.5/§4.8 要求 `non_effective_capture=true`、`refund_id=pay:<payment_no>:cancel` 的 `refundNonEffective`（`settlement.go:199-220`）；后者当前对 `CANCELLED` 不可达。按切线圈定，这是实现缺口、不是测试缺口：测试已删除该断言，缺口记入 §4，不在 T5 修。
+
+## 4. 未纳入（FEATURE-GAP / BLOCKED）
 
 | 类 | AC | 去向 |
 |---|---|---|
-| FEATURE-GAP | 39、41、44、45、47、56、59、64、49 | 独立小 change 或 `DEFERRED`（owner Developer/Architect，expiry 2026-12-31） |
+| FEATURE-GAP | 39、41、44、45、47、49、56、59、64 | 独立小 change 或 `DEFERRED`（owner Developer/Architect，expiry 2026-12-31） |
+| FEATURE-GAP（round 1 新发现） | **AC-43 CANCELLED 分支**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8） | 独立 change；owner Developer，expiry 2026-12-31 |
 | BLOCKED | 42、61、66 | `DEFERRED`（BFF/告警/运维入口/T4.4） |
 
 ## 5. 已知限制（owner/expiry）
 
-- **错误码约定未决（系统性）**：AC 文本点名的 `SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN`/`PAYMENT_AMOUNT_MISMATCH`/`DUPLICATE_PAYMENT`/`INVENTORY_NOT_READY` 全仓不存在；实现用 generic code + message。影响 AC-39/41/42/44/45/47/49/57/59/64。**需 PO 一次裁决**。owner `PO`；expiry 2026-12-31。
-- AC-57 的测试只断言行为契约；错误码子句未满足，不能据此标 AC-VERIFIED。
+- **错误码约定未决（系统性）**：AC 点名的业务码全仓不存在（`ERRCODE-01` 草案未批准）；影响 AC-39/41/44/45/47/49/57/59/64。owner `PO`；expiry 2026-12-31。
+- AC-57 只断言行为；错误码子句未满足，不能据此标 AC-VERIFIED。
+- AC-43 只覆盖 capture→task 原子持久化 + 崩溃/租约恢复；CANCELLED 分支见 §3.1/§4。
 - AC-62 普通售后 release 的跨服务 task 校验是既有 known limitation；B4 只能补已覆盖路径。
 - AC-51/65/67 即使证据充分，是否升级仍由 Review/人类判定。
 
 ## 6. 证据文件
 
-`audit.md`、`b0-order.txt`、`b0-aftersales.txt`、`b1-ac43-race.txt`、`b1-ac57-race.txt`、`head.txt`。
+`audit.md`、`b0-order.txt`、`b0-aftersales.txt`、`b1-ac43-race.txt`、`b1-ac57-race.txt`、`test-counts.txt`、`head.txt`、`review.md`（审查者）。

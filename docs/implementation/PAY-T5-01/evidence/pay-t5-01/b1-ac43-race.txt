@@ -1,1 +1,7 @@
-ok  	gin-kratos-gorm/internal/services/payment	1.449s
+invalid log level: , switching to default: INFO
+=== RUN   TestAC43CallbackPersistsCaptureAndSettlementTask
+--- PASS: TestAC43CallbackPersistsCaptureAndSettlementTask (0.25s)
+=== RUN   TestAC43SettlementResumesAfterLeaseExpiry
+--- PASS: TestAC43SettlementResumesAfterLeaseExpiry (1.46s)
+PASS
+ok  	gin-kratos-gorm/internal/services/payment	2.883s

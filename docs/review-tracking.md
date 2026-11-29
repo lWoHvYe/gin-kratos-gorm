@@ -14,17 +14,17 @@
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；round 1 **FAIL**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..8327849`（证据/docs 随后提交）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；round 1 **FAIL** → 已修 → round 2 待审；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..d9f546d`（round 1 `8327849`，round 2 `d9f546d`）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
-- 结论: **FAIL**（R2 1/2；2 blockers：AC-43 `CANCELLED` 退款测试固化非 ADR 身份 `auto-not-payable`/未置 `non_effective_capture`，与 ADR-0007 Amd1 §4.5/§4.8、INV-37/43 冲突；AC-43 crash 测试 seed capture+task、未走 `Callback`/无崩溃窗口，capture 断言空洞）；B0/B1 复跑无 FAIL/SKIP；错误码为已声明 known limitation，非 blocker；release_status: NOT RELEASE
-- B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order 45.246s、aftersales 5.791s；MySQL+NATS，无 SKIP）
-- B1: `payment/t5_ac43_test.go`（崩溃续跑 + CANCELLED 退款）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS
+- 结论: round 1 **FAIL**（2 blockers）→ 已修：AC-43 改走 `Callback` 证明 capture+task 同事务、崩溃窗口 + 租约过期恢复；删除与 ADR 冲突的 `CANCELLED` 断言并登记为 **FEATURE-GAP**；B0 证据补命令/计数 → **待 round 2 复审**；release_status: NOT RELEASE
+- B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **50 RUN/50 PASS/0 SKIP/0 FAIL**；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
+- B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
 - 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2–B4 待后续批次
-- 已知限制（owner/expiry）: **错误码约定未决**——AC 点名的 `SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN`/`PAYMENT_AMOUNT_MISMATCH`/`DUPLICATE_PAYMENT`/`INVENTORY_NOT_READY` 全仓不存在，需 PO 裁决（影响 39/41/42/44/45/47/49/57/59/64），owner PO/expiry 2026-12-31；AC-57 只断言行为
-- 待办: 作者修 B1/B2（AC-43 退款身份/`non_effective_capture` 与 crash/capture 证据）后复审；B0 evidence 补命令/DB/SKIP 计数并修 AC-67 时间归因；B2–B4；PO 错误码裁决（`ERRCODE-01` 独立推进，未批准）
+- 已知限制（owner/expiry）: **错误码约定未决**（`ERRCODE-01` 未批准），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
+- 待办: round 2 复审；B2–B4；PO 错误码裁决（`ERRCODE-01` 独立推进，未批准）
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
-- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **1/2 FAIL**; 升级: 无; 未决: 1（错误码约定，PO）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: 1/2 FAIL + round 2 待审; 升级: 无; 未决: 1（错误码约定，PO）
 
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 

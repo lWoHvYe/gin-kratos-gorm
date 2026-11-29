@@ -1,1 +1,20 @@
-ok  	gin-kratos-gorm/internal/services/aftersales	5.791s
+# cmd: TEST_MYSQL_DSN=mall_aftersales_t5b0 go test ./internal/services/aftersales -run TestZero|TestAC50Review|TestT5 -count=1 -v
+=== RUN   TestZeroAfterSaleRefundTaskCompletesWithoutPayment
+--- PASS: TestZeroAfterSaleRefundTaskCompletesWithoutPayment (0.63s)
+=== RUN   TestZeroAfterSaleCancelFailureRetriesWithoutS19
+--- PASS: TestZeroAfterSaleCancelFailureRetriesWithoutS19 (0.69s)
+=== RUN   TestZeroAfterSaleS19WrittenThenCrashIsIdempotent
+--- PASS: TestZeroAfterSaleS19WrittenThenCrashIsIdempotent (0.71s)
+=== RUN   TestZeroReturnRefundRequiresRestockBeforeAdmission
+--- PASS: TestZeroReturnRefundRequiresRestockBeforeAdmission (0.70s)
+=== RUN   TestZeroRefundTaskExhaustionFailsPermanent
+--- PASS: TestZeroRefundTaskExhaustionFailsPermanent (0.91s)
+=== RUN   TestZeroRefundDoesNotRequirePaymentClient
+--- PASS: TestZeroRefundDoesNotRequirePaymentClient (0.59s)
+=== RUN   TestZeroAfterSaleEndToEndCreateApproveRefundWithoutPayment
+--- PASS: TestZeroAfterSaleEndToEndCreateApproveRefundWithoutPayment (0.63s)
+=== RUN   TestZeroAfterSaleApprovalRejectsPositiveAmount
+--- PASS: TestZeroAfterSaleApprovalRejectsPositiveAmount (0.55s)
+=== RUN   TestZeroSystemShortageRefundUsesZeroTask
+--- PASS: TestZeroSystemShortageRefundUsesZeroTask (0.62s)
+ok  	gin-kratos-gorm/internal/services/aftersales	6.159s

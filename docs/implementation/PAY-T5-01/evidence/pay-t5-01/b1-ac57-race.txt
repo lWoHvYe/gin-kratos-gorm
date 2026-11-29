@@ -1,1 +1,4 @@
-ok  	gin-kratos-gorm/internal/services/fulfillment	1.529s
+=== RUN   TestAC57ReceiptGates
+--- PASS: TestAC57ReceiptGates (0.67s)
+PASS
+ok  	gin-kratos-gorm/internal/services/fulfillment	1.848s

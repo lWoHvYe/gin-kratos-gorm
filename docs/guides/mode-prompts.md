@@ -37,10 +37,18 @@
 当前 Plan mode（R2/R3）：写 plan/tasks。
 必填：
 1. 目标/范围/非目标；
-2. 模型表（状态/所有者/迁移/触发/后置/权威/AC；runbook 可用步骤/回滚表）；
+2. 模型表（状态/所有者/迁移/触发/后置/权威/AC；runbook 可用步骤/回滚表）；ADR Constraints 表（ADR/Revision/条款/不变量/MUST/MUST NOT/验证；无 ADR 写“无”并说明未命中附录 B）；
 3. AC→检查（测试/契约/可观测）；
 4. baseline_impact、stop_conditions、allowed/forbidden；
-5. tasks：分批、依赖、每批证据；
+5. tasks：
+   - 每条有 ID、精确文件路径、AC 映射（无则“无”）、ADR 追溯（`§X` 或“无”）、依赖/顺序、DoD/证据；
+   - 第一条任务读 linked Spec/ADR，列出受约束项；完成前逐条核对 ADR MUST/MUST NOT/验证，无法核对则停；
+   - 每条可执行、可验证；禁止“实现 X”这种不可验收描述；
+   - 按阶段/故事先关键路径/MVP；分批且每批可停/验证；
+   - 行为变更含测试任务（负例/边界）；纯文档/治理写 no-test 理由；
+   - 迁移/回滚/兼容切换/清理/文档/quickstart 如适用；
+   - 用 tasks-template 时保留 `[ID] [P?] [Story]`、checkbox/status、Dependencies/Execution Order、每 story 测试，测试先失败再实现；
+   - tasks 落 `specs/<feature>/tasks.md` 或 `docs/implementation/<change_id>/tasks.md`，不维护两份；
 6. 已知限制 owner/expiry/范围/INV；
 7. 测试/证据计划；迁移/回滚（如适用）；
 8. plan header：change_id/级别/风险层/base/依据/模式；用 plan-template 时 Branch/Date/Spec/Input；保留 Summary/Technical Context/Constitution Check/Project Structure，Complexity Tracking 如适用；research/data-model/contracts/quickstart 如适用，不省略。

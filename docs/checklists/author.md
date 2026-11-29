@@ -23,7 +23,8 @@
 - [ ] 每条 AC 有现有触发态 `文件:行号` 或 `[不确定]`；假设/不确定性已列。
 - [ ] 验收表列（AC/状态/检查类型/证据路径/审查者）与延期 owner/expiry 已填。
 - [ ] 用 spec-template 时 User Scenarios/Edge Cases/Requirements/Success Criteria/Assumptions + 附录 A 对照已齐；Key Entities 如涉及数据；frontmatter 已填。
-- [ ] ADR 含元数据/背景/反模式/验证/后果；plan 含非目标/模型表/tasks/已知限制。
+- [ ] ADR 含元数据/背景/反模式/验证/后果；plan 含非目标/模型表/ADR Constraints/tasks/已知限制。
+- [ ] tasks 每条有 ID/精确路径/AC/ADR/依赖/DoD，且可执行/可验证；行为变更有测试任务（负例/边界），纯文档/治理写 no-test 理由；迁移/回滚/兼容切换/清理/文档/quickstart 如适用；tasks 落 `specs/<feature>/tasks.md` 或 `docs/implementation/<change_id>/tasks.md`，不维护两份。
 
 ## 3. 写代码前
 

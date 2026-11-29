@@ -1,0 +1,7 @@
+headphones         HIT  [声谷 Max 头戴式降噪耳机 声谷 Air 3 真无线降噪耳机 远峰 View 27 4K 显示器 山野 精品咖啡豆 500g Split Fixture SPLIT-B-1795319545]
+return-policy      HIT  [退货退款流程 修改地址与发票 订单取消 发货与物流 极光 Note 12 5G 手机]
+student-phone      HIT  [极光 Note 12 5G 手机 云舟 M3 5G 手机 云舟 Pad 11 平板 星环 X1 Pro 5G 手机 眠川 天然乳胶护颈枕]
+coffee             HIT  [山野 精品咖啡豆 500g 星环 X1 Pro 5G 手机 星环 X1 5G 手机 远峰 Air 14 轻薄笔记本 声谷 Air 3 真无线降噪耳机]
+laptop             HIT  [远峰 Air 14 轻薄笔记本 远峰 View 27 4K 显示器 星环 X1 5G 手机 星环 Book Pro 16 创作本 星环 Watch S2 智能手表]
+
+hit@5: 5/5 (100.0%)

@@ -1,0 +1,2 @@
+NAME                  READY   STATUS    RESTARTS      AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+ai-598f7bbdb6-72bqz   1/1     Running   1 (29m ago)   29m   10.42.0.81   debian   <none>           <none>

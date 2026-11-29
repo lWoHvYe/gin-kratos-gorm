@@ -1,0 +1,8 @@
+== FT._LIST ==
+ai_kb_v1795926399987860145
+ai_kb_v1795924742976298530
+== ai:rag:current ==
+{"index":"ai_kb_current","prefix":"ai_kb_v1795926399987860145:","created_at":1795926400}
+== FT.INFO ai_kb_current num_docs ==
+num_docs
+42

@@ -1,0 +1,4 @@
+WARNING: sonic/ast only supports (go1.17~1.26 and amd64 CPU) or (go1.20~1.26 and arm64 CPU), but your environment is not suitable and will fallback to encoding/json
+{"time":"2026-11-29T04:26:40.047056728Z","level":"INFO","msg":"ai rag post-build reconcile complete","service":"ai","env":"dev"}
+{"time":"2026-11-29T04:26:40.047130705Z","level":"INFO","msg":"ai rag indexed","service":"ai","env":"dev","index":"ai_kb","documents":42,"embedding_provider":"hash","dim":256}
+{"time":"2026-11-29T04:26:40.047822696Z","level":"INFO","msg":"rag build complete","service":"ai","env":"dev","index":"ai_kb_current","prefix":"ai_kb_v1795926399987860145:","max_age":"24h0m0s"}

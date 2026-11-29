@@ -5,14 +5,14 @@
 | change_id | `AI-RAG-LIVE-01` |
 | 级别 | 实现变更（live drill / evidence；无生产代码） |
 | 风险层 | R3（RAG index/alias/rollback；live 状态） |
-| base | `7e985df`（v4.1.0 批准后） |
+| base | `ed2d9ab`（UAT-TRUST-01 PASS 后） |
 | 依据 | [ai-roadmap](../ai-roadmap.md) Phase 6；[ai-hardening-review](../ai-hardening-review.md) #1；[ai-rag-rollback](../ai-rag-rollback.md)；`deploy/k8s/charts/mall/templates/ai-rag-build.yaml`；[ai-design](../ai-design.md) |
-| 环境 | 本机 k3s `debian`（v1.37.2+k3s1）；**UAT `mall-uat`/`mall-uat-data`**（人类 2026-11-29 `AI-READY-UAT-01`：生产就绪 = UAT）；`ai-rag-build` CronJob |
+| 环境 | 本机 k3s `debian`；**UAT `mall-uat`/`mall-uat-data`**（`AI-READY-UAT-01`：生产就绪 = UAT）；UAT AI/RAG 已由 `UAT-TRUST-01` 打开（rev 8，mock + hash，`ai-rag-build-scheduled` CronJob）；eval 经 port-forward：`gateway:8080`→`127.0.0.1:18080`、`admin:8081`→`127.0.0.1:18081` |
 
 ## 目标
 
 在 live k3s 上完成 `ai-rag-build` 的 crash/restart + rollback drill：
-1. 记录 baseline（`ai_kb_current`、`ai_kb_v*`、`ai:rag:current`、AI pod、build 日志、hit@5）。
+1. 记录 baseline（`ai_kb_current`、`ai_kb_v*`、`ai:rag:current`、AI pod、build 日志、hit@5；起点为 `UAT-TRUST-01` 的 build：42 docs，`ai_kb_v1795924742976298530`）。
 2. crash/restart AI pod → 仍服务 last good index，hit@5 不变，无 browse/checkout 影响。
 3. 触发一次 build（`RAG_BUILD_FORCE=true`）→ 新版本、`_current` 切换、AI pods 1m 内 reload。
 4. rollback 到上一版本 → alias/cache/pointer 三件套、AI pods reload、hit@5 恢复、catch-up。

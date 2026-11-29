@@ -1,0 +1,10 @@
+=== metrics before search ===
+mall_ai_rag_build_seconds 0
+mall_ai_rag_consumer_pending 0
+mall_ai_rag_documents 0
+mall_ai_rag_empty_total 0
+mall_ai_rag_rebuild_failures_total 0
+mall_ai_rag_search_total{mode="cache"} 5
+mall_ai_rag_search_total{mode="hybrid"} 15
+mall_ai_rag_truncated 0
+mall_ai_rag_versions 0

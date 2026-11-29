@@ -1,0 +1,3 @@
+old pod: ai-598f7bbdb6-72bqz
+pod "ai-598f7bbdb6-72bqz" deleted from mall-uat namespace
+new pod state: ai-598f7bbdb6-2n89c Running true

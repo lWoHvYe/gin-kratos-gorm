@@ -66,13 +66,32 @@
 | phase gate | G2 + G3 |
 | over-process | 无（未启用 PO/Architect，未建 Spec/ADR） |
 | phase bleed | 无（只改 Makefile + docs） |
-| 轮次 | 待审 |
-| 返工 | 待审 |
+| 轮次 | 1/1 PASS |
+| 返工 | 0 |
 | 覆盖 | `internal/integration` 接入 `make test-integration`；新步骤 1/1 PASS |
 | 上下文规模 | Makefile `test-integration` + `scripts/test-dsn.sh` + 既有测试 |
-| B 独立性 | 待审 |
+| B 独立性 | 只拿 artifacts；独立复跑 2 次 |
+
+
+## 试点汇总（R0/R1/R2/R3 各一）
+
+| 指标 | R0 `OPEN-WORK-R0-01` | R1 `SPEC0001-REFSYNC-01` | R2 `BUILD-INTEGRATION-TEST-01` | R3 `PAY-AC58-CHAIN-01` |
+|---|---|---|---|---|
+| mode | Direct | Reference | Plan → Implement | Implement → Review-fix |
+| gate | 无 | G1 | G2+G3 | G2+G3 |
+| 轮次 | 1/1 PASS | 1/1 PASS | 1/1 PASS | 2/2 SCOPED-PASS |
+| 返工 | 0 | 0 | 0 | 1（round 1 FAIL 3 blocker） |
+| over-process | 0 | 0 | 0 | 0 |
+| phase bleed | 0 | 0 | 0 | 0 |
+| 上下文规模 | 1 文件 | 1 行 + 依据 | Makefile + 3 docs | 1 test + 4 docs |
+| B 独立性 | 只拿 diff | 只拿 diff | 只拿 artifacts | 只拿 artifacts |
+
+- 结论（作者观察，非裁决）：按 R0–R3 取最小模式未出现 over-process/phase bleed；R2/R3 的返工都来自真实缺陷（不是流程），B 独立性未被削弱。
+- gate 只是作者侧 exit checklist；B 未按 gate 判 PASS（四次审查均按 artifacts/evidence）。
+- 局限：R0/R1 是文档/引用类；只有 R2/R3 含可执行证据（符合 PILOT "至少一个含代码/测试"）。
 
 ## 待办
 
-- 试点仍需 R0、R1、R2 各一个 change（PILOT 要求 4 个；R3 已由本 change 占位；R2 可用后续 T5/小实现 change 记录）。
+- 四层各一个已完成；待人类决定试点结论（提升 §2.5+review-task v1.4 / 仅保留 guide / 放弃）。
+- 非阻断清理：`open-work.md` P3-11 随 R1 失效（下次 R0）；`Makefile:228` 示例 DSN 文字陈旧；R1 的处置偏差待人类确认。
 - 试点结束由人类决定：提升 §2.5+review-task v1.4 / 保留 mode cards / 放弃。

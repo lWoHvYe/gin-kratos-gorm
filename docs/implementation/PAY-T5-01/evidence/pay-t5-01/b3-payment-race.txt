@@ -1,0 +1,10 @@
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_payment_t5b3?parseTime=true' go test -race ./internal/services/payment -run 'TestGetPaymentByOrder' -count=1 -v
+=== RUN   TestGetPaymentByOrderReturnsCapturedFacts
+--- PASS: TestGetPaymentByOrderReturnsCapturedFacts (0.12s)
+=== RUN   TestGetPaymentByOrderIgnoresPendingAndMissing
+--- PASS: TestGetPaymentByOrderIgnoresPendingAndMissing (0.15s)
+=== RUN   TestGetPaymentByOrderRejectsEmptyOrder
+--- PASS: TestGetPaymentByOrderRejectsEmptyOrder (0.00s)
+=== RUN   TestGetPaymentByOrderAggregatesCapturedIntents
+--- PASS: TestGetPaymentByOrderAggregatesCapturedIntents (0.16s)
+ok  	gin-kratos-gorm/internal/services/payment	1.624s

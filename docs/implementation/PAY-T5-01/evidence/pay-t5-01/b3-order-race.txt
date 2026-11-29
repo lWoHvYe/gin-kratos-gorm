@@ -1,0 +1,30 @@
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b3?parseTime=true' go test -race ./internal/services/order -run 'TestLegacyZeroGate|TestLegacyResolutionZero|TestAdmitRefundZeroAmountOrder|TestAdmitRefundSystemZeroShortCircuit|TestPaymentRefundedIgnoresNonEffectiveCapture|TestPaymentRefundedUnknownRefundIDProjectsOrderOnly|TestTccReconcileWorker' -count=1 -v
+=== RUN   TestLegacyResolutionZeroNoMultiCandidatesQueue
+--- PASS: TestLegacyResolutionZeroNoMultiCandidatesQueue (1.11s)
+=== RUN   TestLegacyResolutionZeroIdentityAndCapturedZeroConflict
+--- PASS: TestLegacyResolutionZeroIdentityAndCapturedZeroConflict (0.96s)
+=== RUN   TestLegacyZeroGateHistoricalOrder
+--- PASS: TestLegacyZeroGateHistoricalOrder (1.01s)
+=== RUN   TestLegacyZeroGateCapturedIntentIsNotZero
+--- PASS: TestLegacyZeroGateCapturedIntentIsNotZero (0.91s)
+=== RUN   TestLegacyZeroGateDoesNotCallPaymentRefund
+--- PASS: TestLegacyZeroGateDoesNotCallPaymentRefund (0.97s)
+=== RUN   TestAdmitRefundZeroAmountOrder
+--- PASS: TestAdmitRefundZeroAmountOrder (0.91s)
+=== RUN   TestAdmitRefundSystemZeroShortCircuit
+--- PASS: TestAdmitRefundSystemZeroShortCircuit (0.94s)
+=== RUN   TestPaymentRefundedIgnoresNonEffectiveCapture
+--- PASS: TestPaymentRefundedIgnoresNonEffectiveCapture (0.91s)
+=== RUN   TestPaymentRefundedUnknownRefundIDProjectsOrderOnly
+--- PASS: TestPaymentRefundedUnknownRefundIDProjectsOrderOnly (0.64s)
+=== RUN   TestTccReconcileWorkerSettlesLostEventsAndProjectsOrder
+--- PASS: TestTccReconcileWorkerSettlesLostEventsAndProjectsOrder (1.08s)
+=== RUN   TestTccReconcileWorkerKeepsRefundingForPartialBatch
+--- PASS: TestTccReconcileWorkerKeepsRefundingForPartialBatch (1.27s)
+=== RUN   TestTccReconcileWorkerLeavesOutstandingWithoutFact
+--- PASS: TestTccReconcileWorkerLeavesOutstandingWithoutFact (1.16s)
+=== RUN   TestTccReconcileWorkerConcurrentIsIdempotent
+--- PASS: TestTccReconcileWorkerConcurrentIsIdempotent (1.55s)
+=== RUN   TestTccReconcileWorkerDoesNotDoubleCountWithEvent
+--- PASS: TestTccReconcileWorkerDoesNotDoubleCountWithEvent (1.23s)
+ok  	gin-kratos-gorm/internal/services/order	15.945s

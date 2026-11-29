@@ -1,0 +1,119 @@
+# Open work — 剩余工作总览（快照，非权威）
+
+> **快照**：2026-11-29，`main` = `f314334`，领先 `origin/main` 33 个 commit；工作树除 `docs/archive/2026-11-29-v5-draft/`（v5 草案，未跟踪，DRAFT/NOT EFFECTIVE）外干净。
+>
+> **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md)、[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) 为准；运行/裁决/冻结以 [review-tracking](review-tracking.md) 为准；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
+>
+> **维护方式**：不随每次 change 更新。只在以下情况改：P0/P1 项关闭或新增、来源文档的状态发生实质变化、或本快照已误导。平时看来源；需要时看本文件。
+
+## 0. 一句话现状
+
+- **Spec**：SPEC-0002 active v1.13（AC-50 已验证；AC-62/69/71/61 有引用；T5 冻结）；SPEC-0001 historical v1.7（AC-27 整体 **SCOPED-PASS**，不是 AC-VERIFIED）；`sdd-struct-align-01` historical。
+- **AI**：Phase 1–5/7 done；**6/8/9 partial**；Phase 10 deferred；P3 AI（Turn/Action、版本化 RAG）被 Spec/ADR 门禁阻塞。
+- **P0–P3**：P0–P2 基本 done（生产备份/恢复 deferred）；P3-0 done；P3 implementation blocked。
+- **未来计划**：frontend、seckill S4、HA/Ambient、phase-legacy 均有半成品；cost-reduction 已撤回。
+- **未 Release**；33 个 commit 未推送。
+
+## 1. P0 — 人类/收尾（先做）
+
+| # | 事项 | 来源 | 状态 | 下一步 | 谁 |
+|---|---|---|---|---|---|
+| P0-1 | **合入/推送 33 个 commit** | `git log origin/main..HEAD` | 未推送 | merge/push；Release 另议 | 人类 |
+| P0-2 | **v5 治理草案决策** | [v5 README](archive/2026-11-29-v5-draft/README.md)、[PILOT](archive/2026-11-29-v5-draft/PILOT.md) | DRAFT/NOT EFFECTIVE；未跟踪 | 读 `DIFF.md`/`PILOT.md`；决定审查/批准/归档/丢弃；不要与业务 change 混 | 人类 |
+| P0-3 | **T5（PAY-SETTLE）冻结/解冻** | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | 冻结；AC-62/69/71 有引用 | 解冻则补 T5 矩阵；不解冻则 AC-62/69/71 保持有引用 | 人类 |
+| P0-4 | **Release** | 台账 | `NOT RELEASE` | 当前不满足（AC-27 SCOPED-PASS；AC-62/69/71/61 有引用；T5 冻结） | 人类 |
+
+## 2. P1 — 高优先（spec/AI 收口）
+
+| # | 事项 | 来源 | 状态 | 下一步 |
+|---|---|---|---|---|
+| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；T5 audit | T5 冻结；AC-62/69/71 有引用 | 解冻后补 T5；`PAY-OPS-MANUAL-02` 已 SCOPED-PASS |
+| P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | open：只“未关闭”，无告警路径 | code/test（读模型告警）；独立 change |
+| P1-3 | **explicit `Refund` RPC 重开 `FAILED_PERMANENT`** | ADR-0007 §4.1；B-2 | ADR 无代码 guard；人类接受 known limitation | 另立 R3 代码 change（拒绝重开/要求新 refund_id）；同步 ADR/AC |
+| P1-4 | **AI hardening #1：RAG Job/CronJob 真集群 crash/restart drill** | [ai-hardening-review](ai-hardening-review.md) | build Job 已做；drill 未跑 | 在 live cluster 跑 rollout + crash/restart |
+| P1-5 | **AI hardening #2：浏览器 E2E（HITL save-failure/retry + cart 过期/改价/Complete-failure）** | 同上 | handler/Redis 测试已有；浏览器 E2E 缺 | 补 Playwright E2E |
+| P1-6 | **AI Phase 6 剩余：指标 + 质量 + rollback** | [ai-roadmap](ai-roadmap.md) Phase 6 | partial；hit@5 5/5；grounded/refusal 有 | 文档计数/truncation/consumer lag/rebuild failure/version age；cache/rerank 对比；rollback runbook 实跑 |
+
+## 3. P2 — 中优先
+
+| # | 事项 | 来源 | 状态 | 下一步 |
+|---|---|---|---|---|
+| P2-1 | **AC-61 人工入口/30min/每日对账** | SPEC-0002 AC-61 | DEFERRED（RUNBOOK 文本） | `REVIEW-REQUIRED-ENTRY-01`/`ALERTS-01`/`AUDIT-01` |
+| P2-2 | **部署式多服务 LIVE** | AC-27-LIVE-01 | test-only/in-process | 真实部署验证（非本仓库单测） |
+| P2-3 | **AI hardening #3：Phase 8 cross-user/no-memory eval** | ai-hardening-review | benchmark 一个 prompt family | 多 prompt family + 无记忆/跨用户 |
+| P2-4 | **AI hardening #4：Phase 9 异常解释** | ai-hardening-review | HMAC/links/feedback 已做；解释有限 | 取消/退款异常解释 |
+| P2-5 | **AI hardening #5：真 GitHub CI 跑一次** | ai-hardening-review | 未跑 | 真实 CI run |
+| P2-6 | **Seckill S4** | [seckill-design](seckill-design.md) | S3 实现；S4 in progress | HA/load/WAF/自动对账；k6/chaos/runbook |
+| P2-7 | **Frontend C-end** | [frontend-plan](frontend-plan.md) | Implementation status 有缺口 | 支付状态/售后创建 UI 等 |
+| P2-8 | **`aftersales-0012` 拆分链** | [implementation](implementation/aftersales-0012-remediation.md) | 方案待批；**未实施** | Architect 签字 + 拆分链设计 + 回填工具 + 一次库演练 |
+| P2-9 | **v5 pilot（若批准）** | [PILOT](archive/2026-11-29-v5-draft/PILOT.md) | 未生效 | 2 个 change（1 R2 + 1 R3，至少一个含代码/测试）；不设日历期限 |
+| P2-10 | **`INV-44-MULTI-01`** | SPEC-0001 §16.2 | DEFERRED；AC-27/27A PASS 不蕴含 | 2 组订单不产生组级释放请求；归 Inventory |
+| P2-11 | **phase-legacy Batch A/B/C** | [phase-legacy](phase-legacy-cleanup-and-optimization-plan.md) | 部分待执行；A-2a 需人类一句话 | L0 文档/治理文本/AC 台账清理 |
+| P2-12 | **HA/Ambient 落地** | [production-ha](production-ha.md)、[istio-ambient](istio-ambient.md) | 目标/opt-in runbook | 确认当前部署状态；按需启用 |
+
+## 4. P3 — 未来/低优先
+
+| # | 事项 | 来源 | 状态 |
+|---|---|---|---|
+| P3-1 | **P3 AI Turn/Action protocol** | [roadmap-status](roadmap-status.md) | blocked by Spec/ADR |
+| P3-2 | **P3 RAG versioned release/recovery** | 同上 | blocked；Phase 6 部分先行 |
+| P3-3 | **P3 quantity-level warehouse split** | 同上 | not started |
+| P3-4 | **P3 warehouse cost/optimization allocator** | 同上 | not started |
+| P3-5 | **P3 carrier integration** | 同上 | not started |
+| P3-6 | **P3 multi-warehouse seckill** | 同上 | not started |
+| P3-7 | **生产备份/恢复** | roadmap-status P2 | deferred（无大规模生产） |
+| P3-8 | **Prometheus live firing coverage in CI** | roadmap-status recommended next | open |
+| P3-9 | **legacy outbox 全量 typed** | 同上 | open |
+| P3-10 | **`EARS-25/26-01`（AC-25/26 Gherkin）** | SPEC-0001 §16.2 | DEFERRED（PO） |
+| P3-11 | **`SPEC-0002-REF-SYNC-01` 历史行** | SPEC-0001 §16.2 | v1.12 已完成；历史行仍写 open（文档债） |
+| P3-12 | **`M-9`/`T-3` 等 §16.1 DEFERRED** | SPEC-0001 §16.1 | 历史/文档债 |
+| P3-13 | **AC-27A 迟到 shipment 告警/端到端** | 收口 open | 读模型用例已有；告警/链路未覆盖 |
+| P3-14 | **存量 `result=PRE,state≠result` 审计** | SPEC-0001 §16.2 | 未做（AC-27-NOWB-01） |
+| P3-15 | **`adr-0005-deviation-register` 残余项** | [implementation](implementation/adr-0005-deviation-register.md) | 每项有 owner/expiry |
+
+## 5. “做了一半”清单（按可收口性）
+
+1. **AI hardening 5 项**（最明确，可独立收口）。
+2. **T5（PAY-SETTLE）**：冻结，卡 AC-62/69/71。
+3. **AC-27 P1**：AC-27A 告警、explicit Refund RPC（各一个独立 change）。
+4. **`aftersales-0012`**：方案待批、未实施。
+5. **Seckill S4**：HA/load/WAF/自动对账。
+6. **Frontend C-end**：支付/售后 UI。
+7. **v5 草案**：未跟踪、未生效。
+8. **33 个 commit 未推送**。
+9. **AI Phase 8/9**、`INV-44`、`EARS`、`adr-0005` 残余。
+
+## 6. 已知限制（不得据此升级状态）
+
+- AC-27 整体 SCOPED-PASS（不是 AC-VERIFIED）；三个前置 SCOPED-PASS；AC-27A/AC-61 仍有引用。
+- AC-62/69/71 仍 有引用；T5 冻结。
+- AI 评估是 13/13 单次 + 15/15（含 grounded/refusal），不是生产准确率基准；缺成本预算/admin 权限边界/大 golden set。
+- KL-1（pre-abandon admission re-arm）已接受；explicit Refund RPC 重开已接受为 known limitation；部署式 LIVE 未做。
+- 生产备份/恢复 deferred；`INV-44` deferred；AC-25/26 EARS 债 deferred。
+
+## 7. 来源与再核对
+
+| 要核对什么 | 看哪里 |
+|---|---|
+| AC 状态 | SPEC-0002 §15；SPEC-0001 §16/§17 |
+| 运行/裁决/冻结 | [review-tracking](review-tracking.md) 顶部 |
+| AI 进度 | [ai-roadmap](ai-roadmap.md) 表；[ai-hardening-review](ai-hardening-review.md) §Remaining |
+| P0–P3 | [roadmap-status](roadmap-status.md) |
+| 前端/秒杀/HA/Ambient | [frontend-plan](frontend-plan.md) §Implementation status；[seckill-design](seckill-design.md) 状态行；[production-ha](production-ha.md)；[istio-ambient](istio-ambient.md) |
+| 半成品/方案 | [implementation](implementation/) |
+| 治理草案 | [v5 draft](archive/2026-11-29-v5-draft/README.md) |
+
+再核对命令（不重复细节）：
+
+```bash
+git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD | wc -l
+# 需要时再跑来源里的测试/评测命令，例如 make ai-rag-eval / go test ./internal/services/order ...
+```
+
+## 8. 建议顺序（不替代来源）
+
+1. P0-1 合入/推送 33 个 commit。
+2. P0-2 v5 草案决策（先 `DIFF.md` + `PILOT.md`）。
+3. P1-4/P1-5 AI hardening 前两项（RAG live drill、浏览器 E2E）。
+4. P1-1 T5 或 P1-2/P1-3 AC-27 P1（二选一先做，各自独立 change）。
+5. P2 的 AC-61/部署 LIVE/Seckill S4/Frontend/`aftersales-0012`；P3 的 P3 deferred。

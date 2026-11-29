@@ -41,7 +41,7 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 	}
 	switch order.GetStatus() {
 	case "CANCELLED", "CLOSED":
-		return s.refundUnpayable(ctx, in)
+		return s.refundNonEffective(ctx, in, "cancel")
 	case "PAID", "ALLOCATED", "SHIPPED", "COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED":
 		return nil
 	}
@@ -76,7 +76,7 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 		// captured money must not disappear; refund it idempotently.
 		if latest, lerr := s.orders.GetOrder(ctx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true}); lerr == nil {
 			if latest.GetStatus() == "CANCELLED" || latest.GetStatus() == "CLOSED" {
-				if rerr := s.refundUnpayable(ctx, in); rerr == nil {
+				if rerr := s.refundNonEffective(ctx, in, "cancel"); rerr == nil {
 					return nil
 				}
 			}
@@ -84,21 +84,6 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 		return apperr.Unavailable("payment confirmation tcc failed", err)
 	}
 	return nil
-}
-
-func (s *Service) refundUnpayable(ctx context.Context, in *intent) error {
-	amount := in.CapturedCent
-	if amount <= 0 {
-		amount = in.AmountCent
-	}
-	if amount <= 0 {
-		return nil
-	}
-	_, err := s.Refund(ctx, &pb.RefundRequest{
-		PaymentNo: in.PaymentNo, AmountCent: amount,
-		Reason: "order not payable", IdempotencyKey: "auto-not-payable:" + in.PaymentNo,
-	})
-	return err
 }
 
 func (s *Service) markPaidDirect(ctx context.Context, in *intent) error {
@@ -114,7 +99,7 @@ func (s *Service) markPaidDirect(ctx context.Context, in *intent) error {
 	}
 	if latest, lerr := s.orders.GetOrder(ctx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true}); lerr == nil {
 		if latest.GetStatus() == "CANCELLED" || latest.GetStatus() == "CLOSED" {
-			if rerr := s.refundUnpayable(ctx, in); rerr == nil {
+			if rerr := s.refundNonEffective(ctx, in, "cancel"); rerr == nil {
 				return nil
 			}
 		}

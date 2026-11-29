@@ -524,3 +524,120 @@ FAIL。3 个子测试中 ①② 成立，③ 的 freight cap 命中了正确拦�
 
 - **PASS（B2b-2 2/2）**：B2b-2-B1 关闭；无新 blocker。B1 2/2 SCOPED-PASS、B2a 2/2 PASS、B2b-1 1/2 PASS 保留。
 - 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B3 批次审查（2026-11-29，head `c481f46`；AC-40/53/55 证据绑定）
+
+| 项 | 值 |
+|---|---|
+| 批次 | **B3**：AC-40/53/55，EVIDENCE-READY 绑定，无新测试 |
+| 审查绑定 | 证据 `c481f46`/`7ae554b`；工作区 HEAD `7ae554b`；`git diff c481f46..HEAD -- internal/` 为空 |
+| 范围 | `evidence.md` §3d、`b3-order-race.txt`、`b3-payment-race.txt`；本轮无代码/测试变更 |
+| 裁决 | **FAIL（B3 1/2）** |
+| Blockers | B3-B1（AC-53 ② Order 侧多 intent 判定）、B3-B2（AC-40 ② 24h 分支未绑定） |
+
+## B3-1 结论
+
+FAIL。B3 的多数绑定成立：AC-40 ①/③、AC-53 ①/③、AC-55 5 个分支均可由 cited tests 支撑；AC-55 零元例外由 AC-67/68 覆盖。但有两处**审计原分支**仍未被 B3 证据覆盖，因此“TEST-GAP → EVIDENCE-READY”的整体再分类不能接受：
+
+1. **AC-53 ②**：多 intent 时 Order 侧“整单判定用订单级 captured/refunded 之和”，目前只有 Payment 聚合测试，Order 侧仍缺。
+2. **AC-40 ②**：24h 有捕获不得 `EXPIRED_ZERO`（保持 `COMPENSATING`/`EXPIRED_FINANCE`）测试存在（`TestLegacyExpiryBranches`），但既不在 B3 命令也不在 §3d 表；绑定缺失。
+
+## B3-2 Blockers
+
+### B3-B1（阻断）AC-53 ② 多 intent 的 Order 级整单判定仍缺
+
+- 依据：AC-53 [spec.md:271-273](specs/0002-payment-settlement-admission/spec.md#L271-L273)，尤其 `:273` “同一订单存在多个 intent，不得用单 intent 金额做整单判定”；[audit.md:141](docs/implementation/PAY-T5-01/audit.md#L141) 的 AC-53 最小断言 ②。
+- 现状：§3d `evidence.md:97` 只绑定 `payment/settlement_integration_test.go:155` 的 `TestGetPaymentByOrderAggregatesCapturedIntents`；该测试证明 Payment `GetPaymentByOrder` 聚合 captured/refunded（Payment 事实），不是 Order 的整单退款判定。
+- Order 侧现有测试：`TestPaymentRefundedIgnoresNonEffectiveCapture`（`refund_consumer_integration_test.go:169`）与 `TestPaymentRefundedUnknownRefundIDProjectsOrderOnly`（`:210`）均使用单个事件/单组，未构造两个 intent 的订单级 `captured/refunded` 判定；`refund_consumer.go:90-101` 直接使用 `event.OrderRefundedCent`/`event.CapturedCent`，需要一个 Order 侧测试证明整单判定取聚合值而非单 intent。
+- 结论：这是 **TEST-GAP**，不是 EVIDENCE-READY；需要新增 Order 侧测试（两个 intent 的聚合 captured/refunded 驱动 `applyPaymentRefunded`/整单判定），不能以 Payment 聚合测试替代。
+- 复现：
+  ```bash
+  grep -n "GetPaymentByOrderAggregatesCapturedIntents" docs/implementation/PAY-T5-01/evidence/pay-t5-01/b3-payment-race.txt
+  grep -rn "intents\|CapturedCent" internal/services/order/refund_consumer_integration_test.go
+  # 仅 Payment 聚合；Order 测试无 multi-intent 场景
+  ```
+
+### B3-B2（阻断）AC-40 ② 24h 有捕获分支未绑定/未运行
+
+- 依据：AC-40 [spec.md:165](specs/0002-payment-settlement-admission/spec.md#L165)（有捕获不得按零元；24h 走捕获分支，不得 `EXPIRED_ZERO`）；[audit.md:136](docs/implementation/PAY-T5-01/audit.md#L136) 的 AC-40 最小断言 ②。
+- 现状：`TestLegacyExpiryBranches`（`legacy_resolution_worker_test.go:115`）已有：
+  - `capture unshipped -> COMPENSATING`（有捕获、未离仓，保持非零元）；
+  - `capture shipped -> EXPIRED_FINANCE`（有捕获、已离仓）。
+  本审查单独复跑该测试 **5/5 PASS，5.847s**；但 `b3-order-race.txt:1` 的 `-run` 不含 `TestLegacyExpiryBranches`，§3d 表（`evidence.md:92-94`）也没有该分支行。
+- 结论：测试存在，但 B3 的“证据绑定”没有绑定/运行它，AC-40 ② 仍不可由本批证据复现；需把 `TestLegacyExpiryBranches` 加入 `b3-order-race.txt` 命令与 §3d 表（无需新测试）。
+- 复现：
+  ```bash
+  grep -n "TestLegacyExpiryBranches" docs/implementation/PAY-T5-01/evidence/pay-t5-01/b3-order-race.txt || echo "not bound"
+  TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b3r?parseTime=true&loc=UTC' \
+  go test -race ./internal/services/order -run 'TestLegacyExpiryBranches' -count=1 -v
+  # 5 PASS
+  ```
+
+## B3-3 已成立分支/未覆盖
+
+- **AC-40**：① `TestAdmitRefundSystemZeroShortCircuit`（无 Payment、DONE/PRE/0）成立；③ `TestLegacyResolutionZeroIdentityAndCapturedZeroConflict`（零元身份/捕获冲突）成立；`TestLegacyZeroGateCapturedIntentIsNotZero` 覆盖有捕获不得零元 + 排队。正金额捕获退款分支受 AC-39 FEATURE-GAP 阻塞，按切线圈定不在 T5；保留未覆盖。
+- **AC-53**：① `TestPaymentRefundedIgnoresNonEffectiveCapture` 成立（commitment RESERVED、application/batch 不变、order refunded=0）；③ `TestPaymentRefundedUnknownRefundIDProjectsOrderOnly` 成立（订单投影、无 commitment/application）；② 见 B3-B1。
+- **AC-55**：`SettlesLostEvents`（补投影、REFUNDED、无重复退款）、`KeepsRefundingForPartialBatch`（REFUNDING/PARTIAL）、`LeavesOutstandingWithoutFact`（无成功事实、0/REFUNDING）、`DoesNotDoubleCountWithEvent`、`ConcurrentIsIdempotent` 均成立；零元例外由 AC-67/68 的 `TestZeroAfterSale*` 覆盖（B0 证据），本批不重复，合理。
+- **未覆盖**：AC-40 正金额捕获退款（AC-39 F）；AC-53 ②（B3-B1）；AC-40 ②（B3-B2）；AC-40/53/55 均不得标整体 AC-VERIFIED。
+
+## B3-4 证据/复跑
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `b3-order-race.txt:1` 的 `-run` + 完整 DSN（DB `mall_order_t5b3r`） | **14 RUN / 14 PASS / 0 FAIL / 0 SKIP**；`ok ... 16.361s` |
+| 2 | `b3-payment-race.txt:1` 的 `-run` + 完整 DSN（DB `mall_payment_t5b3r`） | **4 RUN / 4 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.428s` |
+| 3 | `go test -race ./internal/services/order -run 'TestLegacyExpiryBranches' -count=1 -v`（完整 DSN） | **5 PASS**；但不在 B3 命令/表中 |
+
+## B3-5 裁决与台账
+
+- **FAIL（B3 1/2）**：B3-B1 需新增 Order 侧 multi-intent 测试；B3-B2 需把已有 `TestLegacyExpiryBranches` 绑定到 B3 命令/表（无新测试）。其余绑定成立；AC-55 零元例外由 AC-67/68 覆盖。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B3 Round 2 复审（2026-11-29，head `68c95c2`）
+
+| 项 | 值 |
+|---|---|
+| 复审范围 | B3-B1/B3-B2 + 新 diff（`68c95c2`）+ 更新后的 B3 evidence（`1152bae`） |
+| 审查绑定 | 测试 `68c95c2`；证据 `1152bae`；工作区 HEAD `4094463`（docs/ledger；`git diff 68c95c2..HEAD -- internal/` 为空） |
+| 裁决 | **PASS（B3 2/2）** |
+| 轮次 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 **2/2 PASS** |
+| Blockers | **0** |
+
+## B3-R2-1 结论
+
+**PASS（B3 2/2）**。B3-B1/B3-B2 均已关闭，未发现新的 blocker：
+
+- **B3-B1 关闭**：新增 [t5_ac53_test.go](internal/services/order/t5_ac53_test.go#L13-L53) `TestAC53MultiIntentOrderLevelProjection`：两次退款事件 6000/4000，`OrderRefundedCent` 6000→10000，订单投影从 `PARTIALLY_REFUNDED` 到 `REFUNDED/FULL`；第二笔的 `RefundedCent=4000` 单独使用不会到 FULL，证明使用订单级聚合而不是单 intent；回放旧聚合 6000 不降级。
+- **B3-B2 关闭**：`TestLegacyExpiryBranches` 已加入 `b3-order-race.txt:1` 的 `-run` 与 §3d 行 95；`capture_unshipped -> COMPENSATING`、`capture_shipped -> EXPIRED_FINANCE`（无捕获才 `EXPIRED_ZERO`）。
+- 复跑 **B3-order 21/21/0/0**（24.180s）、**B3-payment 4/4/0/0**（1.658s），与 evidence 一致。
+
+## B3-R2-2 逐项核验
+
+1. **AC-53 ② 订单级聚合**：`applyPaymentRefunded` 使用 `event.OrderRefundedCent`/`event.CapturedCent`（`refund_consumer.go:90-101`）；新测试的第二笔 `RefundedCent=4000`、`OrderRefundedCent=10000`，若实现误用单 intent 会停在 4000/PARTIAL，测试会 FAIL。第一笔 6000→PARTIAL，第二笔→FULL；回放旧 6000 后仍 10000/FULL，覆盖“回放不降级”。Payment 聚合测试保留为补充，不再是 Order 级判定的唯一依据。
+2. **AC-40 ② 24h**：`TestLegacyExpiryBranches` 子测试明确 `capture_unshipped -> COMPENSATING`、`capture_shipped -> EXPIRED_FINANCE`；两者都不是 `EXPIRED_ZERO`；无捕获子测试才是 `EXPIRED_ZERO`。命令/表均已绑定；本审查复跑 B3-order 21/21 包含该测试。
+3. **其余 B3 分支**：AC-40 ①（`TestAdmitRefundSystemZeroShortCircuit`）、AC-40 ①/③（`TestLegacyZeroGateCapturedIntentIsNotZero`、`TestLegacyResolutionZeroIdentityAndCapturedZeroConflict`）、AC-53 ①/③（`TestPaymentRefundedIgnoresNonEffectiveCapture`、`TestPaymentRefundedUnknownRefundIDProjectsOrderOnly`）、AC-55 5 分支均与 §3d 一致；AC-55 零元例外由 AC-67/68 的 `TestZeroAfterSale*` 覆盖（B0 证据）。
+4. **证据**：`b3-order-race.txt` 21/21、`b3-payment-race.txt` 4/4 与复跑一致；`test-counts.txt` 已更新 21/21；`evidence.md` §3d 行 95/98 已绑定新测试。
+
+## B3-R2-3 非阻断/未覆盖
+
+- `evidence.md:88` 的“本批不新增测试”是 B3 初版文案；round 2 已新增 `TestAC53MultiIntentOrderLevelProjection`，建议同步为“初版无新测试；round 2 补 AC-53 Order 级测试”（非阻断）。
+- 新测试用两个 `PaymentNo` 的事件与 `OrderRefundedCent` 聚合模拟两 intent，不在 Order 包内落 `payment_intents` 行；Payment 侧两 intent 由 `TestGetPaymentByOrderAggregatesCapturedIntents` 补充，组合覆盖 AC-53 ②，非阻断。
+- `b3-order-race.txt`/`test-counts.txt` 的耗时/计数更新在工作区未提交（`4094463` 后）；内容与复跑一致，非阻断。
+- **未覆盖**：AC-40 正金额捕获退款（AC-39 FEATURE-GAP，按切线圈定不在 T5）；AC-40/53/55 均不得据此标整体 AC-VERIFIED；B4、F/B 全量未做。
+
+## B3-R2-4 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `b3-order-race.txt:1` 的 21-test `-run` + 完整 DSN（DB `mall_order_t5b3r2`） | **21 RUN / 21 PASS / 0 FAIL / 0 SKIP**；`ok ... 24.180s` |
+| 2 | `b3-payment-race.txt:1` 的 4-test `-run` + 完整 DSN（DB `mall_payment_t5b3r2`） | **4 RUN / 4 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.658s` |
+| 3 | `git diff --stat 68c95c2..HEAD -- internal/` | 空；代码与 head `68c95c2` 一致 |
+
+## B3-R2-5 裁决与台账
+
+- **PASS（B3 2/2）**：B3-B1/B3-B2 关闭；B3 在声明范围内证据成立，未发现新 blocker。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。

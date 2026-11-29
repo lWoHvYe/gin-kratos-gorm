@@ -1,30 +1,44 @@
-# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b3?parseTime=true' go test -race ./internal/services/order -run 'TestLegacyZeroGate|TestLegacyResolutionZero|TestAdmitRefundZeroAmountOrder|TestAdmitRefundSystemZeroShortCircuit|TestPaymentRefundedIgnoresNonEffectiveCapture|TestPaymentRefundedUnknownRefundIDProjectsOrderOnly|TestTccReconcileWorker' -count=1 -v
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b3?parseTime=true' go test -race ./internal/services/order -run 'TestLegacyZeroGate|TestLegacyResolutionZero|TestLegacyExpiryBranches|TestAdmitRefundZeroAmountOrder|TestAdmitRefundSystemZeroShortCircuit|TestPaymentRefundedIgnoresNonEffectiveCapture|TestPaymentRefundedUnknownRefundIDProjectsOrderOnly|TestAC53MultiIntentOrderLevelProjection|TestTccReconcileWorker' -count=1 -v
 === RUN   TestLegacyResolutionZeroNoMultiCandidatesQueue
---- PASS: TestLegacyResolutionZeroNoMultiCandidatesQueue (1.11s)
+--- PASS: TestLegacyResolutionZeroNoMultiCandidatesQueue (1.20s)
 === RUN   TestLegacyResolutionZeroIdentityAndCapturedZeroConflict
---- PASS: TestLegacyResolutionZeroIdentityAndCapturedZeroConflict (0.96s)
+--- PASS: TestLegacyResolutionZeroIdentityAndCapturedZeroConflict (1.09s)
 === RUN   TestLegacyZeroGateHistoricalOrder
---- PASS: TestLegacyZeroGateHistoricalOrder (1.01s)
+--- PASS: TestLegacyZeroGateHistoricalOrder (1.26s)
 === RUN   TestLegacyZeroGateCapturedIntentIsNotZero
---- PASS: TestLegacyZeroGateCapturedIntentIsNotZero (0.91s)
+--- PASS: TestLegacyZeroGateCapturedIntentIsNotZero (1.14s)
+=== RUN   TestLegacyExpiryBranches
+=== RUN   TestLegacyExpiryBranches/no_capture_zero_->_EXPIRED_ZERO
+=== RUN   TestLegacyExpiryBranches/no_capture_positive_->_EXPIRED_FINANCE
+=== RUN   TestLegacyExpiryBranches/capture_shipped_->_EXPIRED_FINANCE
+=== RUN   TestLegacyExpiryBranches/capture_unshipped_->_COMPENSATING_prefix,_release_blocked
+=== RUN   TestLegacyExpiryBranches/cancel_failure_stays_COMPENSATING
+--- PASS: TestLegacyExpiryBranches (4.90s)
+    --- PASS: TestLegacyExpiryBranches/no_capture_zero_->_EXPIRED_ZERO (1.25s)
+    --- PASS: TestLegacyExpiryBranches/no_capture_positive_->_EXPIRED_FINANCE (0.70s)
+    --- PASS: TestLegacyExpiryBranches/capture_shipped_->_EXPIRED_FINANCE (0.74s)
+    --- PASS: TestLegacyExpiryBranches/capture_unshipped_->_COMPENSATING_prefix,_release_blocked (1.05s)
+    --- PASS: TestLegacyExpiryBranches/cancel_failure_stays_COMPENSATING (1.15s)
 === RUN   TestLegacyZeroGateDoesNotCallPaymentRefund
---- PASS: TestLegacyZeroGateDoesNotCallPaymentRefund (0.97s)
+--- PASS: TestLegacyZeroGateDoesNotCallPaymentRefund (1.37s)
 === RUN   TestAdmitRefundZeroAmountOrder
---- PASS: TestAdmitRefundZeroAmountOrder (0.91s)
+--- PASS: TestAdmitRefundZeroAmountOrder (0.97s)
 === RUN   TestAdmitRefundSystemZeroShortCircuit
---- PASS: TestAdmitRefundSystemZeroShortCircuit (0.94s)
+--- PASS: TestAdmitRefundSystemZeroShortCircuit (1.21s)
 === RUN   TestPaymentRefundedIgnoresNonEffectiveCapture
---- PASS: TestPaymentRefundedIgnoresNonEffectiveCapture (0.91s)
+--- PASS: TestPaymentRefundedIgnoresNonEffectiveCapture (1.07s)
 === RUN   TestPaymentRefundedUnknownRefundIDProjectsOrderOnly
---- PASS: TestPaymentRefundedUnknownRefundIDProjectsOrderOnly (0.64s)
+--- PASS: TestPaymentRefundedUnknownRefundIDProjectsOrderOnly (1.02s)
+=== RUN   TestAC53MultiIntentOrderLevelProjection
+--- PASS: TestAC53MultiIntentOrderLevelProjection (1.02s)
 === RUN   TestTccReconcileWorkerSettlesLostEventsAndProjectsOrder
---- PASS: TestTccReconcileWorkerSettlesLostEventsAndProjectsOrder (1.08s)
+--- PASS: TestTccReconcileWorkerSettlesLostEventsAndProjectsOrder (1.69s)
 === RUN   TestTccReconcileWorkerKeepsRefundingForPartialBatch
---- PASS: TestTccReconcileWorkerKeepsRefundingForPartialBatch (1.27s)
+--- PASS: TestTccReconcileWorkerKeepsRefundingForPartialBatch (1.57s)
 === RUN   TestTccReconcileWorkerLeavesOutstandingWithoutFact
---- PASS: TestTccReconcileWorkerLeavesOutstandingWithoutFact (1.16s)
+--- PASS: TestTccReconcileWorkerLeavesOutstandingWithoutFact (1.29s)
 === RUN   TestTccReconcileWorkerConcurrentIsIdempotent
---- PASS: TestTccReconcileWorkerConcurrentIsIdempotent (1.55s)
+--- PASS: TestTccReconcileWorkerConcurrentIsIdempotent (1.76s)
 === RUN   TestTccReconcileWorkerDoesNotDoubleCountWithEvent
---- PASS: TestTccReconcileWorkerDoesNotDoubleCountWithEvent (1.23s)
-ok  	gin-kratos-gorm/internal/services/order	15.945s
+--- PASS: TestTccReconcileWorkerDoesNotDoubleCountWithEvent (1.58s)
+ok  	gin-kratos-gorm/internal/services/order	25.578s

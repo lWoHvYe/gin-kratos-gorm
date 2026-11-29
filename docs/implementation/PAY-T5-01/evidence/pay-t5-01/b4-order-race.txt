@@ -1,0 +1,38 @@
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b4?parseTime=true' go test -race ./internal/services/order -run 'TestReleaseCommitment|TestAC62ReleaseRequiresAppTermination|TestAC52ShortageRefundShipmentFacts' -count=1 -v
+=== RUN   TestAC62ReleaseRequiresAppTermination
+=== RUN   TestAC62ReleaseRequiresAppTermination/pending-manual-abandon
+=== RUN   TestAC62ReleaseRequiresAppTermination/failed-manual-abandon
+=== RUN   TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw
+=== RUN   TestAC62ReleaseRequiresAppTermination/failed-user-withdraw
+--- PASS: TestAC62ReleaseRequiresAppTermination (4.01s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/pending-manual-abandon (0.63s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-manual-abandon (0.88s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw (1.10s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-user-withdraw (1.39s)
+=== RUN   TestReleaseCommitmentSuccessAndIdempotent
+--- PASS: TestReleaseCommitmentSuccessAndIdempotent (1.14s)
+=== RUN   TestReleaseCommitmentRejectsSettled
+--- PASS: TestReleaseCommitmentRejectsSettled (1.24s)
+=== RUN   TestReleaseCommitmentSecondReview
+--- PASS: TestReleaseCommitmentSecondReview (1.06s)
+=== RUN   TestReleaseCommitmentExpiredAndMismatch
+--- PASS: TestReleaseCommitmentExpiredAndMismatch (1.08s)
+=== RUN   TestReleaseCommitmentTrigger
+--- PASS: TestReleaseCommitmentTrigger (1.24s)
+=== RUN   TestReleaseCommitmentDryRunWritesNothing
+--- PASS: TestReleaseCommitmentDryRunWritesNothing (1.16s)
+=== RUN   TestReleaseCommitmentConcurrentOnlyOne
+--- PASS: TestReleaseCommitmentConcurrentOnlyOne (1.26s)
+=== RUN   TestReleaseCommitmentTriggerVariants
+--- PASS: TestReleaseCommitmentTriggerVariants (1.08s)
+=== RUN   TestReleaseCommitmentAuthorizationReuse
+--- PASS: TestReleaseCommitmentAuthorizationReuse (1.11s)
+=== RUN   TestAC52ShortageRefundShipmentFacts
+=== RUN   TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE
+=== RUN   TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST
+=== RUN   TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share
+--- PASS: TestAC52ShortageRefundShipmentFacts (3.68s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (1.16s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (1.14s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (1.38s)
+ok  	gin-kratos-gorm/internal/services/order	19.278s

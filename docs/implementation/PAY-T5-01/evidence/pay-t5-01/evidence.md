@@ -6,9 +6,9 @@
 | 级别 | 实现变更（test-only；无生产代码/迁移/proto） |
 | 关联 | `specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
 | base | `7cae2c5` |
-| head | `68c95c2`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 AC-53 测试 `68c95c2`） |
+| head | `68c95c2`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 为证据绑定，随 docs 提交） |
 | 阶段 | 代码 |
-| 结论 | B0/B1/B2a/B2b-1/B2b-2/B3 完成；**B1 = 2/2 SCOPED-PASS；B2a = 2/2 PASS；B2b-1 = 1/2 PASS；B2b-2 = 2/2 PASS；B3（AC-40/53/55 证据绑定）待审**（仅声明范围，不代表相关 AC 整体已验证）；不声称 AC-VERIFIED、不是 Release |
+| 结论 | B0–B4 完成；**B1 2/2 SCOPED-PASS；B2a 2/2；B2b-1 1/2；B2b-2 2/2；B3 2/2 PASS；B4（AC-58/62 证据绑定）待审**（仅声明范围，不代表相关 AC 整体已验证）；不声称 AC-VERIFIED、不是 Release |
 
 ## 1. 范围
 
@@ -85,7 +85,7 @@
 
 ## 3d. B3 — AC-40 / AC-53 / AC-55（EVIDENCE-READY 绑定，无新测试）
 
-> 审计把这三条列为 TEST-GAP，但按分支核对后，缺口分支均已有测试（与 AC-57/59 同类过期）。本批**不新增测试**，只做证据绑定；若 Review 认为某分支仍缺，请按分支指出。
+> 审计把这三条列为 TEST-GAP，但按分支核对后，缺口分支均已有测试（与 AC-57/59 同类过期）。B3 round 1 **不新增测试**，只做证据绑定；round 2 按审查新增 `TestAC53MultiIntentOrderLevelProjection`；若 Review 认为某分支仍缺，请按分支指出。
 
 | AC | 分支 | 现有测试（`文件:行号`） | 断言 | 结果 |
 |---|---|---|---|---|
@@ -107,6 +107,20 @@
 
 > **未覆盖**：AC-40 的“正金额捕获退款”分支受 **AC-39 FEATURE-GAP**（渠道捕获≠`pay_cent` 不退款）阻塞，不在 T5；AC-55 的零元例外由 AC-67/68 的证据覆盖（本批未重复）。AC-40/53/55 均不得据此标整体 AC-VERIFIED。
 
+
+## 3e. B4 — AC-58 / AC-62（EVIDENCE-READY 绑定，无新测试）
+
+| AC | 分支 | 现有测试 | 断言 | 结果 |
+|---|---|---|---|---|
+| 58 | 收货后争议成立不回滚 receipt | `fulfillment/delivery_integration_test.go:321` `TestAC36PostReceiptDisputeDoesNotRollback` | 争议 `upheld` 后 `shipment_receipts` 仍 1 行、`shipments.status=RECEIVED` | PASS |
+| 58 | 已发货后的退款准入 | `order/t5_ac52_test.go` `TestAC52ShortageRefundShipmentFacts/already_shipped` | 组 `SHIPPED` + 许可 `CONSUMED` → `POST_SHIP_ALLOWED`、不取消/不回滚 | PASS |
+| 62 | 释放授权矩阵与幂等 | `refund_commitment_release_integration_test.go:31,106,119,140,173,198,223,258,280`（9 个 `TestReleaseCommitment*`） | 成功/幂等一次 `RESERVED→RELEASED`；`SETTLED`/过期/金额不符/缺授权拒绝且零状态变更；dry-run 零写；并发唯一胜者；授权重用 | PASS |
+| 62 | 普通售后终止才可释放 | `ac62_release_app_termination_test.go:17` `TestAC62ReleaseRequiresAppTermination` | TCC app `PENDING`+`MANUAL_ABANDON` 拒；`FAILED_PERMANENT`/`REJECTED`/`USER_WITHDRAW` 按矩阵 | PASS |
+
+证据：`b4-order-race.txt`（18 RUN / 18 PASS / 0 FAIL / 0 SKIP）、`b4-fulfillment-race.txt`（1/1/0/0）。
+
+> **未覆盖**：AC-58 的跨服务端到端（Fulfillment 争议 + Order 退款在一次链路里跑完）未打通，本批为两侧分别绑定；AC-62 的普通售后 release 跨服务 task 校验是既有 known limitation（ADR-0007 §1，owner `lead`，expiry 2026-12-31），不得据此标 AC-62 整体 AC-VERIFIED。
+
 ## 4. 未纳入（FEATURE-GAP / BLOCKED）
 
 | 类 | AC | 去向 |
@@ -125,4 +139,4 @@
 
 ## 6. 证据文件
 
-`audit.md`、`b0-order.txt`、`b0-aftersales.txt`、`b1-ac43-race.txt`、`b1-ac57-race.txt`、`b2a-race.txt`、`b2b-ac54-race.txt`、`b2b2-ac52-race.txt`、`b3-order-race.txt`、`b3-payment-race.txt`、`test-counts.txt`、`head.txt`、`review.md`（审查者）。
+`audit.md`、`b0-order.txt`、`b0-aftersales.txt`、`b1-ac43-race.txt`、`b1-ac57-race.txt`、`b2a-race.txt`、`b2b-ac54-race.txt`、`b2b2-ac52-race.txt`、`b3-order-race.txt`、`b3-payment-race.txt`、`b4-order-race.txt`、`b4-fulfillment-race.txt`、`test-counts.txt`、`head.txt`、`review.md`（审查者）。

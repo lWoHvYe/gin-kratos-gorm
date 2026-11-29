@@ -1,0 +1,4 @@
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_fulfillment_t5b4?parseTime=true' go test -race ./internal/services/fulfillment -run 'TestAC36PostReceiptDisputeDoesNotRollback' -count=1 -v
+=== RUN   TestAC36PostReceiptDisputeDoesNotRollback
+--- PASS: TestAC36PostReceiptDisputeDoesNotRollback (0.39s)
+ok  	gin-kratos-gorm/internal/services/fulfillment	1.543s

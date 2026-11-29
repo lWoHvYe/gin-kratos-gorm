@@ -90,8 +90,12 @@
 - gate 只是作者侧 exit checklist；B 未按 gate 判 PASS（四次审查均按 artifacts/evidence）。
 - 局限：R0/R1 是文档/引用类；只有 R2/R3 含可执行证据（符合 PILOT "至少一个含代码/测试"）。
 
-## 待办
+## 结论（2026-11-29 人类决定，`AB-MODE-CLOSE-01`）
 
-- 四层各一个已完成；待人类决定试点结论（提升 §2.5+review-task v1.4 / 仅保留 guide / 放弃）。
+- **选择 1：提升 AGENTS §2.5 + review-task v1.4。** 文本已于 `9aaaeba` 提升（人类批准 `GOV-AB-MODE-01`），本次不再改文本；本文件作为试点记录归档。
+- 试点四层（R0/R1/R2/R3）各一个 change，均经独立审查；未出现 over-process/phase bleed；B 独立性未削弱。
+- 保留的非规范内容：`docs/guides/{modes,mode-prompts}.md`（gate/card 参考），不作为证据/批准点。
+
+## 待办
 - 非阻断清理：`open-work.md` P3-11 随 R1 失效（下次 R0）；`Makefile:228` 示例 DSN 文字陈旧；R1 的处置偏差待人类确认。
 - 试点结束由人类决定：提升 §2.5+review-task v1.4 / 保留 mode cards / 放弃。

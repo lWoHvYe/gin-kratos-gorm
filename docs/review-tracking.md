@@ -1,3 +1,13 @@
+### 2026-11-29 人类决定: AB-MODE-CLOSE-01 - A-B 试点结论：提升（文本已生效）
+
+- Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）
+- 决定: PILOT 选项 **1（提升 AGENTS §2.5 + review-task v1.4）**；试点四层各一个 change 已完成并独立审查（R0 `OPEN-WORK-R0-01` 1/1 PASS；R1 `SPEC0001-REFSYNC-01` 1/1 PASS；R2 `BUILD-INTEGRATION-TEST-01` 1/1 PASS；R3 `PAY-AC58-CHAIN-01` 2/2 SCOPED-PASS）
+- 现状: `AGENTS.md` v4.2.0 与 `.specify/memory/review-task.md` v1.4.0 **已于 `9aaaeba` 提升并经人类批准 `GOV-AB-MODE-01`**；本次**不再改治理文本**，只记录试点结论
+- 试点观察: over-process 0、phase bleed 0、B 独立性未削弱；返工仅 R3 的 1 次（真实缺陷）；详见 `docs/implementation/ab-mode-observation.md`
+- 保留: `docs/guides/{modes,mode-prompts}.md` 为非规范参考，不作证据/批准点
+- 待办（非阻断）: `open-work.md` P3-11 随 R1 失效（下次 R0 校正）；`Makefile:228` 示例 DSN 文字陈旧；R1 处置偏差待人类确认
+- AC 位移: 无（治理/试点记录）
+
 ### 2026-11-29 实现变更: BUILD-INTEGRATION-TEST-01 - internal/integration 接入 make（R2）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-build-integration-01`（独立 R2；1/1 **PASS**；见 `docs/implementation/BUILD-INTEGRATION-TEST-01/evidence/review.md`）

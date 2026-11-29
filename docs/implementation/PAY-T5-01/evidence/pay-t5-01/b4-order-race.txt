@@ -5,36 +5,36 @@
 === RUN   TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw
 === RUN   TestAC62ReleaseRequiresAppTermination/failed-user-withdraw
 --- PASS: TestAC62ReleaseRequiresAppTermination (3.27s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/pending-manual-abandon (0.82s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-manual-abandon (0.78s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw (0.83s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-user-withdraw (0.84s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/pending-manual-abandon (0.78s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-manual-abandon (0.85s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw (0.84s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-user-withdraw (0.80s)
 === RUN   TestReleaseCommitmentSuccessAndIdempotent
---- PASS: TestReleaseCommitmentSuccessAndIdempotent (0.74s)
+--- PASS: TestReleaseCommitmentSuccessAndIdempotent (0.78s)
 === RUN   TestReleaseCommitmentRejectsSettled
---- PASS: TestReleaseCommitmentRejectsSettled (0.56s)
+--- PASS: TestReleaseCommitmentRejectsSettled (0.71s)
 === RUN   TestReleaseCommitmentSecondReview
---- PASS: TestReleaseCommitmentSecondReview (0.69s)
+--- PASS: TestReleaseCommitmentSecondReview (0.68s)
 === RUN   TestReleaseCommitmentExpiredAndMismatch
---- PASS: TestReleaseCommitmentExpiredAndMismatch (0.66s)
+--- PASS: TestReleaseCommitmentExpiredAndMismatch (0.71s)
 === RUN   TestReleaseCommitmentTrigger
---- PASS: TestReleaseCommitmentTrigger (0.80s)
+--- PASS: TestReleaseCommitmentTrigger (0.76s)
 === RUN   TestReleaseCommitmentDryRunWritesNothing
---- PASS: TestReleaseCommitmentDryRunWritesNothing (0.69s)
+--- PASS: TestReleaseCommitmentDryRunWritesNothing (0.74s)
 === RUN   TestReleaseCommitmentConcurrentOnlyOne
---- PASS: TestReleaseCommitmentConcurrentOnlyOne (0.80s)
+--- PASS: TestReleaseCommitmentConcurrentOnlyOne (0.66s)
 === RUN   TestReleaseCommitmentTriggerVariants
---- PASS: TestReleaseCommitmentTriggerVariants (0.68s)
+--- PASS: TestReleaseCommitmentTriggerVariants (0.73s)
 === RUN   TestReleaseCommitmentAuthorizationReuse
---- PASS: TestReleaseCommitmentAuthorizationReuse (0.63s)
+--- PASS: TestReleaseCommitmentAuthorizationReuse (0.74s)
 === RUN   TestAC52ShortageRefundShipmentFacts
 === RUN   TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE
 === RUN   TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST
 === RUN   TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share
---- PASS: TestAC52ShortageRefundShipmentFacts (2.27s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (0.73s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (0.71s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (0.83s)
+--- PASS: TestAC52ShortageRefundShipmentFacts (2.33s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (0.75s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (0.77s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (0.81s)
 === RUN   TestAC62ReleaseMatrixZeroState
 === RUN   TestAC62ReleaseMatrixZeroState/settled_commitment
 === RUN   TestAC62ReleaseMatrixZeroState/missing_reviewer
@@ -63,34 +63,38 @@
 === RUN   TestAC62ReleaseMatrixZeroState/release_id_already_used
 === RUN   TestAC62ReleaseMatrixZeroState/refund_already_released
 === RUN   TestAC62ReleaseMatrixZeroState/USER_WITHDRAW_with_pending_application
---- PASS: TestAC62ReleaseMatrixZeroState (17.76s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/settled_commitment (0.64s)
+=== RUN   TestAC62ReleaseMatrixZeroState/empty_reason_code
+=== RUN   TestAC62ReleaseMatrixZeroState/release_id_exists_with_same_authorization_but_commitment_not_released
+--- PASS: TestAC62ReleaseMatrixZeroState (19.67s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/settled_commitment (0.72s)
     --- PASS: TestAC62ReleaseMatrixZeroState/missing_reviewer (0.65s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/same-person_review (0.66s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/expired_authorization (0.61s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/amount_mismatch (0.68s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/order_mismatch (0.66s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/group_mismatch (0.55s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/trigger_without_application (0.67s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/trigger_with_pending_application (0.69s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/missing_release_id (0.65s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/missing_refund_id (0.69s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/missing_authorization_id (0.58s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/missing_operator (0.68s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/missing_authorized_by (0.69s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/missing_evidence_ref (0.64s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/non-positive_amount (0.72s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/illegal_reason_code (0.69s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/zero_authorized_at (0.58s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/future_authorized_at (0.67s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/same-person_review (0.60s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/expired_authorization (0.71s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/amount_mismatch (0.77s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/order_mismatch (0.59s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/group_mismatch (0.68s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/trigger_without_application (0.71s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/trigger_with_pending_application (0.64s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_release_id (0.63s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_refund_id (0.60s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_authorization_id (0.57s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_operator (0.71s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_authorized_by (0.59s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_evidence_ref (0.69s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/non-positive_amount (0.70s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/illegal_reason_code (0.62s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/zero_authorized_at (0.75s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/future_authorized_at (0.68s)
     --- PASS: TestAC62ReleaseMatrixZeroState/zero_expires_at (0.66s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/missing_reviewed_at_over_threshold (0.64s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/reviewed_at_outside_window (0.70s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/commitment_not_found (0.62s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/illegal_commitment_state (0.60s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/release_id_already_used (0.70s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/refund_already_released (0.73s)
-    --- PASS: TestAC62ReleaseMatrixZeroState/USER_WITHDRAW_with_pending_application (0.70s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_reviewed_at_over_threshold (0.62s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/reviewed_at_outside_window (0.66s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/commitment_not_found (0.69s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/illegal_commitment_state (0.79s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/release_id_already_used (0.71s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/refund_already_released (0.83s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/USER_WITHDRAW_with_pending_application (0.74s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/empty_reason_code (0.68s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/release_id_exists_with_same_authorization_but_commitment_not_released (0.68s)
 === RUN   TestAC62ChangedAuthAfterReleaseKeepsSingleRelease
---- PASS: TestAC62ChangedAuthAfterReleaseKeepsSingleRelease (0.69s)
-ok  	gin-kratos-gorm/internal/services/order	31.456s
+--- PASS: TestAC62ChangedAuthAfterReleaseKeepsSingleRelease (0.80s)
+ok  	gin-kratos-gorm/internal/services/order	33.764s

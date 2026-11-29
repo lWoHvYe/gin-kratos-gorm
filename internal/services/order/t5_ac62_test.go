@@ -29,6 +29,7 @@ func TestAC62ReleaseMatrixZeroState(t *testing.T) {
 		amount           int64 // defaults to 1000; >= 100000 requires a second reviewer
 		mutate           func(req *RefundCommitmentReleaseRequest)
 		setup            func(t *testing.T, db *sql.DB)
+		afterReq         func(t *testing.T, db *sql.DB, req *RefundCommitmentReleaseRequest)
 		wantErr          string // empty means "any error is enough"
 		wantState        string
 		wantVersion      int64
@@ -144,6 +145,25 @@ func TestAC62ReleaseMatrixZeroState(t *testing.T) {
 				}
 			},
 			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "empty reason_code", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.ReasonCode = "" },
+			wantErr:   "REFUND_RELEASE_NOT_AUTHORIZED",
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "release_id exists with same authorization but commitment not released", commitment: commitmentReserved,
+			afterReq: func(t *testing.T, db *sql.DB, req *RefundCommitmentReleaseRequest) {
+				req.AuthorizedAt = req.AuthorizedAt.UTC().Truncate(time.Millisecond)
+				req.ExpiresAt = req.ExpiresAt.UTC().Truncate(time.Millisecond)
+				if _, err := db.Exec(`INSERT INTO refund_commitment_releases
+					(release_id, refund_id, amount_cent, authorization_id, operator, authorized_by,
+					 reviewed_by, reason_code, evidence_ref, authorized_at, expires_at, version)
+					VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, 1)`,
+					req.ReleaseID, req.RefundID, req.AmountCent, req.AuthorizationID, req.Operator,
+					req.AuthorizedBy, req.ReasonCode, req.EvidenceRef, req.AuthorizedAt, req.ExpiresAt); err != nil {
+					t.Fatal(err)
+				}
+			},
+			wantErr:   "commitment is not RELEASED",
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 1},
 	}
 
 	for _, tc := range cases {
@@ -163,6 +183,9 @@ func TestAC62ReleaseMatrixZeroState(t *testing.T) {
 			req := releaseRequest("R-MATRIX", amount)
 			if tc.mutate != nil {
 				tc.mutate(&req)
+			}
+			if tc.afterReq != nil {
+				tc.afterReq(t, db, &req)
 			}
 			if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err == nil {
 				t.Fatalf("%s: release was accepted, want rejection", tc.name)

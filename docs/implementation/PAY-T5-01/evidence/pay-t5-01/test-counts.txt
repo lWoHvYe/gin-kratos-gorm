@@ -7,5 +7,5 @@ b2b-ac54-race.txt  RUN=4 PASS=4 SKIP=0 FAIL=0  ok=1
 b2b2-ac52-race.txt  RUN=4 PASS=4 SKIP=0 FAIL=0  ok=1
 b3-order-race.txt  RUN=21 PASS=21 SKIP=0 FAIL=0  ok=1
 b3-payment-race.txt  RUN=4 PASS=4 SKIP=0 FAIL=0  ok=1
-b4-order-race.txt  RUN=47 PASS=47 SKIP=0 FAIL=0  ok=1
+b4-order-race.txt  RUN=49 PASS=49 SKIP=0 FAIL=0  ok=1
 b4-fulfillment-race.txt  RUN=1 PASS=1 SKIP=0 FAIL=0  ok=1

@@ -69,6 +69,9 @@ func TestOpsReplayAfterSaleLeaseRecovery(t *testing.T) {
 	if order.blockCalls != 2 {
 		t.Fatalf("admission calls = %d, want 2 (failed + recovered)", order.blockCalls)
 	}
+	if len(order.blocked) != 2 || order.blocked[0] != order.blocked[1] || order.blocked[0] != as.GetAfterSaleNo() {
+		t.Fatalf("admission refund_ids = %v, want the same %q", order.blocked, as.GetAfterSaleNo())
+	}
 	var asStatus string
 	if err := db.QueryRow(`SELECT status FROM after_sales WHERE after_sale_no = ?`, as.GetAfterSaleNo()).Scan(&asStatus); err != nil {
 		t.Fatal(err)

@@ -6,15 +6,15 @@
 | 级别 | 实现变更（test-only，无生产代码） |
 | 授权 Spec | `specs/0001-fulfillment-quantity-split/spec.md` v1.7 AC-27A IF、§16.2 `AC-27-LIVE-01`；SPEC-0002 v1.13 AC-61/69/71 |
 | base | `c163204` |
-| head | `117e110`（初版测试/plan/tasks）；**B-1/B-2 fix + 本证据见其后提交（审查者绑定）** |
+| head | `db2fac8`（B-1/B-2 fix）；初版 `117e110`；本证据为 N-1…N-5 的 docs 收口 |
 | 阶段 | 代码（test-only） |
 | 结论 | **待 R3 审查**；`AC-27-LIVE-01` 的 DLQ/租约丢失证据；不声称 AC-VERIFIED/Release；AC-27 整体仍“有引用” |
 
-## 1. diff 范围（`c163204..117e110`）
+## 1. diff 范围（`c163204..db2fac8`）
 
 | 文件 | 变更 |
 |---|---|
-| `internal/services/aftersales/ac27_live_lease_test.go` | 新增 3 个 lease 用例 |
+| `internal/services/aftersales/ac27_live_lease_test.go` | 新增 3 个 lease 用例；`TestOpsReplayAfterSaleScannerSkipsFailedTask`；同 `refund_id` 断言 |
 | `.../evidence/AC-27-LIVE-01/plan.md`、`tasks.md` | 本 change 的 plan/tasks |
 | `.../evidence/AC-27-LIVE-01/evidence.md` | 本证据（docs 提交） |
 
@@ -50,7 +50,7 @@
 ## 4. 未覆盖/已知限制
 
 - **test-only + in-process true worker/consumer + live MySQL/NATS**；不是部署的多服务 LIVE；AfterSales 租约测试的 Order/Payment 是测试 double。owner `lead`；expiry **2026-12-31**；影响：不能声称生产部署验证。
-- **显式 `Refund` RPC 可重开 `FAILED_PERMANENT` task**（`ensureRefundTaskTx`；ADR §4.1 已写“无代码 guard；显式新请求可能重开”）；人类 2026-11-29 接受为 known limitation；owner `lead`；expiry **2026-12-31**；影响：AC-27-NOWB-01 的“abandon 后禁止 re-arm”本证据只覆盖 ops re-arm/worker，不覆盖显式新 Refund；收紧需另立代码 change，AC-27 整体仍有引用。
+- **显式 `Refund` RPC 可重开 `FAILED_PERMANENT` task**（`ensureRefundTaskTx`；ADR §4.1 已写“无代码 guard；显式新请求可能重开”）；人类 2026-11-29 接受为 known limitation；owner `lead`；expiry **2026-12-31**；影响：AC-27-NOWB-01 的“abandon 后禁止 re-arm”本证据只覆盖 ops re-arm/worker，不覆盖显式新 Refund；受影响不变量 `INV-45`/`INV-51`；收紧需另立代码 change，AC-27 整体仍有引用。
 - `AC-27-OPS-CONV-01` 自身 T5 审查仍待（其 `tasks.md` `[ ]`）；本 change 重跑其 4 个 replay 用例，但**不代替**其自身审查；若审查者要求先审，停并交人类。
 - AC-27 整体仍 **有引用**：`AC-50-FIX-01`/`AC-27-NOWB-01`/`AC-27A-STATE-01` 未全部关闭前不 AC-VERIFIED；不是 Release。
 

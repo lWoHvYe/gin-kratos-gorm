@@ -1,3 +1,15 @@
+### 2026-11-29 审查裁决: AC-27-LIVE-01 - R3 代码审查第 2/2 轮 SCOPED-PASS（B-1/B-2 关闭）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac27-live-01`（独立 subagent，未参与写作）; 级别: 实现变更; 阶段: 代码; base..head: `c163204..db2fac8`（初版 `117e110`；修复 `db2fac8`）
+- Spec 和 ADR: SPEC-0001 v1.7（approved，historical）AC-27A IF/§16.2；SPEC-0002 v1.13 AC-61/69/71；`docs/adr/0007-amd1-addendum-ops-manual.md` §4.1/D7
+- 结论: SCOPED-PASS（本范围；B-1/B-2 关闭）；范围: lease 恢复/active lease/scanner 不重放 + 重跑 DLQ/re-arm；未覆盖: Order-side PRE/组关闭、AC-27A 告警、AC-61 人工入口/对账、replay-conflict→NOWB、explicit Refund RPC、部署式多服务 LIVE、admission/payment 成功后崩溃窗口；release_status: NOT RELEASE
+- 取代: 2026-11-29 第 1/2 轮 FAIL 的 B-1/B-2（已关闭）；不取代 AC-27-OPS-CONV-01/PAY-OPS-MANUAL-02 的裁决
+- 阻断项: 无（本范围）；已知限制: explicit `Refund` RPC 经 `ensureRefundTaskTx` 可重开 `FAILED_PERMANENT` task（ADR §4.1 无代码 guard；owner `lead`；expiry 2026-12-31；影响 AC-27-NOWB-01/INV-45/INV-51；人类 2026-11-29 接受）；非阻断注记 N-1…N-5 已收口（tasks/evidence/INV/同 refund_id/§15.2）
+- 待办: 人类批准/合入；`AC-27-OPS-CONV-01` T5 仍待；AC-27 整体仍 有引用
+- AC 位移: 无（AC-27/27A/61 仍 有引用；不声称 AC-VERIFIED）
+- 风险层/模型/轮次: R3; 模型: 变更+相邻; 轮次: 2/2（reviewer 计数）; 升级: 无; 未决: 无（B-1/B-2 关闭；known limitation 人类接受；注记非阻断）
+- 验证: HEAD `db2fac8`；aftersales `-run TestOpsReplayAfterSale` PASS 2.454s（3/3）；`-race` PASS 3.403s；order `-run TestOpsReplay` PASS 5.090s（4/4）；`git diff --check c163204 db2fac8` exit 0；独立 oracle: 生产 runRefundBatch/claimRefundTask/releaseRefundTask/ensureRefundTaskTx + DB 行
+
 ### 2026-11-29 人类批准: PAY-OPS-MANUAL-02 - AC-62/69/71 carrier-first + ADR errata 1.1
 
 - Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-pay-ops-impl-01`（R3 2/2 SCOPED-PASS；`f9e6edb..4206c27`；证据 `4ed9c9d`）

@@ -1,1 +1,1 @@
-ok  	gin-kratos-gorm/internal/services/payment	14.909s
+ok  	gin-kratos-gorm/internal/services/payment	13.375s

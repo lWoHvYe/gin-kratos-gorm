@@ -595,6 +595,12 @@ func (s *Service) CancelOrderInner(ctx context.Context, req *pb.CancelOrderInner
 // that cannot be confirmed). Unavailable/DeadlineExceeded/Internal stay
 // transient and keep the settlement retrying (AC-47).
 func definiteInventoryFailure(err error) bool {
+	// In-process callers (tests, DTM branches) return apperr values, while the
+	// production gRPC client returns status errors; classify both.
+	if apperr.IsCode(err, apperr.CodeNotFound) || apperr.IsCode(err, apperr.CodeConflict) ||
+		apperr.IsCode(err, apperr.CodeInvalidArgument) || apperr.IsCode(err, apperr.CodeFailedPrecondition) {
+		return true
+	}
 	switch status.Code(err) {
 	case codes.NotFound, codes.InvalidArgument, codes.FailedPrecondition,
 		codes.Aborted, codes.AlreadyExists, codes.ResourceExhausted:
@@ -909,7 +915,11 @@ func (s *Service) checkOrderReady(ctx context.Context, orderNo string, items []*
 	defer cancel()
 	reply, err := s.inventory.CheckOrderReady(checkCtx, req)
 	if err != nil {
-		return definiteInventoryFailure(err), apperr.Unavailable("inventory readiness check failed", err)
+		if definiteInventoryFailure(err) {
+			return true, apperr.Failed("INVENTORY_NOT_READY: inventory readiness check failed").
+				WithDetails(map[string]any{"order_no": orderNo})
+		}
+		return false, apperr.Unavailable("INVENTORY_NOT_READY: inventory readiness check temporarily failed: "+err.Error(), err)
 	}
 	if len(reply.GetLines()) == 0 {
 		if !reply.GetReady() {
@@ -929,9 +939,12 @@ func (s *Service) checkOrderReady(ctx context.Context, orderNo string, items []*
 				OrderNo: orderNo, SkuId: line.GetSkuId(), WarehouseId: line.GetWarehouseId(),
 				Quantity: line.GetQuantity(),
 			}); cerr != nil {
-				return true, apperr.Failed("inventory confirmation failed; shortage/refund required").
-					WithDetails(map[string]any{"order_no": orderNo, "sku_id": line.GetSkuId(),
-						"warehouse_id": line.GetWarehouseId(), "status": line.GetStatus()})
+				if definiteInventoryFailure(cerr) {
+					return true, apperr.Failed("inventory confirmation failed; shortage/refund required").
+						WithDetails(map[string]any{"order_no": orderNo, "sku_id": line.GetSkuId(),
+							"warehouse_id": line.GetWarehouseId(), "status": line.GetStatus()})
+				}
+				return false, apperr.Unavailable("INVENTORY_NOT_READY: inventory confirmation temporarily failed: "+cerr.Error(), cerr)
 			}
 		default:
 			return true, apperr.Failed("inventory cannot be confirmed; shortage/refund required").

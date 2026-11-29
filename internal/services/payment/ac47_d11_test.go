@@ -5,6 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 )
 
@@ -27,8 +30,8 @@ func TestAC47D11EscalationCancelsAndRefunds(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := &ac43OrderPort{
-		order:        &pb.Order{OrderNo: "ORD-AC47-D11", Status: "PENDING_PAYMENT", PayCent: 1000},
-		failMarkPaid: true,
+		order:       &pb.Order{OrderNo: "ORD-AC47-D11", Status: "PENDING_PAYMENT", PayCent: 1000},
+		markPaidErr: status.Error(codes.Unavailable, "INVENTORY_NOT_READY: inventory confirmation temporarily failed"),
 	}
 	svc := New(db, port, "", nil)
 	if err := runSettlementOnce(ctx, db, svc, nil); err != nil {
@@ -87,5 +90,42 @@ func TestAC47BeforeD11RetriesWithoutRefund(t *testing.T) {
 	}
 	if port.order.GetStatus() != "PENDING_PAYMENT" {
 		t.Fatalf("order status = %q, want PENDING_PAYMENT", port.order.GetStatus())
+	}
+}
+
+// AC-47: D-11 only escalates inventory failures; an Order/TCC outage must keep
+// retrying instead of cancelling the order.
+func TestAC47D11NonInventoryFailureDoesNotCancel(t *testing.T) {
+	db := paymentTestDB(t)
+	settlementTaskTable(t, db)
+	ctx := context.Background()
+	seedPaymentIntent(t, db, "PAY-AC47-OUT", "ORD-AC47-OUT", statusSucceeded, 1000, 1000, 0)
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := newRepo(db).ensureSettlementTask(ctx, tx, "PAY-AC47-OUT", "ORD-AC47-OUT", time.Now().Add(-3*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	port := &ac43OrderPort{
+		order:        &pb.Order{OrderNo: "ORD-AC47-OUT", Status: "PENDING_PAYMENT", PayCent: 1000},
+		failMarkPaid: true,
+	}
+	svc := New(db, port, "", nil)
+	if err := runSettlementOnce(ctx, db, svc, nil); err == nil {
+		t.Fatal("non-inventory failure must still surface as retryable")
+	}
+	if port.order.GetStatus() != "PENDING_PAYMENT" {
+		t.Fatalf("order status = %q, want PENDING_PAYMENT (must not cancel)", port.order.GetStatus())
+	}
+	var refunds int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refunds WHERE payment_no = 'PAY-AC47-OUT'`).Scan(&refunds); err != nil {
+		t.Fatal(err)
+	}
+	if refunds != 0 {
+		t.Fatalf("non-inventory failure refunded %d row(s)", refunds)
 	}
 }

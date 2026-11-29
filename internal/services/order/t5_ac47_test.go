@@ -20,6 +20,7 @@ type ac47Inventory struct {
 	confirmErr   error
 	confirmCalls int
 	cancelCalls  int
+	readyLines   []*pb.CheckOrderReadyLineStatus
 }
 
 func (f *ac47Inventory) Confirm(context.Context, *pb.ReserveRequest, ...grpc.CallOption) (*pb.Empty, error) {
@@ -36,7 +37,7 @@ func (f *ac47Inventory) TccCancelConfirm(context.Context, *pb.TccPaymentRequest,
 }
 
 func (f *ac47Inventory) CheckOrderReady(context.Context, *pb.CheckOrderReadyRequest, ...grpc.CallOption) (*pb.CheckOrderReadyReply, error) {
-	return &pb.CheckOrderReadyReply{Ready: true}, nil
+	return &pb.CheckOrderReadyReply{Ready: true, Lines: f.readyLines}, nil
 }
 
 func TestAC47MarkPaidConfirmFailureCompensates(t *testing.T) {
@@ -113,5 +114,30 @@ func TestAC47TransientInventoryFailureStaysPending(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "INVENTORY_NOT_READY") {
 		t.Fatalf("transient failure must not surface INVENTORY_NOT_READY: %v", err)
+	}
+}
+
+// AC-47: a transient Confirm failure on a HELD line during readiness must stay
+// retryable, not be classified as a definite shortage.
+func TestAC47HeldConfirmTransientStaysPending(t *testing.T) {
+	db := orderTestDB(t)
+	inventory := &ac47Inventory{
+		confirmErr: status.Error(codes.Unavailable, "inventory unavailable"),
+		readyLines: []*pb.CheckOrderReadyLineStatus{{SkuId: 1, WarehouseId: 1, Quantity: 1, Status: "HELD"}},
+	}
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	svc.inventory = inventory
+	seedTccPendingOrder(t, db, "ORD-AC47-HELD", 10000, 0, 0)
+	_, err := svc.MarkPaid(context.Background(), &pb.MarkPaidRequest{
+		OrderNo: "ORD-AC47-HELD", PaymentNo: "PAY-AC47-HELD", PaidCent: 10000,
+	})
+	if err == nil {
+		t.Fatal("transient HELD confirm failure must surface")
+	}
+	if got := orderStatus(t, db, "ORD-AC47-HELD"); got != statusPendingPayment {
+		t.Fatalf("order status = %q, want PENDING_PAYMENT", got)
+	}
+	if strings.Contains(err.Error(), "INVENTORY_NOT_READY: inventory cannot") {
+		t.Fatalf("transient failure misclassified as definite: %v", err)
 	}
 }

@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only |
 | 依据 | SPEC-0002 AC-47/INV-34；ADR-0007 §2.3/§2.4、§3.2、D-11 |
 | base | `49c2e65` |
-| head | `98534fb` |
+| head | `PENDING`（round 2；round 1 `98534fb`） |
 | 决策 | 人类 2026-11-29：D-11 计时器 = Payment worker（A）；明确/技术失败按 gRPC 状态分类 |
 | 结论 | 实现完成，**待独立 R3 审查**；AC-47 §15 仍 `未验证` |
 
@@ -29,6 +29,14 @@
 | D-11 超时 | 3h 旧任务 → 取消订单 → `pay:<no>:cancel` 退款 → 任务 `DONE` | PASS（`TestAC47D11EscalationCancelsAndRefunds`） |
 | D-11 前 | 任务未超时 → 保持重试、不退款、订单不取消 | PASS（`TestAC47BeforeD11RetriesWithoutRefund`） |
 | 确认成功 | 正常 PAID 非回归（order 全包） | PASS |
+
+## Round 2（B1–B3 修复）
+
+| Blocker | 修复 | 测试 |
+|---|---|---|
+| B1 HELD 分支任何 Confirm 错误都判 definite | `checkOrderReady` 的 HELD 分支改用 `definiteInventoryFailure(cerr)`；技术失败返回 `Unavailable`（message 含 `INVENTORY_NOT_READY`，可重试） | `TestAC47HeldConfirmTransientStaysPending` |
+| B2 D-11 扩到非 Inventory 失败 | `runSettlementOnce` 的 D-11 分支增加 `isInventoryFailure(err)`（仅 message 含 `INVENTORY_NOT_READY` 才升级）；Order/TCC 故障继续重试 | `TestAC47D11NonInventoryFailureDoesNotCancel` |
+| B3 CancelOrder 无 deadline | D-11 的 `CancelOrder` 用 `context.WithTimeout(ctx, orderCallTimeout)` | 代码审查（调用点） |
 
 ## 已知限制（owner/expiry）
 

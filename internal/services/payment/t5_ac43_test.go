@@ -21,6 +21,7 @@ type ac43OrderPort struct {
 	failMarkPaid  bool
 	markPaidCalls int
 	lastPaidCent  int64
+	markPaidErr   error
 }
 
 func (f *ac43OrderPort) GetOrder(context.Context, *pb.GetOrderRequest, ...grpc.CallOption) (*pb.Order, error) {
@@ -38,6 +39,9 @@ func settledStatusForTest(status string) bool {
 func (f *ac43OrderPort) MarkPaid(_ context.Context, req *pb.MarkPaidRequest, _ ...grpc.CallOption) (*pb.Order, error) {
 	f.markPaidCalls++
 	f.lastPaidCent = req.GetPaidCent()
+	if f.markPaidErr != nil {
+		return nil, f.markPaidErr
+	}
 	if f.failMarkPaid {
 		return nil, status.Error(codes.Unavailable, "order unavailable")
 	}

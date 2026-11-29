@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -165,10 +166,13 @@ func runSettlementOnce(ctx context.Context, database *sql.DB, svc *Service, logg
 			// AC-47/D-11: an inventory confirmation that never settles must not
 			// retry forever. After the wait limit, cancel the order so the
 			// captured money is refunded through the cancel path, and alert.
-			if !task.CreatedAt.IsZero() && time.Since(task.CreatedAt) >= d11InventoryWait() {
-				if _, cerr := svc.orders.CancelOrder(ctx, &pb.CancelOrderRequest{
+			if !task.CreatedAt.IsZero() && time.Since(task.CreatedAt) >= d11InventoryWait() && isInventoryFailure(err) {
+				callCtx, cancelOrder := context.WithTimeout(ctx, orderCallTimeout)
+				_, cerr := svc.orders.CancelOrder(callCtx, &pb.CancelOrderRequest{
 					OrderNo: task.OrderNo, Admin: true, Reason: "INVENTORY_NOT_READY",
-				}); cerr != nil {
+				})
+				cancelOrder()
+				if cerr != nil {
 					_ = releaseSettlementTask(ctx, database, task.PaymentNo, "D-11 cancel failed: "+cerr.Error())
 					return cerr
 				}
@@ -272,4 +276,11 @@ func d11InventoryWait() time.Duration {
 		return 2 * time.Hour
 	}
 	return d
+}
+
+// isInventoryFailure reports whether the settlement error proves an inventory
+// problem. D-11 escalation is only valid for inventory technical failures
+// (AC-47); an Order/TCC outage must keep retrying, not cancel the order.
+func isInventoryFailure(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "INVENTORY_NOT_READY")
 }

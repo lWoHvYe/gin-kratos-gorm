@@ -89,6 +89,31 @@ func paymentTestDB(t *testing.T) *sql.DB {
 		PRIMARY KEY (payment_no, batch_id))`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := db.Exec(`DROP TABLE IF EXISTS payment_duplicate_captures`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`CREATE TABLE payment_duplicate_captures (
+		payment_no VARCHAR(64) NOT NULL, order_no VARCHAR(64) NOT NULL,
+		amount_cent BIGINT NOT NULL, refund_id VARCHAR(128) NOT NULL,
+		state VARCHAR(16) NOT NULL DEFAULT 'PENDING', version BIGINT NOT NULL DEFAULT 1,
+		created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+		updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+		PRIMARY KEY (payment_no), UNIQUE KEY uk_payment_duplicate_refund (refund_id))`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`DROP TABLE IF EXISTS payment_callbacks`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS payment_callbacks (
+		id BIGINT NOT NULL AUTO_INCREMENT, channel VARCHAR(32) NOT NULL,
+		event_id VARCHAR(128) NOT NULL, payment_no VARCHAR(64) NOT NULL,
+		amount_cent BIGINT NOT NULL, status VARCHAR(16) NOT NULL,
+		processed_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+		created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+		updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+		PRIMARY KEY (id), UNIQUE KEY uk_payment_callbacks_event (channel, event_id))`); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := db.Exec(`DROP TABLE IF EXISTS outbox_events`); err != nil {
 		t.Fatal(err)
 	}

@@ -20,16 +20,21 @@ type ac43OrderPort struct {
 	order         *pb.Order
 	failMarkPaid  bool
 	markPaidCalls int
+	lastPaidCent  int64
 }
 
 func (f *ac43OrderPort) GetOrder(context.Context, *pb.GetOrderRequest, ...grpc.CallOption) (*pb.Order, error) {
 	return f.order, nil
 }
 
-func (f *ac43OrderPort) MarkPaid(context.Context, *pb.MarkPaidRequest, ...grpc.CallOption) (*pb.Order, error) {
+func (f *ac43OrderPort) MarkPaid(_ context.Context, req *pb.MarkPaidRequest, _ ...grpc.CallOption) (*pb.Order, error) {
 	f.markPaidCalls++
+	f.lastPaidCent = req.GetPaidCent()
 	if f.failMarkPaid {
 		return nil, status.Error(codes.Unavailable, "order unavailable")
+	}
+	if f.order != nil && f.order.GetPayCent() > 0 && req.GetPaidCent() != f.order.GetPayCent() {
+		return nil, status.Error(codes.InvalidArgument, "paid_cent must equal pay_cent")
 	}
 	return f.order, nil
 }

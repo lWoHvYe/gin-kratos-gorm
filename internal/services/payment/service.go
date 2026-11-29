@@ -195,6 +195,10 @@ func (s *Service) GetPaymentByOrder(ctx context.Context, req *pb.GetPaymentByOrd
 	if len(intents) == 0 {
 		return nil, apperr.NotFound("settled payment not found for order")
 	}
+	nonEffective, err := newRepo(s.db).nonEffectivePaymentNos(ctx, s.db, orderNo)
+	if err != nil {
+		return nil, err
+	}
 	latest := intents[len(intents)-1]
 	aggregate := &pb.Intent{
 		PaymentNo: latest.PaymentNo, OrderNo: orderNo,
@@ -202,6 +206,9 @@ func (s *Service) GetPaymentByOrder(ctx context.Context, req *pb.GetPaymentByOrd
 		ExpiresAtUnix: latest.ExpiresAt.Unix(), PaymentMethod: latest.PaymentMethod,
 	}
 	for _, in := range intents {
+		if nonEffective[in.PaymentNo] {
+			continue
+		}
 		captured := in.CapturedCent
 		if captured <= 0 {
 			captured = in.AmountCent
@@ -414,8 +421,11 @@ func (s *Service) Refund(ctx context.Context, req *pb.RefundRequest) (*pb.Empty,
 		}
 		refundNo = ref.RefundNo
 		var orderRefunded int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(refunded_cent), 0)
-			FROM payment_intents WHERE order_no = ?`, in.OrderNo).Scan(&orderRefunded); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(i.refunded_cent), 0)
+			FROM payment_intents i
+			WHERE i.order_no = ? AND NOT EXISTS (
+				SELECT 1 FROM payment_duplicate_captures c WHERE c.payment_no = i.payment_no)`,
+			in.OrderNo).Scan(&orderRefunded); err != nil {
 			return apperr.Internal("sum order refunds", err)
 		}
 		return outbox.Append(ctx, tx, outbox.Event{

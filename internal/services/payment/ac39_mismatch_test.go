@@ -46,8 +46,7 @@ func TestAC39MismatchedCaptureIsRefundedPaymentLevel(t *testing.T) {
 	ctx := context.Background()
 	seedPaymentIntent(t, db, "PAY-AC39-M", "ORD-AC39-M", statusPending, 1000, 0, 0)
 	port := &ac43OrderPort{
-		order:        &pb.Order{OrderNo: "ORD-AC39-M", Status: "PENDING_PAYMENT", PayCent: 1000},
-		failMarkPaid: true,
+		order: &pb.Order{OrderNo: "ORD-AC39-M", Status: "PENDING_PAYMENT", PayCent: 1000},
 	}
 	svc := New(db, port, "", nil)
 	reply, err := svc.Callback(ctx, &pb.CallbackRequest{
@@ -59,6 +58,9 @@ func TestAC39MismatchedCaptureIsRefundedPaymentLevel(t *testing.T) {
 	}
 	if !reply.GetOk() {
 		t.Fatal("callback reply not ok")
+	}
+	if port.lastPaidCent != 800 {
+		t.Fatalf("MarkPaid got paid_cent %d, want the captured 800 (not the intent 1000)", port.lastPaidCent)
 	}
 
 	var captured, refunded int64
@@ -111,5 +113,49 @@ func TestAC39MismatchedCaptureIsRefundedPaymentLevel(t *testing.T) {
 	}
 	if taskState != settlementDone {
 		t.Fatalf("settlement task = %q, want DONE", taskState)
+	}
+}
+
+// AC-39/ADR §4.1: a non-effective (mismatch) capture never enters the
+// order-level captured/refunded aggregates.
+func TestAC39NonEffectiveCaptureExcludedFromOrderAggregates(t *testing.T) {
+	db := paymentTestDB(t)
+	ac39Tables(t, db)
+	ctx := context.Background()
+	seedPaymentIntent(t, db, "PAY-AC39-E", "ORD-AC39-E", statusSucceeded, 1000, 1000, 0)
+	seedPaymentIntent(t, db, "PAY-AC39-NE", "ORD-AC39-E", statusRefunded, 800, 800, 800)
+	if _, err := db.Exec(`INSERT INTO payment_duplicate_captures
+		(payment_no, order_no, amount_cent, refund_id, state)
+		VALUES ('PAY-AC39-NE','ORD-AC39-E',800,'pay:PAY-AC39-NE:mismatch','REFUNDED')`); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(db, nil, "", nil)
+	got, err := svc.GetPaymentByOrder(ctx, &pb.GetPaymentByOrderRequest{OrderNo: "ORD-AC39-E"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.GetCapturedCent() != 1000 || got.GetRefundedCent() != 0 {
+		t.Fatalf("order aggregate = captured %d / refunded %d, want 1000 / 0 (non-effective excluded)",
+			got.GetCapturedCent(), got.GetRefundedCent())
+	}
+	if _, err := svc.Refund(ctx, &pb.RefundRequest{
+		PaymentNo: "PAY-AC39-E", AmountCent: 200, Reason: "aftersale", IdempotencyKey: "R-AC39-E1",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var payload string
+	if err := db.QueryRow(`SELECT payload FROM outbox_events
+		WHERE aggregate_id = 'PAY-AC39-E' AND event_type = 'payment.refunded'
+		ORDER BY id DESC LIMIT 1`).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	var fact struct {
+		OrderRefundedCent int64 `json:"order_refunded_cent"`
+	}
+	if err := json.Unmarshal([]byte(payload), &fact); err != nil {
+		t.Fatal(err)
+	}
+	if fact.OrderRefundedCent != 200 {
+		t.Fatalf("order_refunded_cent = %d, want 200 (non-effective 800 excluded)", fact.OrderRefundedCent)
 	}
 }

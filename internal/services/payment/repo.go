@@ -7,6 +7,7 @@ import (
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 
 	"github.com/go-sql-driver/mysql"
 )
@@ -332,6 +333,29 @@ func (r *repo) intentsByOrder(ctx context.Context, q querier, orderNo string) ([
 			return nil, err
 		}
 		out = append(out, in)
+	}
+	return out, rows.Err()
+}
+
+// nonEffectivePaymentNos lists the non-effective captures recorded for an order
+// (duplicate/mismatch). Those never enter the order-level captured/refunded
+// aggregates (ADR-0007 §4.1).
+func (r *repo) nonEffectivePaymentNos(ctx context.Context, q querier, orderNo string) (map[string]bool, error) {
+	rows, err := q.QueryContext(ctx, `SELECT c.payment_no
+		FROM payment_duplicate_captures c
+		JOIN payment_intents i ON i.payment_no = c.payment_no
+		WHERE i.order_no = ?`, orderNo)
+	if err != nil {
+		return nil, apperr.Internal("load non-effective captures", err)
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var paymentNo string
+		if err := rows.Scan(&paymentNo); err != nil {
+			return nil, err
+		}
+		out[paymentNo] = true
 	}
 	return out, rows.Err()
 }

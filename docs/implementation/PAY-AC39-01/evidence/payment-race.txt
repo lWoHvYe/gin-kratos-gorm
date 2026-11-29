@@ -1,8 +1,10 @@
 # cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac39?parseTime=true' go test -race ./internal/services/payment -count=1 -v
 === RUN   TestAC39MismatchedCaptureIsRefundedPaymentLevel
---- PASS: TestAC39MismatchedCaptureIsRefundedPaymentLevel (0.26s)
+--- PASS: TestAC39MismatchedCaptureIsRefundedPaymentLevel (0.38s)
+=== RUN   TestAC39NonEffectiveCaptureExcludedFromOrderAggregates
+--- PASS: TestAC39NonEffectiveCaptureExcludedFromOrderAggregates (0.31s)
 === RUN   TestAC43CancelledOrderUsesPaymentLevelCancelIdentity
---- PASS: TestAC43CancelledOrderUsesPaymentLevelCancelIdentity (0.23s)
+--- PASS: TestAC43CancelledOrderUsesPaymentLevelCancelIdentity (0.39s)
 === RUN   TestHandleOrderRefundRequestedExecutesPaymentCancelCommand
 --- PASS: TestHandleOrderRefundRequestedExecutesPaymentCancelCommand (0.00s)
 === RUN   TestHandleOrderRefundRequestedLegacyCancelAfterConfirm
@@ -24,37 +26,37 @@
 === RUN   TestHandleOrderRefundRequestedNoCapturedDoesNotRefund
 --- PASS: TestHandleOrderRefundRequestedNoCapturedDoesNotRefund (0.00s)
 === RUN   TestOrderRefundRequestedCommandIsIdempotent
---- PASS: TestOrderRefundRequestedCommandIsIdempotent (0.28s)
+--- PASS: TestOrderRefundRequestedCommandIsIdempotent (0.31s)
 === RUN   TestOrderRefundRequestedAlreadyRefundedIsAcked
---- PASS: TestOrderRefundRequestedAlreadyRefundedIsAcked (0.20s)
+--- PASS: TestOrderRefundRequestedAlreadyRefundedIsAcked (0.25s)
 === RUN   TestCreateIntentValidatesOrderAmount
 --- PASS: TestCreateIntentValidatesOrderAmount (0.00s)
 === RUN   TestListOrderIntentsReturnsAllStatuses
---- PASS: TestListOrderIntentsReturnsAllStatuses (0.21s)
+--- PASS: TestListOrderIntentsReturnsAllStatuses (0.31s)
 === RUN   TestRefundBatchAtomicSameAmountReason
---- PASS: TestRefundBatchAtomicSameAmountReason (0.22s)
+--- PASS: TestRefundBatchAtomicSameAmountReason (0.34s)
 === RUN   TestRefundBatchSecondInsertFailureRollsBack
---- PASS: TestRefundBatchSecondInsertFailureRollsBack (0.22s)
+--- PASS: TestRefundBatchSecondInsertFailureRollsBack (0.29s)
 === RUN   TestRefundBatchReplayIsIdempotent
---- PASS: TestRefundBatchReplayIsIdempotent (0.33s)
+--- PASS: TestRefundBatchReplayIsIdempotent (0.37s)
 === RUN   TestRefundBatchSameBatchDifferentItemsConflicts
---- PASS: TestRefundBatchSameBatchDifferentItemsConflicts (0.31s)
+--- PASS: TestRefundBatchSameBatchDifferentItemsConflicts (0.35s)
 === RUN   TestRefundBatchSameRefundIDDifferentAmountConflicts
---- PASS: TestRefundBatchSameRefundIDDifferentAmountConflicts (0.40s)
+--- PASS: TestRefundBatchSameRefundIDDifferentAmountConflicts (0.32s)
 === RUN   TestRefundBatchInsufficientRemainingAndSumMismatchWriteNothing
---- PASS: TestRefundBatchInsufficientRemainingAndSumMismatchWriteNothing (0.24s)
+--- PASS: TestRefundBatchInsufficientRemainingAndSumMismatchWriteNothing (0.35s)
 === RUN   TestRefundBatchMixedExistingAndNewItems
---- PASS: TestRefundBatchMixedExistingAndNewItems (0.38s)
+--- PASS: TestRefundBatchMixedExistingAndNewItems (0.41s)
 === RUN   TestRefundBatchReplyRefundedCentIsBatchSum
---- PASS: TestRefundBatchReplyRefundedCentIsBatchSum (0.41s)
+--- PASS: TestRefundBatchReplyRefundedCentIsBatchSum (0.39s)
 === RUN   TestRefundBatchConcurrentSameBatch
---- PASS: TestRefundBatchConcurrentSameBatch (0.30s)
+--- PASS: TestRefundBatchConcurrentSameBatch (0.42s)
 === RUN   TestRefundBatchConcurrentDifferentBatchesCannotOverRefund
---- PASS: TestRefundBatchConcurrentDifferentBatchesCannotOverRefund (0.23s)
+--- PASS: TestRefundBatchConcurrentDifferentBatchesCannotOverRefund (0.35s)
 === RUN   TestRefundBatchAllExistingReturnsAlreadyRefunded
---- PASS: TestRefundBatchAllExistingReturnsAlreadyRefunded (0.25s)
+--- PASS: TestRefundBatchAllExistingReturnsAlreadyRefunded (0.41s)
 === RUN   TestRefundBatchUncapturedIntentFailsClosed
---- PASS: TestRefundBatchUncapturedIntentFailsClosed (0.16s)
+--- PASS: TestRefundBatchUncapturedIntentFailsClosed (0.34s)
 === RUN   TestRefundBatchValidationRejectsBeforeDatabase
 === RUN   TestRefundBatchValidationRejectsBeforeDatabase/missing_payment_no
 === RUN   TestRefundBatchValidationRejectsBeforeDatabase/missing_batch_id
@@ -78,15 +80,15 @@
 === RUN   TestRefundBatchFingerprintIsOrderInsensitive
 --- PASS: TestRefundBatchFingerprintIsOrderInsensitive (0.00s)
 === RUN   TestGetRefundByKeyReturnsPersistedFacts
---- PASS: TestGetRefundByKeyReturnsPersistedFacts (0.26s)
+--- PASS: TestGetRefundByKeyReturnsPersistedFacts (0.49s)
 === RUN   TestGetRefundByKeyNotFound
 === RUN   TestGetRefundByKeyNotFound/missing_refund_id
 === RUN   TestGetRefundByKeyNotFound/wrong_payment
 === RUN   TestGetRefundByKeyNotFound/refund_no_is_not_the_key
---- PASS: TestGetRefundByKeyNotFound (0.21s)
+--- PASS: TestGetRefundByKeyNotFound (0.44s)
     --- PASS: TestGetRefundByKeyNotFound/missing_refund_id (0.00s)
-    --- PASS: TestGetRefundByKeyNotFound/wrong_payment (0.00s)
-    --- PASS: TestGetRefundByKeyNotFound/refund_no_is_not_the_key (0.00s)
+    --- PASS: TestGetRefundByKeyNotFound/wrong_payment (0.01s)
+    --- PASS: TestGetRefundByKeyNotFound/refund_no_is_not_the_key (0.01s)
 === RUN   TestGetRefundByKeyValidationRejectsBeforeDatabase
 === RUN   TestGetRefundByKeyValidationRejectsBeforeDatabase/nil_request
 === RUN   TestGetRefundByKeyValidationRejectsBeforeDatabase/missing_payment_no
@@ -124,23 +126,23 @@
 === RUN   TestTCCConfiguration
 --- PASS: TestTCCConfiguration (0.00s)
 === RUN   TestGetPaymentByOrderReturnsCapturedFacts
---- PASS: TestGetPaymentByOrderReturnsCapturedFacts (0.19s)
+--- PASS: TestGetPaymentByOrderReturnsCapturedFacts (0.29s)
 === RUN   TestGetPaymentByOrderIgnoresPendingAndMissing
---- PASS: TestGetPaymentByOrderIgnoresPendingAndMissing (0.19s)
+--- PASS: TestGetPaymentByOrderIgnoresPendingAndMissing (0.32s)
 === RUN   TestGetPaymentByOrderRejectsEmptyOrder
 --- PASS: TestGetPaymentByOrderRejectsEmptyOrder (0.00s)
 === RUN   TestGetPaymentByOrderAggregatesCapturedIntents
---- PASS: TestGetPaymentByOrderAggregatesCapturedIntents (0.15s)
+--- PASS: TestGetPaymentByOrderAggregatesCapturedIntents (0.33s)
 === RUN   TestRefundOrderAllocatesAcrossCapturedIntents
---- PASS: TestRefundOrderAllocatesAcrossCapturedIntents (0.30s)
+--- PASS: TestRefundOrderAllocatesAcrossCapturedIntents (0.43s)
 === RUN   TestSettlementTaskClaimFinish
---- PASS: TestSettlementTaskClaimFinish (0.17s)
+--- PASS: TestSettlementTaskClaimFinish (0.38s)
 === RUN   TestSettlementTaskCrashResume
---- PASS: TestSettlementTaskCrashResume (1.41s)
+--- PASS: TestSettlementTaskCrashResume (1.56s)
 === RUN   TestSettlementTaskMaxAttemptsFailsPermanent
---- PASS: TestSettlementTaskMaxAttemptsFailsPermanent (0.35s)
+--- PASS: TestSettlementTaskMaxAttemptsFailsPermanent (0.57s)
 === RUN   TestAC43CallbackPersistsCaptureAndSettlementTask
---- PASS: TestAC43CallbackPersistsCaptureAndSettlementTask (0.21s)
+--- PASS: TestAC43CallbackPersistsCaptureAndSettlementTask (0.32s)
 === RUN   TestAC43SettlementResumesAfterLeaseExpiry
---- PASS: TestAC43SettlementResumesAfterLeaseExpiry (1.38s)
-ok  	gin-kratos-gorm/internal/services/payment	10.635s
+--- PASS: TestAC43SettlementResumesAfterLeaseExpiry (1.60s)
+ok  	gin-kratos-gorm/internal/services/payment	14.277s

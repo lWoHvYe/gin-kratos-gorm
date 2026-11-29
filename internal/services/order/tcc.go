@@ -36,12 +36,8 @@ func (s *Service) TccTryMarkPaid(ctx context.Context, req *pb.TccPaymentRequest)
 	case statusPaid:
 		return &pb.Empty{}, nil
 	case statusPendingPayment:
-		paid := req.GetPaidCent()
-		if paid <= 0 {
-			paid = record.PayCent
-		}
-		if paid > record.PayCent {
-			return nil, apperr.Invalid("paid_cent exceeds pay_cent")
+		if _, err := paidAmount(record, req.GetPaidCent()); err != nil {
+			return nil, err
 		}
 		return &pb.Empty{}, nil
 	default:
@@ -82,12 +78,9 @@ func (s *Service) TccConfirmMarkPaid(ctx context.Context, req *pb.TccPaymentRequ
 	if record.Status != statusPendingPayment {
 		return nil, apperr.Failed(fmt.Sprintf("order cannot be paid in status %s", record.Status))
 	}
-	paid := req.GetPaidCent()
-	if paid <= 0 {
-		paid = record.PayCent
-	}
-	if paid > record.PayCent {
-		return nil, apperr.Invalid("paid_cent exceeds pay_cent")
+	paid, err := paidAmount(record, req.GetPaidCent())
+	if err != nil {
+		return nil, err
 	}
 	items, err := loadOrderItems(ctx, s.db, orderNo)
 	if err != nil {

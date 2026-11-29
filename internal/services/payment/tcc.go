@@ -52,7 +52,7 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 	}
 	req := &pb.TccPaymentRequest{
 		OrderNo: in.OrderNo, PaymentNo: in.PaymentNo, UserId: in.UserID,
-		PaidCent: in.AmountCent, QuoteId: order.GetQuoteId(), Items: order.GetItems(),
+		PaidCent: capturedAmount(in), QuoteId: order.GetQuoteId(), Items: order.GetItems(),
 	}
 	orderTry := strings.TrimRight(envOr("ORDER_TCC_TRY_URL", s.tcc.orderURL), "/")
 	inventoryTry := strings.TrimRight(envOr("INVENTORY_TCC_TRY_URL", s.tcc.inventoryURL), "/")
@@ -101,7 +101,7 @@ func (s *Service) markPaidDirect(ctx context.Context, in *intent) error {
 	}
 	callCtx, cancel := context.WithTimeout(ctx, orderCallTimeout)
 	defer cancel()
-	_, err := s.orders.MarkPaid(callCtx, &pb.MarkPaidRequest{OrderNo: in.OrderNo, PaymentNo: in.PaymentNo, PaidCent: in.AmountCent})
+	_, err := s.orders.MarkPaid(callCtx, &pb.MarkPaidRequest{OrderNo: in.OrderNo, PaymentNo: in.PaymentNo, PaidCent: capturedAmount(in)})
 	if err == nil {
 		return nil
 	}
@@ -148,4 +148,13 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// capturedAmount returns the amount the channel actually captured, falling back
+// to the intent amount for rows written before captured_cent was tracked.
+func capturedAmount(in *intent) int64 {
+	if in.CapturedCent > 0 {
+		return in.CapturedCent
+	}
+	return in.AmountCent
 }

@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only（已有批准 Spec/ADR） |
 | 依据 | SPEC-0002 AC-39；ADR-0007 §2.1–§2.4、§3.2、§5.4、§4.1 |
 | base | `1ed66df`（plan；代码基线 `8a738aa`） |
-| head | 本提交 |
+| head | `PENDING`（round 2；round 1 `5b243a1`） |
 | 结论 | 实现完成，**待独立 R3 审查**；AC-39 仍"有引用"，不是 AC-VERIFIED |
 
 ## 变更
@@ -30,6 +30,14 @@
 | 支付级退款 | `refunds.idempotency_key=pay:<no>:mismatch`、reason `payment mismatch`；outbox `non_effective_capture=true`、`refund_id` 同 key | PASS（同上） |
 | 非生效记账 | `payment_duplicate_captures` 行 `REFUNDED`、refund_id=`pay:<no>:mismatch` | PASS（同上） |
 | 回归 | payment 全包 `-race` **72/72 PASS**；order 全包 `-race` PASS | PASS（`payment-race.txt`、`order-race.txt`） |
+
+## Round 2（B1–B3 修复）
+
+| Blocker | 修复 | 测试 |
+|---|---|---|
+| B1 直接回退路径用 intent 金额 | `markPaidDirect`/TCC 分支改传 `capturedAmount(in)`（渠道实际捕获）；fake MarkPaid 按 `paid_cent != pay_cent` 拒绝，测试断言 `lastPaidCent=800`（非 1000） | `TestAC39MismatchedCaptureIsRefundedPaymentLevel` |
+| B2 默认 TCC 写路径仍少付 | `TccTryMarkPaid`/`TccConfirmMarkPaid` 改用 `paidAmount`（精确相等） | `TestAC39TccMarkPaidRequiresExactAmount` |
+| B3 非生效捕获进入订单聚合 | `GetPaymentByOrder` 跳过 `payment_duplicate_captures` 中的 payment_no；`Refund` 的 `order_refunded_cent` 用 `NOT EXISTS` 排除 | `TestAC39NonEffectiveCaptureExcludedFromOrderAggregates`（captured 1000/refunded 0，退款后 order_refunded_cent=200） |
 
 ## 已知限制（owner/expiry）
 

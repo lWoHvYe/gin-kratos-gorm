@@ -1,3 +1,14 @@
+### 2026-11-29 人类决定: PILOT-AB-MODE-01 - v4.2.0 试点判定生效
+
+- Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）
+- 级别: 治理变更; 阶段: Spec; base..head: `不适用（观察判定，无代码/契约变更）`
+- Spec 和 ADR: 无（治理变更）
+- 结论: 人类判定 v4.2.0 模式/阶段出口已生效（输出/表现与之前不同）；**不新增 mode/gate log 或判定标准**；release_status: NOT RELEASE
+- 取代: 无
+- 阻断项: 无; 待办: 保持 v4.2.0；不加 telemetry；后续按需评估
+- AC 位移: 无（治理变更）
+- 风险层/模型/轮次: 不适用（观察判定）; 升级: 无; 未决: 无
+
 ### 2026-11-29 实现变更: PAY-AC39-01 - 金额维度足额校验（R3 code-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac39-01`（独立 R3 code-only；round 1 **FAIL** 3 blocker；round 2 **FAIL** 1 blocker B4；人类按宪法 20 分类并授权**结构化重置（选项 C：单点聚合 helper）**；reset round 1 **SCOPED-PASS** 0 blocker；见 `docs/implementation/PAY-AC39-01/evidence/review.md` §Round 3）

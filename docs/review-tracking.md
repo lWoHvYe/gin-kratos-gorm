@@ -1,14 +1,15 @@
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-04 - Order 投影接缝 + 断言加强（R3）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
-- 级别: 实现变更（test-only + 导出 JSON seam）; 阶段: 代码; base..head: `1bc69ce..6401056`
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R3 **SCOPED-PASS**；0 blocker；见 `docs/implementation/PAY-AC58-CHAIN-04/evidence/review.md`）
+- 级别: 实现变更（test-only + 导出 JSON seam）; 阶段: 代码; base..head: `1bc69ce..e282673`（代码 `6401056`；`6401056..e282673` docs）
 - Spec 和 ADR: SPEC-0002 AC-58；无契约变更
-- 结论: 实现完成，待独立 R3；release_status: NOT RELEASE
-- 内容: 新增 `order.HandlePaymentRefundedJSON`；harness 读 `payment.refunded` → 投影；断言订单 refunded 1000/REFUNDED/FULL、after-sale REFUND_ONLY/1000/DISPUTE:*/G1
-- 验证: `go test -race ./internal/integration` 2/2 PASS
-- 未覆盖（SCOPED）: POST 准入路径不建 `refund_applications` 行（DONE 不适用）；NATS/DTM、多组、并发；owner `lead`/expiry 2026-12-31
-- 待办: 独立 R3；人类合入
-- AC 位移: 无
+- 结论: **SCOPED-PASS（0 blocker）**——`order.HandlePaymentRefundedJSON` 与 `RunRefundConsumer` 同构（decode → 空/负值 nil → `applyPaymentRefunded`；非 JSON Permanent），无新逻辑；harness 读 Payment outbox `payment.refunded` → seam → 订单投影 `1000/REFUNDED/FULL`（订单初始 `0/''/NONE`，非测试直接改）；after-sale `REFUND_ONLY/1000/DISPUTE:*/G1 item`；**POST 正数路径不建 `refund_applications` 行**（INSERT 只在零元/legacy/TCC），`DONE` 不适用，evidence 已改为订单投影并 SCOPED；**未覆盖** Payment refund 金额/状态、dispute 终态、NATS/DTM、多组、并发、运营审批直调、seam 同构复制、aftersales 2 个 base 既有失败；AC-58 仍 `有引用`；release_status: NOT RELEASE
+- 内容: seam + harness 投影/断言；`payment.refunded` outbox → Order 投影；after-sale type/amount/key/group
+- 验证: 审查者独立复跑 `TestAC58FourServiceDisputeToRefund` **1/1 PASS（8.03s）**；作者 `./internal/integration` `-race` **2/2 PASS**（7.85s+4.60s，integration-race.txt）；seam 非 JSON/空 order/负值与消费者原行为一致；order projection 由真实 seam/DB 写入，after-sale 由 handler 创建；未发现假绿
+- 阻断项: 0（SCOPED 边界见结论）
+- 已知限制（owner/expiry）: POST 无 `refund_applications` 行（`DONE` 不适用）；Payment refund 金额/状态、dispute 终态未断言；NATS/DTM、多组、并发、运营审批直调未覆盖；seam 与消费者同构复制；aftersales 2 个 base 既有失败非本 change；owner `lead`/expiry 2026-12-31
+- 待办: 人类合入/Release；硬化：seam 复用/公共函数、Payment 金额/状态与 dispute 终态断言、NATS/DTM、多组/并发；AC-58 保持 `有引用`
+- AC 位移: 无（AC-58 仍 **有引用**；证据补充不升级）
 
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-03 - 四服务 AC-58 端到端 harness（R3）
 

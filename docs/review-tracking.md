@@ -1,18 +1,18 @@
 ### 2026-11-29 实现变更: PAY-AC47-01 - 库存失败终止与 D-11 升级（R3 code-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；round 1 **FAIL** 3 blocker；round 2 **FAIL** 2 blocker residual（B1 关闭）；见 `docs/implementation/PAY-AC47-01/evidence/review.md`）
-- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `49c2e65..94311e2`（round 1 `98534fb`；round 2 `eb70148`；round 3 `94311e2`）；审查 HEAD `eb70148`（`eb70148..0b54d5a` 仅 evidence/台账）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；round 1 **FAIL** 3 blocker；round 2 **FAIL** 2 blocker residual；人类按宪法 20 分类并授权**针对性重置**；reset round 3 **SCOPED-PASS** 0 blocker；见 `docs/implementation/PAY-AC47-01/evidence/review.md`）
+- 级别: 实现变更（Order + Payment + platform/inventoryfail）; 阶段: 代码; base..head: `49c2e65..94311e2`（round 1 `98534fb`；round 2 `eb70148`；reset round 3 `94311e2`）；审查 HEAD `94311e2`（`94311e2..9287a7c` 仅 evidence/台账）
 - Spec 和 ADR: SPEC-0002 AC-47/INV-34；ADR-0007 §2.3/§2.4/§3.2/D-11；不改 Spec/ADR
-- 决策: 人类 2026-11-29——D-11 计时器归 Payment worker；错误按 gRPC 状态分类
-- 结论: **FAIL（round 2/2；2 blocker residual；B1 关闭）**——B2 `isInventoryFailure` 仅按 message 含 `INVENTORY_NOT_READY` 判定，`MarkPaid` 初始 `Confirm` 的 Inventory 技术失败（Order message `confirm inventory before payment: ...`）不含 token → D-11 不触发、任务到 `FAILED_PERMANENT`、不退款（`payment/settlement.go:280-284`；`order/service.go:708`）；B3 `CancelOrder` 已加 deadline，但 D-11 分支的 `handleSettlementFailure.GetOrder`（`settlement.go:208`）与 `markPaidDirect.GetOrder`（`tcc.go:113`）仍无 deadline，worker 可被挂起；B1 的 HELD `Confirm` 分类已关闭；AC-47 §15 仍 `未验证`；review-task §6 的 **2-FAIL 停止/分类**；release_status: NOT RELEASE
+- 决策: 人类 2026-11-29——D-11 计时器归 Payment worker；错误按 gRPC 状态分类；B2/B3 2-FAIL 后授权针对性重置（共享 inventory marker + bounded GetOrder）
+- 结论: **SCOPED-PASS（reset 后 1/2；0 blocker；B2/B3 关闭）**——B2 新增 `internal/platform/inventoryfail`（`Marker/Mark/Is`），Order 初始 Confirm 瞬态/readiness 瞬态/HELD 瞬态/abort 与 Payment `isInventoryFailure` 共用；B3 `handleSettlementFailure`/`markPaidDirect`/`markPaidTCC` 错误 `GetOrder` 与 `CancelOrder` 均 `context.WithTimeout(ctx, orderCallTimeout)`；AC-47 §15 仍 `未验证`；未覆盖 TCC 端到端/跨实例 worker/取消竞态/`AuthorizeShipment` 与 abort 失败 marker/DTM TCC 调用 deadline/message 判据；release_status: NOT RELEASE
 - 内容: 明确库存失败 → 订单 `CANCELLED`(INVENTORY_NOT_READY) + message 码；技术失败重试；D-11 2h 后 CancelOrder + cancel 退款 + DONE + 告警日志
-- 验证: 审查者复跑 payment AC-47 3/3 PASS、order AC-47 4/4 PASS、payment 全包 `-race` PASS 19.014s、order 全包 `-race` PASS 345.220s；overlay B1 PASS、非 Inventory PASS、CancelOrder deadline PASS；**B2 初始 Confirm 漏判 FAIL**（无 CancelOrder/退款）、**B3 post-cancel GetOrder 无 deadline FAIL**（worker >300ms 阻塞）；`gofmt`/`git diff --check`/范围检查通过
-- 阻断项: 2（B2 资金 false negative、B3 fail-closed；B1 关闭）
-- 已知限制（owner/expiry）: D-11 默认 2h 可配；告警仅日志（AC-61）；BFF 文案未改；TCC 端到端/取消竞态未覆盖；`handleSettlementFailure.GetOrder`/`markPaidDirect.GetOrder` 超时、`INVENTORY_NOT_READY_WAIT` 非法值、`TccConfirmMarkPaid` abort 未单独覆盖；owner `lead`/expiry 2026-12-31
+- 验证: 审查者复跑 payment AC-47 4/4 PASS、order AC-47 4/4 PASS、payment 全包 `-race` PASS 15.895s、order 全包 `-race` PASS 219.222s；overlay B2 初始 Confirm marker PASS、B2 marker→D-11 PASS、B3 post-cancel GetOrder deadline PASS（3.22s）；作者 `TestAC47D11GetOrderHasDeadline` 3.21s；`gofmt`/`git diff --check`/范围检查通过
+- 阻断项: 0（reset round 3；历史 round 1/2 的 B1–B3 已关闭）
+- 已知限制（owner/expiry）: D-11 默认 2h 可配；告警仅日志（AC-61）；BFF 文案未改；TCC 端到端/跨实例 worker/取消竞态未覆盖；`inventoryfail.Is` 仍 message 判据；`AuthorizeShipment`/`abortForInventory` CancelOrder 失败未标；`VerifyPayment`/`TccQueryMarkPaid` 非 worker 无 deadline；`markPaidTCC` 的 DTM `TCC` 调用仍用 worker `ctx`；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: **B2/B3 2-FAIL 停止**；分类：实现遗漏（B2 初始 Confirm 技术失败缺稳定标记 + 判据依赖 message；B3 worker GetOrder 无 deadline）；交人类按宪法 20 决定：针对性重置 / SCOPED 收口 / 契约级分类
+- 待办: 人类合入/Release；TCC 端到端/跨实例/取消竞态、`inventoryfail` 非 message 判据、`AuthorizeShipment`/abort 失败 marker、DTM `TCC` deadline 为 known limitation/后续硬化；补 TCC abort/TCC Try 技术失败/`INVENTORY_NOT_READY_WAIT` 边界测试
 - AC 位移: 无（AC-47 仍 **未验证**）
-- 风险层/模型/轮次: R3; 模型: inventory definite/transient/HELD confirm/order status/D-11 created_at/cancel refund/task/isInventoryFailure; 轮次: **2/2**; 升级: 无; 未决: 0（2 blocker 待人类分类/重置）
+- 风险层/模型/轮次: R3; 模型: inventory definite/transient/HELD confirm/order status/D-11 created_at/cancel refund/task/inventoryfail marker/bounded GetOrder; 轮次: **reset 后 1/2**（round 1/2 FAIL 已按人类宪法 20 授权针对性重置，不继承旧轮次）; 升级: 无; 未决: 0
 
 ### 2026-11-29 实现变更: PAY-AC41-01 - 重复支付信号与 dup 退款身份（R3 code-only）
 

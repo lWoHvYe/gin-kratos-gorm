@@ -311,3 +311,81 @@ TEST_MYSQL_DSN='.../mall_ac47_r2_payrepro?parseTime=true' \
 **FAIL（round 2/2；2 blocker residual；B1 关闭）。** B1 的 HELD 分类已修；B2 的 `isInventoryFailure` 仍有 **初始 `Confirm` 技术失败漏判**（任务重试到 FAILED_PERMANENT，无 D-11 退款）；B3 的 `CancelOrder` deadline 已加，但 `handleSettlementFailure`/`markPaidDirect` 的 `GetOrder` 仍无 deadline（worker 可被挂起）。两者均为 AC-47 资金/fail-closed 路径的实际缺陷。
 
 按 `review-task.md` §6，round 1 FAIL + round 2 FAIL 的同一 B2/B3 根因触发 **2-FAIL 停止**；人类需在“实现错误/证据不足/设计问题/契约缺口/环境”中分类并决定后续（不得第三版局部补丁）。**release_status: NOT RELEASE；AC-47 仍 `未验证`；合入/Release 由人类决定。**
+
+---
+
+# Round 3（人类按宪法 20 分类并授权**针对性重置**后的 reset round 1；head `94311e2`）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC47-01` |
+| 级别 / 阶段 / 风险层 | 实现变更（Order + Payment + platform/inventoryfail）/ **代码** / **R3** |
+| 任务书 base..head | `49c2e65..94311e2`（round 1 `98534fb`；round 2 `eb70148`；reset round 3 `94311e2`） |
+| 审查时仓库 HEAD | `94311e2`（`94311e2..9287a7c` 仅 `evidence.md`/台账） |
+| 审查者 | `reviewer-pay-ac41-01`（同域复用；只读；只追加本段并更新台账该条） |
+| 裁决 | **SCOPED-PASS（reset 后 1/2；0 blocker；B2/B3 关闭）** |
+| 未覆盖（SCOPED 边界） | TCC 启用下 Payment→DTM→Order 真实端到端（Inventory TCC Try、`TccConfirmMarkPaid` abort、TCC cancel 竞态）；跨实例 worker；取消/发货竞态；`AuthorizeShipment` 的 checkOrderReady 错误未加 marker；`abortForInventory` 的 `CancelOrder` 失败未保留 marker；`VerifyPayment`/`TccQueryMarkPaid` 非 worker 无 deadline；`markPaidTCC` 的 DTM `TCC` 调用仍用 worker `ctx`；`inventoryfail.Is` 仍是 message 判据 |
+| release_status | **NOT RELEASE**；AC-47 仍 `未验证`；本裁决不批准合入/Release |
+
+## R3.0 重置授权
+
+人类按宪法 20 对 round 2 的 2-FAIL 分类，授权**针对性重置**（B2 用共享 inventory marker、B3 给 worker `GetOrder` 加 deadline）。本段是 reset 后的 **round 1/2**，不是对 round 2 的第三版局部补丁；round 1/2 记录保留。B1 在 round 2 已关闭，本段复核未回退。
+
+## R3.1 B2 关闭（独立复验）
+
+- **共享 marker**：`internal/platform/inventoryfail/inventoryfail.go` 提供 `Marker/Mark/Is`；Order 的初始 `Confirm` 瞬态（`order/service.go:712`）、`checkOrderReady` RPC 瞬态（`:920`）、HELD 瞬态（`:945`）、`abortForInventory`（`:620`）均使用 `inventoryfail.Mark`；Payment 的 `isInventoryFailure` 改为 `inventoryfail.Is`（`payment/settlement.go:284`）。
+- **Order overlay**：`TestReproAC47R3InitialConfirmTransientMarker` **PASS**（初始 `Confirm` 技术失败携带 marker，订单 `PENDING_PAYMENT`）。
+- **Payment overlay**：`TestReproAC47R3InitialConfirmMarkerD11` **PASS**（3h 旧任务 + marker → `CancelOrder`、`pay:<no>:cancel` 退款、任务 `DONE`）。
+- 作者测试：`TestAC47TransientInventoryFailureStaysPending` 已改为断言瞬态错误**携带** marker；`TestAC47D11EscalationCancelsAndRefunds` 用 `inventoryfail.Mark`；均 PASS。
+- **残留（非阻断）**：`inventoryfail.Is` 仍是 `strings.Contains` message 判据（共享常量已消除 Order/Payment 漂移，但非 Inventory 错误若含该文本仍可能误标）；`AuthorizeShipment` 的 `checkOrderReady` 错误未加 marker（ship 路径，不进入 D-11）；`abortForInventory` 的 `CancelOrder` 失败返回 `apperr.Internal` 未保留 marker（definite 失败 + 取消技术失败，D-11 不会升级，订单保持 PENDING/重试，fail-closed 人工）。
+
+## R3.2 B3 关闭（独立复验）
+
+- `handleSettlementFailure` 的 `GetOrder` 已用 `context.WithTimeout(ctx, orderCallTimeout)`（`payment/settlement.go:212-215`）；`markPaidDirect`/`markPaidTCC` 错误路径的 `GetOrder` 同样（`tcc.go:89-91`、`:118-120`）；`CancelOrder` 保留 deadline（`settlement.go:169-174`）；`markPaidTCC` 初始 `GetOrder` 为 10s（`:36-38`），`MarkPaid` 为 3s（`:112-114`）。
+- 作者 `TestAC47D11GetOrderHasDeadline`（hung Order）**PASS**，实测 3.21s（≤ `orderCallTimeout+2s`）。
+- 审查者 overlay `TestReproAC47R3D11PostCancelGetOrderDeadline` **PASS**（3.22s，post-cancel `handleSettlementFailure.GetOrder` 有界）。
+- **残留（非阻断）**：`VerifyPayment`（operator RPC）的 `GetOrder`/`TccQueryMarkPaid` 仍无 deadline，但不在 settlement worker 路径；`markPaidTCC` 的 `s.tcc.client.TCC(ctx, ...)`（`tcc.go:67`）仍用 worker `ctx`（DTM 跨服务调用无 deadline），属 TCC 端到端未覆盖范围，非本轮 B3 的 Order 调用。
+
+## R3.3 回归/证据
+
+```bash
+# AC-47 定向
+payment 4/4 PASS（D11 / BeforeD11 / NonInventory / GetOrderDeadline）
+order   4/4 PASS（Compensates / Definite / Transient / Held）
+# 全包
+payment -race PASS 15.895s（作者 14.5s）
+order   -race PASS 219.222s（作者 237s）
+```
+
+- AC-39/AC-41/AC-43/cancel/legacy 随全包通过；`CheckOrderReady`/`CancelOrder`/`PAID/ALLOCATED` 正常路径未回退。
+- `gofmt -l`/`git diff --check` 无输出；`49c2e65..94311e2` 只含 Order/Payment/`platform/inventoryfail`+测试+docs，无 Spec/ADR/迁移/proto；`94311e2..9287a7c` 仅 evidence/台账。
+- evidence 仍声明 TCC 端到端、跨实例 worker、取消竞态未覆盖（符合任务书 #5）；但“Order 所有库存失败消息统一加标记”不严格成立（见 R3.4）。
+
+## R3.4 inventoryfail 覆盖 / 误标检查
+
+| 出口 | 是否带 marker | 结论 |
+|---|---|---|
+| 初始 `Confirm` 明确（→`abortForInventory`） | 是 | 通过 |
+| 初始 `Confirm` 瞬态 | 是（B2 修复） | 通过；Payment D-11 可识别 |
+| `checkOrderReady` RPC 明确/瞬态 | 明确→abort marker；瞬态 marker | 通过（Payment 只见 abort/瞬态） |
+| `checkOrderReady` HELD 明确/瞬态 | 明确→abort marker；瞬态 marker | 通过 |
+| `checkOrderReady` `!ready` 无 lines / MISSING | 错误本身未标；`definite→abortForInventory` 标 | 通过（ship 路径见下） |
+| `TccConfirmMarkPaid` | 复用 `checkOrderReady`；明确 abort、瞬态 marker | 通过（TCC 端到端未覆盖） |
+| `AuthorizeShipment` 的 `checkOrderReady` | **否** | 非 D-11 路径（PAID 后发货），仅阻断发货；不误退款 |
+| `abortForInventory` 的 `CancelOrder` 失败 | **否**（`apperr.Internal`） | 残留：definite 失败 + 取消技术失败；D-11 不升级；fail-closed/人工 |
+| Inventory `TccTryConfirm` 错误（TCC Try） | **否**（Inventory 服务未使用该 package） | TCC 端到端未覆盖；D-11 可能漏判（known limitation） |
+
+**误标风险**：`inventoryfail.Is` 只按 message 含 `INVENTORY_NOT_READY`；共享常量消除了 Order/Payment 漂移，但非 Inventory 错误若包装了该文本仍可能误标。当前 Order 的 Payment-visible 库存出口均使用共享 marker；未发现明显非库存来源。
+
+## R3.5 未覆盖 / 边界
+
+- TCC 启用下 Payment→DTM→Order 端到端：Inventory TCC Try、`TccConfirmMarkPaid` abort、TCC cancel 竞态；`markPaidTCC` 的 DTM `TCC` 调用仍用 worker `ctx`（无 deadline）。
+- 跨实例 settlement worker（`FOR UPDATE SKIP LOCKED`/lease）、`CancelOrder` 与用户取消/发货/退款竞态；`order.cancelled → Inventory` 消费的端到端释放。
+- `AuthorizeShipment`/`abortForInventory` CancelOrder 失败/`VerifyPayment` 的 marker/deadline 边界；`INVENTORY_NOT_READY_WAIT` 非法值/边界；`inventoryfail` 非 message 判据的硬化。
+- AC-47 仍 `未验证`；本报告不写 AC 状态、不批准合入/Release。
+
+## R3.6 结论
+
+**SCOPED-PASS（reset 后 1/2；0 blocker；B2/B3 关闭）。** B2 的共享 `inventoryfail` marker 使初始 `Confirm` 瞬态/readiness/HELD/abort 的 Payment-visible 出口可被 D-11 识别；B3 的 `handleSettlementFailure`/`markPaidDirect`/`markPaidTCC` 错误 `GetOrder` 与 `CancelOrder` 均已有界（author test 3.21s、overlay 3.22s）。全包 `-race`、AC-47 定向、回归均 PASS；未发现新资金/状态迁移缺陷。
+
+剩余均为已列明的未覆盖/残留（TCC 端到端、跨实例 worker、取消竞态、`AuthorizeShipment`/abort 失败 marker、DTM `TCC` 调用 deadline、message 判据），不构成 reset round 1 的 blocker。**release_status: NOT RELEASE；AC-47 仍 `未验证`；合入/Release 由人类决定。**

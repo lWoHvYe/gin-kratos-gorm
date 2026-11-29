@@ -7,5 +7,5 @@
 - [x] `TestOpsReplayAfterSaleFailedTaskNotReplayed`（FAILED 不重放）
 - [x] 重跑 `TestOpsReplay*`（DLQ/re-arm；HEAD `c163204`）
 - [x] `-race` focused aftersales lease tests
-- [ ] evidence.md 绑定 HEAD / 命令结果
+- [x] evidence.md 绑定 HEAD / 命令结果
 - [ ] R3 审查；人类批准

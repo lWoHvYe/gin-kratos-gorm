@@ -1,3 +1,15 @@
+### 2026-11-29 人类批准: AC-27-LIVE-01 - SCOPED-PASS + explicit Refund RPC known limitation
+
+- Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-ac27-live-01`（R3 2/2 SCOPED-PASS；`c163204..db2fac8`；N-1…N-5 收口 `6c4ffe7`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `c163204..6c4ffe7`（测试 `117e110`；修复 `db2fac8`；证据收口 `6c4ffe7`）
+- Spec 和 ADR: SPEC-0001 v1.7（approved，historical）AC-27A IF/§16.2；SPEC-0002 v1.13 AC-61/69/71；`docs/adr/0007-amd1-addendum-ops-manual.md` §4.1/D7
+- 结论: 批准（SCOPED-PASS + 人类批准）；范围: lease 恢复/active lease/scanner 不重放 + DLQ/re-arm 重跑；未覆盖: Order-side PRE/组关闭、AC-27A 告警、AC-61 人工入口/对账、replay-conflict→NOWB、explicit Refund RPC、部署式多服务 LIVE、admission/payment 成功后崩溃窗口；release_status: NOT RELEASE
+- 已知限制（接受）: explicit `Refund` RPC 经 `ensureRefundTaskTx` 可重开 `FAILED_PERMANENT` task（ADR §4.1 无代码 guard）；owner `lead`；expiry **2026-12-31**；影响 AC-27-NOWB-01/INV-45/INV-51；人类 2026-11-29 接受
+- 待办: `AC-27-OPS-CONV-01` T5 仍待；AC-27 整体仍 有引用（`AC-50-FIX-01`/`AC-27-NOWB-01`/`AC-27A-STATE-01`）；合入/推送（人类）
+- AC 位移: 无（AC-27/27A/61 仍 有引用；AC-27-LIVE-01 仍 有引用；不声称 AC-VERIFIED）
+- 验证: `db2fac8` aftersales 2.454s（3/3）、`-race` 3.403s；order replay 5.090s（4/4）；`git diff --check c163204 db2fac8` 0；N-1…N-5 `6c4ffe7`
+- 风险层/模型/轮次: R3; 模型: 变更+相邻; 轮次: 2/2; 升级: 无; 未决: 无（B-1/B-2 关闭；known limitation 人类接受；注记已收口）
+
 ### 2026-11-29 审查裁决: AC-27-LIVE-01 - R3 代码审查第 2/2 轮 SCOPED-PASS（B-1/B-2 关闭）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac27-live-01`（独立 subagent，未参与写作）; 级别: 实现变更; 阶段: 代码; base..head: `c163204..db2fac8`（初版 `117e110`；修复 `db2fac8`）

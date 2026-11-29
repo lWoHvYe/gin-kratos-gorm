@@ -1,16 +1,16 @@
 ### 2026-11-29 实现变更: PAY-AC43-01 - CANCELLED 捕获修正使用支付级退款身份（R3 code-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R3 审查）
-- 级别: 实现变更（生产代码：payment）; 阶段: 代码; base..head: `a7d517a..62c96ff`
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac43-01`（独立 R3 code-only；round 1 **SCOPED-PASS**；0 blocker；见 `docs/implementation/PAY-AC43-01/evidence/review.md`）
+- 级别: 实现变更（生产代码：payment）; 阶段: 代码; base..head: `a7d517a..62c96ff`（审查 HEAD `9d29315`；代码一致）
 - Spec 和 ADR: ADR-0007 Amd1 §4.5/§4.8（已批准）；SPEC-0002 AC-43；不改 Spec/ADR
-- 结论: 实现完成，**待独立 R3 审查**；release_status: NOT RELEASE
+- 结论: **SCOPED-PASS（round 1/2；0 blocker）**——`tcc.go` 三处 CANCELLED/CLOSED 修正均用 `pay:<payment_no>:cancel` + `payment cancel` + `non_effective_capture=true`，与 ADR §4.5/§4.8 一致；duplicate 分支未被误用、consumer 路径零 diff、`handleSettlementFailure` 同 key 幂等不冲突、退款失败仍 fail-closed；**未覆盖**：默认 TCC 生产路径的 `tcc.go:42-44`/`:77-82` 两个触发点（新测试只走 TCC 关闭的 `markPaidDirect`）、`CLOSED` 变体、Order consumer 与结算 worker 跨生产者同 key 并发/崩溃重放、退款失败负例；release_status: NOT RELEASE
 - 内容: `tcc.go` 3 处 CANCELLED/CLOSED 修正改为 `refundNonEffective(..., "cancel")`（`pay:<payment_no>:cancel`、`payment cancel`、`non_effective_capture=true`）；删除死函数 `refundUnpayable`
-- 验证: payment 全包 `-race` **71/71 PASS**；新测试 `TestAC43CancelledOrderUsesPaymentLevelCancelIdentity` 断言 key/reason/flag/intent/task
-- 已知限制（owner/expiry）: AC-43 HELD/CONFIRMED+INV-44 仍缺；旧 key 无存量迁移（UAT 无）；owner `lead`/expiry 2026-12-31
+- 验证: payment 全包 `-race` **71/71 PASS**（作者 71 RUN；审查者以 `mall_payment_ac43_rev` 独立复跑 71 RUN/71 PASS/0 SKIP/exit 0）；新测试 `TestAC43CancelledOrderUsesPaymentLevelCancelIdentity` 断言 key/reason/flag/intent/task；审查者 DB 直读复核退款行/outbox/intent/task，Order 相邻 non-effective 投影 2/2 PASS；`gofmt`/`go vet` 干净
+- 已知限制（owner/expiry）: AC-43 HELD/CONFIRMED+INV-44 仍缺；旧 key 无存量迁移（UAT 无；旧退款成功后 intent 已 `REFUNDED`，`runSettlementOnce` 的状态门不二次退款）；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: 独立 R3 审查；人类合入
-- AC 位移: 无（AC-43 仍“有引用”，§15 由 Review 更新）
-- 风险层/模型/轮次: R3; 模型: refund identity/intent/task/outbox; 轮次: 0/2; 升级: 无; 未决: 0
+- 待办: 人类合入；补默认 TCC 路径（`tcc.go:42-44`/`:77-82`）/`CLOSED`/跨生产者重放/退款失败负例覆盖或按宪法 12 取得人类书面豁免；更新 `t5_ac43_test.go:166-170` 过期 NOTE 与 AC-43 §15.1 证据列的“CANCELLED FEATURE-GAP”子句（保留 HELD/CONFIRMED+INV-44）；硬化 backlog：同 `refund_id` 跨生产者重放断言（观察项，不阻断）
+- AC 位移: 无（AC-43 仍“有引用”；HELD/CONFIRMED+INV-44 未覆盖；依赖尚未提交的 T5 状态同步，见 review.md N2）
+- 风险层/模型/轮次: R3; 模型: refund identity/intent/task/outbox + consumer 相邻; 轮次: **1/2**; 升级: 无; 未决: 0
 
 ### 2026-11-29 审查/状态同步: T5-STATUS-SYNC-01 - SPEC-0002 §15.1 AC 状态同步（Review 写；按 PAY-T5-01 已审证据）
 

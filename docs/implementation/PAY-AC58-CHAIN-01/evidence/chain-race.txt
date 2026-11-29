@@ -1,0 +1,4 @@
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_chain?parseTime=true' go test -race ./internal/integration -run 'TestAC58' -count=1 -v
+=== RUN   TestAC58DisputeUpheldThenRefundKeepsReceipt
+--- PASS: TestAC58DisputeUpheldThenRefundKeepsReceipt (2.88s)
+ok  	gin-kratos-gorm/internal/integration	4.028s

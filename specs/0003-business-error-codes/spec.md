@@ -1,8 +1,8 @@
 ```yaml
 id: SPEC-0003
 title: 业务错误码（reason 承载，transport code 不变）
-status: draft              # draft | in-review | approved | superseded
-version: 0.2
+status: withdrawn          # 2026-11-29 人类决定放弃 wire 变更；见 ERRCODE-CLOSE-01
+version: 0.3
 updated_at: 2026-11-29
 owner: Product Owner
 change_id: ERRCODE-01
@@ -15,7 +15,9 @@ superseded_by: null
 adr: [0013]
 ```
 
-# SPEC-0003 — 业务错误码（draft v0.2，待契约审查 round 2 与人类批准）
+# SPEC-0003 — 业务错误码（**withdrawn**，2026-11-29 人类决定放弃 wire 变更）
+
+> **本草案已撤回，不生效。** 2026-11-29 `ERRCODE-CLOSE-01`：放弃新增 `reason` 字段的 wire 变更；SPEC-0001/0002 的“返回 `CODE`”子句按 **message 承载**（PO 裁决），记 known limitation。撤回原因见 `specs/0003-business-error-codes/evidence/errcode-01/review.md`（2/2 FAIL：`Metadata["reason"]` 键冲突、单值 transport 映射与现状不符、BFF 传播分支缺失、AC 列表错误）。本文件仅作历史记录，不得据以实现。
 
 | 项 | 值 |
 |---|---|

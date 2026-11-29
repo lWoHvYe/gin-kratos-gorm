@@ -42,3 +42,10 @@ SPEC-0002 已成为"程序级规格"：34 条 AC + 15 条 INV、12 个 ADR-0007 
 ## 5. 复审
 
 - 若后续需要重新扩张 SPEC-0002（新增 AC/addendum），必须先由人类重开本决定；不得以"实现需要"为由自行回写。
+
+## 6. 错误码口径（2026-11-29 人类裁决，`ERRCODE-CLOSE-01`）
+
+- `ERRCODE-01` 的 wire 变更（新增 `reason` 字段）**放弃**：2/2 FAIL，分类为设计问题（`Metadata["reason"]` 已被既有 `Details["reason"]` 占用；同一 reason 的现状 transport code 按调用点不同）。`SPEC-0003`/`ADR-0013` 标记 withdrawn/rejected，仅作历史记录。
+- SPEC-0001/0002 AC 的“返回 `CODE`”子句由 **message 承载**（PO 裁决）；**不新增 code 字段、不改 AC 正文/状态**。
+- 记为 known limitation：owner `PO`，expiry **2026-12-31**；重启条件：出现真实消费方（前端需要按码分支，或运维需要按码告警），届时先出逐调用点事实表再开新 change。
+- T5 的 AC-57 等“错误码子句”仍不能据此标 AC-VERIFIED；测试只断言行为。

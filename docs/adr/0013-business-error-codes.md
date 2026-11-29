@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **Proposed**（v0.2，2026-11-29；round 1 FAIL 后修订；待契约审查 round 2 + 人类批准） |
+| Status | **Rejected / Withdrawn**（2026-11-29 人类决定 `ERRCODE-CLOSE-01`：放弃 wire 变更；保留为设计记录） |
 | Change ID | `ERRCODE-01` |
 | Tier | L2：跨服务错误协议、BFF 契约 |
 | 关联 Spec | [SPEC-0003](../specs/0003-business-error-codes/spec.md) v0.2-draft |

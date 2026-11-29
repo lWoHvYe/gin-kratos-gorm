@@ -1,5 +1,8 @@
 # AI live evaluation
 
+> **2026-11-29 人类决定（AI-READY-UAT-01）：生产就绪 = UAT。** 本文的“production-ready”以此为口径；>500 docs、真实 embedding/全量真实模型、13/13 benchmark 等不再作为硬门槛；Phase 6/8/9 的 partial 与 ai-hardening #1-5 作为**观察项**，不阻断 UAT。指标按 UAT 适度，不设硬目标；不改变已批准 Spec 的 AC/Release。
+
+
 `cmd/ai-eval` runs a small real-model evaluation set over the same SSE endpoints
 the UI uses. It measures end-to-end latency and checks required/forbidden
 phrases. It is an integration tool, not part of `make verify`: it needs the

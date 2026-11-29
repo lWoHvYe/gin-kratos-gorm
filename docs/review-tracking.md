@@ -1,3 +1,12 @@
+### 2026-11-29 人类决定: AI-READY-UAT-01 - AI 生产就绪 = UAT；指标适度，不做硬性要求
+
+- Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）
+- 适用范围: AI（RAG/assistant/personalization/ops copilot）；不改变已批准 Spec 的 AC/Release
+- 定义: **生产就绪 = UAT 通过**；不要求生产部署、>500 docs、真实 embedding/全量真实模型、13/13 benchmark；指标按 UAT 适度，不设硬门槛；open items 作观察项（owner/expiry 2026-12-31）
+- 证据: UAT 运行日志/检索 hit@5/grounded/refusal/UAT E2E；不声称生产/Release
+- 影响: ai-roadmap Phase 6/8/9 的 partial 不再是阻断；ai-hardening #1-5 作观察项；AI-RAG-LIVE-01 在 `mall-uat` 执行
+- AC 位移: 无（AI 无 active Spec；不改变已批准 AC）
+
 ### 2026-11-29 人类批准: AC-27-CLOSE-01 - AC-27 整体 SCOPED-PASS + AC-50-FIX-01 实质关闭
 
 - Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-ac27-close-01`（SCOPED-PASS；`68ddf42..ca8fe2b`；6 处证据修正 `8d2e90a`）

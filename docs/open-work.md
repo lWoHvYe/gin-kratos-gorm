@@ -9,7 +9,7 @@
 ## 0. 一句话现状
 
 - **Spec**：SPEC-0002 active v1.13（AC-50 已验证；AC-62/69/71/61 有引用；T5 冻结）；SPEC-0001 historical v1.7（AC-27 整体 **SCOPED-PASS**，不是 AC-VERIFIED）；`sdd-struct-align-01` historical。
-- **AI**：Phase 1–5/7 done；**6/8/9 partial**；Phase 10 deferred；P3 AI（Turn/Action、版本化 RAG）被 Spec/ADR 门禁阻塞。
+- **AI**：Phase 1–5/7 done；**6/8/9 partial**；Phase 10 deferred；P3 AI（Turn/Action、版本化 RAG）被 Spec/ADR 门禁阻塞。**2026-11-29 人类决定 `AI-READY-UAT-01`：AI 生产就绪 = UAT；指标适度，无硬门槛；6/8/9 partial 与 hardening #1-5 作观察项。**
 - **P0–P3**：P0–P2 基本 done（生产备份/恢复 deferred）；P3-0 done；P3 implementation blocked。
 - **未来计划**：frontend、seckill S4、HA/Ambient、phase-legacy 均有半成品；cost-reduction 已撤回。
 - **未 Release**；33 个 commit 未推送。
@@ -30,9 +30,9 @@
 | P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；T5 audit | T5 冻结；AC-62/69/71 有引用 | 解冻后补 T5；`PAY-OPS-MANUAL-02` 已 SCOPED-PASS |
 | P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | open：只“未关闭”，无告警路径 | code/test（读模型告警）；独立 change |
 | P1-3 | **explicit `Refund` RPC 重开 `FAILED_PERMANENT`** | ADR-0007 §4.1；B-2 | ADR 无代码 guard；人类接受 known limitation | 另立 R3 代码 change（拒绝重开/要求新 refund_id）；同步 ADR/AC |
-| P1-4 | **AI hardening #1：RAG Job/CronJob 真集群 crash/restart drill** | [ai-hardening-review](ai-hardening-review.md) | build Job 已做；drill 未跑 | 在 live cluster 跑 rollout + crash/restart |
-| P1-5 | **AI hardening #2：浏览器 E2E（HITL save-failure/retry + cart 过期/改价/Complete-failure）** | 同上 | handler/Redis 测试已有；浏览器 E2E 缺 | 补 Playwright E2E |
-| P1-6 | **AI Phase 6 剩余：指标 + 质量 + rollback** | [ai-roadmap](ai-roadmap.md) Phase 6 | partial；hit@5 5/5；grounded/refusal 有 | 文档计数/truncation/consumer lag/rebuild failure/version age；cache/rerank 对比；rollback runbook 实跑 |
+| P1-4 | **AI hardening #1：RAG Job/CronJob UAT crash/restart drill** | [ai-hardening-review](ai-hardening-review.md) | 观察项；UAT 口径 | 在 `mall-uat` 跑 rollout + crash/restart |
+| P1-5 | **AI hardening #2：浏览器 E2E** | 同上 | 观察项；UAT 已有 handler/Redis 测试 | 补 Playwright E2E（可选） |
+| P1-6 | **AI Phase 6 剩余：指标 + 质量 + rollback** | [ai-roadmap](ai-roadmap.md) Phase 6 | 观察项；UAT hit@5 5/5 | UAT 跑 rollback；指标适度，不作硬门槛 |
 
 ## 3. P2 — 中优先
 

@@ -2,6 +2,7 @@
 
 > 配合 `docs/guides/modes.md`；非规范，冲突以宪法 v4.1.0 / AGENTS v4.2.0 / review-task v1.4.0 为准。
 > 每个 prompt 只给该 mode 的边界；不复制整份 AGENTS。
+> 模板对齐：Spec 按宪法附录 A；ADR 按 docs/adr/template.md；plan 按 plan-template + 实际 plan 字段；Spec Kit mandatory 章节不省略。
 
 ## 公共前缀（每个 mode 前都加）
 
@@ -14,7 +15,7 @@
 
 ## 轻量 mode prompts（R0/R1/R2/R3 治理）
 
-### Direct（R0）
+### Direct（R0；参考定义，不要求加载）
 
 ```text
 当前 Direct mode：只改指定文档/索引/台账/非规范文本。
@@ -22,7 +23,7 @@
 输出 diff；如触及行为/契约，停，改 R1/R2/R3。
 ```
 
-### Reference（R1）
+### Reference（R1；参考定义，不要求加载）
 
 ```text
 当前 Reference mode：只改引用/版本/链接/非规范 Spec/ADR 措辞。
@@ -30,20 +31,30 @@
 输出 diff + 核对表；若触及规范语义，升级 R3。
 ```
 
-### Plan（R2）
+### Plan（R2/R3）
 
 ```text
-当前 Plan mode：写 plan/tasks（目标、AC→检查、allowed/forbidden、stop、baseline_impact）。
-不改 Spec/ADR，不写代码。
-若发现行为/AC/ADR/迁移变更：停，重分类 R3。
+当前 Plan mode（R2/R3）：写 plan/tasks。
+必填：
+1. 目标/范围/非目标；
+2. 模型表（状态/所有者/迁移/触发/后置/权威/AC；runbook 可用步骤/回滚表）；
+3. AC→检查（测试/契约/可观测）；
+4. baseline_impact、stop_conditions、allowed/forbidden；
+5. tasks：分批、依赖、每批证据；
+6. 已知限制 owner/expiry/范围/INV；
+7. 测试/证据计划；迁移/回滚（如适用）；
+8. plan header：change_id/级别/风险层/base/依据/模式；用 plan-template 时 Branch/Date/Spec/Input；保留 Summary/Technical Context/Constitution Check/Project Structure，Complexity Tracking 如适用；research/data-model/contracts/quickstart 如适用，不省略。
+不改 Spec/ADR，不写代码；发现行为/AC/ADR/迁移变更 → 停，重分类 R3。
 ```
 
 ### Governance（R3 治理）
 
 ```text
 当前 Governance mode：只改治理文本/流程/状态机文本。
+必填：目标/非目标；可验证指标（baseline/口径/owner）；停止条件与回滚；结构收益（缩短哪类失败/证伪时间）。
 写 invariant map（保留/替换/退役/延后）；不夹带业务/AC/代码。
-输出 diff + invariant map + 台账；按 R3 审查。
+无指标/无停止/无回滚 → 停，不落地。
+输出 diff + invariant map + 指标/停止/回滚 + 台账；按 R3 审查。
 ```
 
 ## A1. PO mode
@@ -53,12 +64,17 @@
 
 目标：把需求变成可判定 Spec。
 输入：人类需求；当前 Spec/README；相关 ADR/INV；台账顶部。
-必须产出：
-1. 目标（1–3 条）与非目标（不做什么/不覆盖谁/不保证什么）；
-2. AC：EARS 或现行 Spec 允许的 GWT/FR/SC；每条可判定、能落到测试/契约检查/可观测指标；
+必须产出（按附录 A）：
+1. 目标/非目标/边界（非目标写“不做什么/不覆盖谁/不保证什么”）；
+2. AC：EARS 或 GWT；每条可判定、能落到测试/契约检查/可观测指标；FR/SC 需映射到 AC/scenario，不能替代；
 3. 状态所有权：每个核心状态字段的唯一写入方；
-4. 业务裁决题（带编号选项）；每处歧义标 [NEEDS CLARIFICATION]；
-5. 验收状态表占位 + 延期清单（如有）。
+4. 契约与异常恢复：幂等/最终一致/恢复所有者；并发/超时/崩溃/部分成功/脑裂预期；状态机无死胡同；链接已有 ADR，无则标记待 Architect 产出（不写机制）；
+5. 可达性：每条 AC 的现有触发态 `文件:行号`；不可达标 `[不确定]`；
+6. 假设与不确定性；
+7. 业务裁决题（带编号选项）；每处歧义标 [NEEDS CLARIFICATION]；
+8. 验收状态表（AC/状态/检查类型/证据路径/审查者）+ 延期清单（owner/expiry/reason）；
+9. 若用 Spec Kit spec-template：保留 User Scenarios & Testing/Edge Cases/Requirements/Success Criteria/Assumptions，并加“附录 A 对照”；Key Entities 若涉及数据；FR/SC 不替代 AC；
+10. Spec frontmatter：id/title/status/version/owner/supersedes/superseded_by/adr。
 禁止：技术选型、API/表结构、实现细节；替人类做业务取舍。
 停止：业务 Trade-off、AC 不可判定、契约缺口 → 列问题给人类。
 输出：Spec 草案 + 未决清单；不写代码。
@@ -71,13 +87,17 @@
 
 目标：把已批准 Spec 落成 ADR。
 输入：已批准 Spec；ADR 模板；architecture baseline；现有 ADR/Addendum。
-必须产出：
-1. Decision（一句话结论 + 必须成立的不变量）；
-2. 状态所有权/状态机；非法迁移与终态；
-3. 5 个崩溃窗口：预期行为 + 恢复所有者 + 幂等/唯一约束 + 证据；
-4. 备选与否决理由；假设与不确定性；
-5. 兼容/回滚；取代哪条 ADR（没有写“无”）；
-6. 每条决策由哪条 AC/INV/测试核对。
+必须产出（按 docs/adr/template.md）：
+1. 元数据：Status（作者写 proposed，accepted 由人类批准）/Date/Deciders/Related Spec/Integration owner；
+2. 背景：问题/约束/当前行为/为什么现在；
+3. Decision（一句话结论 + 必须成立的不变量）；
+4. 状态所有权/状态机；非法迁移与终态；
+5. 5 个崩溃窗口：预期行为 + 恢复所有者 + 幂等/唯一约束 + 证据；
+6. 备选与否决（含为什么不用局部锁/if/flag）；反模式自省（多状态揉字段/同路径 2+ 分支/当前实现当设计/兼容切换收口移除回滚/永久 flag）；
+7. 假设与不确定性；
+8. 兼容/回滚；取代哪条 ADR（没有写“无”）；
+9. 验证：AC/INV/测试/模型/可观测；高风险独立 oracle；无 oracle 不写“已验证”；
+10. 后果：运维/监控/人工队列/成本/清理。
 禁止：写业务/AC；写代码；用 plan 代替 ADR。
 停止：跨服务/契约缺口、未知依赖、风险无法闭环 → 回 Spec/人类。
 输出：ADR 草案（附录 B）；不写代码。
@@ -91,12 +111,12 @@
 目标：plan/tasks → 代码/测试/证据。
 输入：已批准 Spec/ADR；plan/tasks；docs/development.md；台账顶部。
 必须先做：
-1. 写/更新 plan/tasks：baseline_impact、stop_conditions、AC→检查、allowed/forbidden paths；
+1. 若 plan/tasks 未写，先按 Plan prompt；否则核对非目标/模型表/tasks/已知限制是否齐；
 2. 先处理状态机/并发/迁移，再做 CRUD；
 3. 能跑的测试/静态检查先跑。
 禁止：改 Spec/ADR；越界改文件；用局部锁/if/默认 false 绕过协议；伪造测试。
 停止：契约不符、设计缺陷、测试无法证明 → 停，回 Spec/ADR。
-输出：代码/测试/日志；【测试范围】【未覆盖范围】【取舍】；反妥协自检；hardening backlog（可选）。
+输出：代码/测试/日志；【测试范围】【未覆盖范围】【取舍】；已知限制 owner/expiry/范围/INV；反妥协自检；hardening backlog（可选）。
 ```
 
 ## A4. Review-fix mode

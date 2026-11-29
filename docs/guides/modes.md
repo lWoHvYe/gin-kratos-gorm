@@ -44,9 +44,14 @@
 ### G2 Plan（R2/R3）
 
 - [ ] 目标/范围/非目标；
+- [ ] 模型表（状态/所有者/迁移/触发/后置/权威/AC；runbook 可用步骤/回滚表）；
 - [ ] 每个 AC 有检查（测试/契约检查/可观测指标）；
 - [ ] `baseline_impact`、`stop_conditions`、allowed/forbidden paths；
-- [ ] 实现按阶段分批，批后停下交证据；
+- [ ] tasks 分批/依赖/每批证据；
+- [ ] 已知限制 owner/expiry/范围/INV；
+- [ ] 测试/证据计划 + 迁移/回滚（如适用）；
+- [ ] plan header：change_id/级别/风险层/base/依据/模式；用 plan-template 时 Branch/Date/Spec/Input；
+- [ ] 用 plan-template 时保留 Summary/Technical Context/Constitution Check/Project Structure；Complexity Tracking 如适用；research/data-model/contracts/quickstart 如适用，不省略；
 - [ ] 发现行为/AC/ADR/迁移变更 → 停，重分类 R3。
 
 ### G3 Implement（R2/R3）
@@ -61,25 +66,35 @@
 
 ### G4 Spec（R3 契约）
 
-- [ ] 目标/非目标；
-- [ ] AC 可判定（EARS 或现行 Spec 允许的 GWT/FR/SC）、能落到检查；
+- [ ] 目标/非目标/边界；
+- [ ] AC 可判定（EARS 或 GWT；FR/SC 需映射到 AC/scenario，不能替代）；
 - [ ] 状态所有权唯一；
-- [ ] 契约/异常恢复/5 窗口；
-- [ ] `[NEEDS CLARIFICATION]` 清零或转裁决题；
-- [ ] 验收状态表/延期清单（owner/expiry）。
+- [ ] 契约/异常恢复/5 窗口（预期行为 + 恢复所有者，不写机制）；链接已有 ADR，无则标记待 Architect 产出；
+- [ ] 可达性：每条 AC 的现有触发态 `文件:行号`；不可达标 `[不确定]`；
+- [ ] 假设与不确定性；
+- [ ] 业务裁决题（带编号选项，没有写“无”）；每处歧义 `[NEEDS CLARIFICATION]` 清零或转裁决题；
+- [ ] 验收状态表（AC/状态/检查类型/证据路径/审查者）+ 延期清单（owner/expiry/reason）；
+- [ ] 用 spec-template 时保留 User Scenarios & Testing/Edge Cases/Requirements/Success Criteria/Assumptions，并加“附录 A 对照”；Key Entities 若涉及数据；FR/SC 不替代 AC；
+- [ ] Spec frontmatter：id/title/status/version/owner/supersedes/superseded_by/adr。
 
 ### G5 ADR（R3 契约）
 
+- [ ] 元数据：Status（作者写 proposed，accepted 由人类批准）/Date/Deciders/Related Spec/Integration owner；
+- [ ] 背景：问题/约束/当前行为/为什么现在；
 - [ ] Decision + 不变量；
 - [ ] 状态机/非法迁移/终态；
-- [ ] 5 崩溃窗口 + 恢复所有者；
-- [ ] 备选与否决理由；
+- [ ] 5 崩溃窗口 + 恢复所有者 + 幂等/证据；
+- [ ] 备选与否决 + 为什么不用局部锁/if/flag；
+- [ ] 反模式自省：多状态揉字段/同路径 2+ 分支/当前实现当设计/兼容切换收口移除回滚/永久 flag；
 - [ ] 假设/不确定性；
-- [ ] 取代哪条 ADR（没有写“无”）；
-- [ ] 每条决策由 AC/INV/测试核对。
+- [ ] 兼容/回滚；取代哪条 ADR（没有写“无”）；
+- [ ] 验证：AC/INV/测试/模型/可观测；高风险独立 oracle；无 oracle 不写“已验证”；
+- [ ] 后果：运维/监控/人工队列/成本/清理。
 
 ### G6 Governance（R3 治理）
 
+- [ ] 目标/非目标；可验证指标（baseline/口径/owner）；停止条件与回滚；
+- [ ] 结构收益：缩短哪类失败或证伪时间；
 - [ ] invariant map：保留/替换/退役/延后；
 - [ ] 每条旧规则有处置；
 - [ ] 不含业务/AC/代码；
@@ -87,6 +102,10 @@
 - [ ] 走 R3 审查。
 
 ## 4. Mode cards（按需）
+
+> Direct/Reference 只是定义；R0/R1 不要求加载 card，R2/R3 才按矩阵取用。
+
+> 模板对齐：Spec 按宪法附录 A；ADR 按 `docs/adr/template.md`；plan 按 plan-template + 实际 plan 字段；Spec Kit 的 mandatory 章节不因精简而省略。
 
 ### Direct（R0）
 
@@ -105,32 +124,32 @@
 
 ### Plan（R2/R3）
 
-- Goal：写 plan/tasks。
+- Goal：写 plan/tasks（header、非目标、模型表、tasks/分批、已知限制）。
 - Allowed：plan/tasks；证据计划。
 - Forbidden：改 Spec/ADR；写代码。
 - Stop：发现契约变更 → 升级 R3。
-- Output：plan/tasks。
+- Output：plan/tasks（含 header、模型表、tasks、已知限制 owner/expiry）。
 
 ### PO（R3 契约）
 
-- Goal：目标/非目标、AC、状态所有权、裁决题、未决。
+- Goal：目标/非目标、AC、状态所有权、契约/异常恢复、可达性、假设、裁决题、未决。
 - Forbidden：技术实现/ADR/代码。
 - Stop：业务 Trade-off/AC 不可判定/契约缺口 → 人类。
-- Output：Spec 草案 + 未决清单。
+- Output：Spec 草案（含附录 A/frontmatter）+ 验收表/延期清单 + 未决清单。
 
 ### Architect（R3 契约）
 
-- Goal：ADR/状态机/5 窗口/备选/假设/迁移。
+- Goal：ADR/背景/状态机/5 窗口/备选/反模式/假设/迁移/后果。
 - Forbidden：业务/AC/代码；plan 代替 ADR。
 - Stop：跨服务/契约缺口/未知依赖 → 人类/回 Spec。
-- Output：ADR。
+- Output：ADR（含元数据/背景/反模式/验证/后果）。
 
 ### Implement（R2/R3）
 
 - Goal：按已批准 Spec/ADR/plan 写代码/测试/证据。
 - Forbidden：改契约；越界；局部锁/if 绕过协议。
 - Stop：契约不符/设计缺陷/测试无法证明 → 回 Spec/ADR。
-- Output：代码/测试/日志/证据/反妥协自检。
+- Output：代码/测试/日志/证据/已知限制（owner/expiry）/反妥协自检。
 
 ### Review-fix（R2/R3）
 
@@ -141,10 +160,10 @@
 
 ### Governance（R3 治理）
 
-- Goal：改治理文本/流程/状态机文本。
+- Goal：改治理文本/流程/状态机文本；目标/指标/停止/回滚。
 - Forbidden：业务/AC/代码；夹带契约。
-- Stop：无法映射的旧规则/冲突 → 人类。
-- Output：diff + invariant map + 台账。
+- Stop：无法映射的旧规则/冲突/无指标 → 停（无指标不落地）。
+- Output：diff + invariant map + 指标/停止/回滚 + 台账。
 
 ### B Reviewer
 

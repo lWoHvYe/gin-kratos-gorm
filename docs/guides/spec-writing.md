@@ -61,3 +61,15 @@ AND 不改变 refund/commitment/permit 状态。
 - **未决**：每处歧义标 `[NEEDS CLARIFICATION]`，不得用默认假设填空。
 - **批准前**：未决清零，或转业务裁决题；known limitation 只用于已声明的取舍/已知风险，不用于实际缺陷。
 - **AC**：每条可判定，能落到测试/契约检查/可观测指标；写不出判据的，不是 AC。
+
+## v4.2 补充：Spec 必填章节（按附录 A）
+
+- 目标/非目标/边界；非目标不是“无”。
+- AC：EARS 或 GWT；FR/SC 需映射到 AC/scenario，不能替代。
+- 状态所有权：每个核心状态字段唯一写入方。
+- 契约/异常恢复/5 窗口：预期行为 + 恢复所有者；不写实现机制；链接已有 ADR，无则标记待 Architect 产出。
+- 可达性：每条 AC 的现有触发态 `文件:行号`；不可达标 `[不确定]`。
+- 假设与不确定性。
+- 业务裁决题 + `[NEEDS CLARIFICATION]`；批准前清零。
+- 验收状态表（AC/状态/检查类型/证据路径/审查者）+ 延期清单（owner/expiry/reason）。
+- 用 `spec-template` 时：User Scenarios & Testing、Edge Cases、Requirements、Success Criteria、Assumptions；Key Entities 如涉及数据；frontmatter；末尾加“附录 A 对照”。

@@ -1,3 +1,14 @@
+### 2026-11-29 人类批准: GOV-AB-MODE-01 - v4.2.0 模式/阶段出口切换（R3 PASS）
+
+- Actor / Reviewed-by: `lead`（记录人类批准）/ `rev-ab-mode`（独立 R3；B1/B2 关闭；N 非阻断；草案审查 base `31ef2b9..工作树`）
+- 级别: 治理变更; 阶段: Spec; base..head: `31ef2b9..9aaaeba`
+- Spec 和 ADR: 无（治理变更）；`AGENTS.md` v4.2.0、`.specify/memory/review-task.md` v1.4.0、`docs/guides/{modes,mode-prompts}.md`
+- 结论: 批准（v4.2.0 MINOR；R3 PASS 2/2；B1/B2 关闭；gate/card 非阻断）；release_status: NOT RELEASE
+- 取代: 无（v4.1.0 保留为历史；宪法 v4.1.0 不变）
+- 阻断项: 无; 待办: R0/R1/R2/R3 试点；gate/card 非规范；不新增角色/状态
+- AC 位移: 无（治理变更）
+- 风险层/模型/轮次: R3; 模型: 全模型; 轮次: 2/2; 升级: 无; 未决: 0
+
 ### 2026-11-29 人类决定: ERRCODE-CLOSE-01 - 放弃业务错误码 wire 变更（message 承载）
 
 - Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）

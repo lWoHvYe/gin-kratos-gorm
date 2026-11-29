@@ -1,17 +1,17 @@
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-02（ADR-0014 重置后） - 按组争议售后（R3）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-adr-0014`（契约 round 4 PASS；人类 2026-11-30 批准 Accepted）；实现审查 `reviewer-pay-ac41-01`（同域复用；R3 **FAIL** 2 blocker + B3/证据缺口；见 `docs/implementation/PAY-AC58-CHAIN-02/evidence/review.md`）
-- 级别: 契约 + 实现变更; 阶段: 代码; base..head: `a2a77dd..b9a470e`（实现 `06e027c`；`06e027c..b9a470e` docs）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-adr-0014`（契约 round 4 PASS；人类 2026-11-30 批准 Accepted）；实现审查 `reviewer-pay-ac41-01`（同域复用；R3 **SCOPED-PASS** reset 后 2/2；0 blocker；B1–B3 关闭；见 `docs/implementation/PAY-AC58-CHAIN-02/evidence/review.md`）
+- 级别: 契约 + 实现变更; 阶段: 代码; base..head: `a2a77dd..ff3dca3`（实现 `06e027c`/`2a3ade0`；`2a3ade0..ff3dca3` docs）
 - Spec 和 ADR: SPEC-0002 AC-58；`docs/adr/0014-dispute-resolved-group-scope.md` Accepted（修订 ADR-0005:1404）
-- 结论: **FAIL（R3；2 blocker + B3/证据缺口）**——B1 registry 仍为 round 2 的 required `dispute_id/status`，未按 ADR-0014 §7“不新增必填”对齐；`shipmentEvent`（`registry.go:132-149`）未补 `dispute_id/resolved_at_unix`，`DisputeID` 仍在 `inventoryEvent`；实现 `06e027c` 无 registry 改动（task/evidence 的“registry 补字段可选”与现状不符）；B2 producer `COALESCE(s.fulfillment_group_no,'G1')` 把缺失/空组静默写成 G1，多组 legacy/缺失 shipment 会错组（ADR §3.1 要求真实组、§11 多组缺组 fail-closed）；B3（非阻断）present 但不在订单的组走“剩余 0 跳过”而非 fail-closed；AC-58 保持 `有引用`；release_status: NOT RELEASE
+- 结论: **SCOPED-PASS（reset 后 2/2；0 blocker；B1–B3 关闭）**——B1 registry required 恢复 `{shipment_no, order_no}`，`shipmentEvent` 补可选 `dispute_id/resolved_at_unix`、`inventoryEvent` 误加字段移除，与 ADR-0014 §7 一致；B2 producer 改 `JOIN shipments` 取真实组，空组 fail-closed，无静默 G1；B3 `disputeGroup` 校验组属于订单，否则 fail-closed（`TestAC58UnknownGroupFailsClosed`）；**未覆盖** 部分剩余/1 分余数/运费后置、并发投递、旧无组事件、`RunDisputeConsumer`/NATS JSON、CHAIN-03、B2 producer 空组/无 shipment 测试、无 groups + 非 G1 事件组边界；AC-58 仍 `有引用`；release_status: NOT RELEASE
 - 内容: producer 带 `fulfillment_group_no`（+dispute_id/status/resolved_at_unix）；consumer 按组行 INV-47 剩余建 REFUND_ONLY/REQUESTED，`computeLineRefunds` 算 expected，剩余 0 跳过，缺组多组 fail-closed，key `DISPUTE:<dispute_id>`/`DISPUTE:S:<shipment>`
-- 验证: 审查者复跑 aftersales `TestAC58` 5/5 PASS、fulfillment+events 全包 101 RUN/0 FAIL（fulfillment-events-race）；剩余口径与 `validateAgainstOrder` 逐字一致；expected 与 final 对 post-receipt 同源；多组缺组/单组/剩余 0/key 均通过；未发现 B1/B2 的测试覆盖（实现/evidence 未覆盖 registry 现状与 COALESCE）
-- 阻断项: 2（B1 registry 契约；B2 producer 组来源）；B3/证据缺口为非阻断
-- 已知限制（owner/expiry）: 部分剩余/1 分余数/运费后置、并发投递、旧无组事件、`RunDisputeConsumer`/NATS JSON、CHAIN-03 未覆盖；aftersales 2 个 base 既有失败非本 change；owner `lead`/expiry 2026-12-31
+- 验证: 审查者复跑 aftersales `TestAC58` **6/6 PASS**（MultiGroup/MissingGroup/Reopen/Key/Zero/UnknownGroup，-race）、`fulfillment + platform/events` 全包 `-race` PASS（101 RUN，9.917s+1.112s）；剩余口径与 `validateAgainstOrder` 逐字同源；expected 与 final 对 post-receipt 同源；多组/缺组/剩余 0/key/未知组均通过；未发现新回归；aftersales 2 个 base 既有失败非本 change
+- 阻断项: 0（B1/B2/B3 关闭；剩余为未覆盖/证据项）
+- 已知限制（owner/expiry）: 部分剩余/1 分余数/运费后置、并发投递、旧无组事件、`RunDisputeConsumer`/NATS JSON、CHAIN-03 未覆盖；B2 producer 空组/`JOIN` 失败无独立测试；无 groups + 非 G1 事件组边界未测；aftersales 2 个 base 既有失败非本 change；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: 作者 B1（按 ADR-0014 §7 把 registry required 收回到不新增必填，`shipmentEvent` 补可选 `dispute_id/resolved_at_unix`）；B2（producer 不再用 COALESCE G1，缺失/空组 fail-closed 或要求真实组）；B3（present 但不在订单的组 fail-closed）；补部分剩余/1 分/运费/并发/旧事件/JSON 测试；人类合入/Release；CHAIN-03 harness
+- 待办: 人类合入/Release；CHAIN-03 harness；硬化：补部分剩余/1 分/运费/并发/旧事件/JSON、producer 空组/无 shipment、无 groups 边界测试；AC-58 保持 `有引用`
 - AC 位移: 无（AC-58 仍 **有引用**；证据补充不升级）
-- 风险层/模型/轮次: R3; 模型: dispute event/组范围/行剩余/computeLineRefunds/after_sales key/registry/producer; 轮次: **reset 后 1/2**（ADR-0014 Accepted 后实现审查）; 升级: 无; 未决: 0（2 blocker 待修）
+- 风险层/模型/轮次: R3; 模型: dispute event/组范围/行剩余/computeLineRefunds/after_sales key/registry/producer; 轮次: **reset 后 2/2**（ADR-0014 Accepted 后实现审查）; 升级: 无; 未决: 0
 
 ### 2026-11-30 人类决定: SPEC0002-AC-COVERAGE-RETIRE-01 - ac-coverage 引用退场（R2，冻结例外）
 

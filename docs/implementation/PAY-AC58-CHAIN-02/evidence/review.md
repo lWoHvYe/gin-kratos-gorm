@@ -244,3 +244,59 @@ ADR-0014 的核心实现已到位：`validateAgainstOrder` 的剩余口径被 `d
 **FAIL（R3；B1/B2 blocker + B3/证据缺口）。** ADR-0014 的组范围、剩余口径、expected 同源、缺组 fail-closed、剩余 0 跳过、key 回退均实现；但 registry 仍带 round 2 的 required `dispute_id/status`、`shipmentEvent` 未补字段（与 ADR §7 及 task 声明不符），producer 的 `COALESCE` 又把缺失组当 G1（多组 legacy/缺失 shipment 会错组）。这两点会破坏滚动兼容与组归属，必须在合入前修复/对齐；错组 present 的 fail-closed 与部分剩余/1 分/运费/并发/旧事件证据为补充项。
 
 **release_status: NOT RELEASE；AC-58 仍 `有引用`；合入/Release 由人类决定。**
+
+---
+
+# ADR-0014 Round 2（reset 后 round 2/2；`2a3ade0`；chronological Round 4）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC58-CHAIN-02` |
+| 级别 / 阶段 / 风险层 | 契约 + 实现变更 / **代码** / **R3** |
+| 任务书 base..head | `a2a77dd..ff3dca3`（实现 `06e027c`/`2a3ade0`；docs `ff3dca3`） |
+| 审查时仓库 HEAD | `ff3dca3` |
+| 审查者 | `reviewer-pay-ac41-01`（同域复用；只读；只追加本段并更新台账/AC-58 验收表） |
+| 裁决 | **SCOPED-PASS（reset 后 2/2；0 blocker；B1–B3 关闭；列未覆盖）** |
+| 未覆盖 | 部分剩余、行金额 1 分余数、运费后置、并发投递、旧无组事件、`RunDisputeConsumer`/NATS JSON、CHAIN-03；B2 的 producer 空组/`JOIN` 失败无独立测试；无 groups 订单 + 非 G1 事件组的 fail-closed 边界未测 |
+| release_status | **NOT RELEASE**；AC-58 仍 `有引用`，不声称已验证 |
+
+## ADR2.0 结论摘要
+
+**B1/B2/B3 均关闭；0 blocker；SCOPED-PASS。** 作者 round 2 定向测试 **6/6 PASS**；`fulfillment + platform/events` 全包 `-race` PASS（101 RUN）；实现/证据的 range 说明已补。剩余为未覆盖/证据项，不影响本轮关闭：
+
+- **B1 关闭**：`registry.go:378` 的 `shipment.dispute_resolved` required 恢复为 `{shipment_no, order_no}`；`shipmentEvent`（`:132-149`）补 `dispute_id/resolved_at_unix`（omitempty）；`inventoryEvent` 的误加 `DisputeID` 已移除。与 ADR-0014 §7“不新增必填”一致。
+- **B2 关闭**：`delivery.go:739-742` 改为 `JOIN shipments s` 取 `s.fulfillment_group_no`，去掉 `COALESCE(...,'G1')`；`:752-754` 对空组返回 `Failed("dispute shipment has no fulfillment_group_no")`。producer 不再静默 G1。
+- **B3 关闭**：`disputeGroup` 在 `len(groups)>0` 时校验事件组属于订单（`dispute_consumer.go:147-158`）；不在则 `apperr.Failed("dispute event group is not part of the order")`；`TestAC58UnknownGroupFailsClosed` PASS，0 张单。
+- **范围**：evidence 已注明实现提交 `06e027c`/`2a3ade0` 与 `a2a77dd..HEAD` 中其他工作提交（Spec 0001/0002/0003/README、docs/guides 等）的区别；实现提交只含 fulfillment/aftersales/docs，无迁移/proto。ADR-0014 属本 change 契约；Spec v1.13.1 引用退场属另一 change。
+
+## ADR2.1 复跑
+
+```bash
+export GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOMODCACHE=$PWD/.tmp/modcache \
+       GOPATH=$PWD/.tmp/gopath GOFLAGS=-mod=readonly
+TEST_MYSQL_DSN='.../mall_ac58_r2adr?parseTime=true' \
+  go test -race ./internal/services/aftersales -run 'TestAC58' -count=1 -v
+# PASS MultiGroup / MissingGroup / Reopen / Key / Zero / UnknownGroup（6/6）
+TEST_MYSQL_DSN='.../mall_ac58_r2adr_f?parseTime=true' \
+  go test -race ./internal/services/fulfillment ./internal/platform/events -count=1
+# ok 9.917s + 1.112s（fulfillment-events-race 101 RUN）
+```
+
+- 剩余口径仍与 `validateAgainstOrder` 逐字同源（`status <> 'REJECTED'`、`line_no`、`quantity`）；`computeLineRefunds` expected 与 `CreateAfterSale` 的 `computedCent` 同源（post-receipt 运费 0）。
+- 多组缺组 fail-closed、单组回退、剩余 0 跳过+告警、`DISPUTE:<dispute_id>`/`DISPUTE:S:<shipment>`、旧 draft 无存量；未发现新回归。
+- aftersales 全包仍有 2 个 base 既有失败（AC12/Concurrent），非本 change；未触碰 Fulfillment receipt/shipment 事实。
+
+## ADR2.2 未覆盖 / 证据缺口（非 blocker）
+
+1. **部分剩余/1 分/运费**：现有 6 个测试覆盖 full remaining、remaining 0、两组；没有“部分剩余建部分单”、行金额非整除（1 分余数）、`freightResponsibilityEnabled` 运费后置补退。
+2. **并发/旧事件/JSON**：`RunDisputeConsumer`/NATS JSON、无 `dispute_id` 旧 producer 的 `DISPUTE:S:` 回退、并发投递/同 dispute 重投未端到端覆盖；`after_sale_items` 的 `REJECTED` 排除只靠代码同源。
+3. **B2 producer 边界**：`JOIN shipments` 无行（dispute 的 shipment 丢失）与空组 `Failed` 路径没有独立测试；`fulfillment` 全包只证明无回归。
+4. **B3 边界**：`len(order.groups)==0` 且事件组非 G1 时 `disputeGroup` 返回该组，`disputeItems` 无行 → 走“剩余 0 跳过”而非 fail-closed；该形态不会由新 producer 产生（新 producer 空组即 Failed），但边界未测。
+5. **CHAIN-03**：Payment 退款执行/四服务端到端仍未覆盖；AC-58 仍 `有引用`。
+6. **范围**：`a2a77dd..ff3dca3` 含其他工作的 Specs/docs 提交；实现提交已由 evidence 范围说明；Spec v1.13.1 引用退场不属本 change。
+
+## ADR2.3 结论
+
+**SCOPED-PASS（reset 后 2/2；0 blocker；B1–B3 关闭）。** registry 已按 ADR-0014 §7 恢复 `{shipment_no, order_no}` required 并补可选 `dispute_id/resolved_at_unix`；producer 用真实组、空组 fail-closed；consumer 对未知组 fail-closed；6/6 定向与 101 RUN 全包通过；剩余仅为已列明的未覆盖/证据项（部分剩余/1 分/运费、并发/旧事件/JSON、CHAIN-03、边界测试）。
+
+**release_status: NOT RELEASE；AC-58 仍 `有引用`；合入/Release 由人类决定。**

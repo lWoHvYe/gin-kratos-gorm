@@ -22,6 +22,23 @@
 | gate 完整性 | G2 5/5；G3 7/7 |
 | 备注 | 首次试点 change；B 独立（只拿 artifacts）；SCOPED-PASS 未覆盖：AfterSales 因果边、Payment 退款执行（AC-55 未验证）、首单并发、多组/跨实例 |
 
+
+### OPEN-WORK-R0-01（R0）
+
+| 指标 | 值 |
+|---|---|
+| R 层 | R0（非规范快照） |
+| mode 序列 | Direct（无 Spec/ADR/plan/mode card） |
+| phase gate | 无（R0） |
+| over-process | 无 |
+| phase bleed | 无 |
+| 轮次 | 1/1 PASS |
+| 返工 | 0 |
+| 覆盖 | open-work 事实刷新（T5 收口、AC-58 SCOPED-PASS、试点、未推数） |
+| 上下文规模 | 只读 open-work + 来源台账/§15 |
+| B 独立性 | 只拿 diff；未跑测试（纯文档） |
+| 备注 | 审查非阻断：`:24`/`:118` 的“8 个 commit”、`:86` 的“33 个未推送”为历史残留，下次快照校正 |
+
 ## 待办
 
 - 试点仍需 R0、R1、R2 各一个 change（PILOT 要求 4 个；R3 已由本 change 占位；R2 可用后续 T5/小实现 change 记录）。

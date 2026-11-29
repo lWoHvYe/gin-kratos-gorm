@@ -1,16 +1,16 @@
 ### 2026-11-29 实现变更: BUILD-INTEGRATION-TEST-01 - internal/integration 接入 make（R2）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R2 审查）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-build-integration-01`（独立 R2；1/1 **PASS**；见 `docs/implementation/BUILD-INTEGRATION-TEST-01/evidence/review.md`）
 - 级别: 实现变更（构建/Makefile）; 阶段: 代码; base..head: `2cd5ea5..a682e89`
 - Spec 和 ADR: 无（构建接线；不改 Spec/ADR）
-- 结论: 实现完成，**待独立 R2 审查**；release_status: NOT RELEASE
+- 结论: **PASS（R2 1/1；0 blocker）**——范围仅 `Makefile`+`docs/**`（1 hunk）；新步骤遵守 `test-dsn.sh` 约定（基 DSN 含 `/mall_integration_test`）、不新增 DSN 变量、缺 DSN 前置检查仍生效；独立复跑 1/1 PASS（-race，exit 0）；plan/evidence 的“只接线、未跑完整 `test-integration`、不改 CI”已如实声明；非阻断注记 N1–N7 见 review.md；release_status: NOT RELEASE
 - 内容: `make test-integration` 新增一步 `./internal/integration`（`test-dsn.sh ... chain`，-race）；不新增 DSN 变量/不改 CI
 - 验证: 新步骤用基 DSN（`/mall_integration_test`）→ **1/1 PASS**（`make-step.txt`）；缺 DSN 前置检查不变
 - 已知限制（owner/expiry）: 只接线；本地/CI 需自备 MySQL 与基 DSN；未跑完整 `test-integration`。owner `lead`；expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R2 → Plan → Implement；G2+G3；试点记录见 `docs/implementation/ab-mode-observation.md`
-- 待办: 独立 R2 审查；人类合入
+- 待办: 人类合入（合入提交补 `Reviewed-by` 尾注）；非阻断注记 N1–N7 见 review.md（记账/措辞/cgo 前置/固定库名等，均不阻断）；可选：在已知限制补 `-race` 需 cgo 一句
 - AC 位移: 无
-- 风险层/模型/轮次: R2; 模型: 构建目标; 轮次: 0/2; 升级: 无; 未决: 0
+- 风险层/模型/轮次: R2; 模型: 变更切片（`test-integration` 接线）; 轮次: 1/2 PASS; 升级: 无; 未决: 0
 
 ### 2026-11-29 契约变更: SPEC0001-REFSYNC-01 - SPEC-0001 §16.2 引用同步债关闭（R1 PASS）
 

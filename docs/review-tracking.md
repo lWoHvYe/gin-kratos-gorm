@@ -1,3 +1,15 @@
+### 2026-11-29 审查裁决: AC-27-OPS-CONV-01 - T5 补审 NOWB 终态① 收敛 SCOPED-PASS（runbook 声明收窄）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac27-ops-conv-01`（独立 subagent，未参与写作）; 级别: 实现变更（test-only）; 阶段: 代码; base..head: `cd34f70..8040776`（复跑 `8040776`；测试文件 blob `3b2f803`，HEAD `8bb4dc2` 同 blob）
+- Spec 和 ADR: SPEC-0001 v1.7（approved，historical）AC-27A IF/§16.2；SPEC-0002 v1.13 AC-50/69/71；ADR-0005 Rev 1.3；ADR-0007 Rev 2.3 + ops-manual errata 1.1（仅用于收窄）
+- 结论: SCOPED-PASS（本范围；无阻断）；范围: `TestOpsReplayNowbRearmConvergesToPre` + OPS-P5b D1/D5 复跑（test-only，无生产代码）；未覆盖: carrier-first runbook/S6-first/audit/version CAS/task re-arm、AfterSales task/worker、terminal ②/AC-62（PAY-OPS-MANUAL-02 已覆盖）、AC-27A 告警/迟到 shipment、AC-50/69/71 全量、AC-27 全量/Release；release_status: NOT RELEASE
+- 取代: 无（T5 补审；与 2026-11-28 reviewer-ac27ops SCOPED-PASS 一致）
+- 阻断项: 无（本范围）；已知限制 KL-1: “runbook re-arm/real S6”声明过宽，实际为 **pre-abandon admission re-arm**（无 carrier 预检/审计/version CAS/task；S6 为 fake port）；owner `lead`/`ops`；expiry 2026-12-31；范围 AC-27-NOWB-01 ①/AC-27-LIVE-01 证据；影响 INV-51/INV-52；待人类接受；不阻断本测试断言
+- 待办: 人类接受 KL-1；合入/推送；AC-27 整体仍 有引用
+- AC 位移: 无（AC-27/27A 有引用；AC-27-NOWB-01/LIVE-01 有引用；AC-50 已验证、AC-69/71 有引用 不变；不声称 AC-VERIFIED）
+- 风险层/模型/轮次: R3; 模型: 变更+相邻; 轮次: 2/2（2026-11-28 初判 + 2026-11-29 T5 补审；无 FAIL/升级）; 未决: 0（KL-1 待人类接受）
+- 验证: `8040776`；go build ./... PASS；go vet PASS；`-run TestOpsReplay` PASS 5.580s（4/4）；`-race` 6.736s；单跑 1.262s；order 全包 268.191s（MySQL/NATS，非 SKIP）；`git diff --check cd34f70 8040776` 0；独立 oracle: DB orders PAID、admission PRE/PRE v4、permit CONSUMED、group ALLOCATED/NONE/HELD、commitment 1 RESERVED、outbox 2 admitted + 1 release
+
 ### 2026-11-29 人类批准: AC-27-LIVE-01 - SCOPED-PASS + explicit Refund RPC known limitation
 
 - Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-ac27-live-01`（R3 2/2 SCOPED-PASS；`c163204..db2fac8`；N-1…N-5 收口 `6c4ffe7`）

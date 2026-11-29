@@ -1,3 +1,16 @@
+### 2026-11-29 契约变更: ERRCODE-01 - 业务错误码（SPEC-0003 draft + ADR-0012）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立契约审查；人类批准前不实现）
+- 级别: 契约变更; 阶段: Spec; base..head: `21b79e6..<本次 docs 提交>`（无代码 diff）
+- Spec 和 ADR: `specs/0003-business-error-codes/spec.md` **v0.1-draft**；`docs/adr/0012-business-error-codes.md` **Proposed**
+- 声称受影响的其他 Spec 的 AC: SPEC-0002 AC-39/41/42/44/45/47/49/57/59/64 的“返回 `CODE`”子句；SPEC-0001 同表错误码子句（正文不改，批准后由台账注记解释）
+- 结论: 草案完成，**待契约审查 + 人类批准**；release_status: NOT RELEASE
+- 决定: transport gRPC code 不变；新增闭集 `reason`（19 个 AC 点名码 + `INTERNAL`），gRPC `ErrorInfo.reason` + BFF `code` 双端同源；无行为变更；按服务分批迁移
+- 未决: `[NEEDS CLARIFICATION]` BFF 错误 JSON 现有 `code` 字段是否被 generic code 占用（若占用则 reason 放新增字段）；批准前确认
+- 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
+- AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
+- 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 0/2; 升级: 无; 未决: 1（BFF 字段名）
+
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R2 审查）

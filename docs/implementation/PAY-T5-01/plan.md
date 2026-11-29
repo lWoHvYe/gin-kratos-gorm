@@ -69,6 +69,6 @@
 
 - **AC-43 CANCELLED 分支（FEATURE-GAP）**：`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8；当前 `auto-not-payable` 路径不满足，需独立 change。owner `Developer`；expiry 2026-12-31。
 - **错误码约定未决（系统性）**：AC 文本点名的 `SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN`/`PAYMENT_AMOUNT_MISMATCH`/`DUPLICATE_PAYMENT`/`INVENTORY_NOT_READY` 全仓不存在；现有实现用 generic code + message。影响 AC-39/41/42/44/45/47/49/57/59/64。**需 PO 一次裁决**（"message 承载" 还是 "新增 code enum"）。owner `PO`；expiry 2026-12-31。
-- FEATURE-GAP 9 条 + BLOCKED 3 条不在本 change：AC-39/41/44/45/47/49/56/59/64、AC-42/61/66；owner `Developer`/`PO`；expiry 2026-12-31。
+- FEATURE-GAP 10 条（含 AC-43 CANCELLED 分支）+ BLOCKED 3 条不在本 change：AC-39/41/44/45/47/49/56/59/64、AC-42/61/66；owner `Developer`/`PO`；expiry 2026-12-31。
 - AC-62 普通售后 release 的跨服务 task 校验是既有 known limitation；本 change 只能补"已覆盖路径"证据。
 - AC-51/65/67 即使证据充分，也仍可能保持"有引用"（Release 口径由人类）。

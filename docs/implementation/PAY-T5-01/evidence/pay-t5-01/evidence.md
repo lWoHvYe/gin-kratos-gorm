@@ -20,12 +20,12 @@
 
 | AC | 现有证据（测试） | 结果 |
 |---|---|---|
-| AC-50 | `ac50_review_integration_test.go`、`ac50_review_audit_fault_test.go`、`ac50_review_race_test.go` | order 子集：**50 RUN / 50 PASS / 0 SKIP / 0 FAIL** |
+| AC-50 | `ac50_review_integration_test.go`、`ac50_review_audit_fault_test.go`、`ac50_review_race_test.go` | order 子集：**143 RUN / 143 PASS / 0 SKIP / 0 FAIL**（含 cited 的 `TestAdmitRefund*`、`TestTccCancel`、`TestTCCReview`） |
 | AC-51 | `t17_evidence_integration_test.go`、`tcc_review_integration_test.go` | 同上 |
 | AC-60 | `t5_ac60_ac63_integration_test.go`、`t5_migration_integration_test.go` | 同上 |
 | AC-63 | `t5_ac60_ac63_integration_test.go`（legacy 24h ack / Payment 最后） | 同上 |
 | AC-65 | `t17_evidence_integration_test.go`、`tcc_*` | 同上 |
-| AC-67 | `refund_admission_integration_test.go`（order 子集）+ `zero_refund_integration_test.go`（aftersales） | order 50/50；aftersales **9 RUN / 9 PASS / 0 SKIP / 0 FAIL** |
+| AC-67 | `refund_admission_integration_test.go`（order 子集）+ `zero_refund_integration_test.go`（aftersales） | order 143/143；aftersales **9 RUN / 9 PASS / 0 SKIP / 0 FAIL** |
 | AC-68 | `aftersales/zero_refund_integration_test.go` | aftersales 9/9 |
 
 命令与逐条输出：`b0-order.txt`、`b0-aftersales.txt`；计数：`test-counts.txt`；HEAD：`head.txt`。
@@ -37,7 +37,7 @@
 | AC | 新增测试 | 断言 | 结果 |
 |---|---|---|---|
 | AC-43 | `payment/t5_ac43_test.go`：`TestAC43CallbackPersistsCaptureAndSettlementTask` | 走 `Callback`（生产入口）：capture（`captured_cent=1000` 由 `updateIntentStatus` 写入）与 `payment_settlement_tasks` 同事务落库；结算失败后任务 `PENDING`、`attempts=0`；新 worker 续跑 → `DONE`；`MarkPaid` 恰好成功一次；完成任务不被再次 claim | PASS（`-race`） |
-| AC-43 | `TestAC43SettlementResumesAfterLeaseExpiry` | 崩溃 owner 占租约 → 租约过期 → 新 worker 可 resume 同一持久任务 → `DONE` | PASS（`-race`） |
+| AC-43 | `TestAC43SettlementResumesAfterLeaseExpiry` | 崩溃 owner 占租约 → 租约过期 → 新 owner 可 claim 同一持久任务并推进到 `DONE`（真正 worker 结算由上一行覆盖） | PASS（`-race`） |
 | AC-57 | `fulfillment/t5_ac57_test.go`：`TestAC57ReceiptGates` | `CREATED`/`CANCELLED` 拒绝且无 receipt/状态副作用；重复收货幂等（1 条事实）；未决争议拒绝 | PASS（`-race`） |
 
 证据：`b1-ac43-race.txt`（2 PASS）、`b1-ac57-race.txt`（1 PASS）。

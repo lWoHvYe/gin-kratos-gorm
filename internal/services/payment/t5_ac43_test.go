@@ -167,4 +167,4 @@ func TestAC43SettlementResumesAfterLeaseExpiry(t *testing.T) {
 // not verified here. ADR-0007 Amd1 §4.5/§4.8 requires the capture correction to
 // carry non_effective_capture=true and refund_id=pay:<payment_no>:cancel via
 // refundNonEffective; the reachable cancel path currently uses refundUnpayable
-// (auto-not-payable, non_effective_capture absent). See PAY-T5-01 evidence §5.
+// (auto-not-payable, non_effective_capture absent). See PAY-T5-01 evidence §3.1/§4.

@@ -1,4 +1,4 @@
-# cmd: TEST_MYSQL_DSN=mall_payment_t5b1b go test -race ./internal/services/payment -run TestAC43 -count=1 -v
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_payment_t5b1b?parseTime=true' go test -race ./internal/services/payment -run TestAC43 -count=1 -v
 === RUN   TestAC43CallbackPersistsCaptureAndSettlementTask
 --- PASS: TestAC43CallbackPersistsCaptureAndSettlementTask (0.22s)
 === RUN   TestAC43SettlementResumesAfterLeaseExpiry

@@ -1,20 +1,20 @@
-# cmd: TEST_MYSQL_DSN=mall_aftersales_t5b0 go test ./internal/services/aftersales -run TestZero|TestAC50Review|TestT5 -count=1 -v
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_aftersales_t5b0?parseTime=true' go test ./internal/services/aftersales -run 'TestZero|TestAC50Review|TestT5' -count=1 -v
 === RUN   TestZeroAfterSaleRefundTaskCompletesWithoutPayment
---- PASS: TestZeroAfterSaleRefundTaskCompletesWithoutPayment (0.63s)
+--- PASS: TestZeroAfterSaleRefundTaskCompletesWithoutPayment (0.41s)
 === RUN   TestZeroAfterSaleCancelFailureRetriesWithoutS19
---- PASS: TestZeroAfterSaleCancelFailureRetriesWithoutS19 (0.69s)
+--- PASS: TestZeroAfterSaleCancelFailureRetriesWithoutS19 (0.52s)
 === RUN   TestZeroAfterSaleS19WrittenThenCrashIsIdempotent
---- PASS: TestZeroAfterSaleS19WrittenThenCrashIsIdempotent (0.71s)
+--- PASS: TestZeroAfterSaleS19WrittenThenCrashIsIdempotent (0.33s)
 === RUN   TestZeroReturnRefundRequiresRestockBeforeAdmission
---- PASS: TestZeroReturnRefundRequiresRestockBeforeAdmission (0.70s)
+--- PASS: TestZeroReturnRefundRequiresRestockBeforeAdmission (0.47s)
 === RUN   TestZeroRefundTaskExhaustionFailsPermanent
---- PASS: TestZeroRefundTaskExhaustionFailsPermanent (0.91s)
+--- PASS: TestZeroRefundTaskExhaustionFailsPermanent (0.45s)
 === RUN   TestZeroRefundDoesNotRequirePaymentClient
---- PASS: TestZeroRefundDoesNotRequirePaymentClient (0.59s)
+--- PASS: TestZeroRefundDoesNotRequirePaymentClient (0.32s)
 === RUN   TestZeroAfterSaleEndToEndCreateApproveRefundWithoutPayment
---- PASS: TestZeroAfterSaleEndToEndCreateApproveRefundWithoutPayment (0.63s)
+--- PASS: TestZeroAfterSaleEndToEndCreateApproveRefundWithoutPayment (0.58s)
 === RUN   TestZeroAfterSaleApprovalRejectsPositiveAmount
---- PASS: TestZeroAfterSaleApprovalRejectsPositiveAmount (0.55s)
+--- PASS: TestZeroAfterSaleApprovalRejectsPositiveAmount (0.30s)
 === RUN   TestZeroSystemShortageRefundUsesZeroTask
---- PASS: TestZeroSystemShortageRefundUsesZeroTask (0.62s)
-ok  	gin-kratos-gorm/internal/services/aftersales	6.159s
+--- PASS: TestZeroSystemShortageRefundUsesZeroTask (0.40s)
+ok  	gin-kratos-gorm/internal/services/aftersales	3.907s

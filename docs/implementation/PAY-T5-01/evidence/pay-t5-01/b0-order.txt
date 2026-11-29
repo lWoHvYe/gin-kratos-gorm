@@ -1,102 +1,288 @@
-# cmd: TEST_MYSQL_DSN=mall_order_t5b0 TEST_NATS_URL=nats://127.0.0.1:4222 go test ./internal/services/order -run TestAC50Review|TestT17|TestAC60|TestAC63|TestLegacy24h|TestRefundReleaseAck|TestT5RealMigration -count=1 -v
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b0?parseTime=true' TEST_NATS_URL=nats://127.0.0.1:4222 go test ./internal/services/order -run 'TestAC50Review|TestT17|TestAC60|TestAC63|TestLegacy24h|TestRefundReleaseAck|TestT5RealMigration|TestAdmitRefund|TestTccCancel|TestTCCReview' -count=1 -v
 === RUN   TestAC50ReviewAuditAndRearmRetention
---- PASS: TestAC50ReviewAuditAndRearmRetention (1.45s)
+--- PASS: TestAC50ReviewAuditAndRearmRetention (1.07s)
 === RUN   TestAC50ReviewCrashReplayConverges
---- PASS: TestAC50ReviewCrashReplayConverges (1.33s)
+--- PASS: TestAC50ReviewCrashReplayConverges (0.96s)
 === RUN   TestAC50ReviewShipCancelRace
---- PASS: TestAC50ReviewShipCancelRace (0.88s)
+--- PASS: TestAC50ReviewShipCancelRace (0.95s)
 === RUN   TestAC50ReviewConsumerNoAutoPre
---- PASS: TestAC50ReviewConsumerNoAutoPre (0.74s)
+--- PASS: TestAC50ReviewConsumerNoAutoPre (0.90s)
 === RUN   TestAC50ReviewMapping
---- PASS: TestAC50ReviewMapping (0.73s)
+--- PASS: TestAC50ReviewMapping (0.84s)
 === RUN   TestAC50ReviewZeroNotPersisted
---- PASS: TestAC50ReviewZeroNotPersisted (0.72s)
+--- PASS: TestAC50ReviewZeroNotPersisted (0.88s)
 === RUN   TestAC50ReviewLegacy
---- PASS: TestAC50ReviewLegacy (1.01s)
+--- PASS: TestAC50ReviewLegacy (0.95s)
 === RUN   TestAC50ReviewReplay
---- PASS: TestAC50ReviewReplay (0.91s)
+--- PASS: TestAC50ReviewReplay (1.11s)
 === RUN   TestAC50ReviewPartialUnshipped
---- PASS: TestAC50ReviewPartialUnshipped (0.79s)
+--- PASS: TestAC50ReviewPartialUnshipped (0.86s)
 === RUN   TestAC50ReviewPartialConsumedUnshipped
---- PASS: TestAC50ReviewPartialConsumedUnshipped (0.96s)
+--- PASS: TestAC50ReviewPartialConsumedUnshipped (0.69s)
 === RUN   TestAC50ReviewPartialShipped
---- PASS: TestAC50ReviewPartialShipped (0.86s)
+--- PASS: TestAC50ReviewPartialShipped (0.78s)
 === RUN   TestAC50ReviewPartialUnclassifiable
---- PASS: TestAC50ReviewPartialUnclassifiable (0.83s)
+--- PASS: TestAC50ReviewPartialUnclassifiable (0.79s)
 === RUN   TestAC50ReviewPartialPreseedUnshipped
---- PASS: TestAC50ReviewPartialPreseedUnshipped (0.93s)
+--- PASS: TestAC50ReviewPartialPreseedUnshipped (0.94s)
 === RUN   TestAC50ReviewWholeGroupProjectionShipped
---- PASS: TestAC50ReviewWholeGroupProjectionShipped (0.90s)
+--- PASS: TestAC50ReviewWholeGroupProjectionShipped (1.04s)
 === RUN   TestAC50ReviewLegacyUnclassifiable
---- PASS: TestAC50ReviewLegacyUnclassifiable (0.82s)
+--- PASS: TestAC50ReviewLegacyUnclassifiable (0.94s)
 === RUN   TestAC50ReviewZeroTransientNoWrites
---- PASS: TestAC50ReviewZeroTransientNoWrites (0.92s)
+--- PASS: TestAC50ReviewZeroTransientNoWrites (0.78s)
 === RUN   TestAC50ReviewZeroNoWaybillThenCancelled
---- PASS: TestAC50ReviewZeroNoWaybillThenCancelled (0.88s)
+--- PASS: TestAC50ReviewZeroNoWaybillThenCancelled (0.93s)
+=== RUN   TestTCCReviewTx2BatchGateRollsBack
+--- PASS: TestTCCReviewTx2BatchGateRollsBack (1.05s)
 === RUN   TestAC50ReviewUnknownProbeStatus
---- PASS: TestAC50ReviewUnknownProbeStatus (0.88s)
+--- PASS: TestAC50ReviewUnknownProbeStatus (0.76s)
 === RUN   TestAC50ReviewOrdinaryAfterSaleNoApplicationRow
---- PASS: TestAC50ReviewOrdinaryAfterSaleNoApplicationRow (1.05s)
+--- PASS: TestAC50ReviewOrdinaryAfterSaleNoApplicationRow (0.89s)
 === RUN   TestAC50ReviewConcurrent
---- PASS: TestAC50ReviewConcurrent (1.04s)
+--- PASS: TestAC50ReviewConcurrent (0.85s)
 === RUN   TestAC50ReviewConcurrentCancelled
---- PASS: TestAC50ReviewConcurrentCancelled (0.94s)
+--- PASS: TestAC50ReviewConcurrentCancelled (0.90s)
 === RUN   TestAC50ReviewTx2Disappeared
---- PASS: TestAC50ReviewTx2Disappeared (0.83s)
+--- PASS: TestAC50ReviewTx2Disappeared (0.71s)
 === RUN   TestAC50ReviewLateCancelDoesNotWash
---- PASS: TestAC50ReviewLateCancelDoesNotWash (0.89s)
+--- PASS: TestAC50ReviewLateCancelDoesNotWash (0.81s)
 === RUN   TestLegacy24hAckThenPaymentAndExpiredRefund
---- PASS: TestLegacy24hAckThenPaymentAndExpiredRefund (1.11s)
+--- PASS: TestLegacy24hAckThenPaymentAndExpiredRefund (0.93s)
 === RUN   TestLegacy24hFailedAckKeepsCompensatingAndPaysNothing
---- PASS: TestLegacy24hFailedAckKeepsCompensatingAndPaysNothing (0.97s)
+--- PASS: TestLegacy24hFailedAckKeepsCompensatingAndPaysNothing (0.99s)
 === RUN   TestLegacy24hPaymentFailureKeepsCompensating
---- PASS: TestLegacy24hPaymentFailureKeepsCompensating (1.02s)
+--- PASS: TestLegacy24hPaymentFailureKeepsCompensating (1.19s)
+=== RUN   TestAdmitRefundPreShipAndIdempotent
+--- PASS: TestAdmitRefundPreShipAndIdempotent (0.96s)
+=== RUN   TestAdmitRefundConsumedPermitTwoPhase
+--- PASS: TestAdmitRefundConsumedPermitTwoPhase (1.03s)
+=== RUN   TestAdmitRefundZeroAmountOrder
+--- PASS: TestAdmitRefundZeroAmountOrder (0.91s)
+=== RUN   TestAdmitRefundSystemZeroShortCircuit
+--- PASS: TestAdmitRefundSystemZeroShortCircuit (1.03s)
+=== RUN   TestAdmitRefundSystemZeroConsumedPermit
+=== RUN   TestAdmitRefundSystemZeroConsumedPermit/cancelled
+=== RUN   TestAdmitRefundSystemZeroConsumedPermit/already_shipped
+--- PASS: TestAdmitRefundSystemZeroConsumedPermit (1.59s)
+    --- PASS: TestAdmitRefundSystemZeroConsumedPermit/cancelled (0.78s)
+    --- PASS: TestAdmitRefundSystemZeroConsumedPermit/already_shipped (0.81s)
+=== RUN   TestAdmitRefundSystemZeroRejectsMismatchedFacts
+=== RUN   TestAdmitRefundSystemZeroRejectsMismatchedFacts/positive_amount
+=== RUN   TestAdmitRefundSystemZeroRejectsMismatchedFacts/positive_order
+=== RUN   TestAdmitRefundSystemZeroRejectsMismatchedFacts/no_zero_settlement_identity
+--- PASS: TestAdmitRefundSystemZeroRejectsMismatchedFacts (1.05s)
+    --- PASS: TestAdmitRefundSystemZeroRejectsMismatchedFacts/positive_amount (0.02s)
+    --- PASS: TestAdmitRefundSystemZeroRejectsMismatchedFacts/positive_order (0.02s)
+    --- PASS: TestAdmitRefundSystemZeroRejectsMismatchedFacts/no_zero_settlement_identity (0.09s)
 === RUN   TestRefundReleaseAckAdvancesReceipt
---- PASS: TestRefundReleaseAckAdvancesReceipt (0.89s)
+--- PASS: TestRefundReleaseAckAdvancesReceipt (0.78s)
 === RUN   TestRefundReleaseAckFailedAndUnknown
---- PASS: TestRefundReleaseAckFailedAndUnknown (0.99s)
+--- PASS: TestRefundReleaseAckFailedAndUnknown (0.86s)
+=== RUN   TestAdmitRefundSingleGroupEmitsImmediately
+--- PASS: TestAdmitRefundSingleGroupEmitsImmediately (1.01s)
+=== RUN   TestAdmitRefundPostDoesNotWriteReleaseOutbox
+--- PASS: TestAdmitRefundPostDoesNotWriteReleaseOutbox (0.97s)
+=== RUN   TestAdmitRefundReleaseOutboxFailureRollsBackAdmission
+--- PASS: TestAdmitRefundReleaseOutboxFailureRollsBackAdmission (0.88s)
+=== RUN   TestAdmitRefundSystemZeroWritesOrderLevelRelease
+--- PASS: TestAdmitRefundSystemZeroWritesOrderLevelRelease (0.88s)
+=== RUN   TestAdmitRefundSystemZeroPostWritesNoReleaseOutbox
+--- PASS: TestAdmitRefundSystemZeroPostWritesNoReleaseOutbox (0.72s)
+=== RUN   TestAdmitRefundRemoteAdmissionPreWritesOrderLevelRelease
+--- PASS: TestAdmitRefundRemoteAdmissionPreWritesOrderLevelRelease (0.88s)
+=== RUN   TestAdmitRefundUnsupportedReleaseSourceRejects
+--- PASS: TestAdmitRefundUnsupportedReleaseSourceRejects (1.21s)
+=== RUN   TestAdmitRefundEmptySourceDefaultsToAfterSale
+--- PASS: TestAdmitRefundEmptySourceDefaultsToAfterSale (0.90s)
+=== RUN   TestAdmitRefundSystemShortageSource
+--- PASS: TestAdmitRefundSystemShortageSource (0.86s)
+=== RUN   TestAdmitRefundMissingWarehouseRejectsRelease
+--- PASS: TestAdmitRefundMissingWarehouseRejectsRelease (0.96s)
+=== RUN   TestAdmitRefundMissingGroupRejectsRelease
+--- PASS: TestAdmitRefundMissingGroupRejectsRelease (0.84s)
+=== RUN   TestAdmitRefundNoOrderItemsFailsClosed
+--- PASS: TestAdmitRefundNoOrderItemsFailsClosed (0.94s)
+=== RUN   TestTccCancelDecision
+=== RUN   TestTccCancelDecision/unpaid_pending_cancels_locally
+=== RUN   TestTccCancelDecision/captured_pending_is_refunded
+=== RUN   TestTccCancelDecision/paid_order_is_refunded
+=== RUN   TestTccCancelDecision/zero-amount_paid_stays_paid
+=== RUN   TestTccCancelDecision/refunding_is_terminal
+=== RUN   TestTccCancelDecision/cancelled_is_terminal
+--- PASS: TestTccCancelDecision (0.00s)
+    --- PASS: TestTccCancelDecision/unpaid_pending_cancels_locally (0.00s)
+    --- PASS: TestTccCancelDecision/captured_pending_is_refunded (0.00s)
+    --- PASS: TestTccCancelDecision/paid_order_is_refunded (0.00s)
+    --- PASS: TestTccCancelDecision/zero-amount_paid_stays_paid (0.00s)
+    --- PASS: TestTccCancelDecision/refunding_is_terminal (0.00s)
+    --- PASS: TestTccCancelDecision/cancelled_is_terminal (0.00s)
+=== RUN   TestTccCancelKeepsLifecycleAndSetsRefundState
+--- PASS: TestTccCancelKeepsLifecycleAndSetsRefundState (1.29s)
 === RUN   TestT17SigmaMismatchWritesAuditAndNeverCallsPayment
---- PASS: TestT17SigmaMismatchWritesAuditAndNeverCallsPayment (0.83s)
+--- PASS: TestT17SigmaMismatchWritesAuditAndNeverCallsPayment (0.97s)
 === RUN   TestT17RefundingRejectsConcurrentAuthorizeShipment
---- PASS: TestT17RefundingRejectsConcurrentAuthorizeShipment (1.14s)
+--- PASS: TestT17RefundingRejectsConcurrentAuthorizeShipment (1.47s)
 === RUN   TestT17CrashAfterTx1ResumesOnlyUnfinishedGroups
---- PASS: TestT17CrashAfterTx1ResumesOnlyUnfinishedGroups (1.00s)
+--- PASS: TestT17CrashAfterTx1ResumesOnlyUnfinishedGroups (1.34s)
 === RUN   TestT17PartialGroupFailureBlocksAllPaymentsAndStaysRecoverable
---- PASS: TestT17PartialGroupFailureBlocksAllPaymentsAndStaysRecoverable (1.01s)
+--- PASS: TestT17PartialGroupFailureBlocksAllPaymentsAndStaysRecoverable (1.10s)
 === RUN   TestT17LegacyNoGroupUsesG1OnlyWithEvidence
 === RUN   TestT17LegacyNoGroupUsesG1OnlyWithEvidence/line_evidence_maps_the_historical_order_to_G1
 === RUN   TestT17LegacyNoGroupUsesG1OnlyWithEvidence/no_group_and_no_line_evidence_fails_closed_without_guessing_G1
---- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence (1.99s)
-    --- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence/line_evidence_maps_the_historical_order_to_G1 (1.13s)
-    --- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence/no_group_and_no_line_evidence_fails_closed_without_guessing_G1 (0.86s)
+--- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence (1.93s)
+    --- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence/line_evidence_maps_the_historical_order_to_G1 (1.05s)
+    --- PASS: TestT17LegacyNoGroupUsesG1OnlyWithEvidence/no_group_and_no_line_evidence_fails_closed_without_guessing_G1 (0.88s)
 === RUN   TestT17ShippedGroupPostWritesNoReleaseAndNoRestock
---- PASS: TestT17ShippedGroupPostWritesNoReleaseAndNoRestock (1.34s)
+--- PASS: TestT17ShippedGroupPostWritesNoReleaseAndNoRestock (1.33s)
+=== RUN   TestAdmitRefundLineCompositionPersists
+--- PASS: TestAdmitRefundLineCompositionPersists (1.53s)
+=== RUN   TestAdmitRefundLineOverLimitWritesNothing
+--- PASS: TestAdmitRefundLineOverLimitWritesNothing (1.06s)
+=== RUN   TestAdmitRefundLineSumMismatchWritesNothing
+--- PASS: TestAdmitRefundLineSumMismatchWritesNothing (1.14s)
+=== RUN   TestAdmitRefundLegacyCompositionRejectsLines
+--- PASS: TestAdmitRefundLegacyCompositionRejectsLines (0.97s)
+=== RUN   TestAdmitRefundPositiveFreightWritesFreightLine
+--- PASS: TestAdmitRefundPositiveFreightWritesFreightLine (0.97s)
+=== RUN   TestAdmitRefundLineRemainingIncludesSettled
+--- PASS: TestAdmitRefundLineRemainingIncludesSettled (1.13s)
+=== RUN   TestAdmitRefundResponsibilityValidation
+--- PASS: TestAdmitRefundResponsibilityValidation (1.70s)
+=== RUN   TestAdmitRefundQuantityOverLimit
+--- PASS: TestAdmitRefundQuantityOverLimit (1.10s)
+=== RUN   TestAdmitRefundConcurrentSameLine
+--- PASS: TestAdmitRefundConcurrentSameLine (1.02s)
+=== RUN   TestAdmitRefundLegacyCompositionAmountOnlyAllowed
+--- PASS: TestAdmitRefundLegacyCompositionAmountOnlyAllowed (0.92s)
+=== RUN   TestAdmitRefundMixedLegacyCompositionRejectsLines
+--- PASS: TestAdmitRefundMixedLegacyCompositionRejectsLines (0.93s)
 === RUN   TestAC60HistoricalPaidReadBackfillRefundShip
 === RUN   TestAC60HistoricalPaidReadBackfillRefundShip/read_and_backfill_unique_capture
 === RUN   TestAC60HistoricalPaidReadBackfillRefundShip/refund_with_after-sale_identity_and_idempotent_retry
 === RUN   TestAC60HistoricalPaidReadBackfillRefundShip/shipping_after_legacy_resolution
---- PASS: TestAC60HistoricalPaidReadBackfillRefundShip (3.73s)
-    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/read_and_backfill_unique_capture (1.30s)
-    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/refund_with_after-sale_identity_and_idempotent_retry (1.40s)
-    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/shipping_after_legacy_resolution (1.03s)
+--- PASS: TestAC60HistoricalPaidReadBackfillRefundShip (3.60s)
+    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/read_and_backfill_unique_capture (0.97s)
+    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/refund_with_after-sale_identity_and_idempotent_retry (1.30s)
+    --- PASS: TestAC60HistoricalPaidReadBackfillRefundShip/shipping_after_legacy_resolution (1.32s)
 === RUN   TestAC63LegacyResolutionAndQueue
 === RUN   TestAC63LegacyResolutionAndQueue/unique_capture_resolves
 === RUN   TestAC63LegacyResolutionAndQueue/ambiguous_capture_queues
 === RUN   TestAC63LegacyResolutionAndQueue/no_capture_zero_expires_to_EXPIRED_ZERO
 === RUN   TestAC63LegacyResolutionAndQueue/captured_unshipped_enters_COMPENSATING_and_does_not_release
---- PASS: TestAC63LegacyResolutionAndQueue (3.83s)
-    --- PASS: TestAC63LegacyResolutionAndQueue/unique_capture_resolves (1.10s)
-    --- PASS: TestAC63LegacyResolutionAndQueue/ambiguous_capture_queues (0.91s)
-    --- PASS: TestAC63LegacyResolutionAndQueue/no_capture_zero_expires_to_EXPIRED_ZERO (0.88s)
+--- PASS: TestAC63LegacyResolutionAndQueue (3.67s)
+    --- PASS: TestAC63LegacyResolutionAndQueue/unique_capture_resolves (0.81s)
+    --- PASS: TestAC63LegacyResolutionAndQueue/ambiguous_capture_queues (1.28s)
+    --- PASS: TestAC63LegacyResolutionAndQueue/no_capture_zero_expires_to_EXPIRED_ZERO (0.64s)
     --- PASS: TestAC63LegacyResolutionAndQueue/captured_unshipped_enters_COMPENSATING_and_does_not_release (0.94s)
 === RUN   TestAC60LegacyRefundAllocationIdempotent
---- PASS: TestAC60LegacyRefundAllocationIdempotent (0.98s)
+--- PASS: TestAC60LegacyRefundAllocationIdempotent (1.38s)
 === RUN   TestAC60ShippingConfirmsHeldAndBlocksMissing
 === RUN   TestAC60ShippingConfirmsHeldAndBlocksMissing/HELD_is_confirmed_before_the_permit
 === RUN   TestAC60ShippingConfirmsHeldAndBlocksMissing/MISSING_fails_closed_and_keeps_the_permit
---- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing (1.95s)
-    --- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing/HELD_is_confirmed_before_the_permit (1.05s)
-    --- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing/MISSING_fails_closed_and_keeps_the_permit (0.90s)
+--- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing (1.78s)
+    --- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing/HELD_is_confirmed_before_the_permit (1.18s)
+    --- PASS: TestAC60ShippingConfirmsHeldAndBlocksMissing/MISSING_fails_closed_and_keeps_the_permit (0.59s)
 === RUN   TestT5RealMigrationSchemaAndAC60Backfill
---- PASS: TestT5RealMigrationSchemaAndAC60Backfill (2.47s)
-ok  	gin-kratos-gorm/internal/services/order	46.720s
+--- PASS: TestT5RealMigrationSchemaAndAC60Backfill (1.78s)
+=== RUN   TestTccCancelSigmaMismatchWritesAuditBatchOnly
+--- PASS: TestTccCancelSigmaMismatchWritesAuditBatchOnly (0.62s)
+=== RUN   TestTccCancelPrecheckFailureAuditDoesNotBlockNextAttempt
+--- PASS: TestTccCancelPrecheckFailureAuditDoesNotBlockNextAttempt (0.70s)
+=== RUN   TestTccCancelCreatesBatchApplicationsAndRevokesPermits
+--- PASS: TestTccCancelCreatesBatchApplicationsAndRevokesPermits (0.57s)
+=== RUN   TestTccCancelConsumedPermitWritesRemoteAdmissionWithoutRevoking
+--- PASS: TestTccCancelConsumedPermitWritesRemoteAdmissionWithoutRevoking (0.59s)
+=== RUN   TestTccCancelLegacyOrderInitializesG1Permit
+--- PASS: TestTccCancelLegacyOrderInitializesG1Permit (0.55s)
+=== RUN   TestTccCancelShippedGroupIsPostShipAllowed
+--- PASS: TestTccCancelShippedGroupIsPostShipAllowed (0.58s)
+=== RUN   TestTccCancelConcurrentAndRepeatedIsIdempotent
+--- PASS: TestTccCancelConcurrentAndRepeatedIsIdempotent (1.22s)
+=== RUN   TestTccCancelResumeFillsMissingApplicationsAndPermits
+=== RUN   TestTccCancelResumeFillsMissingApplicationsAndPermits/none_permit
+=== RUN   TestTccCancelResumeFillsMissingApplicationsAndPermits/consumed_permit
+--- PASS: TestTccCancelResumeFillsMissingApplicationsAndPermits (1.57s)
+    --- PASS: TestTccCancelResumeFillsMissingApplicationsAndPermits/none_permit (0.75s)
+    --- PASS: TestTccCancelResumeFillsMissingApplicationsAndPermits/consumed_permit (0.82s)
+=== RUN   TestTccCancelRefundingOrderWithoutBatchCreatesBatch
+--- PASS: TestTccCancelRefundingOrderWithoutBatchCreatesBatch (0.61s)
+=== RUN   TestTccCancelResumeBlocksWhenPaymentSnapshotChanges
+--- PASS: TestTccCancelResumeBlocksWhenPaymentSnapshotChanges (0.62s)
+=== RUN   TestTccCancelNoCapturedFailsClosed
+--- PASS: TestTccCancelNoCapturedFailsClosed (0.47s)
+=== RUN   TestTccCancelMigratedLegacyCompositionAllowsWholeGroupRefund
+--- PASS: TestTccCancelMigratedLegacyCompositionAllowsWholeGroupRefund (0.69s)
+=== RUN   TestTccCancelKnownCompositionLineMismatchFailsClosed
+--- PASS: TestTccCancelKnownCompositionLineMismatchFailsClosed (0.59s)
+=== RUN   TestTccCancelConcurrentPrecheckConvergesOnFrozenBatch
+--- PASS: TestTccCancelConcurrentPrecheckConvergesOnFrozenBatch (1.01s)
+=== RUN   TestTccCancelPendingWithoutCaptureStillCancelsLocally
+--- PASS: TestTccCancelPendingWithoutCaptureStillCancelsLocally (1.01s)
+=== RUN   TestTccCancelExceptionShippedGroupIsPostShipAllowed
+--- PASS: TestTccCancelExceptionShippedGroupIsPostShipAllowed (1.28s)
+=== RUN   TestTccCancelExceptionWithoutShippedAtFailsClosed
+--- PASS: TestTccCancelExceptionWithoutShippedAtFailsClosed (1.09s)
+=== RUN   TestTccCancelShipmentFactsUnavailableFailsClosed
+--- PASS: TestTccCancelShipmentFactsUnavailableFailsClosed (1.06s)
+=== RUN   TestTccCancelTx1RecheckMismatchWritesAuditOnly
+--- PASS: TestTccCancelTx1RecheckMismatchWritesAuditOnly (0.76s)
+=== RUN   TestTccCancelAllocatedOrderMixedGroups
+--- PASS: TestTccCancelAllocatedOrderMixedGroups (1.18s)
+=== RUN   TestTccCancelShippedLifecycle
+--- PASS: TestTccCancelShippedLifecycle (1.27s)
+=== RUN   TestTccCancelCompletedLifecycle
+--- PASS: TestTccCancelCompletedLifecycle (0.87s)
+=== RUN   TestTccCancelCancelledWithoutCapturedIsIdempotent
+--- PASS: TestTccCancelCancelledWithoutCapturedIsIdempotent (0.49s)
+=== RUN   TestTccCancelManualHoldBatchIsNotResumed
+=== RUN   TestTccCancelManualHoldBatchIsNotResumed/MANUAL_HOLD
+=== RUN   TestTccCancelManualHoldBatchIsNotResumed/FAILED_PERMANENT
+--- PASS: TestTccCancelManualHoldBatchIsNotResumed (1.06s)
+    --- PASS: TestTccCancelManualHoldBatchIsNotResumed/MANUAL_HOLD (0.53s)
+    --- PASS: TestTccCancelManualHoldBatchIsNotResumed/FAILED_PERMANENT (0.53s)
+=== RUN   TestTccCancelUnsupportedStatusFailsClosed
+--- PASS: TestTccCancelUnsupportedStatusFailsClosed (0.51s)
+=== RUN   TestTccCancelNoActiveGroupsIsIdempotentSuccess
+--- PASS: TestTccCancelNoActiveGroupsIsIdempotentSuccess (0.47s)
+=== RUN   TestTccCancelNoActiveButRemainingCapturedWritesAudit
+--- PASS: TestTccCancelNoActiveButRemainingCapturedWritesAudit (0.52s)
+=== RUN   TestTccCancelRefundingAllocatedOrderResumesByRefundState
+--- PASS: TestTccCancelRefundingAllocatedOrderResumesByRefundState (0.90s)
+=== RUN   TestTccCancelFullRefundStateIsIdempotent
+--- PASS: TestTccCancelFullRefundStateIsIdempotent (0.54s)
+=== RUN   TestTccCancelLegacyG1ShippedUsesOrderStatus
+=== RUN   TestTccCancelLegacyG1ShippedUsesOrderStatus/SHIPPED
+=== RUN   TestTccCancelLegacyG1ShippedUsesOrderStatus/COMPLETED
+--- PASS: TestTccCancelLegacyG1ShippedUsesOrderStatus (1.03s)
+    --- PASS: TestTccCancelLegacyG1ShippedUsesOrderStatus/SHIPPED (0.53s)
+    --- PASS: TestTccCancelLegacyG1ShippedUsesOrderStatus/COMPLETED (0.50s)
+=== RUN   TestTccCancelUnknownGroupStatusNoFactsFailsClosed
+--- PASS: TestTccCancelUnknownGroupStatusNoFactsFailsClosed (0.59s)
+=== RUN   TestTccCancelMixedCompositionValidatesKnownLines
+=== RUN   TestTccCancelMixedCompositionValidatesKnownLines/known_lines_mismatch_fails_closed
+=== RUN   TestTccCancelMixedCompositionValidatesKnownLines/valid_known_lines_allow_whole_group
+--- PASS: TestTccCancelMixedCompositionValidatesKnownLines (1.11s)
+    --- PASS: TestTccCancelMixedCompositionValidatesKnownLines/known_lines_mismatch_fails_closed (0.57s)
+    --- PASS: TestTccCancelMixedCompositionValidatesKnownLines/valid_known_lines_allow_whole_group (0.54s)
+=== RUN   TestTccCancelNoActiveReturnsBeforeFulfillment
+=== RUN   TestTccCancelNoActiveReturnsBeforeFulfillment/fully_refunded_succeeds_while_Fulfillment_is_down
+=== RUN   TestTccCancelNoActiveReturnsBeforeFulfillment/Σ_mismatch_still_audits_before_Fulfillment
+--- PASS: TestTccCancelNoActiveReturnsBeforeFulfillment (0.93s)
+    --- PASS: TestTccCancelNoActiveReturnsBeforeFulfillment/fully_refunded_succeeds_while_Fulfillment_is_down (0.48s)
+    --- PASS: TestTccCancelNoActiveReturnsBeforeFulfillment/Σ_mismatch_still_audits_before_Fulfillment (0.45s)
+=== RUN   TestTCCReviewManualHold
+--- PASS: TestTCCReviewManualHold (0.68s)
+=== RUN   TestTCCReviewRearmResumes
+--- PASS: TestTCCReviewRearmResumes (0.61s)
+=== RUN   TestTCCReviewFreshSourceGate
+--- PASS: TestTCCReviewFreshSourceGate (0.77s)
+=== RUN   TestTCCReviewLastErrorTruncation1024
+--- PASS: TestTCCReviewLastErrorTruncation1024 (0.00s)
+=== RUN   TestTCCReviewGateApplicationMirrorZeroRows
+--- PASS: TestTCCReviewGateApplicationMirrorZeroRows (0.82s)
+=== RUN   TestTCCReviewEmptyBatchIDFailsClosed
+--- PASS: TestTCCReviewEmptyBatchIDFailsClosed (0.78s)
+=== RUN   TestTCCReviewOtherBatchUnaffected
+--- PASS: TestTCCReviewOtherBatchUnaffected (0.74s)
+ok  	gin-kratos-gorm/internal/services/order	109.459s

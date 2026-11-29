@@ -1,4 +1,4 @@
-# cmd: TEST_MYSQL_DSN=mall_fulfillment_t5b1 go test -race ./internal/services/fulfillment -run TestAC57 -count=1 -v
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_fulfillment_t5b1?parseTime=true' go test -race ./internal/services/fulfillment -run TestAC57 -count=1 -v
 === RUN   TestAC57ReceiptGates
 --- PASS: TestAC57ReceiptGates (0.54s)
 PASS

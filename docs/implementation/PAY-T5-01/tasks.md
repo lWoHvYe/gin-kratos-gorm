@@ -5,7 +5,7 @@
 - [x] T0 审计基线：`docs/implementation/PAY-T5-01/audit.md`（HEAD `6896ced`；E7/T11/F9/B3）
 - [x] T1（B0）E 证据绑定：AC-50/51/60/63/65/67/68 复跑 + `evidence_path`
       `ADR: §9`
-- [x] T2（B1）AC-43：结算崩溃续跑 + CANCELLED 退款；AC-57：收货门禁（错误码待 PO）
+- [x] T2（B1）AC-43：Callback 同事务 + 租约恢复（CANCELLED 分支=FEATURE-GAP）；AC-57：收货门禁（错误码按 message 承载）
       `ADR: §9`
 - [ ] T3（B2）AC-46/48/52/54：许可/缺货/整单全退
 - [ ] T4（B3）AC-40/53/55：零元/资金投影/对账

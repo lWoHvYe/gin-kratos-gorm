@@ -142,3 +142,83 @@
 - 未修改任何代码、测试、proto、迁移或配置；只写本文件与 `docs/review-tracking.md` 中 **PAY-T5-01 这一条**的 `Reviewed-by`/`结论`/`待办`/`轮次`。
 - 未给补丁；B1/B2 的修复方式（修测试断言、降级为未覆盖，或登记 FEATURE-GAP/known limitation）由作者按 Spec/ADR 决定。
 - 本次为 R2 第 1/2 轮；按宪法 20，同一问题 2 次 FAIL 必须停止/分类/重置，不做第三版局部补丁或逐轮加严。
+
+---
+
+# Round 2 复审（2026-11-29，head `d9f546d`）
+
+| 项 | 值 |
+|---|---|
+| 复审范围 | round 1 B1/B2 + `d9f546d` 新 diff + B0/B1 evidence（`3fb812f`、`fdbce3d`）；AC-57 测试本身未改，不重审 |
+| 审查绑定 | 测试 `d9f546d`；证据 `fdbce3d`；工作区 HEAD `fdbce3d`（含 `ERRCODE-01` docs，独立 change） |
+| 裁决 | **SCOPED-PASS（R2 2/2）** |
+| 轮次 | 2/2 |
+| Blockers | **0**（round 1 B1/B2 已关闭；新发现均为非阻断证据/文案项） |
+
+## R2-1 结论
+
+**SCOPED-PASS（2/2）**。round 1 的 B1/B2 均已按切线圈定处理，未发现新的行为/资金 blocker：
+
+- **B1 已关闭**：`TestAC43CancelledOrderRefundsInsteadOfMarkingPaid` 已删除（`git show d9f546d` 确认），不再把 `auto-not-payable`/缺省 `non_effective_capture` 写成通过；缺口在测试文件 NOTE（`t5_ac43_test.go:166-170`）、`evidence.md` §3.1/§4、`plan.md:70`、台账中登记为 **FEATURE-GAP**（owner Developer，expiry 2026-12-31）。这符合 `SPEC0002-CUT-01` “FEATURE-GAP 不进 T5”。
+- **B2 已关闭**：`TestAC43CallbackPersistsCaptureAndSettlementTask` 走生产入口 `Callback`；`captured_cent` 由 `updateIntentStatus`（`internal/services/payment/repo.go:165-170`）写入，task 由 `Callback` 事务内的 `ensureSettlementTask`（`service.go:313`）写入，测试不再 seed 这两个事实；`TestAC43SettlementResumesAfterLeaseExpiry` 用 1s 租约 + 1.2s 等待证明 lease 过期后可由新 owner claim。
+- **但按 review-task §3/§10，本轮只复审失败项 + 新 diff，结论只能是 SCOPED-PASS，不是全量 R2 PASS**。未覆盖项见 R2-5。
+
+## R2-2 B1/B2 核验
+
+### B2 capture→task 与 lease
+
+- `t5_ac43_test.go:64-123`：seed 只有 PENDING intent（`:69`），随后 `svc.Callback`（`:76-79`）；`Callback` 返回错误后断言 intent `SUCCEEDED/captured=1000`（`:88-94`）、task `PENDING/attempts=0`（`:97-103`），再 `runSettlementOnce` → `DONE`（`:107-115`）、`MarkPaid` 调用 2 次（1 失败 + 1 成功，`:116-118`）、完成任务不可再 claim（`:120-122`）。生产代码依据：`Callback` 的 `s.inTx` 内 `updateIntentStatus` + `ensureSettlementTask`（`service.go:295-317`）。
+- “同事务”由代码路径 + callback 后两事实同时存在证明；测试**没有**在 capture 提交/task 写入之间注入失败，因此严格意义上证明的是正常事务路径，不是故障边界。该项作为非阻断注记（R2-4 N1），不影响本轮 SCOPED-PASS。
+- `t5_ac43_test.go:127-164`：Callback 失败 → `claimSettlementTask("crashed-owner", 1s)` → `time.Sleep(1200ms)` → `claimSettlementTask("resumer")` 成功 → `finishSettlementTask(DONE)`。这证明 lease 过期后可重新 claim；但 `:154` 的 `DONE` 是测试直接 `finishSettlementTask`，**没有**在 resume 后调用 `runSettlementOnce`，所以“worker 真正续跑结算”仍由 `TestAC43Callback...` 的 `runSettlementOnce` 覆盖，而不是本条。作为非阻断注记（R2-4 N2）。
+
+### B1 删除与 FEATURE-GAP
+
+- `git show d9f546d -- internal/services/payment/t5_ac43_test.go` 确认 CANCELLED 测试整段删除；新文件只保留 capture/task + lease 两条测试，并在 `:166-170` 明确“CANCELLED branch is not verified here”。
+- `evidence.md:45-55` 把该缺口列到“§3.1 CANCELLED 分支 → FEATURE-GAP”和“§4 FEATURE-GAP（round 1 新发现）”，owner Developer/expiry 2026-12-31；`plan.md:70` 同样登记；台账 PAY-T5-01 条 known limitation 也列出。符合切线圈定，不把缺口写成通过。
+- 残留文案（非阻断）：
+  - `tasks.md:8` T2 仍写“[x] AC-43：结算崩溃续跑 + CANCELLED 退款”，与本轮删除 CANCELLED 测试矛盾，应改为“capture/task + lease；CANCELLED 记 FEATURE-GAP”。
+  - `plan.md:72` 仍写“FEATURE-GAP 9 条”，新增 AC-43 后应为 10 条（`:70` 已单独列出）。
+  - `t5_ac43_test.go:170` 注释写“See PAY-T5-01 evidence §5”，实际缺口在 §3.1/§4。
+
+## R2-3 新测试脆弱性
+
+- `time.Sleep(1200ms)` 对应 1s lease：`time.Sleep` 至少等待 1.2s，MySQL `NOW(3)` 同机；测试实测 1.41s，未出现 flake。1.2s 余量偏小但可接受；不建议再缩短。
+- `ac43CallbacksTable` 内联 schema 与 `migrations/payment/0001_init.sql:27-40` 一致（字段、唯一键、索引均对齐）；`paymentTestDB` 不 drop `payment_callbacks`，helper 用 `CREATE TABLE IF NOT EXISTS` + `DELETE`，disposable DB 下可接受。
+- payment 包无 `t.Parallel`（`grep -rn 't.Parallel' internal/services/payment/*_test.go` 为空），不存在并行共享表冲突；测试串行运行。
+- 结论：未引入阻断性脆弱性。
+
+## R2-4 证据与 live 命令（非阻断，合入前修正）
+
+| # | 问题 | 证据 | 独立复跑/影响 |
+|---|---|---|---|
+| N1 | B1/B0 命令头不是可执行 DSN | `b1-ac43-race.txt:1`、`b1-ac57-race.txt:1`、`b0-order.txt:1` 用 `TEST_MYSQL_DSN=mall_...`（仅库名） | 按该命令运行会 `t.Fatalf("TEST_MYSQL_DSN must name a database: invalid DSN: missing the slash...")`；用完整 DSN 复跑通过。建议命令头写全 `root:root@tcp(127.0.0.1:3306)/mall_...?parseTime=true&loc=UTC` |
+| N2 | B0 命令未包含 evidence 引用的部分测试 | `b0-order.txt:1` 的 `-run` 不含 `TestAdmitRefund*`（`evidence.md:28` AC-67 引用 `refund_admission_integration_test.go`）与 `TestTccCancel`/`TestTCCReview`（AC-51/65 引用 `tcc_*`） | 独立补跑 `TestAdmitRefund|TestTccCancel|TestTCCReview`：**93 PASS / 0 FAIL / 0 SKIP**，74.054s；结论成立，但 evidence 命令应补这些测试或删掉相应引用 |
+| N3 | `test-counts.txt:1` 的 PASS 计数与原始输出不符 | 文件写 `b0-order.txt RUN=50 PASS=39`；原始 `b0-order.txt` 实际有 **50 个 `--- PASS`**（39 顶层 + 11 subtests） | `evidence.md:23-29` 的 50/50 与原始输出一致；`test-counts.txt` 的计数脚本未计 subtest，应修正 |
+| N4 | B0 证据命令/计数已补，但 `head.txt` 仍是 `7cae2c5` | `head.txt` | B0 代码包与 `7cae2c5` 相同（`git diff 7cae2c5..HEAD -- internal/services/order internal/services/aftersales` 为空），可接受；建议注明“B0 绑定 base，B1 绑定 d9f546d” |
+
+## R2-5 未覆盖（SCOPED-PASS 必须列）
+
+- **AC-43 CANCELLED 分支**：已删除测试并登记 FEATURE-GAP；不是本 change 的证据，不得据此标 AC-43 整体已验证。
+- **AC-43 故障边界**：capture→task 同事务的正常路径已测；未在两者之间注入故障（N1）。
+- **AC-43 lease 后的 worker 真正结算**：lease 测试只 claim + 手工 finish；`runSettlementOnce` 的结算由另一条测试覆盖（N2）。
+- **AC-57 错误码子句**：`SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN` 未实现，测试只断言行为/当前 message；known limitation，不得标 AC-57 已验证。
+- **AC-57 承运商签收**、`CANCELLED` 状态不变、幂等返回值：未由本轮测试覆盖。
+- **B2–B4**：AC-46/48/52/54、AC-40/53/55、AC-58/62 未提交，未审查。
+- **FEATURE-GAP/BLOCKED 全量**：AC-39/41/44/45/47/49/56/59/64、AC-42/61/66，按切线圈定不纳入。
+
+## R2-6 复跑命令与结果
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_payment_t5rev2?parseTime=true&loc=UTC' go test -race ./internal/services/payment -run 'TestAC43' -count=1 -v` | **2 PASS / 0 FAIL / 0 SKIP**；`ok ... 2.769s` |
+| 2 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_fulfillment_t5rev2?parseTime=true&loc=UTC' go test -race ./internal/services/fulfillment -run 'TestAC57' -count=1 -v` | **1 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.603s` |
+| 3 | 按 `b0-order.txt:1` 的 `-run` + 完整 DSN（`mall_order_t5rev2`） | **50 PASS / 0 FAIL / 0 SKIP**；`ok ... 38.202s` |
+| 4 | 按 `b0-aftersales.txt:1` 的 `-run` + 完整 DSN（`mall_aftersales_t5rev2`） | **9 PASS / 0 FAIL / 0 SKIP**；`ok ... 5.158s` |
+| 5 | `TEST_MYSQL_DSN=mall_payment_t5b1b go test ./internal/services/payment -run '^TestAC43CallbackPersistsCaptureAndSettlementTask$' -count=1` | **FAIL**：`TEST_MYSQL_DSN must name a database: invalid DSN...`（证明 N1 命令头不可执行，不是测试缺陷） |
+| 6 | `go test ./internal/services/order -run 'TestAdmitRefund\|TestTccCancel\|TestTCCReview' -count=1 -v`（完整 DSN） | **93 PASS / 0 FAIL / 0 SKIP**；`ok ... 74.054s`（补 N2 未跑测试） |
+
+## R2-7 裁决与台账
+
+- **SCOPED-PASS（R2 2/2）**：round 1 B1/B2 关闭；本轮无行为/资金 blocker；但只复审 delta + 新证据，且 AC-43 CANCELLED/AC-57 code/承运商/B2–B4 未覆盖，故不写全量 PASS。
+- 合入前建议（非阻断）：修 N1–N3、`tasks.md:8`/`plan.md:72` 文案、`t5_ac43_test.go:170` 注释；B0 命令补 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview` 或调整引用。
+- 未改代码/测试；仅写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/`轮次`。

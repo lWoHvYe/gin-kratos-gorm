@@ -1,8 +1,18 @@
 # cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b2?parseTime=true' go test -race ./internal/services/order -run 'TestAC46|TestAC48' -count=1 -v
 === RUN   TestAC46PaidOrderCannotBeCancelled
---- PASS: TestAC46PaidOrderCannotBeCancelled (0.98s)
+--- PASS: TestAC46PaidOrderCannotBeCancelled (0.68s)
 === RUN   TestAC46MarkPaidSamePaymentIdempotentOtherPaymentConflicts
---- PASS: TestAC46MarkPaidSamePaymentIdempotentOtherPaymentConflicts (0.74s)
+--- PASS: TestAC46MarkPaidSamePaymentIdempotentOtherPaymentConflicts (0.55s)
 === RUN   TestAC48ShippingPermitGates
---- PASS: TestAC48ShippingPermitGates (0.83s)
-ok  	gin-kratos-gorm/internal/services/order	3.828s
+--- PASS: TestAC48ShippingPermitGates (0.57s)
+=== RUN   TestAC48LineReadinessGate
+=== RUN   TestAC48LineReadinessGate/HELD_is_confirmed_before_the_permit
+=== RUN   TestAC48LineReadinessGate/CONFIRMED_consumes_without_a_second_Confirm
+=== RUN   TestAC48LineReadinessGate/MISSING_blocks_before_the_permit
+=== RUN   TestAC48LineReadinessGate/Confirm_failure_blocks
+--- PASS: TestAC48LineReadinessGate (2.17s)
+    --- PASS: TestAC48LineReadinessGate/HELD_is_confirmed_before_the_permit (0.60s)
+    --- PASS: TestAC48LineReadinessGate/CONFIRMED_consumes_without_a_second_Confirm (0.51s)
+    --- PASS: TestAC48LineReadinessGate/MISSING_blocks_before_the_permit (0.53s)
+    --- PASS: TestAC48LineReadinessGate/Confirm_failure_blocks (0.53s)
+ok  	gin-kratos-gorm/internal/services/order	5.130s

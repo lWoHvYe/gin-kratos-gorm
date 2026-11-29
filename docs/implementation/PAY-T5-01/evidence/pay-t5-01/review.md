@@ -222,3 +222,74 @@
 - **SCOPED-PASS（R2 2/2）**：round 1 B1/B2 关闭；本轮无行为/资金 blocker；但只复审 delta + 新证据，且 AC-43 CANCELLED/AC-57 code/承运商/B2–B4 未覆盖，故不写全量 PASS。
 - 合入前建议（非阻断）：修 N1–N3、`tasks.md:8`/`plan.md:72` 文案、`t5_ac43_test.go:170` 注释；B0 命令补 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview` 或调整引用。
 - 未改代码/测试；仅写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/`轮次`。
+
+---
+
+# B2a 批次审查（2026-11-29，head `cce3a4d`；独立问题集）
+
+| 项 | 值 |
+|---|---|
+| 批次 | **B2a**：AC-46 + AC-48（order 新测试） |
+| 审查绑定 | 代码提交 `cce3a4d`；证据 `8bb821c`；工作区 HEAD `2ca0963`（只增 docs/ledger；`git diff cce3a4d..HEAD -- internal/` 为空） |
+| 范围 | `internal/services/order/t5_ac46_test.go`（68 行）、`t5_ac48_test.go`（106 行）；无生产代码/proto/迁移 |
+| 裁决 | **FAIL**（B2a round 1/2） |
+| B1 状态 | B1 已 **SCOPED-PASS（2/2）**，本轮不重审；本批结论只针对 B2a |
+| Blockers | B2a-B1、B2a-B2、B2a-B3 |
+
+## B2a-1 结论
+
+FAIL。3 条测试本身都能 PASS（`-race` 3/3），但其中两条 AC-46 测试只证明了“返回错误/成功”，没有断言 AC-46 要求的“无副作用/不得置回未支付”；AC-48 测试则用 nil inventory 绕过了“组内所有行 `CONFIRMED`”这一 AC-48 必检门。它们不是覆盖范围之外的路径，而是本批已声称覆盖的 AC 的关键断言缺口。
+
+错误码按 `ERRCODE-CLOSE-01` 改由 message 承载，本审查**不**因缺少 `ORDER_ALREADY_PAID`/`FULFILLMENT_NOT_ALLOWED` 字面量阻断；但测试仍应断言实际 message 或至少可区分的拒绝原因，否则“被拒”无法证明是目标门禁（见 B2a-B1/B2）。
+
+## B2a-2 Blockers
+
+### B2a-B1（阻断）AC-46 PAID 取消：只断言“有错误”，未断言无 outbox/其他日志，未命中 PAID 门禁
+
+- 位置：`internal/services/order/t5_ac46_test.go:24-42`。
+- 现状：`CancelOrder` 只检查 `err == nil`（`:24-26`），随后检查 `status/refund_state/refunded_cent`（`:27-35`）与 `order_status_logs.to_status = CANCELLED` 计数（`:36-42`）。
+- 缺口：
+  1. **没有断言拒绝原因**。任何错误（例如 `FORBIDDEN`、`INTERNAL`、退款进行中）都能让 `:24` 通过；AC-46 要求的是“支付胜出”的取消拒绝（message 口径见 `scope-cut.md` §6）。`CancelOrder` 的目标分支在 `service.go:437-438`，但测试未校验。
+  2. **没有断言 outbox**。`order.cancelled` 事件是库存释放的持久触发点；测试 DB 已建 `outbox_events`（`settlement_integration_test.go:160-169`），但测试未查 `aggregate_id='ORD-AC46'` 的任何事件。一个“写 outbox 后再返回错误”的回归会通过当前测试，并导致已支付订单被释放库存。
+  3. **状态日志只覆盖 `to_status=CANCELLED`**，未断言没有任何新增日志；写 `PAID→PAID`/其他日志的回归不会被发现。
+  4. 未断言 `order_fulfillment_groups`/退款行/`refund_applications` 未变化。
+- 影响：测试名/evidence 声称“无 cancellation side effect”，但关键持久副作用（outbox）未被覆盖；这属于 AC-46“支付胜出后取消不得推进取消流程”的证据缺口。
+
+### B2a-B2（阻断）AC-46 同/异 payment：只断言返回/身份，未断言订单状态和副作用
+
+- 位置：`internal/services/order/t5_ac46_test.go:55-67`。
+- 现状：
+  - 同 payment：只断言 `err == nil`（`:55-57`），未断言 `orders.status` 仍为 `PAID`、`settlement_payment_no`、无新 `order_status_logs`/outbox/退款。
+  - 异 payment：只断言 `CodeConflict` 与 `settlement_payment_no` 未变（`:58-67`），未断言状态/退款/日志/outbox 不变。
+- 缺口：一个实现可以在同 payment 路径写重复 `PAID` 日志/事件（或把状态改成 `PENDING`）后仍返回 nil；在异 payment 路径可以把状态置回 `PENDING`/写事件后再返回 `Conflict`，当前测试都会通过。AC-46 明确“不得把订单置回未支付”，AC-41 的同 payment 幂等要求“不重复副作用”，这两点均未被断言。
+- 影响：同/异 payment 的核心断言可被实现绕过；evidence `:55` 的“幂等/不覆盖”只证明了函数返回，不足以支撑 AC-46 的状态/副作用结论。
+
+### B2a-B3（阻断）AC-48 组内行 `CONFIRMED` 门禁未覆盖，且被误标为 AC-47 FEATURE-GAP
+
+- 位置：`internal/services/order/t5_ac48_test.go:17-93`；夹具 `internal/services/order/settlement_integration_test.go:277-279`。
+- 现状：`settlementService(db)` 只设置 db/log/now，**没有 inventory client**；`AuthorizeShipment` 调用的 `checkOrderReady` 在 `s.inventory == nil` 且 `requireInventory=false` 时直接返回 nil（`service.go:836-841`）。因此 5 个分支都没有经过“组内所有行 `CONFIRMED`”校验。
+- 依据：AC-48 `specs/0002-payment-settlement-admission/spec.md:215` 明确要求“组内所有行预留 `CONFIRMED`”；`docs/implementation/PAY-T5-01/audit.md:139` 的 AC-48 最小断言 ② 明确要求 fake `CheckOrderReady` 返回 `HELD`→Confirm、`MISSING`→拒绝。代码 `checkOrderReady` 已存在，仓库已有可复用 fake（`t5_ac60_ac63_integration_test.go:209-214` 的 `ac60Inventory`；`ac47Inventory` 也可参考），所以这是 **TEST-GAP**，不是 AC-47 的 FEATURE-GAP；AC-47 的 F 是 `MarkPaid` 库存失败分支，与 `AuthorizeShipment` 的 `checkOrderReady` 门禁不同。
+- 影响：B2a 声称覆盖 AC-48 许可门禁，但漏掉 AC-48 文本第一句的必检条件之一；仅测“非 PAID/许可冲突/REVOKED/缺货/组 REFUNDING”。若 `checkOrderReady` 回归（例如 HELD 未 Confirm、MISSING 被放行），当前 5 分支全部仍 PASS。
+- 说明：非阻断地，`permitState` 辅助（`t5_ac48_test.go:95-105`）把 `sql.ErrNoRows` 映射为 `NONE`，所以分支 1 的“permit=NONE”无法区分“无行”和“NONE 行”；当前 `ensurePermitTx` 在状态检查前会插入 NONE 行（`settlement.go:281-296`），该断言语义上仍正确，但不是“未写任何 permit 行”的证明。
+
+## B2a-3 非阻断/未覆盖
+
+- **AC-46 取消胜出/CAS 并发/已 CANCELLED 幂等**未覆盖；本批只测 PAID 取消与 MarkPaid 同/异 payment，属后续批次/未覆盖（不阻断本批，但不得据此标 AC-46 整体已验证）。
+- **AC-48 `CANCELLED` 运单的 fulfillment `Ship` 拒绝**未覆盖；evidence §3a 已声明为 B2b/后续，属 fulfillment-side，本轮 order 测试不阻断；但它是 AC-48 正文的最后两条，不能据此标 AC-48 整体已验证。
+- **AC-48 承运商签收**不在本批。
+- `permitState` 的 `NONE`/无行合流见 B2a-B3 说明；非阻断。
+- 证据：`b2a-race.txt` 命令头是完整 DSN，**3 PASS / 0 FAIL / 0 SKIP**，与 `evidence.md:58` 一致；`test-counts.txt` 尚无 b2a 行（非阻断，应补）；`evidence.md:11` 的“B0+B1 … 待 round 2”是旧结论，未同步 B2a（非阻断）；`plan.md` 的 B2 行仍写 `order/t5_ac4x_5x_test.go`（非阻断，实际拆成 `t5_ac46_test.go`/`t5_ac48_test.go`）。
+- `orderTestDB` 每测试重建表（`settlement_integration_test.go:49-70`）；order 包无 `t.Parallel`；本批 3 测试串行、无共享表并发；`-race` 已实际作用于 order 包（复跑 3 PASS，3.910s）。
+
+## B2a-4 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b2rev?parseTime=true&loc=UTC' go test -race ./internal/services/order -run 'TestAC46\|TestAC48' -count=1 -v` | **3 PASS / 0 FAIL / 0 SKIP**；`ok ... 3.910s` |
+| 2 | 对照源码：`sed -n '24,42p;55,67p' internal/services/order/t5_ac46_test.go`；`sed -n '17,93p;95,105p' internal/services/order/t5_ac48_test.go` | 见 B2a-B1/B2/B3；测试未查 outbox/状态/`CheckOrderReady` |
+| 3 | `git diff --stat cce3a4d..HEAD -- internal/` | 空；代码与 head `cce3a4d` 一致 |
+
+## B2a-5 裁决与台账
+
+- **FAIL（B2a 1/2）**：B2a-B1/B2/B3 为证据缺口/断言不足；当前实现行为未发现新增生产缺陷，但测试不能支撑 evidence 声称的 AC-46/48 覆盖，修测试后复审。
+- 本批不改代码/测试；只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`；B1 的 2/2 SCOPED-PASS 保留。

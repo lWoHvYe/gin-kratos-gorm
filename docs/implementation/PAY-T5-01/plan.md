@@ -36,7 +36,7 @@
 |---|---|---|---|
 | B0 | 50、51、60、63、65、67、68（E） | 无新测试，复跑绑定 | 见 tasks T1 |
 | B1 | 43、57 | `payment/t5_ac43_test.go`、`fulfillment/t5_ac57_test.go` | 见 tasks T2 |
-| B2 | 46、48、52、54 | `order/t5_ac4x_5x_test.go` | 见 tasks T3 |
+| B2 | 46、48、52、54 | `order/t5_ac46_test.go`、`t5_ac48_test.go`、`t5_ac52_test.go`、`t5_ac54_test.go` | 见 tasks T3a/T3b |
 | B3 | 40、53、55 | `order/t5_ac40_53_55_test.go` | 见 tasks T4 |
 | B4 | 58、62 | `fulfillment/t5_ac58_test.go`、`order/t5_ac62_test.go`（普通售后路径，KL 保留） | 见 tasks T5 |
 

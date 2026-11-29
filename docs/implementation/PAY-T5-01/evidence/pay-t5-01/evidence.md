@@ -6,7 +6,7 @@
 | 级别 | 实现变更（test-only；无生产代码/迁移/proto） |
 | 关联 | `specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
 | base | `7cae2c5` |
-| head | `cce3a4d`（B1 `d9f546d`；B2a `cce3a4d`） |
+| head | `9df4224`（B1 `d9f546d`；B2a `9df4224`） |
 | 阶段 | 代码 |
 | 结论 | B0 + B1 完成，**round 1 FAIL 的两项已修，待 round 2 复审**；不声称 AC-VERIFIED、不是 Release |
 
@@ -51,13 +51,14 @@
 
 | AC | 新增测试 | 断言 | 结果 |
 |---|---|---|---|
-| AC-46 | `order/t5_ac46_test.go`：`TestAC46PaidOrderCannotBeCancelled` | `PAID` 单取消被拒；状态/`refund_state`/`refunded_cent` 不变；无 `CANCELLED` 状态日志 | PASS（`-race`） |
-| AC-46 | `TestAC46MarkPaidSamePaymentIdempotentOtherPaymentConflicts` | 同 `payment_no` 幂等成功；不同 `payment_no` 冲突且 `settlement_payment_no` 不被覆盖 | PASS（`-race`） |
+| AC-46 | `order/t5_ac46_test.go`：`TestAC46PaidOrderCannotBeCancelled` | 命中 `cannot be cancelled in status` 门禁；状态/`refund_state`/`refunded_cent` 不变；**outbox / 状态日志 / 组 / 退款准入均为 0** | PASS（`-race`） |
+| AC-46 | `TestAC46MarkPaidSamePaymentIdempotentOtherPaymentConflicts` | 同 `payment_no` 幂等；不同 `payment_no` 冲突；两条路径都断言订单仍 `PAID`、`paid_cent` 不变、**无重复状态日志/outbox** | PASS（`-race`） |
 | AC-48 | `order/t5_ac48_test.go`：`TestAC48ShippingPermitGates` | 非 `PAID` 不可消费许可；许可被 A 船占用后 B 船冲突；退款撤销后不可发货；`NOTIFIED` 缺货阻断；组 `REFUNDING` 阻断 | PASS（`-race`） |
+| AC-48 | `TestAC48LineReadinessGate`（4 子测试） | `HELD` 先 `Confirm` 再消费许可；`CONFIRMED` 不再 Confirm；`MISSING` 在许可前阻断；`Confirm` 失败阻断 | PASS（`-race`） |
 
-证据：`b2a-race.txt`（3 PASS / 0 FAIL / 0 SKIP）。
+证据：`b2a-race.txt`（8 RUN / 8 PASS / 0 FAIL / 0 SKIP，含 4 个子测试）。
 
-> AC-48 未覆盖：行级 `CONFIRMED`（需 inventory fake，属 AC-47 FEATURE-GAP）、`CANCELLED` 运单的 fulfillment Ship 拒绝（B2b/后续）、承运商签收。
+> AC-48 未覆盖：`CANCELLED` 运单的 fulfillment Ship 拒绝（B2b/后续）、承运商签收。行级 `CONFIRMED` 门禁已由 `TestAC48LineReadinessGate` 覆盖。
 
 ## 4. 未纳入（FEATURE-GAP / BLOCKED）
 

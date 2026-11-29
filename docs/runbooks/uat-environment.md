@@ -35,9 +35,10 @@ helm upgrade --install uat deploy/k8s/charts/mall -n mall-uat \
   -f deploy/k8s/uat/values-mall.yaml --wait --timeout 10m
 ```
 
-`values-mall.yaml` enables split for this UAT only, disables optional AI, and
-points MySQL/Redis/NATS at `mall-uat-data`. It uses the dev secret/mock payment
-profile; it is **not** a production security profile.
+`values-mall.yaml` enables split for this UAT only, enables the optional AI
+(mock chat + hash embeddings, per `AI-READY-UAT-01`), and points MySQL/Redis/NATS
+at `mall-uat-data`. It uses the dev secret/mock payment profile; it is **not** a
+production security profile.
 
 ## Access
 

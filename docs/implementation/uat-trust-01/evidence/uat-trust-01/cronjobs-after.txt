@@ -1,0 +1,2 @@
+NAME                     SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+ai-rag-build-scheduled   0 */6 * * *   <none>     False     0        16m             23m

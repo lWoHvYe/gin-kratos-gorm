@@ -1,27 +1,19 @@
 NAME: uat
-LAST DEPLOYED: Sun Nov 29 11:52:49 2026
+LAST DEPLOYED: Sun Nov 29 12:15:37 2026
 NAMESPACE: mall-uat
 STATUS: deployed
-REVISION: 7
+REVISION: 8
 DESCRIPTION: Upgrade complete
 RESOURCES:
-==> v1/ServiceAccount
-NAME     AGE
-dtm-sa   7d4h
-storefront-web-sa   6m31s
-admin-sa   7d4h
-aftersales-sa   7d4h
-ai-sa   7d4h
-cart-sa   7d4h
-catalog-sa   7d4h
-fulfillment-sa   7d4h
-gateway-sa   7d4h
-identity-sa   7d4h
-inventory-sa   7d4h
-order-sa   7d4h
-payment-sa   7d4h
-pricing-sa   7d4h
-seckill-sa   7d4h
+==> v1/NetworkPolicy
+NAME           POD-SELECTOR   AGE
+default-deny   <none>         7d4h
+allow-mall-internal   <none>   7d4h
+allow-ingress-gateway   app.kubernetes.io/name in (admin,gateway)   7d4h
+allow-istio-system   <none>   7d4h
+allow-monitoring   <none>   7d4h
+allow-istio-control   <none>   7d4h
+allow-ai-egress   app.kubernetes.io/name in (ai,ai-rag-build)   7d4h
 
 ==> v1/Secret
 NAME           TYPE     DATA   AGE
@@ -31,24 +23,28 @@ mall-secrets   Opaque   1      7d4h
 NAME         DATA   AGE
 dtm-config   1      7d4h
 
-==> v1/Pod(related)
-NAME                    READY   STATUS    RESTARTS   AGE
-admin-c4dd9b8c6-jhbcm   1/1     Running   0          6m31s
-aftersales-7f549bb5d7-w4r94   1/1   Running   0     6m31s
-ai-598f7bbdb6-72bqz   1/1   Running   1 (6m27s ago)   6m31s
-cart-bf4dc77b-klhm7   1/1   Running   0     7d
-catalog-7f8447f689-gp7jd   1/1   Running   0     7d
-fulfillment-694bf7d64b-w2hbp   1/1   Running   0     6m30s
-gateway-894f55fdf-dghrr   1/1   Running   0     6m30s
-identity-5cb44f6466-q86v5   1/1   Running   0     7d
-inventory-8469897f4c-mkfpz   1/1   Running   0     6m30s
-order-5586f6fc5b-4glj4   1/1   Running   0     6m29s
-payment-66c5bf4fff-rp8xk   1/1   Running   0     7d
-pricing-6484c886cf-jdb7j   1/1   Running   0     7d
-seckill-54f78fbc5-6qxwb   1/1   Running   0     7d
-dtm-78797855f4-gmqbg   1/1   Running   0     7d4h
-admin-web-9748c68c-rx2nq   1/1   Running   0     7d1h
-storefront-web-c94ff74cc-2gzzg   1/1   Running   0     6m29s
+==> v1/Service
+NAME   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)               AGE
+dtm    ClusterIP   10.43.248.229   <none>        36789/TCP,36790/TCP   7d4h
+admin-web   ClusterIP   10.43.125.65   <none>   8080/TCP   7d4h
+storefront-web   ClusterIP   10.43.66.41   <none>   3000/TCP   7d4h
+admin   ClusterIP   10.43.216.232   <none>   8081/TCP   7d4h
+aftersales   ClusterIP   10.43.218.67   <none>   9009/TCP   7d4h
+ai    ClusterIP   10.43.53.64   <none>   9011/TCP   7d4h
+cart   ClusterIP   10.43.231.81   <none>   9004/TCP   7d4h
+catalog   ClusterIP   10.43.68.109   <none>   9002/TCP   7d4h
+fulfillment   ClusterIP   10.43.145.128   <none>   9008/TCP   7d4h
+gateway   ClusterIP   10.43.199.73   <none>   8080/TCP   7d4h
+identity   ClusterIP   10.43.13.19   <none>   9001/TCP   7d4h
+inventory   ClusterIP   10.43.243.21   <none>   9003/TCP   7d4h
+order   ClusterIP   10.43.3.19   <none>   9006/TCP   7d4h
+payment   ClusterIP   10.43.233.251   <none>   9007/TCP   7d4h
+pricing   ClusterIP   10.43.156.51   <none>   9005/TCP   7d4h
+seckill   ClusterIP   10.43.119.38   <none>   9010/TCP   7d4h
+
+==> v1/CronJob
+NAME                     SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+ai-rag-build-scheduled   0 */6 * * *   <none>     False     0        16m             23m
 
 ==> v1/AuthorizationPolicy
 NAME           ACTION   AGE
@@ -74,48 +70,28 @@ allow-aftersales-ai-read   ALLOW   7d4h
 allow-seckill   ALLOW   7d4h
 allow-ai   ALLOW   7d4h
 allow-dtm   ALLOW   7d4h
-allow-storefront   ALLOW   6m27s
+allow-storefront   ALLOW   23m
+allow-admin-web   ALLOW   33s
+allow-aftersales-inventory   ALLOW   33s
 
-==> v1/Gateway
-NAME            CLASS            ADDRESS        PROGRAMMED   AGE
-mall-waypoint   istio-waypoint   10.43.174.56   True         7d4h
-
-==> v1/HTTPRoute
-NAME          HOSTNAMES            AGE
-mall-routes   ["uat.mall.local"]   7d4h
-
-==> v1/PeerAuthentication
-NAME      MODE     AGE
-default   STRICT   7d4h
-
-==> v1/NetworkPolicy
-NAME           POD-SELECTOR   AGE
-default-deny   <none>         7d4h
-allow-mall-internal   <none>   7d4h
-allow-ingress-gateway   app.kubernetes.io/name in (admin,gateway)   7d4h
-allow-istio-system   <none>   7d4h
-allow-monitoring   <none>   7d4h
-allow-istio-control   <none>   7d4h
-allow-ai-egress   app.kubernetes.io/name in (ai,ai-rag-build)   7d4h
-
-==> v1/Service
-NAME   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)               AGE
-dtm    ClusterIP   10.43.248.229   <none>        36789/TCP,36790/TCP   7d4h
-admin-web   ClusterIP   10.43.125.65   <none>   8080/TCP   7d4h
-storefront-web   ClusterIP   10.43.66.41   <none>   3000/TCP   7d4h
-admin   ClusterIP   10.43.216.232   <none>   8081/TCP   7d4h
-aftersales   ClusterIP   10.43.218.67   <none>   9009/TCP   7d4h
-ai    ClusterIP   10.43.53.64   <none>   9011/TCP   7d4h
-cart   ClusterIP   10.43.231.81   <none>   9004/TCP   7d4h
-catalog   ClusterIP   10.43.68.109   <none>   9002/TCP   7d4h
-fulfillment   ClusterIP   10.43.145.128   <none>   9008/TCP   7d4h
-gateway   ClusterIP   10.43.199.73   <none>   8080/TCP   7d4h
-identity   ClusterIP   10.43.13.19   <none>   9001/TCP   7d4h
-inventory   ClusterIP   10.43.243.21   <none>   9003/TCP   7d4h
-order   ClusterIP   10.43.3.19   <none>   9006/TCP   7d4h
-payment   ClusterIP   10.43.233.251   <none>   9007/TCP   7d4h
-pricing   ClusterIP   10.43.156.51   <none>   9005/TCP   7d4h
-seckill   ClusterIP   10.43.119.38   <none>   9010/TCP   7d4h
+==> v1/ServiceAccount
+NAME     AGE
+dtm-sa   7d4h
+admin-web-sa   34s
+storefront-web-sa   23m
+admin-sa   7d4h
+aftersales-sa   7d4h
+ai-sa   7d4h
+cart-sa   7d4h
+catalog-sa   7d4h
+fulfillment-sa   7d4h
+gateway-sa   7d4h
+identity-sa   7d4h
+inventory-sa   7d4h
+order-sa   7d4h
+payment-sa   7d4h
+pricing-sa   7d4h
+seckill-sa   7d4h
 
 ==> v1/Deployment
 NAME    READY   UP-TO-DATE   AVAILABLE   AGE
@@ -136,9 +112,36 @@ dtm   1/1   1     1     7d4h
 admin-web   1/1   1     1     7d4h
 storefront-web   1/1   1     1     7d4h
 
-==> v1/CronJob
-NAME                     SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
-ai-rag-build-scheduled   0 */6 * * *   <none>     False     0        <none>          6m29s
+==> v1/Pod(related)
+NAME                    READY   STATUS    RESTARTS   AGE
+admin-c4dd9b8c6-jhbcm   1/1     Running   0          23m
+aftersales-7f549bb5d7-w4r94   1/1   Running   0     23m
+ai-598f7bbdb6-72bqz   1/1   Running   1 (23m ago)   23m
+cart-bf4dc77b-klhm7   1/1   Running   0     7d
+catalog-7f8447f689-gp7jd   1/1   Running   0     7d
+fulfillment-694bf7d64b-w2hbp   1/1   Running   0     23m
+gateway-894f55fdf-dghrr   1/1   Running   0     23m
+identity-5cb44f6466-q86v5   1/1   Running   0     7d
+inventory-8469897f4c-mkfpz   1/1   Running   0     23m
+order-5586f6fc5b-4glj4   1/1   Running   0     23m
+payment-66c5bf4fff-rp8xk   1/1   Running   0     7d
+pricing-6484c886cf-jdb7j   1/1   Running   0     7d
+seckill-54f78fbc5-6qxwb   1/1   Running   0     7d
+dtm-78797855f4-gmqbg   1/1   Running   0     7d4h
+admin-web-7d4844b47-mrqfw   1/1   Running   0     34s
+storefront-web-c94ff74cc-2gzzg   1/1   Running   0     23m
+
+==> v1/Gateway
+NAME            CLASS            ADDRESS        PROGRAMMED   AGE
+mall-waypoint   istio-waypoint   10.43.174.56   True         7d4h
+
+==> v1/HTTPRoute
+NAME          HOSTNAMES            AGE
+mall-routes   ["uat.mall.local"]   7d4h
+
+==> v1/PeerAuthentication
+NAME      MODE     AGE
+default   STRICT   7d4h
 
 
 TEST SUITE: None

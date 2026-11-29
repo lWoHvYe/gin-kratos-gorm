@@ -1,3 +1,18 @@
-NAME                AGE
-storefront-web-sa   6m33s
-Error from server (NotFound): cronjobs.batch "storefront-web-sa" not found
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS       IMAGES                                      SELECTOR
+admin            1/1     1            1           7d4h   admin            mall/admin:dev                              app.kubernetes.io/instance=uat,app.kubernetes.io/name=admin
+admin-web        1/1     1            1           7d4h   admin-web        mall/admin-web:dev                          app.kubernetes.io/instance=uat,app.kubernetes.io/name=admin-web
+aftersales       1/1     1            1           7d4h   aftersales       mall/aftersales:dev                         app.kubernetes.io/instance=uat,app.kubernetes.io/name=aftersales
+ai               1/1     1            1           7d4h   ai               mall/ai:dev                                 app.kubernetes.io/instance=uat,app.kubernetes.io/name=ai
+cart             1/1     1            1           7d4h   cart             mall/cart:dev                               app.kubernetes.io/instance=uat,app.kubernetes.io/name=cart
+catalog          1/1     1            1           7d4h   catalog          mall/catalog:dev                            app.kubernetes.io/instance=uat,app.kubernetes.io/name=catalog
+dtm              1/1     1            1           7d4h   dtm              yedf/dtm:latest                             app.kubernetes.io/instance=uat,app.kubernetes.io/name=dtm
+fulfillment      1/1     1            1           7d4h   fulfillment      mall/fulfillment:dev                        app.kubernetes.io/instance=uat,app.kubernetes.io/name=fulfillment
+gateway          1/1     1            1           7d4h   gateway          mall/gateway:dev                            app.kubernetes.io/instance=uat,app.kubernetes.io/name=gateway
+identity         1/1     1            1           7d4h   identity         mall/identity:dev                           app.kubernetes.io/instance=uat,app.kubernetes.io/name=identity
+inventory        1/1     1            1           7d4h   inventory        mall/inventory:dev                          app.kubernetes.io/instance=uat,app.kubernetes.io/name=inventory
+mall-waypoint    1/1     1            1           7d4h   istio-proxy      docker.io/istio/proxyv2:1.31.4-distroless   gateway.networking.k8s.io/gateway-name=mall-waypoint
+order            1/1     1            1           7d4h   order            mall/order:dev                              app.kubernetes.io/instance=uat,app.kubernetes.io/name=order
+payment          1/1     1            1           7d4h   payment          mall/payment:dev                            app.kubernetes.io/instance=uat,app.kubernetes.io/name=payment
+pricing          1/1     1            1           7d4h   pricing          mall/pricing:dev                            app.kubernetes.io/instance=uat,app.kubernetes.io/name=pricing
+seckill          1/1     1            1           7d4h   seckill          mall/seckill:dev                            app.kubernetes.io/instance=uat,app.kubernetes.io/name=seckill
+storefront-web   1/1     1            1           7d4h   storefront-web   mall/storefront-web:dev                     app.kubernetes.io/instance=uat,app.kubernetes.io/name=storefront-web

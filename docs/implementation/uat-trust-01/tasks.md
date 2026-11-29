@@ -10,13 +10,21 @@
       `ADR: §What actually enforces it`
 - [x] T4 预演：`helm lint` + `helm template` + `kubectl diff`，确认只有预期资源变化
       `ADR: §Decision`
-- [x] T5 部署：`helm upgrade --take-ownership --force-conflicts`；release = deployed
+- [x] T5 部署：`helm upgrade --take-ownership --force-conflicts`；release = deployed（rev 7）
       `ADR: §Decision`
 - [x] T6 验证矩阵：`check-ai-mesh.sh` 4/4、SSR 200、AI env、CronJob/Job、无 kubectl 漂移
       `ADR: §What actually enforces it`
 - [x] T7 evidence + 台账（`docs/implementation/uat-trust-01/evidence/uat-trust-01/`）
       `ADR: §Decision`
-- [ ] T8 独立 R2 审查（作者不审自己）；人类批准后合入
+- [x] T8 独立 R2 审查 round 1：**FAIL**（admin-web 代理 403；`allow-aftersales` 缺 inventory）
+      `ADR: §Compensating controls`
+- [x] T9（round 2）admin-web 专用 SA + `allow-admin-web`；部署 rev 8
+      `ADR: §Compensating controls`
+- [x] T10（round 2）`allow-aftersales-inventory`（只放行 `VerifyRestockAuthorization`）
+      `ADR: §Compensating controls`
+- [x] T11（round 2）复验：admin-web 代理 200/401、SSR 200、gate 4/4、`kubectl diff` 空
+      `ADR: §What actually enforces it`
+- [ ] T12（round 2）独立 R2 复审；人类批准后合入
 
 ## 顺序与停止
 

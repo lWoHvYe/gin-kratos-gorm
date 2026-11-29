@@ -28,6 +28,33 @@ func releaseRequest(refundID string, amount int64) RefundCommitmentReleaseReques
 	}
 }
 
+// assertReleaseRejectedNoStateChange proves a rejected release changed nothing:
+// the commitment keeps its state and version, no release row was written, and
+// the order/permit tables (not seeded by these rejection cases) stay empty.
+func assertReleaseRejectedNoStateChange(t *testing.T, db *sql.DB, refundID, wantState string) {
+	t.Helper()
+	state, _ := loadCommitmentState(t, db, refundID)
+	if state != wantState {
+		t.Fatalf("%s state = %q, want %q", refundID, state, wantState)
+	}
+	var version int64
+	if err := db.QueryRow(`SELECT version FROM order_refund_commitments WHERE refund_id = ?`, refundID).Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	if version != 1 {
+		t.Fatalf("%s version = %d, want 1", refundID, version)
+	}
+	if n := countRows(t, db, "SELECT COUNT(*) FROM refund_commitment_releases WHERE refund_id = '"+refundID+"'"); n != 0 {
+		t.Fatalf("%s release rows = %d, want 0", refundID, n)
+	}
+	if n := countRows(t, db, `SELECT COUNT(*) FROM orders WHERE order_no = 'ORD-REL'`); n != 0 {
+		t.Fatalf("rejected release created %d order rows", n)
+	}
+	if n := countRows(t, db, `SELECT COUNT(*) FROM order_shipping_permits WHERE order_no = 'ORD-REL'`); n != 0 {
+		t.Fatalf("rejected release created %d permit rows", n)
+	}
+}
+
 func TestReleaseCommitmentSuccessAndIdempotent(t *testing.T) {
 	db := orderTestDB(t)
 	svc := legacyService(db)
@@ -114,6 +141,7 @@ func TestReleaseCommitmentRejectsSettled(t *testing.T) {
 	if got := countRows(t, db, `SELECT COUNT(*) FROM refund_commitment_releases WHERE refund_id = 'R-SETTLED'`); got != 0 {
 		t.Fatalf("settled release rows = %d", got)
 	}
+	assertReleaseRejectedNoStateChange(t, db, "R-SETTLED", commitmentSettled)
 }
 
 func TestReleaseCommitmentSecondReview(t *testing.T) {
@@ -130,6 +158,7 @@ func TestReleaseCommitmentSecondReview(t *testing.T) {
 	if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err == nil {
 		t.Fatal("same-person review was accepted")
 	}
+	assertReleaseRejectedNoStateChange(t, db, "R-BIG", commitmentReserved)
 	req.ReviewedBy = "director"
 	req.ReviewedAt = time.Now().UTC().Add(-30 * time.Minute)
 	if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err != nil {
@@ -168,6 +197,7 @@ func TestReleaseCommitmentExpiredAndMismatch(t *testing.T) {
 	if got := countRows(t, db, `SELECT COUNT(*) FROM refund_commitment_releases WHERE refund_id = 'R-BAD'`); got != 0 {
 		t.Fatalf("mismatch release rows = %d", got)
 	}
+	assertReleaseRejectedNoStateChange(t, db, "R-BAD", commitmentReserved)
 }
 
 func TestReleaseCommitmentTrigger(t *testing.T) {
@@ -180,6 +210,7 @@ func TestReleaseCommitmentTrigger(t *testing.T) {
 	if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err == nil {
 		t.Fatal("BUSINESS_REJECT without an application was accepted")
 	}
+	assertReleaseRejectedNoStateChange(t, db, "R-TRIGGER", commitmentReserved)
 	if _, err := db.Exec(`INSERT INTO refund_applications (refund_id, source, order_no, state)
 		VALUES ('R-TRIGGER','aftersale','ORD-REL','PENDING')`); err != nil {
 		t.Fatal(err)
@@ -292,4 +323,5 @@ func TestReleaseCommitmentAuthorizationReuse(t *testing.T) {
 	if _, err := svc.ReleaseRefundCommitment(context.Background(), second); err == nil {
 		t.Fatal("authorization_id reuse was accepted")
 	}
+	assertReleaseRejectedNoStateChange(t, db, "R-AUTH2", commitmentReserved)
 }

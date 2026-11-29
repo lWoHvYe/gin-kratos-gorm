@@ -113,13 +113,14 @@
 | AC | 分支 | 现有测试 | 断言 | 结果 |
 |---|---|---|---|---|
 | 58 | 收货后争议成立不回滚 receipt | `fulfillment/delivery_integration_test.go:321` `TestAC36PostReceiptDisputeDoesNotRollback` | 争议 `upheld` 后 `shipment_receipts` 仍 1 行、`shipments.status=RECEIVED` | PASS |
-| 58 | 已发货后的退款准入 | `order/t5_ac52_test.go` `TestAC52ShortageRefundShipmentFacts/already_shipped` | 组 `SHIPPED` + 许可 `CONSUMED` → `POST_SHIP_ALLOWED`、不取消/不回滚 | PASS |
-| 62 | 释放授权矩阵与幂等 | `refund_commitment_release_integration_test.go:31,106,119,140,173,198,223,258,280`（9 个 `TestReleaseCommitment*`） | 成功/幂等一次 `RESERVED→RELEASED`；`SETTLED`/过期/金额不符/缺授权拒绝且零状态变更；dry-run 零写；并发唯一胜者；授权重用 | PASS |
+| 62 | 释放授权矩阵与幂等 | `refund_commitment_release_integration_test.go` 的 9 个 `TestReleaseCommitment*` | 成功/幂等一次 `RESERVED→RELEASED`；拒绝分支新增零状态断言：commitment 状态/version 不变、release 行=0、orders/permits 未被创建；dry-run 零写；并发唯一胜者；授权重用 | PASS |
 | 62 | 普通售后终止才可释放 | `ac62_release_app_termination_test.go:17` `TestAC62ReleaseRequiresAppTermination` | TCC app `PENDING`+`MANUAL_ABANDON` 拒；`FAILED_PERMANENT`/`REJECTED`/`USER_WITHDRAW` 按矩阵 | PASS |
 
 证据：`b4-order-race.txt`（18 RUN / 18 PASS / 0 FAIL / 0 SKIP）、`b4-fulfillment-race.txt`（1/1/0/0）。
 
-> **未覆盖**：AC-58 的跨服务端到端（Fulfillment 争议 + Order 退款在一次链路里跑完）未打通，本批为两侧分别绑定；AC-62 的普通售后 release 跨服务 task 校验是既有 known limitation（ADR-0007 §1，owner `lead`，expiry 2026-12-31），不得据此标 AC-62 整体 AC-VERIFIED。
+> **未覆盖（AC-58）**：争议成立后的“进入售后/退款流程”因果链**未覆盖**——仓库没有跨服务测试基座（无服务间 `_test` import、无第二 DSN），该链需要新建 harness，属新范围，不在 T5。owner `lead`；expiry 2026-12-31；如需覆盖另立 change（例如 `PAY-AC58-CHAIN-01`）。因此 AC-58 只能声明“receipt 保留”这一半，**不得标整体 AC-VERIFIED**。
+>
+> **未覆盖（AC-62）**：普通售后 release 的跨服务 task 校验是既有 known limitation（ADR-0007 §1，owner `lead`，expiry 2026-12-31）。
 
 ## 4. 未纳入（FEATURE-GAP / BLOCKED）
 

@@ -1,6 +1,6 @@
-# AGENTS.md v4.1.0
+# AGENTS.md v4.2.0
 
-> 2026-11-29 v4.1.0（MINOR：任务书/台账/证据细节转引用、硬化观察项、指标收敛、上下文预算）；人类批准；独立审查 GOV-V5-DRAFT-01 PASS（限定范围）。只写操作细节，冲突以宪法 v4.1.0 为准。
+> 2026-11-29 v4.2.0（MINOR：按 R0–R3 选执行模式 + phase gate 指南；不新增角色/状态/批准点）；人类批准；独立审查 GOV-AB-MODE-01 R3 PASS（2/2）。只写操作细节，冲突以宪法 v4.1.0 为准。
 
 ## 0. 读取层级与上下文预算
 
@@ -8,7 +8,7 @@
 - **按阶段读**：plan/tasks、测试日志/证据、台账顶部、目标模块代码；代码阶段另读 `docs/development.md`；**审查者另读 `review-task.md`**（R0–R3 模板/DoD）。
 - **按需读**：`docs/checklists/**`、`docs/guides/**`、`docs/adr/template.md`；非规范，不作为验收依据。
 - **历史/参考**：`docs/archive/**`、`docs/specs/README.md`（重定向）、旧台账条目；不作为 current authority。
-- **预算**：常驻上下文 = 宪法 + 本文件；review-task 只给审查者；checklists/guides 按需；不默认加载整个 `docs/`。常驻总量目标 ≤225 行（宪法 ≤100 + 本文件 ≤125）；review-task 仅审查者（≤100），不计常驻；超出时先移细节到引用，不加行。
+- **预算**：常驻上下文 = 宪法 + 本文件；review-task 只给审查者；checklists/guides 按需；不默认加载整个 `docs/`。常驻总量目标 ≤225 行（宪法 ≤100 + 本文件 ≤125）；review-task 仅审查者（≤105），不计常驻；超出时先移细节到引用，不加行。
 
 ## 1. 谁做什么
 
@@ -69,6 +69,16 @@
 ### 2.4 R0–R3 与轮次
 
 - R0/R1 最多 1 轮，R2/R3 最多 2 轮（2-FAIL 停）；白名单/模板/DoD/升级以 `review-task.md` 为准；不得降级，作者可升级。
+
+### 2.5 执行模式（非规范，按 R0–R3 取最小够用）
+
+- **R0/R1**：Direct / Reference；不建 Spec/ADR/plan，不套 mode cards。
+- **R2**：Plan → Implement（→ Review-fix）；不启用 PO/Architect；发现行为/AC/ADR/迁移变更即停，重分类 R3。
+- **R3 契约**：PO → Architect → Plan → Implement → Review-fix；**R3 code-only** 跳过 PO/Architect；**R3 治理** 用 Governance。
+- **Phase gate（操作指南，非规范）**：R0 无；R1 G1；R2 G2+G3；R3 契约 G4+G5+G2+G3；code-only G2+G3；治理 G6。细节见 `docs/guides/modes.md`。Gate 是作者侧 exit checklist，不是批准点/证据；B 不按 gate 判 PASS。
+- **Mode card（可选扩展）**：R3 契约建议用；R2 不强制；出现 phase bleed 才用。
+- mode/gate 都不是角色/状态/证据；B 仍按 `review-task.md` 审 artifacts，不检查 mode/gate。
+- 矩阵与边界见 `docs/guides/modes.md`。
 
 ## 3. 审查者任务书
 

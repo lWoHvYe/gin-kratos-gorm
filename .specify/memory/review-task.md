@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v1.3.0
+# 审查任务书（review-task）v1.4.0
 
-> 2026-11-29 v1.3.0（R0–R3 模板 + 意图/硬化检查；硬化仅观察，不阻断 PASS）；低于宪法 v4.1.0 与 AGENTS v4.1.0（冲突以宪法为准）；本文件只写“怎么审”，不写原则。
+> 2026-11-29 v1.4.0（模式预期；gate/card 非阻断）；低于宪法 v4.1.0 与 AGENTS v4.2.0（冲突以宪法为准）；本文件只写“怎么审”，不写原则。
 
 ## 0. 任务书字段（作者填；不得增删）
 
@@ -47,6 +47,8 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 - 修复 blocker 后，检查 plan/tasks 是否登记 hardening（test/lint/arch check/CI）；未做只记 backlog，不阻断。
 - 只对“可机械化且会复发”的约束要求；一次性问题不要求。
 - 缺 hardening **不阻断**，只在台账/报告记为 backlog；重复新增同类门禁/重复检查 → 注记。
+
+**模式预期（非阻断）**：R0/R1 不要求 mode cards（Direct/Reference 即可）；R2 应能看到 plan/tasks；R3 契约变更应能看到 Spec/ADR/plan，R3 code-only 至少需要已批准 Spec/ADR + plan，R3 治理至少需要 diff/台账/invariant map；证据仍按 §5。mode/gate 都不是证据；缺 mode/gate 不阻断，缺 artifacts/证据按原规则阻断。R2 发现行为/AC/ADR/迁移变更 → 升级 R3，不继续实现。
 
 ## 4. 有界
 

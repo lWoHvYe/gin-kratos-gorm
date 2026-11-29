@@ -6,6 +6,8 @@
 | 文件 | 何时读 |
 |---|---|
 | `spec-writing.md` | 写新 Spec / 重写 AC 时（含目标/非目标/未决） |
+| `modes.md` | 按 R0–R3 选执行模式 / phase gate |
+| `mode-prompts.md` | 各 mode 的 copy-paste prompt |
 | `ledger.md` | 写台账/尾注/AC 位移时 |
 | `evidence.md` | 交付证据/独立 oracle/known limitation 时 |
 | `metrics.md` | 观察期指标/诊断时 |

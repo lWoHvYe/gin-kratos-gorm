@@ -206,7 +206,7 @@ func (s *Service) settlePaymentRefundLedgerTx(ctx context.Context, tx *sql.Tx, e
 				"order_no": event.OrderNo,
 			})
 	}
-	batchID, err := s.markRefundApplicationDoneTx(ctx, tx, event.RefundID)
+	batchID, err := s.markRefundApplicationDoneTx(ctx, tx, event.RefundID, event.AmountCent)
 	if err != nil {
 		return err
 	}
@@ -226,31 +226,63 @@ func (s *Service) settlePaymentRefundLedgerTx(ctx context.Context, tx *sql.Tx, e
 // markRefundApplicationDoneTx closes the execution application of a settled
 // refund. A missing application is legal (Payment-level or directly admitted
 // after-sale commitments); a terminal non-DONE application is never rewritten,
-// it is surfaced for reconciliation. It returns the TCC batch id (empty for
-// payment-level rows) so the caller can converge the batch.
-func (s *Service) markRefundApplicationDoneTx(ctx context.Context, tx *sql.Tx, refundID string) (string, error) {
-	if _, err := tx.ExecContext(ctx, `UPDATE refund_applications
-		SET state = ?, last_error = '', version = version + 1, updated_at = NOW(3)
-		WHERE refund_id = ? AND state IN (?, ?)`,
-		refundApplicationDone, refundID,
-		refundApplicationPending, refundApplicationProcessing); err != nil {
-		return "", apperr.Internal("mark refund application done", err)
-	}
+// it is surfaced for reconciliation. The Payment fact must not overshoot the
+// admitted amount: an over-refund fails the transaction (retry/DLQ), while a
+// lower amount (freight hold or a capped partial execution) is still the
+// Payment-completed fact and closes DONE with a reconciliation log. It returns
+// the TCC batch id (empty for payment-level rows) so the caller can converge
+// the batch.
+func (s *Service) markRefundApplicationDoneTx(ctx context.Context, tx *sql.Tx, refundID string, amountCent int64) (string, error) {
 	var batchID sql.NullString
-	var state string
-	err := tx.QueryRowContext(ctx, `SELECT batch_id, state FROM refund_applications WHERE refund_id = ?`, refundID).
-		Scan(&batchID, &state)
+	var state, orderNo string
+	var applicationAmount int64
+	err := tx.QueryRowContext(ctx, `SELECT batch_id, state, order_no, amount_cent
+		FROM refund_applications WHERE refund_id = ? FOR UPDATE`, refundID).
+		Scan(&batchID, &state, &orderNo, &applicationAmount)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
 	if err != nil {
 		return "", apperr.Internal("load refund application for settlement", err)
 	}
-	if state != refundApplicationDone {
-		// CANCELLED/REJECTED/FAILED_PERMANENT wins; money moved anyway, so an
-		// operator must reconcile. Never rewrite the terminal state here.
-		s.log.Error("payment.refunded targeted a refund application that is not DONE-able",
-			"refund_id", refundID, "state", state)
+	if state != refundApplicationPending && state != refundApplicationProcessing {
+		if state != refundApplicationDone {
+			// CANCELLED/REJECTED/FAILED_PERMANENT wins; money moved anyway, so an
+			// operator must reconcile. Never rewrite the terminal state here.
+			s.log.Error("payment.refunded targeted a refund application that is not DONE-able",
+				"refund_id", refundID, "state", state, "order_no", orderNo)
+		}
+		return batchID.String, nil
+	}
+	if applicationAmount <= 0 {
+		return "", apperr.Failed("refund application has a non-positive amount").
+			WithDetails(map[string]any{"refund_id": refundID, "order_no": orderNo,
+				"application_amount_cent": applicationAmount})
+	}
+	if amountCent <= 0 {
+		return "", apperr.Failed("payment refunded a group application with a non-positive amount").
+			WithDetails(map[string]any{"refund_id": refundID, "order_no": orderNo,
+				"event_amount_cent": amountCent, "application_amount_cent": applicationAmount})
+	}
+	if amountCent > applicationAmount {
+		return "", apperr.Failed("payment refunded amount exceeds the admitted refund application").
+			WithDetails(map[string]any{"refund_id": refundID, "order_no": orderNo,
+				"event_amount_cent": amountCent, "application_amount_cent": applicationAmount})
+	}
+	if amountCent < applicationAmount {
+		// AC-55: the Payment fact wins. The admitted amount is a cap; freight
+		// hold / capped partial execution can legitimately pay less under this
+		// refund_id, so close DONE but surface the gap for reconciliation.
+		s.log.Error("payment.refunded is below the admitted application amount; closing DONE with the Payment fact",
+			"refund_id", refundID, "order_no", orderNo,
+			"event_amount_cent", amountCent, "application_amount_cent", applicationAmount)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE refund_applications
+		SET state = ?, last_error = '', version = version + 1, updated_at = NOW(3)
+		WHERE refund_id = ? AND state IN (?, ?)`,
+		refundApplicationDone, refundID,
+		refundApplicationPending, refundApplicationProcessing); err != nil {
+		return "", apperr.Internal("mark refund application done", err)
 	}
 	return batchID.String, nil
 }

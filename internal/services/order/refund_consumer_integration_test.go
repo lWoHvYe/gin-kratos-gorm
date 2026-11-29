@@ -326,3 +326,81 @@ func TestPaymentRefundedBeforeCaptureRejected(t *testing.T) {
 		t.Fatalf("early refund projected %d", got)
 	}
 }
+
+// PAY-AC58-LEDGER-02: a Payment fact above the admitted amount must never close
+// the application. The whole settlement transaction rolls back so the
+// commitment/application/order stay untouched and the event can be retried or
+// dead-lettered for reconciliation.
+func TestPaymentRefundedOverAdmittedAmountKeepsApplicationPending(t *testing.T) {
+	db := orderTestDB(t)
+	svc := consumerTestService(t, db)
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-OVER", 10000, 10000, 0, 0, "PAY-OVER")
+	setOrderRefundState(t, db, "ORD-OVER", refundStateRefunding)
+	batchID := tccBatchID("PAY-OVER", 1)
+	seedTccBatchRow(t, db, batchID, "ORD-OVER", "PAY-OVER", refundBatchPaying)
+	refundID := tccGroupRefundID("PAY-OVER", "G1")
+	seedTccApplicationRow(t, db, refundID, batchID, "ORD-OVER", "G1",
+		refundApplicationPending, refundResultPost, 10000, 10000, 0)
+	seedKnownTccCommitment(t, db, "ORD-OVER", "G1", refundID, 10000, 10000, 0)
+	if _, err := db.Exec(`UPDATE order_refund_commitments SET state = ? WHERE refund_id = ?`,
+		commitmentSettled, refundID); err != nil {
+		t.Fatal(err)
+	}
+
+	err := applyPaymentRefunded(ctx, svc, paymentRefundedEvent{
+		PaymentNo: "PAY-OVER", OrderNo: "ORD-OVER", RefundID: refundID,
+		AmountCent: 11000, RefundedCent: 11000, OrderRefundedCent: 11000, CapturedCent: 10000,
+	})
+	if err == nil || !strings.Contains(err.Error(), "exceeds the admitted refund application") {
+		t.Fatalf("over-admitted refund error = %v", err)
+	}
+	if appState, _, _, _, _ := loadTccApplication(t, ctx, db, refundID); appState != refundApplicationPending {
+		t.Fatalf("application = %s, want PENDING", appState)
+	}
+	if state, amount := loadCommitmentState(t, db, refundID); state != commitmentSettled || amount != 10000 {
+		t.Fatalf("commitment = %s/%d, want SETTLED/10000", state, amount)
+	}
+	if got := countRows(t, db, `SELECT refunded_cent FROM orders WHERE order_no = 'ORD-OVER'`); got != 0 {
+		t.Fatalf("over-admitted refund projected %d", got)
+	}
+}
+
+// PAY-AC58-LEDGER-02: the admitted amount is a cap. A lower Payment fact (freight
+// hold or a capped partial execution) is still the AC-55 completion fact: the
+// application closes DONE with a reconciliation log while the order projects the
+// actual amount.
+func TestPaymentRefundedUnderAdmittedAmountClosesApplicationDone(t *testing.T) {
+	db := orderTestDB(t)
+	svc := consumerTestService(t, db)
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-UNDER", 10000, 10000, 0, 0, "PAY-UNDER")
+	setOrderRefundState(t, db, "ORD-UNDER", refundStateRefunding)
+	batchID := tccBatchID("PAY-UNDER", 1)
+	seedTccBatchRow(t, db, batchID, "ORD-UNDER", "PAY-UNDER", refundBatchPaying)
+	refundID := tccGroupRefundID("PAY-UNDER", "G1")
+	seedTccApplicationRow(t, db, refundID, batchID, "ORD-UNDER", "G1",
+		refundApplicationPending, refundResultPost, 10000, 10000, 0)
+	seedKnownTccCommitment(t, db, "ORD-UNDER", "G1", refundID, 10000, 10000, 0)
+	if _, err := db.Exec(`UPDATE order_refund_commitments SET state = ? WHERE refund_id = ?`,
+		commitmentSettled, refundID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := applyPaymentRefunded(ctx, svc, paymentRefundedEvent{
+		PaymentNo: "PAY-UNDER", OrderNo: "ORD-UNDER", RefundID: refundID,
+		AmountCent: 9000, RefundedCent: 9000, OrderRefundedCent: 9000, CapturedCent: 10000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if appState, _, _, _, _ := loadTccApplication(t, ctx, db, refundID); appState != refundApplicationDone {
+		t.Fatalf("application = %s, want DONE", appState)
+	}
+	var refunded int64
+	if err := db.QueryRow(`SELECT refunded_cent FROM orders WHERE order_no = 'ORD-UNDER'`).Scan(&refunded); err != nil {
+		t.Fatal(err)
+	}
+	if refunded != 9000 {
+		t.Fatalf("order refunded_cent = %d, want 9000 (Payment fact)", refunded)
+	}
+}

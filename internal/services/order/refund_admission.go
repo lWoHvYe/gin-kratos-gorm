@@ -322,6 +322,14 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		return nil, apperr.Invalid("amount_cent must not be negative")
 	}
 	groupNo := permitGroup(req.GetGroupNo())
+	// The execution ledger needs the real refund source: `payment`/
+	// `legacy_expired` must never enter AdmitRefund (ADR-0007 §5.1) and an
+	// omitted source must not be silently mislabelled as an after-sale. Fail
+	// closed at the RPC boundary, before any order/admission/ledger write.
+	if strings.TrimSpace(req.GetSource()) == "" {
+		return nil, apperr.Invalid("source is required for refund admission").
+			WithDetails(map[string]any{"order_no": orderNo})
+	}
 
 	record, err := findOrder(ctx, s.db, orderNo)
 	if err != nil {
@@ -950,7 +958,10 @@ func zeroRefundableStatus(status string) bool {
 func (s *Service) upsertRefundApplicationTx(ctx context.Context, tx *sql.Tx, refundID, orderNo, groupNo, source, batchID string, amount int64, admissionResult string) error {
 	source = strings.TrimSpace(source)
 	if source == "" {
-		source = "aftersale"
+		// Defence in depth: AdmitRefund rejects an empty source at the RPC
+		// boundary; a direct caller must never write a mislabelled ledger row.
+		return apperr.Invalid("source is required for the refund execution application").
+			WithDetails(map[string]any{"refund_id": refundID, "order_no": orderNo})
 	}
 	if !groupRefundSource(source) {
 		return nil

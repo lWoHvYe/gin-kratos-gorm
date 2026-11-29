@@ -28,15 +28,12 @@ const releaseGroupCountSingle = 1
 
 // refundReleaseSource maps the AdmitRefund request source onto the closed
 // event enum. T1.4b2 accepts exactly tcc|system_zero|system_shortage|aftersale;
-// an empty source remains compatible as an ordinary after-sale refund, but any
-// other explicit value (payment, legacy_expired, unknown) is rejected with
+// an empty source is rejected by AdmitRefund before this point, and any other
+// explicit value (payment, legacy_expired, unknown) is rejected with
 // REFUND_RELEASE_SOURCE_UNSUPPORTED so the admission rolls back with zero
 // writes instead of mislabelling the release.
 func refundReleaseSource(raw string) (string, string, error) {
 	source := strings.TrimSpace(raw)
-	if source == "" {
-		source = events.RefundReleaseSourceAfterSale
-	}
 	reason, ok := events.RefundReleaseReasonForSource(source)
 	if !ok {
 		return "", "", apperr.Invalid("REFUND_RELEASE_SOURCE_UNSUPPORTED: source %q is not supported by the INV-44 release", source).

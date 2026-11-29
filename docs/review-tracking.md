@@ -1,3 +1,15 @@
+### 2026-11-30 实现变更: PAY-AC58-CHAIN-03 - 四服务 AC-58 端到端 harness（R3）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
+- 级别: 实现变更（test-only + 导出 JSON handler）; 阶段: 代码; base..head: `0ca9f76..4867b4b`
+- Spec 和 ADR: SPEC-0002 AC-58；ADR-0014（Accepted）；无契约变更
+- 结论: 端到端通过（SCOPED：Order `payment.refunded` 投影未接）；待独立 R3；release_status: NOT RELEASE
+- 内容: 4 disposable DB + 真实迁移 + in-process adapters；Fulfillment 争议 UPHELD → outbox → AfterSales 建单 → Approve → Refund worker → Order AdmitRefund POST → Payment RefundOrder → after-sale REFUNDED、receipt 保留
+- 验证: `go test -race ./internal/integration` 2/2 PASS
+- 未覆盖: order 投影 `refund_applications=DONE`/订单 refunded；NATS/DTM；多组/并发；owner `lead`/expiry 2026-12-31
+- 待办: 独立 R3；人类合入
+- AC 位移: 无（AC-58 仍 有引用）
+
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-02（ADR-0014 重置后） - 按组争议售后（R3）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-adr-0014`（契约 round 4 PASS；人类 2026-11-30 批准 Accepted）；实现审查 `reviewer-pay-ac41-01`（同域复用；R3 **SCOPED-PASS** reset 后 2/2；0 blocker；B1–B3 关闭；见 `docs/implementation/PAY-AC58-CHAIN-02/evidence/review.md`）

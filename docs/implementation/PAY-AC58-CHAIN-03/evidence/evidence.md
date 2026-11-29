@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only |
 | 依据 | SPEC-0002 AC-58；ADR-0014；CHAIN-01/02 |
 | base | `0ca9f76` |
-| head | 本提交 |
+| head | `4867b4b` |
 | 结论 | 端到端通过（SCOPED：Order 投影未接）；待独立 R3 |
 
 ## 实现

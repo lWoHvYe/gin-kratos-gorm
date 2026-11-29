@@ -1,6 +1,8 @@
-# PAY-AC58-CHAIN-02 tasks（R3 code-only）
+# PAY-AC58-CHAIN-02 tasks（按 ADR-0014）
 
-- [x] T1 消费者：dispute_resolved(UPHELD) → REFUND_ONLY 待审售后单（client_request_id 幂等）
-- [x] T2 wiring：`cmd/aftersales` 启动消费者
-- [x] T3 测试：UPHELD/重复/REJECTED/零元跳过
-- [x] T4 证据 + 台账 + 独立 R3
+- [ ] T0 契约：ADR-0014 round 3 审查 + 人类批准
+- [ ] T1 producer：`shipment.dispute_resolved` 带 `fulfillment_group_no`
+- [ ] T2 registry：`shipmentEvent` 补 `dispute_id/resolved_at_unix`（可选）
+- [ ] T3 consumer：按组行 + INV-47 剩余建单；剩余 0 跳过；缺组多组 fail-closed
+- [ ] T4 测试：多组两组各一张、缺组 fail-closed、reopen 剩余、key 长度
+- [ ] T5 证据 + 独立 R3

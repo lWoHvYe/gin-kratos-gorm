@@ -1,59 +1,44 @@
-# PAY-AC58-CHAIN-02 plan（R3 code-only；争议成立 → 售后流程）
+# PAY-AC58-CHAIN-02 plan（按 ADR-0014 重置；R3 契约 + 实现）
 
 | 项 | 值 |
 |---|---|
 | change_id | `PAY-AC58-CHAIN-02` |
-| 级别 | 实现变更（AfterSales 新消费者；无新契约） |
-| 风险层 | R3 code-only（事件契约已存在；AC-58 已批准） |
-| base | `3a2f774` |
-| 依据 | SPEC-0002 AC-58；`shipment.dispute_resolved` 事件（registry；payload 含 `source`）；`docs/implementation/PAY-AC58-CHAIN-01/`（半段 harness） |
-| 决策 | 人类 2026-11-29：争议成立 → 建"仅退款、待审"售后单（不自动打款） |
+| 级别 | **契约 + 实现变更**（事件增组字段；AfterSales 按组/剩余建单） |
+| 风险层 | R3（契约 + 资金） |
+| base | `a2a77dd`（重置点） |
+| 契约 | `docs/adr/0014-dispute-resolved-group-scope.md`（Proposed；人类批准后 Accepted） |
+| 阶段 | 契约 round 3 待审；实现待契约批准 |
 
-## 目标
+## 目标（按 ADR-0014）
 
-AfterSales 订阅 `shop.shipment.dispute.resolved.v1`；`source=RESOLVED_UPHELD` 时按订单已支付金额创建一张 **REFUND_ONLY、待审** 售后单（幂等：`client_request_id=DISPUTE:<order>:<shipment>`）。`RESOLVED_REJECTED` 无操作。不回滚 Fulfillment 的 receipt/shipment 事实。
+1. Fulfillment 的 `shipment.dispute_resolved` 带 `fulfillment_group_no`（+ `dispute_id/status/resolved_at_unix`）。
+2. AfterSales 按组取订单行，按 **INV-47/AC-64 行剩余**建 `REFUND_ONLY`/`REQUESTED` 售后单；剩余为 0 不建单+告警。
+3. 多组订单两组各一张单、额度互不侵占；缺组 fail-closed；reopen 不重复退。
 
-## 非目标（修订）
+## 非目标
 
-- 事件字段按 ADR-0005 §18.8 补齐（`dispute_id/status/resolved_at_unix`），属对齐已批准契约，不是新契约。
+- 不自动审批/打款；不改 receipt/shipment 事实；不新增金额/运费公式（沿用 INV-47/AC-64 与既有 responsibility 规则）。
+- 不做 CHAIN-03 四服务 harness（独立 change）。
 
+## 实现步骤（契约批准后）
 
-- 不自动审批/退款（由运营走正常流程）。
-- 不改 Fulfillment 的事实；不扩 harness（`PAY-AC58-CHAIN-03`）。
-- 零元单不走本消费者（AC-67 所有）。
-
-## 模型表
-
-| 事实 | 所有者 | 后置 | 触发 | 权威 |
-|---|---|---|---|---|
-| `after_sales` 行 | AfterSales | 1 张 REFUND_ONLY、待审、金额=已支付 | dispute_resolved(UPHELD) | AC-58 |
-| `client_request_id` | AfterSales | `DISPUTE:<order>:<shipment>` 唯一 | 同上 | 幂等 |
-| receipt/shipment | Fulfillment | 不变 | — | AC-58 |
-
-## AC→检查
-
-| 检查 | 期望 |
-|---|---|
-| UPHELD | 建 1 张待审 REFUND_ONLY，金额=order.paid_cent |
-| 重复投递 | 仍 1 张（client_request_id 幂等） |
-| REJECTED | 无操作 |
-| 零元/非 PAID 后状态 | 零元跳过；状态校验由 CreateAfterSale 负责 |
-
-## baseline_impact
-
-- 新增 `internal/services/aftersales/dispute_consumer.go` + `cmd/aftersales/main.go` 一行 wiring + 测试；无迁移/Spec/ADR/proto。
+1. producer：resolve 时读 `shipments.fulfillment_group_no` 写入 payload；
+2. registry：`shipmentEvent` 增 `dispute_id/resolved_at_unix`（不新增必填）；
+3. consumer：按组过滤订单行；用 `after_sale_items` 历史汇总计算行剩余；剩余 0 跳过+告警；缺组多组 fail-closed；
+4. 测试：多组两组各一张（金额=组行剩余）、缺组 fail-closed、reopen 用剩余、key 长度；
+5. 证据 + 独立 R3（契约与实现同一 reviewer）。
 
 ## stop_conditions
 
-- 需要事件 payload 增字段/新契约 → 停，升级 R3 契约。
-- 需要自动退款政策 → 停，回人类（已选 A：待审）。
+- 契约未批准 → 不实现。
+- 行剩余口径与 `validateAgainstOrder` 无法一致 → 停，回 ADR。
 
 ## 允许/禁止路径
 
-- 允许：`internal/services/aftersales/`、`cmd/aftersales/`、`docs/**`。
-- 禁止：其他服务、`migrations/**`、`api/**`、Spec/ADR。
+- 允许：`internal/services/{fulfillment,aftersales}`、`internal/platform/events`、`internal/platform/inventoryfail`?（不需要）、对应测试、`docs/**`。
+- 禁止：其他服务、`migrations/**`、`api/**`、Spec/ADR 正文（ADR 由本 change 修订）。
 
 ## 已知限制（owner/expiry）
 
-- 多组订单若事件无 group_no，REFUND_ONLY 无 items 会被 `CreateAfterSale` 拒（`split orders require items`）；本 change 只覆盖单组/无组约束，拆单需 payload 扩展或 items 推导。owner `lead`；expiry 2026-12-31。
-- 消费者只建单，不自动审批/退款；端到端由 CHAIN-03 harness 驱动。owner `lead`；expiry 2026-12-31。
+- 历史无组事件：单组按整单剩余；多组 fail-closed。owner `lead`；2026-12-31。
+- registry 必填收口延后。owner `lead`；2026-12-31。

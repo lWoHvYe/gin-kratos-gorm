@@ -1,12 +1,12 @@
 ### 2026-11-30 人类决定: SPEC0002-AC-COVERAGE-RETIRE-01 - ac-coverage 引用退场（R2，冻结例外）
 
-- Actor / Reviewed-by: `lead`（记录）/ `human`（2026-11-30 选择选项1）
-- 级别: 契约变更; 阶段: Spec; base..head: `d511ea9..工作树`（R2 审查中）
-- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` v1.13.1 in-review；无 ADR
-- 决定: 选项1——`ac-coverage.tsv` 不再作 current authority；改为 `Spec §15` + 台账；仅引用退场，不改 AC/INV/addendum/行为；作为 v1.13 冻结基线的引用修正例外；R2 审查中，批准待 PASS
-- 阻断项: 无; 待办: R2 审查；PASS 后改 `approved`/v1.13.1 并回填台账
+- Actor / Reviewed-by: `lead`（记录）/ `human`（2026-11-30 选择选项1并批准 v1.13.1）/ `rev-accov-retire-r2`（R2 PASS）
+- 级别: 契约变更; 阶段: Spec; base..head: `809275a..ec0696c`（R2 PASS）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` v1.13.1 approved；无 ADR
+- 决定: 选项1——`ac-coverage.tsv` 不再作 current authority；改为 `Spec §15` + 台账；仅引用退场，不改 AC/INV/addendum/行为；作为 v1.13 冻结基线的引用修正例外；R2 **PASS**（1/2，0 blocker）；人类 2026-11-30 批准 v1.13.1
+- 阻断项: 无; 待办: 无（引用退场完成；AC 状态不变）
 - AC 位移: 无（引用退场，不改状态）
-- 风险层/模型/轮次: R2; 模型: 引用/状态映射; 轮次: 0/2; 升级: 无; 未决: 0
+- 风险层/模型/轮次: R2; 模型: 引用/状态映射; 轮次: 1/2（R2 PASS）; 升级: 无; 未决: 0
 
 ### 2026-11-29 契约变更: ADR-0014 - `shipment.dispute_resolved` 组范围（R3，Spec；round 4 PASS）
 

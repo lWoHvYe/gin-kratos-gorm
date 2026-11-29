@@ -10,7 +10,7 @@
 - 阻断项: 2（B2 资金 false negative、B3 fail-closed；B1 关闭）
 - 已知限制（owner/expiry）: D-11 默认 2h 可配；告警仅日志（AC-61）；BFF 文案未改；TCC 端到端/取消竞态未覆盖；`handleSettlementFailure.GetOrder`/`markPaidDirect.GetOrder` 超时、`INVENTORY_NOT_READY_WAIT` 非法值、`TccConfirmMarkPaid` abort 未单独覆盖；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: **人类按 review-task §6 对 2-FAIL 分类/决定后续**；作者修 B2（用显式错误类型/码区分 Inventory 技术失败，覆盖初始 `Confirm` 与 TCC 路径，避免 message 依赖）、B3（D-11 分支的 `handleSettlementFailure.GetOrder` 与 `markPaidDirect.GetOrder` 加 deadline，失败/超时 fail-closed）；补 B2 初始 Confirm 端到端、B3 GetOrder 超时、`INVENTORY_NOT_READY_WAIT` 边界、TCC abort 测试；重跑受影响状态并提交绑定新 HEAD 证据；人类合入/Release
+- 待办: **B2/B3 2-FAIL 停止**；分类：实现遗漏（B2 初始 Confirm 技术失败缺稳定标记 + 判据依赖 message；B3 worker GetOrder 无 deadline）；交人类按宪法 20 决定：针对性重置 / SCOPED 收口 / 契约级分类
 - AC 位移: 无（AC-47 仍 **未验证**）
 - 风险层/模型/轮次: R3; 模型: inventory definite/transient/HELD confirm/order status/D-11 created_at/cancel refund/task/isInventoryFailure; 轮次: **2/2**; 升级: 无; 未决: 0（2 blocker 待人类分类/重置）
 

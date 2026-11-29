@@ -34,7 +34,7 @@
 | 检查 | 期望 |
 |---|---|
 | 售后单 | 1 张 REFUND_ONLY/REQUESTED，组/金额按 ADR-0014 |
-| 准入 | Order `AdmitRefund` = POST_SHIP_ALLOWED；`refund_applications` DONE |
+| 准入 | Order `AdmitRefund` = POST_SHIP_ALLOWED；`refund_applications` 行存在（DONE 投影需 Order `payment.refunded` 消费者，见未覆盖） |
 | 退款 | Payment `refunds` 行 + `payment.refunded` outbox；订单 refunded 投影 |
 | 不回滚 | receipt 1 行、shipment RECEIVED、dispute RESOLVED_UPHELD |
 
@@ -54,3 +54,4 @@
 - 单组/单 shipment 路径；多组由 CHAIN-02 单测覆盖。owner `lead`；2026-12-31。
 - 不接 NATS/DTM；用 outbox JSON + in-process adapter。owner `lead`；2026-12-31。
 - 运营审批用服务调用直接驱动，不测 UI。owner `lead`；2026-12-31。
+- `payment.refunded` → Order 投影（`refund_applications=DONE`/订单 refunded）未接入 harness（需 NATS 或导出消费者）；AC-58 的"退款完成"投影仍由 AC-55/消费者证据另行覆盖。owner `lead`；2026-12-31。

@@ -1,0 +1,6 @@
+# cmd: TEST_MYSQL_DSN='.../mall_chain3?parseTime=true' go test -race ./internal/integration -count=1 -v
+=== RUN   TestAC58FourServiceDisputeToRefund
+--- PASS: TestAC58FourServiceDisputeToRefund (7.01s)
+=== RUN   TestAC58DisputeUpheldThenRefundKeepsReceipt
+--- PASS: TestAC58DisputeUpheldThenRefundKeepsReceipt (4.08s)
+ok  	gin-kratos-gorm/internal/integration	12.291s

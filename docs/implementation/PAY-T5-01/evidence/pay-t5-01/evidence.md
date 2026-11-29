@@ -6,7 +6,7 @@
 | 级别 | 实现变更（test-only；无生产代码/迁移/proto） |
 | 关联 | `specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
 | base | `7cae2c5` |
-| head | `d9f546d`（B1 测试提交；round 1 FAIL 后修订） |
+| head | `cce3a4d`（B1 `d9f546d`；B2a `cce3a4d`） |
 | 阶段 | 代码 |
 | 结论 | B0 + B1 完成，**round 1 FAIL 的两项已修，待 round 2 复审**；不声称 AC-VERIFIED、不是 Release |
 
@@ -46,6 +46,19 @@
 
 `round 1` 发现：`CANCELLED` 的捕获修正走的是 `refundUnpayable`（`refund_id=auto-not-payable:<payment_no>`、`non_effective_capture` 缺省），而 ADR-0007 Amd1 §4.5/§4.8 要求 `non_effective_capture=true`、`refund_id=pay:<payment_no>:cancel` 的 `refundNonEffective`（`settlement.go:199-220`）；后者当前对 `CANCELLED` 不可达。按切线圈定，这是实现缺口、不是测试缺口：测试已删除该断言，缺口记入 §4，不在 T5 修。
 
+
+## 3a. B2a — AC-46 + AC-48（新增测试）
+
+| AC | 新增测试 | 断言 | 结果 |
+|---|---|---|---|
+| AC-46 | `order/t5_ac46_test.go`：`TestAC46PaidOrderCannotBeCancelled` | `PAID` 单取消被拒；状态/`refund_state`/`refunded_cent` 不变；无 `CANCELLED` 状态日志 | PASS（`-race`） |
+| AC-46 | `TestAC46MarkPaidSamePaymentIdempotentOtherPaymentConflicts` | 同 `payment_no` 幂等成功；不同 `payment_no` 冲突且 `settlement_payment_no` 不被覆盖 | PASS（`-race`） |
+| AC-48 | `order/t5_ac48_test.go`：`TestAC48ShippingPermitGates` | 非 `PAID` 不可消费许可；许可被 A 船占用后 B 船冲突；退款撤销后不可发货；`NOTIFIED` 缺货阻断；组 `REFUNDING` 阻断 | PASS（`-race`） |
+
+证据：`b2a-race.txt`（3 PASS / 0 FAIL / 0 SKIP）。
+
+> AC-48 未覆盖：行级 `CONFIRMED`（需 inventory fake，属 AC-47 FEATURE-GAP）、`CANCELLED` 运单的 fulfillment Ship 拒绝（B2b/后续）、承运商签收。
+
 ## 4. 未纳入（FEATURE-GAP / BLOCKED）
 
 | 类 | AC | 去向 |
@@ -64,4 +77,4 @@
 
 ## 6. 证据文件
 
-`audit.md`、`b0-order.txt`、`b0-aftersales.txt`、`b1-ac43-race.txt`、`b1-ac57-race.txt`、`test-counts.txt`、`head.txt`、`review.md`（审查者）。
+`audit.md`、`b0-order.txt`、`b0-aftersales.txt`、`b1-ac43-race.txt`、`b1-ac57-race.txt`、`b2a-race.txt`、`test-counts.txt`、`head.txt`、`review.md`（审查者）。

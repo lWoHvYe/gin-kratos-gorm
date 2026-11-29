@@ -1,0 +1,8 @@
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b2?parseTime=true' go test -race ./internal/services/order -run 'TestAC46|TestAC48' -count=1 -v
+=== RUN   TestAC46PaidOrderCannotBeCancelled
+--- PASS: TestAC46PaidOrderCannotBeCancelled (0.98s)
+=== RUN   TestAC46MarkPaidSamePaymentIdempotentOtherPaymentConflicts
+--- PASS: TestAC46MarkPaidSamePaymentIdempotentOtherPaymentConflicts (0.74s)
+=== RUN   TestAC48ShippingPermitGates
+--- PASS: TestAC48ShippingPermitGates (0.83s)
+ok  	gin-kratos-gorm/internal/services/order	3.828s

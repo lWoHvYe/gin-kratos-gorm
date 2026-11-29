@@ -7,7 +7,9 @@
       `ADR: §9`
 - [x] T2（B1）AC-43：Callback 同事务 + 租约恢复（CANCELLED 分支=FEATURE-GAP）；AC-57：收货门禁（错误码按 message 承载）
       `ADR: §9`
-- [ ] T3（B2）AC-46/48/52/54：许可/缺货/整单全退
+- [x] T3a（B2a）AC-46 + AC-48：取消/支付 CAS、许可门禁
+      `ADR: §9`
+- [ ] T3b（B2b）AC-52 + AC-54：缺货退款、整单全退阻断
 - [ ] T4（B3）AC-40/53/55：零元/资金投影/对账
 - [ ] T5（B4）AC-58/62：争议保留/释放矩阵（KL 保留）
 - [ ] T6 证据矩阵 + `evidence/` 提交，绑定 HEAD

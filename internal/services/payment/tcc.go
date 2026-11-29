@@ -39,6 +39,11 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 	if err != nil {
 		return mapOrderError(err)
 	}
+	if in.CapturedCent != order.GetPayCent() {
+		// AC-39: a channel capture that differs from pay_cent never becomes an
+		// effective payment; refund it at the payment level.
+		return s.refundNonEffective(ctx, in, "mismatch")
+	}
 	switch order.GetStatus() {
 	case "CANCELLED", "CLOSED":
 		return s.refundNonEffective(ctx, in, "cancel")
@@ -75,6 +80,9 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 		// The order may have been cancelled between settlement and confirm. The
 		// captured money must not disappear; refund it idempotently.
 		if latest, lerr := s.orders.GetOrder(ctx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true}); lerr == nil {
+			if latest.GetPayCent() != in.CapturedCent {
+				return s.refundNonEffective(ctx, in, "mismatch")
+			}
 			if latest.GetStatus() == "CANCELLED" || latest.GetStatus() == "CLOSED" {
 				if rerr := s.refundNonEffective(ctx, in, "cancel"); rerr == nil {
 					return nil
@@ -98,6 +106,9 @@ func (s *Service) markPaidDirect(ctx context.Context, in *intent) error {
 		return nil
 	}
 	if latest, lerr := s.orders.GetOrder(ctx, &pb.GetOrderRequest{OrderNo: in.OrderNo, Admin: true}); lerr == nil {
+		if latest.GetPayCent() != in.CapturedCent {
+			return s.refundNonEffective(ctx, in, "mismatch")
+		}
 		if latest.GetStatus() == "CANCELLED" || latest.GetStatus() == "CLOSED" {
 			if rerr := s.refundNonEffective(ctx, in, "cancel"); rerr == nil {
 				return nil

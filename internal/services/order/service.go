@@ -1374,8 +1374,11 @@ func paidAmount(record *orderRecord, paidCent int64) (int64, error) {
 	if paidCent <= 0 {
 		paidCent = record.PayCent
 	}
-	if paidCent > record.PayCent {
-		return 0, apperr.Invalid("paid_cent exceeds pay_cent")
+	if paidCent != record.PayCent {
+		// AC-39: the captured amount must equal pay_cent exactly; an underpay is
+		// as invalid as an overpay and must not produce a PAID order.
+		return 0, apperr.Invalid("paid_cent must equal pay_cent (PAYMENT_AMOUNT_MISMATCH)").
+			WithDetails(map[string]any{"pay_cent": record.PayCent, "paid_cent": paidCent})
 	}
 	return paidCent, nil
 }

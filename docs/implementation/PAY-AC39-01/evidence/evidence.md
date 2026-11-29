@@ -1,0 +1,38 @@
+# evidence — PAY-AC39-01（R3 code-only）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC39-01` |
+| 级别 | 实现变更（Order 金额校验 + Payment 回调/worker） |
+| 风险层 | R3 code-only（已有批准 Spec/ADR） |
+| 依据 | SPEC-0002 AC-39；ADR-0007 §2.1–§2.4、§3.2、§5.4、§4.1 |
+| base | `1ed66df`（plan；代码基线 `8a738aa`） |
+| head | 本提交 |
+| 结论 | 实现完成，**待独立 R3 审查**；AC-39 仍"有引用"，不是 AC-VERIFIED |
+
+## 变更
+
+| 文件 | 变更 |
+|---|---|
+| `internal/services/order/service.go` | `paidAmount` 要求 `paid_cent == pay_cent`（少付/多付都拒绝，message 含 `PAYMENT_AMOUNT_MISMATCH`） |
+| `internal/services/payment/service.go` | Callback 金额不符不再硬拒：`captured_cent` 记录渠道实际金额并建任务 |
+| `internal/services/payment/tcc.go` | 3 处 MarkPaid/TCC 失败路径：`captured != pay_cent` → `refundNonEffective(..., "mismatch")`；CANCELLED/CLOSED 仍走 cancel |
+| `internal/services/payment/settlement.go` | `refundNonEffective` 对 `mismatch` 也写 `payment_duplicate_captures`（PENDING→REFUNDED） |
+| `internal/services/payment/{t5_ac43_test.go,ac43_cancel_identity_test.go}` | 既有假订单补 `PayCent: 1000`（新校验读取 pay_cent） |
+
+## AC-39 检查
+
+| 分支 | 断言 | 结果 |
+|---|---|---|
+| Order 少付 | `MarkPaid(paid=800, pay=1000)` 拒绝；订单仍 `PENDING_PAYMENT`、`paid_cent=0` | PASS（`TestAC39MarkPaidRequiresExactAmount`） |
+| Order 多付 | 同拒绝 | PASS（同上） |
+| 回调金额不符 | 回调 ack；intent `SUCCEEDED`、`captured_cent=800`；任务 `PENDING`→`DONE` | PASS（`TestAC39MismatchedCaptureIsRefundedPaymentLevel`） |
+| 支付级退款 | `refunds.idempotency_key=pay:<no>:mismatch`、reason `payment mismatch`；outbox `non_effective_capture=true`、`refund_id` 同 key | PASS（同上） |
+| 非生效记账 | `payment_duplicate_captures` 行 `REFUNDED`、refund_id=`pay:<no>:mismatch` | PASS（同上） |
+| 回归 | payment 全包 `-race` **72/72 PASS**；order 全包 `-race` PASS | PASS（`payment-race.txt`、`order-race.txt`） |
+
+## 已知限制（owner/expiry）
+
+- 回调 ack 后异步退款（ADR §2.4）；渠道同步返回码仍 message 承载（`ERRCODE-CLOSE-01`）。owner `lead`；expiry 2026-12-31。
+- 测试覆盖 TCC 关闭的 `markPaidDirect` 路径；TCC 启用的两个触发点未覆盖（同 AC-43 SCOPED 边界）。owner `lead`；expiry 2026-12-31。
+- 少付拒绝可能影响历史 `paid_cent < pay_cent` 数据；UAT 无存量，未做迁移。owner `lead`；expiry 2026-12-31。

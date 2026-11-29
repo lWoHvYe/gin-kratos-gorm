@@ -69,7 +69,7 @@ func TestAC43CallbackPersistsCaptureAndSettlementTask(t *testing.T) {
 	seedPaymentIntent(t, db, "PAY-AC43", "ORD-AC43", statusPending, 1000, 0, 0)
 
 	port := &ac43OrderPort{
-		order:        &pb.Order{OrderNo: "ORD-AC43", Status: "PENDING_PAYMENT"},
+		order:        &pb.Order{OrderNo: "ORD-AC43", Status: "PENDING_PAYMENT", PayCent: 1000},
 		failMarkPaid: true,
 	}
 	svc := New(db, port, "", nil)
@@ -131,7 +131,7 @@ func TestAC43SettlementResumesAfterLeaseExpiry(t *testing.T) {
 	ctx := context.Background()
 	seedPaymentIntent(t, db, "PAY-AC43-L", "ORD-AC43-L", statusPending, 1000, 0, 0)
 	port := &ac43OrderPort{
-		order:        &pb.Order{OrderNo: "ORD-AC43-L", Status: "PENDING_PAYMENT"},
+		order:        &pb.Order{OrderNo: "ORD-AC43-L", Status: "PENDING_PAYMENT", PayCent: 1000},
 		failMarkPaid: true,
 	}
 	svc := New(db, port, "", nil)

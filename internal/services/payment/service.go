@@ -294,10 +294,6 @@ func (s *Service) Callback(ctx context.Context, req *pb.CallbackRequest) (*pb.Ca
 		if err != nil {
 			return err
 		}
-		if in.AmountCent != req.GetAmountCent() {
-			return apperr.Failed(fmt.Sprintf("callback amount %d does not match intent amount %d",
-				req.GetAmountCent(), in.AmountCent))
-		}
 		next, changed, ok := advance(in.Status, cbStatus)
 		if !ok {
 			return apperr.Failed(fmt.Sprintf("payment intent in status %s cannot accept a %s callback", in.Status, cbStatus))
@@ -307,6 +303,14 @@ func (s *Service) Callback(ctx context.Context, req *pb.CallbackRequest) (*pb.Ca
 		}
 		if err := r.updateIntentStatus(ctx, tx, in.PaymentNo, next, now); err != nil {
 			return err
+		}
+		if next == statusSucceeded {
+			// AC-39: record the amount the channel actually captured; the worker
+			// reconciles it against pay_cent and refunds any mismatch.
+			if _, err := tx.Exec(`UPDATE payment_intents SET captured_cent = ? WHERE payment_no = ?`,
+				req.GetAmountCent(), in.PaymentNo); err != nil {
+				return err
+			}
 		}
 		in.Status = next
 		if next == statusSucceeded {

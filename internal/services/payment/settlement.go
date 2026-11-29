@@ -205,7 +205,7 @@ func (s *Service) refundNonEffective(ctx context.Context, in *intent, reason str
 		return nil
 	}
 	key := "pay:" + in.PaymentNo + ":" + reason
-	if reason == "duplicate" {
+	if reason == "duplicate" || reason == "mismatch" {
 		if _, err := s.db.ExecContext(ctx, `INSERT INTO payment_duplicate_captures
 			(payment_no, order_no, amount_cent, refund_id, state, version)
 			VALUES (?, ?, ?, ?, 'PENDING', 1)
@@ -221,7 +221,7 @@ func (s *Service) refundNonEffective(ctx context.Context, in *intent, reason str
 	if err != nil {
 		return err
 	}
-	if reason == "duplicate" {
+	if reason == "duplicate" || reason == "mismatch" {
 		_, _ = s.db.ExecContext(ctx, `UPDATE payment_duplicate_captures SET state = 'REFUNDED', version = version + 1 WHERE payment_no = ?`, in.PaymentNo)
 	}
 	return nil

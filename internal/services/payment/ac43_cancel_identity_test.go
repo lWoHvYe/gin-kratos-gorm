@@ -31,7 +31,7 @@ func TestAC43CancelledOrderUsesPaymentLevelCancelIdentity(t *testing.T) {
 	}
 
 	port := &ac43OrderPort{
-		order:        &pb.Order{OrderNo: "ORD-AC43-CID", Status: "CANCELLED"},
+		order:        &pb.Order{OrderNo: "ORD-AC43-CID", Status: "CANCELLED", PayCent: 1000},
 		failMarkPaid: true,
 	}
 	svc := New(db, port, "", nil)

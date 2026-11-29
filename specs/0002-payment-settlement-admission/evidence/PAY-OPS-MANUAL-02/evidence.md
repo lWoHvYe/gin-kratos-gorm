@@ -1,9 +1,9 @@
 # PAY-OPS-MANUAL-02 实现/证据（R3）
 
 - change_id: PAY-OPS-MANUAL-02; 级别: 实现变更; 风险层: R3
-- base: a73f240; 当前工作树（release guard、TestAC62/71、runbook guard、drill D7b）；提交待审查/批准
+- base: a73f240; 实现 `f9e6edb`（release guard/tests）；修复 `4206c27`（ADR errata 1.1 carrier-first/runbook/drill/tests）；证据以 `4206c27` 为准（审查者复跑）
 - Spec: SPEC-0002 v1.13（approved）; ADR: 0007-amd1 1.0 + **errata 1.1（carrier-first；R3 第 2 轮复审后生效）**
-- 结论: **待 R3 第 2 轮**（B-1/B-2/B-3 修复：ADR errata 1.1 carrier-first + runbook 全组守卫 + drill ①/多组；不声称 AC-VERIFIED/Release）。
+- 结论: **SCOPED-PASS（R3 2/2，B-1…B-3 关闭；待人类批准）**；ADR errata 1.1 carrier-first + runbook 全组守卫 + drill ①/多组；不声称 AC-VERIFIED/Release。
 
 ## AC→检查
 
@@ -28,11 +28,11 @@
 GOCACHE=$PWD/.gocache GOTMPDIR=$PWD/.gotmp TMPDIR=$PWD/.gotmp \
 TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_integration_test?parseTime=true&loc=UTC' \
 go test ./internal/services/order -run 'TestAC62ReleaseRequiresAppTermination|TestAC71TccNoRearmAfterAbandon|TestReleaseCommitmentSuccessAndIdempotent' -count=1 -v
-→ PASS (9.871s；含 TestAC71 terminal set/multi-group)
+→ PASS（作者 9.871s；审查者@`4206c27` 17.039s；含 TestAC71 terminal set/multi-group）
 ```
 
-- drill D1-D11：**PASS 79/0**（`DRILL PASSED`；日志 `.tmp/evidence-ops-replay/drill.log`；HEAD `f9e6edb` + 工作树；carrier-first/①/多组断言全 OK）。
-- order 包 `-race -p 1`：**PASS**（`ok gin-kratos-gorm/internal/services/order 284.851s`，exit 0）。
+- drill D1-D11：**PASS 79/0**（`DRILL PASSED`；审查者复跑 @`4206c27`；作者复跑 @`f9e6edb`+WT；carrier-first/①/多组断言全 OK）。
+- order 包 `-race -p 1`：**PASS**（作者 284.851s；审查者@`4206c27` 307.400s，exit 0）。
 
 ## 未覆盖/已知限制
 

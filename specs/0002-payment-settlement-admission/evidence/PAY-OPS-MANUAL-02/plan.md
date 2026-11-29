@@ -15,11 +15,11 @@
 
 | 状态 | 所有者 | 允许迁移 | 触发 | 后置条件 | 权威 | AC/INV | 代码/检查 |
 |---|---|---|---|---|---|---|---|
-| `refund_applications.state`（TCC） | Order | `PENDING→PROCESSING→DONE`；`PENDING/PROCESSING→FAILED_PERMANENT`（abandon）；`PENDING→REJECTED/CANCELLED`（打款前终止） | 准入/打款；人工 abandon；① 终止 | abandon 后保持 `FAILED_PERMANENT`；release 不改 | Spec §5.7/§5.10、AC-62 | AC-62/69/71、INV-51 | `tcc_settlement.go`/tests |
+| `refund_applications.state`（TCC） | Order | `PENDING→PROCESSING→DONE`；`PENDING→FAILED_PERMANENT`（abandon，仅 PENDING；ADR §4.1）；`PENDING→REJECTED/CANCELLED`（打款前终止） | 准入/打款；人工 abandon；① 终止 | abandon 后保持 `FAILED_PERMANENT`；release 不改 | Spec §5.7/§5.10、AC-62 | AC-62/69/71、INV-51 | `tcc_settlement.go`/tests |
 | `order_refund_commitments.state` | Order | `RESERVED→RELEASED`；`RESERVED→SETTLED` | D-24 释放；Payment 已退 | 只释放额度；permit/组/订单/申请记录不变 | AC-62/INV-45 | AC-62 | `refund_commitment_release.go` |
 | `order_refund_admissions`（S20） | Order | `REVIEW_REQUIRED/PENDING_REMOTE→PRE/POST`（re-arm）；**保持 REVIEW**（abandon/release） | 准入/re-arm | abandon/release 不改 admission | Spec §2 S20、AC-69 | AC-69/71、INV-51 | `refund_admission.go` |
 | `refund_batches.state`（TCC） | Order | `MANUAL_HOLD→ADMITTING`（re-arm，仅 abandon 前）；`MANUAL_HOLD` 保持（abandon） | 准入/manual hold/re-arm | abandon 后不得 re-arm；batch 保持 MANUAL_HOLD | AC-71 | AC-71 | runbook/drill |
-| `after_sale_refund_tasks.status`（普通） | AfterSales | `PENDING/PROCESSING→FAILED_PERMANENT`（abandon）；re-arm 仅 `PENDING/PROCESSING` | 自动重试/人工 abandon | abandon 后 task 保持 FAILED_PERMANENT；re-arm CAS 0 rows | AC-69 | AC-69 | drill D7b |
+| `after_sale_refund_tasks.status`（普通） | AfterSales | `PENDING/PROCESSING→FAILED_PERMANENT`（ordinary task；ADR §4.1）；re-arm 仅 `PENDING/PROCESSING` | 自动重试/人工 abandon | abandon 后 task 保持 FAILED_PERMANENT；re-arm CAS 0 rows | AC-69 | AC-69 | drill D7b |
 | `order_shipping_permits`/`groups` | Order | 不变（abandon/release） | — | permit 原值；组不关闭；不写 DONE | AC-62 | AC-62 | release/drill |
 
 **关键迁移（负例）**：abandon 后对同一 `refund_id` re-arm（admission/batch/task）必须被拒绝：TCC app `FAILED_PERMANENT` → admission/batch CAS 0 rows；普通 task `FAILED_PERMANENT` → task CAS 0 rows；不得产生 PRE/POST、Payment、release、组关闭。

@@ -13,6 +13,17 @@ and the stated verification exist; `partial` means a safe subset shipped and a
 named gap remains. This file was rewritten after a 2026-11-21 audit because the
 old table still described P2#10 as rejected and Phase 7 as not started.
 
+### 2026-11-29 审查裁决: PAY-OPS-MANUAL-02 - R3 代码审查第 2/2 轮 SCOPED-PASS（B-1…B-3 关闭；ADR errata 1.1 carrier-first）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ops-impl-01`（独立 subagent，未参与写作）; 级别: 实现变更; 阶段: 代码; base..head: `f9e6edb..4206c27`
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` v1.13（approved）；`docs/adr/0007-amd1-addendum-ops-manual.md` 1.0 + **errata 1.1（carrier-first；人类批准方向，最终批准待本轮 PASS/合入）**；声称受影响: SPEC-0001 AC-27/27A（仍 AC-REF；不声称 AC-VERIFIED）
+- 结论: SCOPED-PASS; 范围: 第 1 轮 B-1…B-3 + diff + 受影响相邻模型（release/abandon/re-arm/admission/batch/task）；未覆盖: 全量 Spec/AC-VERIFIED、Release、其他 Spec/模块、跨服务 AfterSales 运行时（N-2 known limitation）
+- 取代: 2026-11-29 第 1 轮 FAIL 的 B-1…B-3（已关闭）；不取代 SPEC/ADR 批准
+- 阻断项: 无（本范围）；N-2 ordinary release 跨服务 task 校验 known limitation 保持（owner lead/expiry 2026-12-31；ADR §1；影响 AC-62 ②/INV-45）；N-1 plan.md 模型行未随本轮 diff 修正（非阻断，合入前修）
+- AC 位移: 无（AC-62/69/71 仍 有引用；§15.1 证据/审查者已更新；SPEC-0001 AC-27/27A 仍 AC-REF；未写 verified）
+- 风险层/模型/轮次: R3; 模型: 变更切片+相邻; 轮次: 2/2（reviewer 计数）; 升级: 无; 未决: 无（N-2 known limitation；N-1 非阻断注记）
+- 验证: HEAD `4206c27`；focused `TestAC62|TestAC71|TestReleaseCommitment` PASS（17.0s）；order `-race -p 1` PASS（307.4s）；drill PASS 79/0（HEAD log `/tmp/drill-review-r2.log`）；`git diff --check f9e6edb 4206c27` exit 0；独立 oracle = AC/ADR 后置条件 + drill + 独立 SQL（B-2/B-3 守卫 0 rows；B-1 carrier-first drill 断言 admission 不变）；ADR errata 生效条件满足，待人类最终批准/合入
+
 ### 2026-11-29 审查裁决: PAY-OPS-MANUAL-02 - R3 代码审查第 1 轮 FAIL（abandon 后 re-arm 守卫未覆盖 ordinary admission / ① 终止 / 多组 batch；设计缺口）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ops-impl-01`（独立 subagent，未参与写作）; 级别: 实现变更; 阶段: 代码; base..head: `a73f240..f9e6edb`

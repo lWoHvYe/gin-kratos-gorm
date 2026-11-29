@@ -1,15 +1,15 @@
-# PAY-AC39-01 — 独立 R3 code-only 审查（round 1/2，FAIL）
+# PAY-AC39-01 — 独立 R3 code-only 审查（round 1 FAIL → round 2 FAIL）
 
 | 项 | 值 |
 |---|---|
 | change_id | `PAY-AC39-01` |
 | 级别 / 阶段 / 风险层 | 实现变更（Order + Payment）/ **代码** / **R3**（作者声明；审查者未升级） |
-| 任务书 base..head | `8a738aa..5b243a1` |
-| 审查时仓库 HEAD | `728d141`（`5b243a1..728d141` 仅 docs/台账；`git diff 5b243a1..728d141 -- internal/ api/ migrations/ specs/ docs/adr/` 为空） |
+| 任务书 base..head | round 1 `8a738aa..5b243a1`；round 2 `8a738aa..9da9e25` |
+| 审查时仓库 HEAD | round 2 `9da9e25`（`9da9e25..b065f5c` 仅 docs/台账；`git diff 9da9e25..HEAD -- internal/ api/ migrations/ specs/ docs/adr/` 为空） |
 | 审查者 | `reviewer-pay-ac39-01`（独立 subagent；未参与写作；只读代码/测试/迁移/Spec/ADR；只新增本报告并更新台账该条） |
-| 裁决 | **FAIL（round 1/2；3 blocker）** |
-| 未覆盖（审查边界） | 默认 TCC 启用下的 Payment→Order 端到端（作者已声明不覆盖，但本报告 B2 是代码缺陷而非单纯覆盖缺口）；历史 `paid_cent < pay_cent` 数据；多渠道/部分捕获；`payment.succeeded` 仓外消费者；order 全包 `-race`（作者证据 285s，审查者按任务书只复跑 AC-39） |
-| release_status | **NOT RELEASE**；本裁决不批准合入，也不把 AC-39 标为已验证 |
+| 裁决 | round 1 **FAIL（3 blocker）**；round 2 **FAIL（1 blocker B4；B1/B2 关闭，B3 两处关闭但 `RefundBatch` 未关闭）**——见 §Round 2；round 1 记录保留在 §0–§7 |
+| 未覆盖（round 2 边界） | TCC 启用下 Payment→Order 端到端（`payment/tcc.go:42/:83` 触发点）；历史 `paid_cent < pay_cent`；`captured_cent=0` 遗留守卫；`CLOSED`/多渠道；`RefundOrder` 非生效路径；仓外 `payment.succeeded` 消费者 |
+| release_status | **NOT RELEASE**；round 2 FAIL 触发 review-task §6 的 2-FAIL 停/分类；不得第三版局部补丁 |
 
 ## 0. 裁决摘要
 
@@ -175,3 +175,120 @@ TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac39_rev_pay3?parseTime=true'
 1. 修 B1/B2/B3，并在 plan 的允许路径内重跑 payment/order 相关测试 + `-race`；若 B3 需要改 `order/refund_consumer.go`/aftersales 或扩展允许路径，先更新 plan/tasks，不要用局部补丁绕过。
 2. 重跑后提交绑定新 HEAD 的证据；round 2 由独立审查者复验 B1/B2/B3 的复现用例 + 受影响状态（订单级聚合、TCC confirm、直接回退）。
 3. 不把 AC-39 标“已验证”；合入/Release 仍由人类决定。
+
+---
+
+# Round 2（2026-11-29，head `9da9e25`；最终轮）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC39-01` |
+| 级别 / 阶段 / 风险层 | 实现变更（Order + Payment）/ **代码** / **R3**（作者声明；审查者未升级） |
+| 任务书 base..head | `8a738aa..9da9e25`（round 1 `5b243a1`；round 2 `9da9e25`） |
+| 审查时仓库 HEAD | `9da9e25`（`9da9e25..b065f5c` 仅 docs/台账；`git diff 9da9e25..HEAD -- internal/ api/ migrations/ specs/ docs/adr/` 为空） |
+| 裁决 | **FAIL（round 2/2；1 blocker B4）**——B1/B2 关闭；B3 的 `GetPaymentByOrder`/`Refund` 两处关闭，但 `RefundBatch` 仍聚合非生效捕获（B4）；round 2 FAIL 触发 §6 2-FAIL 停/分类 |
+| 未覆盖（SCOPED 边界） | TCC 启用下 Payment→Order 端到端（`payment/tcc.go:42/:83` 触发点；Order TCC Try/Confirm 已由 `TestAC39TccMarkPaidRequiresExactAmount` 覆盖）；历史 `paid_cent < pay_cent` 数据；`captured_cent=0` 遗留守卫（N2）；`CLOSED`/多渠道/部分捕获；`RefundOrder` 非生效路径（N3）；仓外 `payment.succeeded` 消费者 |
+| release_status | **NOT RELEASE**；本裁决是 round 2 FAIL，不批准合入；需人类按 review-task §6 分类/重置 |
+
+## R2.0 结论摘要
+
+**1 blocker（B4），round 2 FAIL。** B1/B2 关闭，B3 只关闭了两处（`GetPaymentByOrder`、`Refund`），漏了 TCC 组级批量退款 `RefundBatch` 的同一 `order_refunded_cent` 聚合；该路径是 ADR §2.6/§5.9 的默认组退款执行器，且本次新增的非生效 mismatch intent 正好会被它计入。
+
+- **B1 关闭（mismatch 路径）**：`markPaidDirect` 与 TCC 分支改传 `capturedAmount(in)`（`internal/services/payment/tcc.go:104`、`:55`，helper `:155`）；Order 收到渠道实际 800 后由 `paidAmount` 拒绝，Payment 的 post-error 分支 `latest.GetPayCent() != in.CapturedCent` 触发 `refundNonEffective(..., "mismatch")`。作者测试断言 `lastPaidCent=800`，fake 不再依赖 `failMarkPaid`；审查者另用 900/1000 的独立变体复跑通过（见 R2.2）。
+- **B2 关闭**：`TccTryMarkPaid`/`TccConfirmMarkPaid` 改用 `paidAmount`（`internal/services/order/tcc.go:39`、`:81`；`internal/services/order/service.go:1373`）；round 1 的 overlay 复现 `TccConfirmMarkPaid(PaidCent:800, pay_cent:1000)` 现在返回错误，不再写 `PAID/800`；新增 `TestAC39TccMarkPaidRequiresExactAmount` 覆盖 try/confirm。
+- **B3 部分关闭**：`GetPaymentByOrder` 跳过 `payment_duplicate_captures` 的 payment_no（`internal/services/payment/repo.go:343`、`internal/services/payment/service.go:198,209`）；`Refund` 的 `order_refunded_cent` 用 `NOT EXISTS` 排除（`internal/services/payment/service.go:426`）。审查者独立复跑：正常订单 200 不变；混合订单 captured 1000/refunded 0、有效退款 200 后 `order_refunded_cent=200`；`payment_duplicate_captures` 缺失时 fail-closed（见 R2.3）。
+- **B4（新发现，blocker）**：`RefundBatch` 的 `order_refunded_cent` 仍是 `SELECT SUM(refunded_cent) FROM payment_intents WHERE order_no=?`（`internal/services/payment/refund_batch.go:226`），没有 `NOT EXISTS` 排除。独立复现：有效 1000 + 非生效 800（ledger `REFUNDED`）时，`RefundBatch` 200 的事件 `order_refunded_cent=1000`（应 200），Order consumer 会把订单投影成全额退款。详见 R2.4b。
+
+## R2.1 独立复跑（HEAD `9da9e25`）
+
+```bash
+export GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOMODCACHE=$PWD/.tmp/modcache \
+       GOPATH=$PWD/.tmp/gopath GOFLAGS=-mod=readonly
+TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac39_rev2?parseTime=true' \
+  go test -race ./internal/services/payment -count=1 -v
+# 73 RUN / 73 PASS / 0 FAIL / 0 SKIP；ok gin-kratos-gorm/internal/services/payment 13.162s
+TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac39_rev2?parseTime=true' \
+  go test -race ./internal/services/order -run 'TestAC39' -count=1 -v
+# PASS: TestAC39MarkPaidRequiresExactAmount (0.77s)
+# PASS: TestAC39TccMarkPaidRequiresExactAmount (0.94s)
+TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac39_r2_order_full?parseTime=true' \
+  go test -race ./internal/services/order -count=1
+# ok gin-kratos-gorm/internal/services/order 230.062s（作者证据 337.834s；均 PASS）
+```
+
+与作者证据一致：`payment-race.txt` 的 73 RUN/73 PASS 与本次 73/73 相符；`order-race.txt` 为全包 PASS。作者 `order-ac39-race.txt` 仍是 round 1 的旧日志（只含 `TestAC39MarkPaidRequiresExactAmount`），N1 要求补新 TCC 测试。
+
+## R2.2 B1–B3 overlay 复验（不只看测试通过）
+
+所有 overlay 都在 `.tmp/repro` 的临时副本上执行，未改仓库代码/测试/迁移/配置。
+
+- **B1（独立变体，900/1000）**：在 `ac39_mismatch_test.go` 副本追加 `TestR2B1Mismatch900`，seed `amount=1000, captured=800` 的 intent，fake Order `pay_cent=1000` 且 `MarkPaid` 按金额拒绝。结果 `PASS`：`lastPaidCent=900`（不是 1000），intent `900/900/REFUNDED`，`refunds.idempotency_key=pay:PAY-R2-B1:mismatch`，ledger `REFUNDED`。这证明 B1 修复不是对 800 的硬编码。
+- **B2（round 1 复现复用）**：round 1 的 `TestReproTccConfirmAcceptsUnderpay`（`TccConfirmMarkPaid(PaidCent:800, pay_cent:1000)`）在 `9da9e25` 上现在 `PASS`（返回错误，订单不变）；round 1 的 `status=PAID paid_cent=800` 不再出现。
+- **B3（独立三例）**：用 `settlement_integration_test.go` 新 schema（含 `payment_duplicate_captures`）：
+  - `TestR2NormalRefundedUnchanged`：仅有效 intent，`Refund(200)` → `order_refunded_cent=200`（正常订单不变）。
+  - `TestR2NonEffectiveExcluded`：有效 1000 + 非生效 800（ledger `REFUNDED`）→ `GetPaymentByOrder` captured 1000/refunded 0；有效退款 200 → `order_refunded_cent=200`（`Refund` 两处关闭；`RefundBatch` 见 B4）。
+  - `TestR2MissingLedgerTableFailsClosed`：DROP `payment_duplicate_captures` 后 `GetPaymentByOrder` 与 `Refund` 均返回错误；`refunds` 0 行、intent `refunded_cent=0`（事务回滚，fail-closed）。
+- **B4（overlay 复现，FAIL）**：用同一 mixed 订单（有效 1000 + 非生效 800，ledger `REFUNDED`），调用 `RefundBatch(PAY-E4, 200)`；事件 `order_refunded_cent=1000`，期望 200。见 R2.4b。
+
+## R2.3 回归检查
+
+- **正常 `Refund` 的 `order_refunded_cent` 不变**：`TestR2NormalRefundedUnchanged` PASS（200）；payment 全包 73/73 也覆盖既有多 intent/退款用例。
+- **`payment_duplicate_captures` 表缺失**：当前实现是 **fail-closed**（`nonEffectivePaymentNos` 返回 `apperr.Internal`，`GetPaymentByOrder` 报错；`Refund` 的 `NOT EXISTS` 查询报错并回滚事务，不写 refunds、不改 intent）。审查者认为**应保持 fail-closed**：把缺表当空集会让非生效 capture 重新进入 B3 的聚合，属于静默错误；代价是缺迁移时读 API/退款不可用，必须在发布清单中声明 `migrations/payment/0011_settlement_tasks.sql`（`payment_duplicate_captures`）已应用。作者已更新 `paymentTestDB` schema；payment 全包 73/73 证明旧测试 schema 不再缺表。
+- **order 全包**：审查者 `-race` PASS 230.062s（作者 337.834s）。
+- **`gofmt -l`**：round 2 改动文件无输出。
+
+## R2.4 范围
+
+`git diff 8a738aa..9da9e25 --name-status` 只含：
+
+- Payment：`service.go`、`tcc.go`、`repo.go`、`ac39_mismatch_test.go`、`settlement_integration_test.go`、`t5_ac43_test.go`、`ac43_cancel_identity_test.go`；
+- Order：`tcc.go`、`service.go`（round 1）、`ac39_paid_amount_test.go`；
+- docs：`docs/implementation/PAY-AC39-01/**`、`docs/review-tracking.md`。
+
+无 Spec/ADR/迁移/proto/其他服务改动；round 2 的 `repo.go` 新查询复用既有 `payment_duplicate_captures`（migration 0011 已在库中），未新增迁移。
+
+## R2.4b B4 — `RefundBatch` 仍把非生效捕获计入 `order_refunded_cent`（资金口径，blocker）
+
+**违反**：ADR-0007 §4.1（订单级 refunded 只计生效支付；`payment_duplicate_captures` 不进入订单级）/§4.2；INV-37；本次 B3 的目标。
+
+**代码**：`internal/services/payment/refund_batch.go:226-227` 的
+`SELECT COALESCE(SUM(refunded_cent), 0) FROM payment_intents WHERE order_no = ?` 没有 `NOT EXISTS` 排除；结果在 `:237-242` 的 `events.PaymentRefunded{OrderRefundedCent: orderRefunded, NonEffectiveCapture: false}` 中发出。`RefundBatch` 是 ADR §2.6/§5.9 的 TCC 组级批量退款执行器，事件会被 `internal/services/order/refund_consumer.go:90-103` 用于 `orders.refunded_cent` 投影。
+
+**可达性**：AC-39 新增的 mismatch 支付级退款把非生效 intent 置 `REFUNDED/800` 并写 ledger；同一订单之后由有效支付 1000 结算；TCC 组级退款/补偿走 `RefundBatch` 200。事件 `order_refunded_cent = 800 + 200 = 1000`，Order consumer 把订单投影成 `REFUNDED/FULL`（实际只退了 200）。
+
+**复现**（overlay 在 `refund_batch_integration_test.go` 副本追加；seed 有效 1000 + 非生效 800 + ledger，调用 `RefundBatch(200)`）：
+
+```bash
+export GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOMODCACHE=$PWD/.tmp/modcache \
+       GOPATH=$PWD/.tmp/gopath GOFLAGS=-mod=readonly
+TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac39_r2_rb?parseTime=true' \
+  go test -overlay=.tmp/repro/overlay-rb-r2.json ./internal/services/payment \
+  -run 'TestR2RefundBatchIncludesNonEffectiveInOrderRefunded' -count=1 -v
+# --- FAIL: RefundBatch order_refunded_cent = 1000, want 200: non-effective 800 must be excluded
+```
+
+**证据缺口**：作者 B3 的 `TestAC39NonEffectiveCaptureExcludedFromOrderAggregates` 只覆盖 `GetPaymentByOrder` 与 `Refund`，没有覆盖 `RefundBatch`；payment 73/73 也不会发现，因为既有 `RefundBatch` 测试没有“有效 + 非生效同订单”的 seed。
+
+## R2.5 未覆盖 / 残余（B4 之外；不阻断项）
+
+1. **TCC 启用下 Payment→Order 端到端仍未覆盖**：`internal/services/payment/tcc.go:42`（TCC 前置 mismatch 守卫）与 `:83`（TCC 失败分支）没有测试；作者已声明，代码静态核对一致。Order 的 TCC Try/Confirm 已由 `TestAC39TccMarkPaidRequiresExactAmount` 覆盖，但 Payment→DTM→Order 的链路未端到端。
+2. **历史 `paid_cent < pay_cent` 数据**：作者已声明 UAT 无存量、未迁移；本次只收紧新写入，已有 `PAID` 行早返回（`internal/services/order/service.go:614-619`），未做生产数据核对。
+3. **`captured_cent=0` 遗留守卫（N2）**：`capturedAmount` 已用于请求金额（`tcc.go:104`/`:55`），但 `tcc.go:42`、`:83`、`:109` 的 mismatch 比较仍用原始 `in.CapturedCent`；对 `captured_cent=0` 的遗留 intent，TCC/错误路径会误判 mismatch 并退款。migration 0002 已回填 SUCCEEDED/REFUNDED；`PARTIALLY_REFUNDED` 不被 worker 处理，故正常迁移库不可达；作为 round 1 已记观察项保留，不升级为 blocker，建议硬化（用 `capturedAmount` 统一守卫 + 历史数据核对）。
+4. **`RefundOrder` 非生效路径（N3）**：`internal/services/payment/service.go:600-679` 的 `RefundOrder` 仍遍历 `intentsByOrder`（含非生效）并调用 `Refund`（未设 `NonEffectiveCapture`）；仅在 mismatch 退款 PENDING/FAILED 且订单已被另一支付结算、售后并发退款时可能把非生效 intent 当有效退款。正常 mismatch 路径已全额退款（available=0）不触发；不在 AC-39 正常路径，列为残余/硬化 backlog。
+5. **`CLOSED`/多渠道/部分捕获**、**仓外 `payment.succeeded` 消费者**：未覆盖（与 round 1 相同）。
+
+## R2.6 证据/声明修正（N1，合入前必须）
+
+以下为**非阻断**但事实不一致，作者需在合并前修正：
+
+1. `docs/implementation/PAY-AC39-01/evidence/evidence.md:10` 的 `head` 仍为 `PENDING`；应为 `9da9e25`。
+2. `evidence.md:32` 写 payment `72/72`；`payment-race.txt` 与审查者复跑均为 **73/73**。
+3. `order-ac39-race.txt` 仍是 round 1 日志（只有 `TestAC39MarkPaidRequiresExactAmount`），缺 round 2 的 `TestAC39TccMarkPaidRequiresExactAmount`。
+4. `evidence.md:11` 与台账原文写 AC-39“有引用”；权威 `specs/0002-payment-settlement-admission/spec.md:1079` 是 **未验证**。本 Review 在台账按 §15.1 纠正；不得写成 AC-VERIFIED。
+5. `tasks.md` T5（回归）仍 `[ ]`，但 round 2 已跑；T6 待本轮审查结束。属进度勾选，非状态。
+
+## R2.7 结论
+
+**FAIL（round 2/2；1 blocker B4）。** B1/B2 关闭；B3 只关闭了 `GetPaymentByOrder` 与 `Refund` 两处，`RefundBatch`（ADR §2.6/§5.9 的默认 TCC 组退款执行器）仍把非生效 mismatch 800 计入 `order_refunded_cent`（200 的有效批量退款报成 1000），Order consumer 会把订单投影成全退。B4 是 B3 根因（非生效捕获进入订单级 refunded）的未覆盖路径；即便按“新根因”计，也已到 2/2 上限。**按 review-task §6 停止/分类/重置，不得第三版局部补丁**。人类需在“实现错误/证据不足/设计问题/契约缺口/环境”中分类并决定后续流程；在此之前不批准合入。
+
+**release_status: NOT RELEASE**；AC-39 仍为 `未验证`。人类重置后，作者修 B4（`RefundBatch` 的同一排除）并修正 N1 的 evidence 文本，再由人类决定是否重新送审；合入/Release 由人类决定。

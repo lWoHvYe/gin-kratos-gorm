@@ -66,3 +66,4 @@
 - 不接 AfterSales；`source=aftersale` 只模拟其边界。owner `lead`；expiry 2026-12-31。
 - 两 DB 同 MySQL 实例；跨实例/网络分区不在本测试。owner `lead`；expiry 2026-12-31。
 - 仅覆盖 AC-58 的单组路径；多组/承运商签收不在本 change。owner `lead`；expiry 2026-12-31。
+- 首单并发与退款 vs 发货竞态未覆盖（测试中的“并发”仅为 terminal 后的幂等重放）。owner `lead`；expiry 2026-12-31。

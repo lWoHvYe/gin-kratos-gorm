@@ -187,7 +187,7 @@ func (s *Service) handleSettlementFailure(ctx context.Context, in *intent) (bool
 		return false, err
 	}
 	switch {
-	case order.GetStatus() == "PAID" && order.GetSettlementPaymentNo() != "" && order.GetSettlementPaymentNo() != in.PaymentNo:
+	case settledByAnotherPayment(order, in.PaymentNo):
 		return true, s.refundNonEffective(ctx, in, "dup")
 	case order.GetStatus() == "CANCELLED":
 		return true, s.refundNonEffective(ctx, in, "cancel")
@@ -225,4 +225,17 @@ func (s *Service) refundNonEffective(ctx context.Context, in *intent, reason str
 		_, _ = s.db.ExecContext(ctx, `UPDATE payment_duplicate_captures SET state = 'REFUNDED', version = version + 1 WHERE payment_no = ?`, in.PaymentNo)
 	}
 	return nil
+}
+
+// settledByAnotherPayment reports an order that already reached a paid
+// lifecycle state under a different, resolved payment. A legacy PAID row with
+// an empty settlement_payment_no is not treated as a duplicate (ADR §4.1/§4.4).
+func settledByAnotherPayment(order *pb.Order, paymentNo string) bool {
+	switch order.GetStatus() {
+	case "PAID", "ALLOCATED", "SHIPPED", "COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED":
+		settled := order.GetSettlementPaymentNo()
+		return settled != "" && settled != paymentNo
+	default:
+		return false
+	}
 }

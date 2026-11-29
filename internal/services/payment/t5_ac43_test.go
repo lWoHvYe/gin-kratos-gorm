@@ -27,13 +27,21 @@ func (f *ac43OrderPort) GetOrder(context.Context, *pb.GetOrderRequest, ...grpc.C
 	return f.order, nil
 }
 
+func settledStatusForTest(status string) bool {
+	switch status {
+	case "PAID", "ALLOCATED", "SHIPPED", "COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED":
+		return true
+	}
+	return false
+}
+
 func (f *ac43OrderPort) MarkPaid(_ context.Context, req *pb.MarkPaidRequest, _ ...grpc.CallOption) (*pb.Order, error) {
 	f.markPaidCalls++
 	f.lastPaidCent = req.GetPaidCent()
 	if f.failMarkPaid {
 		return nil, status.Error(codes.Unavailable, "order unavailable")
 	}
-	if f.order != nil && f.order.GetStatus() == "PAID" && f.order.GetSettlementPaymentNo() != req.GetPaymentNo() {
+	if f.order != nil && settledStatusForTest(f.order.GetStatus()) && f.order.GetSettlementPaymentNo() != req.GetPaymentNo() {
 		return nil, status.Error(codes.FailedPrecondition, "DUPLICATE_PAYMENT: order was already settled by another payment")
 	}
 	if f.order != nil && f.order.GetPayCent() > 0 && req.GetPaidCent() != f.order.GetPayCent() {

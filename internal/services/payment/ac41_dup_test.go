@@ -81,3 +81,65 @@ func TestAC41DuplicateCaptureIsRefundedAsDup(t *testing.T) {
 		t.Fatalf("order aggregate = %d/%d, want 0/0 (only a non-effective capture)", got.GetCapturedCent(), got.GetRefundedCent())
 	}
 }
+
+// AC-41 second clause: a replay of the same payment_no against a legacy PAID
+// row with an empty settlement_payment_no must not be refunded as a duplicate
+// (ADR §4.1/§4.4 resolution owns that row).
+func TestAC41LegacyPaidEmptySettlementReplayNotRefunded(t *testing.T) {
+	db := paymentTestDB(t)
+	settlementTaskTable(t, db)
+	ctx := context.Background()
+	seedPaymentIntent(t, db, "PAY-AC41-LEG", "ORD-AC41-LEG", statusSucceeded, 1000, 1000, 0)
+	port := &ac43OrderPort{order: &pb.Order{
+		OrderNo: "ORD-AC41-LEG", Status: "PAID", PayCent: 1000, SettlementPaymentNo: "",
+	}}
+	svc := New(db, port, "", nil)
+	_ = runSettlementOnce(ctx, db, svc, nil)
+	var refunds int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refunds WHERE payment_no = 'PAY-AC41-LEG'`).Scan(&refunds); err != nil {
+		t.Fatal(err)
+	}
+	if refunds != 0 {
+		t.Fatalf("legacy PAID replay refunded %d row(s)", refunds)
+	}
+}
+
+// AC-41 first clause on the direct fallback path: an ALLOCATED order already
+// settled by another payment refunds the second capture as dup.
+func TestAC41AllocatedDuplicateRefunded(t *testing.T) {
+	db := paymentTestDB(t)
+	settlementTaskTable(t, db)
+	ctx := context.Background()
+	seedPaymentIntent(t, db, "PAY-AC41-ALLOC", "ORD-AC41-ALLOC", statusSucceeded, 1000, 1000, 0)
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := newRepo(db).ensureSettlementTask(ctx, tx, "PAY-AC41-ALLOC", "ORD-AC41-ALLOC", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	port := &ac43OrderPort{order: &pb.Order{
+		OrderNo: "ORD-AC41-ALLOC", Status: "ALLOCATED", PayCent: 1000, SettlementPaymentNo: "PAY-AC41-FIRST",
+	}}
+	svc := New(db, port, "", nil)
+	if err := runSettlementOnce(ctx, db, svc, nil); err != nil {
+		t.Fatal(err)
+	}
+	var key string
+	if err := db.QueryRow(`SELECT idempotency_key FROM refunds WHERE payment_no = 'PAY-AC41-ALLOC'`).Scan(&key); err != nil {
+		t.Fatal(err)
+	}
+	if key != "pay:PAY-AC41-ALLOC:dup" {
+		t.Fatalf("refund key = %q, want pay:PAY-AC41-ALLOC:dup", key)
+	}
+	var taskState string
+	if err := db.QueryRow(`SELECT state FROM payment_settlement_tasks WHERE payment_no = 'PAY-AC41-ALLOC'`).Scan(&taskState); err != nil {
+		t.Fatal(err)
+	}
+	if taskState != settlementDone {
+		t.Fatalf("task = %q, want DONE", taskState)
+	}
+}

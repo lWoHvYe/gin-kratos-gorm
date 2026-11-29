@@ -50,9 +50,11 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 	case "PAID", "ALLOCATED", "SHIPPED", "COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED":
 		// AC-41: an order settled by another payment means this capture is the
 		// non-effective duplicate and must be refunded, not treated as success.
-		if order.GetSettlementPaymentNo() != in.PaymentNo {
+		if order.GetSettlementPaymentNo() != "" && order.GetSettlementPaymentNo() != in.PaymentNo {
 			return s.refundNonEffective(ctx, in, "dup")
 		}
+		// An empty settlement_payment_no is a legacy PAID row (ADR §4.1): this
+		// replay must not be refunded as a duplicate; §4.4 resolution owns it.
 		return nil
 	}
 	req := &pb.TccPaymentRequest{

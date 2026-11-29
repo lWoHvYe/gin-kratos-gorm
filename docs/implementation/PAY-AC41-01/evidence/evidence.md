@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only |
 | 依据 | SPEC-0002 AC-41；ADR-0007 §2.3/§4.1/§5.1/§5.4 |
 | base | `760e3fc` |
-| head | 本提交 |
+| head | `PENDING`（round 2；round 1 `64cd040`） |
 | 结论 | 实现完成，**待独立 R3 审查**；AC-41 在 §15.1 仍 `未验证`，本 change 不声称升级 |
 
 ## 变更
@@ -40,6 +40,14 @@ TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac41?parseTime=true' \
 ```
 
 证据：`payment-race.txt`、`order-ac41-race.txt`、`order-race.txt`。
+
+## Round 2（B1–B3 修复）
+
+| Blocker | 修复 | 测试 |
+|---|---|---|
+| B1 历史 `PAID`（`settlement_payment_no=''`）被当他人结清而退款 | `markPaidTCC` 增加 `settlement != ""` 条件；空值按 §4.4 遗留单处理，不退款 | `TestAC41LegacyPaidEmptySettlementReplayNotRefunded` |
+| B2 `ALLOCATED+` 第二支付不退款、信号缺失 | `settledByAnotherPayment` 覆盖 PAID/ALLOCATED/SHIPPED/COMPLETED/PARTIALLY_REFUNDED/REFUNDED；Order 对这些状态返回 `DUPLICATE_PAYMENT` | `TestAC41AllocatedDuplicateRefunded`、`TestAC41SecondPaymentOnAllocatedCarriesDuplicateCode` |
+| B3 CAS 落败者被当幂等成功 | `MarkPaid`/`TccConfirmMarkPaid` 的 CAS 落败重读：settlement 相同才成功，否则 `DUPLICATE_PAYMENT` | `TestAC41ConcurrentMarkPaidLoserGetsDuplicateCode`（双 goroutine，1 成功/1 duplicate） |
 
 ## 已知限制（owner/expiry）
 

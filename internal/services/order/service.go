@@ -588,6 +588,16 @@ func (s *Service) CancelOrderInner(ctx context.Context, req *pb.CancelOrderInner
 // MarkPaid is the direct fallback used when PAYMENT_TCC_ENABLED=false. The
 // default payment path is the TCC in tcc.go; this method remains idempotent for
 // rollback and old callers.
+// settledStatus reports an order that already reached PAID (and maybe later
+// lifecycle states). A second payment can only be a duplicate for these.
+func settledStatus(status string) bool {
+	switch status {
+	case statusPaid, statusAllocated, statusShipped, statusCompleted, statusPartiallyRefunded, statusRefunded:
+		return true
+	}
+	return false
+}
+
 func (s *Service) MarkPaid(ctx context.Context, req *pb.MarkPaidRequest) (*pb.Order, error) {
 	orderNo := strings.TrimSpace(req.GetOrderNo())
 	if orderNo == "" {
@@ -619,6 +629,12 @@ func (s *Service) MarkPaid(ctx context.Context, req *pb.MarkPaidRequest) (*pb.Or
 		return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
 			WithDetails(map[string]any{"order_no": orderNo, "payment_no": paymentNo, "settlement_payment_no": record.SettlementPaymentNo})
 	case statusPendingPayment:
+	case statusAllocated, statusShipped, statusCompleted, statusPartiallyRefunded, statusRefunded:
+		if record.SettlementPaymentNo == paymentNo {
+			return s.replyFor(ctx, s.db, record)
+		}
+		return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
+			WithDetails(map[string]any{"order_no": orderNo, "payment_no": paymentNo, "settlement_payment_no": record.SettlementPaymentNo})
 	default:
 		return nil, apperr.Failed(fmt.Sprintf("order cannot be paid in status %s", record.Status))
 	}
@@ -730,6 +746,16 @@ func (s *Service) MarkPaid(ctx context.Context, req *pb.MarkPaidRequest) (*pb.Or
 	if updated == nil {
 		return nil, apperr.NotFound("order not found")
 	}
+	if settledStatus(updated.Status) {
+		if updated.SettlementPaymentNo == paymentNo {
+			if paid {
+				s.afterPaid(ctx, updated)
+			}
+			return s.replyFor(ctx, s.db, updated)
+		}
+		return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
+			WithDetails(map[string]any{"order_no": orderNo, "payment_no": paymentNo, "settlement_payment_no": updated.SettlementPaymentNo})
+	}
 	if updated.Status != statusPaid {
 		if updated.Status == statusCancelled {
 			// Stock was already confirmed for an order that a concurrent cancel
@@ -743,9 +769,6 @@ func (s *Service) MarkPaid(ctx context.Context, req *pb.MarkPaidRequest) (*pb.Or
 			}
 		}
 		return nil, apperr.Conflict(fmt.Sprintf("order cannot be paid in status %s", updated.Status))
-	}
-	if paid {
-		s.afterPaid(ctx, updated)
 	}
 	return s.replyFor(ctx, s.db, updated)
 }

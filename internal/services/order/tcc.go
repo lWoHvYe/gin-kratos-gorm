@@ -76,6 +76,13 @@ func (s *Service) TccConfirmMarkPaid(ctx context.Context, req *pb.TccPaymentRequ
 		return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
 			WithDetails(map[string]any{"order_no": orderNo, "payment_no": paymentNo, "settlement_payment_no": record.SettlementPaymentNo})
 	}
+	if settledStatus(record.Status) {
+		if record.SettlementPaymentNo == paymentNo {
+			return &pb.Empty{}, nil
+		}
+		return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
+			WithDetails(map[string]any{"order_no": orderNo, "payment_no": paymentNo, "settlement_payment_no": record.SettlementPaymentNo})
+	}
 	if record.Status != statusPendingPayment {
 		return nil, apperr.Failed(fmt.Sprintf("order cannot be paid in status %s", record.Status))
 	}
@@ -142,8 +149,12 @@ func (s *Service) TccConfirmMarkPaid(ctx context.Context, req *pb.TccPaymentRequ
 		if latest == nil {
 			return nil, apperr.NotFound("order not found")
 		}
-		if latest.Status == statusPaid && latest.SettlementPaymentNo == paymentNo {
-			return &pb.Empty{}, nil
+		if settledStatus(latest.Status) {
+			if latest.SettlementPaymentNo == paymentNo {
+				return &pb.Empty{}, nil
+			}
+			return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
+				WithDetails(map[string]any{"order_no": orderNo, "payment_no": paymentNo, "settlement_payment_no": latest.SettlementPaymentNo})
 		}
 		if latest.Status == statusCancelled {
 			return nil, apperr.Failed("order was cancelled before payment confirmation")

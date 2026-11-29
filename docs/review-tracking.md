@@ -1,3 +1,13 @@
+### 2026-11-30 实现变更: PAY-AC58-CLEANUP-01 - 消费者 seam 复用 + N+1（R2）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（R2；复用 payment reviewer）
+- 级别: 实现变更（重构）; 阶段: 代码; base..head: `c0f6449..PENDING`
+- Spec 和 ADR: 无（纯重构）
+- 结论: 实现完成，待独立 R2；release_status: NOT RELEASE
+- 内容: `RunDisputeConsumer`/`RunRefundConsumer` 复用 `Handle*JSON`；`disputeItems` 单次 GROUP BY 查询
+- 验证: aftersales AC58、integration 2/2、order 全包 `-race` PASS
+- 待办: 独立 R2；人类合入
+
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-04 - Order 投影接缝 + 断言加强（R3）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R3 **SCOPED-PASS**；0 blocker；见 `docs/implementation/PAY-AC58-CHAIN-04/evidence/review.md`）

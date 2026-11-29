@@ -27,14 +27,7 @@ func RunRefundConsumer(ctx context.Context, client *mq.Client, svc *Service, log
 		Subject: "shop.payment.refunded.v1",
 		Durable: "order-refund-projection",
 	}, func(hctx context.Context, msg *nats.Msg) error {
-		var event paymentRefundedEvent
-		if err := json.Unmarshal(msg.Data, &event); err != nil {
-			return consumer.Permanent(err)
-		}
-		if event.OrderNo == "" || event.RefundedCent < 0 {
-			return nil
-		}
-		return applyPaymentRefunded(hctx, svc, event)
+		return HandlePaymentRefundedJSON(hctx, svc, msg.Data)
 	})
 	if err != nil {
 		logger.Error("subscribe payment.refunded", "error", err)

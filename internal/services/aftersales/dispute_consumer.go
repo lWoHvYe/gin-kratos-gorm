@@ -45,11 +45,7 @@ func RunDisputeConsumer(ctx context.Context, client *mq.Client, svc *Service, lo
 		Subject: "shop.shipment.dispute.resolved.v1", Durable: "aftersales-dispute-refund",
 		Queue: "aftersales-dispute-refund", MaxDeliver: 10,
 	}, func(hctx context.Context, msg *nats.Msg) error {
-		var event disputeResolvedEvent
-		if err := json.Unmarshal(msg.Data, &event); err != nil {
-			return consumer.Permanent(err)
-		}
-		if err := HandleDisputeResolved(hctx, svc, event); err != nil {
+		if err := HandleDisputeResolvedJSON(hctx, svc, msg.Data); err != nil {
 			if apperr.IsCode(err, apperr.CodeFailedPrecondition) || apperr.IsCode(err, apperr.CodeInvalidArgument) {
 				return consumer.Permanent(err)
 			}
@@ -183,6 +179,26 @@ func disputeGroup(order *pb.Order, event disputeResolvedEvent) (string, error) {
 // the remaining refundable quantity (INV-47/AC-64) — the same ledger predicate
 // validateAgainstOrder applies. Lines with no remaining quantity are skipped.
 func (s *Service) disputeItems(ctx context.Context, order *pb.Order, orderNo, groupNo string) ([]*pb.AfterSaleItem, error) {
+	usedByLine := map[int32]int64{}
+	rows, err := s.db.QueryContext(ctx, `SELECT i.line_no, COALESCE(SUM(i.quantity), 0)
+		FROM after_sale_items i JOIN after_sales a ON a.id = i.after_sale_id
+		WHERE a.order_no = ? AND a.status <> 'REJECTED'
+		GROUP BY i.line_no`, orderNo)
+	if err != nil {
+		return nil, apperr.Internal("sum dispute line quantity", err)
+	}
+	for rows.Next() {
+		var lineNo int32
+		var used int64
+		if err := rows.Scan(&lineNo, &used); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		usedByLine[lineNo] = used
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
 	items := make([]*pb.AfterSaleItem, 0, len(order.GetItems()))
 	for _, line := range order.GetItems() {
 		lineGroup := line.GetGroupNo()
@@ -192,14 +208,7 @@ func (s *Service) disputeItems(ctx context.Context, order *pb.Order, orderNo, gr
 		if lineGroup != groupNo {
 			continue
 		}
-		var used int64
-		if err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(i.quantity), 0)
-			FROM after_sale_items i JOIN after_sales a ON a.id = i.after_sale_id
-			WHERE a.order_no = ? AND a.status <> 'REJECTED' AND i.line_no = ?`,
-			orderNo, line.GetLineNo()).Scan(&used); err != nil {
-			return nil, apperr.Internal("sum dispute line quantity", err)
-		}
-		remaining := int64(line.GetQuantity()) - used
+		remaining := int64(line.GetQuantity()) - usedByLine[line.GetLineNo()]
 		if remaining <= 0 {
 			continue
 		}

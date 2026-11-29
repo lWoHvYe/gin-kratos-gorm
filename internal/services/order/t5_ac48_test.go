@@ -8,6 +8,8 @@ import (
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+
+	"google.golang.org/grpc"
 )
 
 // AC-48: the shipping permit is the single gate between refund admission and
@@ -103,4 +105,105 @@ func permitState(t *testing.T, db *sql.DB, orderNo, groupNo string) string {
 		t.Fatal(err)
 	}
 	return state
+}
+
+// ac48Inventory serves the line-readiness reply that the order service confirms
+// before consuming a shipping permit.
+type ac48Inventory struct {
+	pb.InventoryServiceClient
+	lines      []*pb.CheckOrderReadyLineStatus
+	confirmErr error
+	confirmed  int
+}
+
+func (f *ac48Inventory) CheckOrderReady(context.Context, *pb.CheckOrderReadyRequest, ...grpc.CallOption) (*pb.CheckOrderReadyReply, error) {
+	return &pb.CheckOrderReadyReply{Ready: false, Lines: f.lines}, nil
+}
+
+func (f *ac48Inventory) Confirm(_ context.Context, _ *pb.ReserveRequest, _ ...grpc.CallOption) (*pb.Empty, error) {
+	f.confirmed++
+	if f.confirmErr != nil {
+		return nil, f.confirmErr
+	}
+	return &pb.Empty{}, nil
+}
+
+// AC-48: every line of the group must be CONFIRMED (or HELD and confirmable)
+// before the permit is consumed; MISSING/other states and a failed Confirm must
+// block shipping instead of silently passing.
+func TestAC48LineReadinessGate(t *testing.T) {
+	ctx := context.Background()
+	line := func(status string) []*pb.CheckOrderReadyLineStatus {
+		return []*pb.CheckOrderReadyLineStatus{{LineNo: 1, SkuId: 1, WarehouseId: 1, Quantity: 1, Status: status}}
+	}
+
+	t.Run("HELD is confirmed before the permit", func(t *testing.T) {
+		db := orderTestDB(t)
+		svc := settlementService(db)
+		inventory := &ac48Inventory{lines: line("HELD")}
+		svc.inventory = inventory
+		seedSettlementOrder(t, db, "ORD-AC48-HELD", statusPaid, 1000, 0, refundStateNone)
+		if _, err := svc.AuthorizeShipment(ctx, &pb.ShipmentPermitRequest{
+			OrderNo: "ORD-AC48-HELD", ShipmentNo: "SHIP-HELD",
+		}); err != nil {
+			t.Fatalf("HELD authorize: %v", err)
+		}
+		if inventory.confirmed != 1 {
+			t.Fatalf("Confirm calls = %d, want 1", inventory.confirmed)
+		}
+		if got := permitState(t, db, "ORD-AC48-HELD", "G1"); got != permitConsumed {
+			t.Fatalf("permit = %q, want CONSUMED", got)
+		}
+	})
+
+	t.Run("CONFIRMED consumes without a second Confirm", func(t *testing.T) {
+		db := orderTestDB(t)
+		svc := settlementService(db)
+		inventory := &ac48Inventory{lines: line("CONFIRMED")}
+		svc.inventory = inventory
+		seedSettlementOrder(t, db, "ORD-AC48-CONFIRMED", statusPaid, 1000, 0, refundStateNone)
+		if _, err := svc.AuthorizeShipment(ctx, &pb.ShipmentPermitRequest{
+			OrderNo: "ORD-AC48-CONFIRMED", ShipmentNo: "SHIP-CONFIRMED",
+		}); err != nil {
+			t.Fatalf("CONFIRMED authorize: %v", err)
+		}
+		if inventory.confirmed != 0 {
+			t.Fatalf("Confirm calls = %d, want 0", inventory.confirmed)
+		}
+	})
+
+	t.Run("MISSING blocks before the permit", func(t *testing.T) {
+		db := orderTestDB(t)
+		svc := settlementService(db)
+		inventory := &ac48Inventory{lines: line("MISSING")}
+		svc.inventory = inventory
+		seedSettlementOrder(t, db, "ORD-AC48-MISSING", statusPaid, 1000, 0, refundStateNone)
+		if _, err := svc.AuthorizeShipment(ctx, &pb.ShipmentPermitRequest{
+			OrderNo: "ORD-AC48-MISSING", ShipmentNo: "SHIP-MISSING",
+		}); err == nil || !strings.Contains(err.Error(), "inventory cannot be confirmed") {
+			t.Fatalf("MISSING authorize = %v", err)
+		}
+		if inventory.confirmed != 0 {
+			t.Fatalf("Confirm calls = %d, want 0", inventory.confirmed)
+		}
+		if got := permitState(t, db, "ORD-AC48-MISSING", "G1"); got != permitNone {
+			t.Fatalf("permit = %q, want NONE", got)
+		}
+	})
+
+	t.Run("Confirm failure blocks", func(t *testing.T) {
+		db := orderTestDB(t)
+		svc := settlementService(db)
+		inventory := &ac48Inventory{lines: line("HELD"), confirmErr: apperr.Failed("inventory unavailable")}
+		svc.inventory = inventory
+		seedSettlementOrder(t, db, "ORD-AC48-CONFIRMERR", statusPaid, 1000, 0, refundStateNone)
+		if _, err := svc.AuthorizeShipment(ctx, &pb.ShipmentPermitRequest{
+			OrderNo: "ORD-AC48-CONFIRMERR", ShipmentNo: "SHIP-CONFIRMERR",
+		}); err == nil || !strings.Contains(err.Error(), "inventory confirmation failed") {
+			t.Fatalf("Confirm failure authorize = %v", err)
+		}
+		if got := permitState(t, db, "ORD-AC48-CONFIRMERR", "G1"); got != permitNone {
+			t.Fatalf("permit = %q, want NONE", got)
+		}
+	})
 }

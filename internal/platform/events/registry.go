@@ -70,6 +70,7 @@ type inventoryEvent struct {
 	WarehouseID   int64  `json:"warehouse_id,omitempty"`
 	Quantity      int64  `json:"quantity,omitempty"`
 	Status        string `json:"status,omitempty"`
+	DisputeID     int64  `json:"dispute_id,omitempty"`
 	OccurredAt    int64  `json:"occurred_at_unix,omitempty"`
 	OnHand        int64  `json:"on_hand,omitempty"`
 	Reserved      int64  `json:"reserved,omitempty"`
@@ -374,7 +375,7 @@ var schemas = map[string]schema{
 	"shipment.exception":              {shipmentEvent{}, []string{"shipment_no", "order_no", "exception_type"}},
 	"shipment.received":               {shipmentEvent{}, []string{"shipment_no", "order_no", "source"}},
 	"shipment.dispute_opened":         {shipmentEvent{}, []string{"shipment_no", "order_no"}},
-	"shipment.dispute_resolved":       {shipmentEvent{}, []string{"shipment_no", "order_no"}},
+	"shipment.dispute_resolved":       {shipmentEvent{}, []string{"shipment_no", "order_no", "dispute_id", "status"}},
 	"aftersale.created":               {afterSale{}, []string{"after_sale_no", "order_no", "user_id", "type", "status", "amount_cent"}},
 	"aftersale.approved":              {afterSale{}, []string{"after_sale_no", "order_no", "user_id", "type", "status", "amount_cent"}},
 	"aftersale.rejected":              {afterSale{}, []string{"after_sale_no", "order_no", "user_id", "type", "status", "amount_cent"}},

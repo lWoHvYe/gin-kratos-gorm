@@ -2,6 +2,8 @@ package aftersales
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -24,10 +26,12 @@ import (
 const disputeUpheldSource = "RESOLVED_UPHELD"
 
 type disputeResolvedEvent struct {
-	ShipmentNo string `json:"shipment_no"`
-	OrderNo    string `json:"order_no"`
-	Source     string `json:"source"`
-	Status     string `json:"status"`
+	ShipmentNo     string `json:"shipment_no"`
+	OrderNo        string `json:"order_no"`
+	Source         string `json:"source"`
+	Status         string `json:"status"`
+	DisputeID      int64  `json:"dispute_id"`
+	ResolvedAtUnix int64  `json:"resolved_at_unix"`
 }
 
 // RunDisputeConsumer subscribes the shipment dispute resolution fact. Only an
@@ -62,7 +66,11 @@ func HandleDisputeResolved(ctx context.Context, svc *Service, event disputeResol
 	if strings.TrimSpace(event.OrderNo) == "" || strings.TrimSpace(event.ShipmentNo) == "" {
 		return consumer.Permanent(fmt.Errorf("dispute event missing order_no/shipment_no"))
 	}
-	if event.Source != disputeUpheldSource {
+	resolution := event.Status
+	if resolution == "" {
+		resolution = event.Source // pre-ADR §18.8 producers
+	}
+	if resolution != disputeUpheldSource {
 		return nil
 	}
 	return svc.createDisputeAfterSale(ctx, event)
@@ -85,11 +93,27 @@ func (s *Service) createDisputeAfterSale(ctx context.Context, event disputeResol
 		// Zero-amount settlements do not enter this flow (AC-67 owns them).
 		return nil
 	}
-	key := "DISPUTE:" + event.OrderNo + ":" + event.ShipmentNo
+	key := disputeAfterSaleKey(event)
 	mdCtx := metadata.NewIncomingContext(ctx, metadata.Pairs(clientRequestIDMetadata, key))
 	_, err = s.CreateAfterSale(mdCtx, &pb.CreateAfterSaleRequest{
 		OrderNo: event.OrderNo, UserId: order.GetUserId(), Type: typeRefundOnly,
 		Reason: "DISPUTE_UPHELD: " + event.ShipmentNo, ExpectedAmountCent: order.GetPaidCent(),
 	})
 	return err
+}
+
+// disputeAfterSaleKey is the idempotency key. dispute_id is the ADR §18.8
+// identity (a reopened dispute is a new after-sale); the shipment fallback
+// keeps older events usable. The column is VARCHAR(64), so an over-long key is
+// hashed instead of truncated (truncation used to collide across shipments).
+func disputeAfterSaleKey(event disputeResolvedEvent) string {
+	key := "DISPUTE:" + event.OrderNo + ":" + event.ShipmentNo
+	if event.DisputeID > 0 {
+		key = fmt.Sprintf("DISPUTE:%d", event.DisputeID)
+	}
+	if len(key) > 64 {
+		sum := sha256.Sum256([]byte(key))
+		key = "DISPUTE:" + hex.EncodeToString(sum[:16])
+	}
+	return key
 }

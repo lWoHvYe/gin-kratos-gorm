@@ -158,16 +158,18 @@ func (s *Service) cancelAutoConfirmJobsTx(ctx context.Context, tx *sql.Tx, shipm
 }
 
 type trackingEventPayload struct {
-	ShipmentNo    string `json:"shipment_no"`
-	OrderNo       string `json:"order_no"`
-	GroupNo       string `json:"fulfillment_group_no,omitempty"`
-	CarrierCode   string `json:"carrier_code,omitempty"`
-	TrackingNo    string `json:"tracking_no,omitempty"`
-	Status        string `json:"status,omitempty"`
-	ExceptionType string `json:"exception_type,omitempty"`
-	EventID       string `json:"event_id,omitempty"`
-	OccurredAt    int64  `json:"occurred_at,omitempty"`
-	Source        string `json:"source,omitempty"`
+	ShipmentNo     string `json:"shipment_no"`
+	OrderNo        string `json:"order_no"`
+	GroupNo        string `json:"fulfillment_group_no,omitempty"`
+	CarrierCode    string `json:"carrier_code,omitempty"`
+	TrackingNo     string `json:"tracking_no,omitempty"`
+	Status         string `json:"status,omitempty"`
+	ExceptionType  string `json:"exception_type,omitempty"`
+	EventID        string `json:"event_id,omitempty"`
+	OccurredAt     int64  `json:"occurred_at,omitempty"`
+	Source         string `json:"source,omitempty"`
+	DisputeID      int64  `json:"dispute_id,omitempty"`
+	ResolvedAtUnix int64  `json:"resolved_at_unix,omitempty"`
 }
 
 // RecordTrackingEvent is the only carrier tracking write path. Events are
@@ -770,9 +772,11 @@ func (s *Service) ResolveReceiptDispute(ctx context.Context, req *pb.ResolveRece
 			return nil, apperr.Internal("append dispute receipt", err)
 		}
 	}
+	resolvedAt := s.now().Unix()
 	payload, _ := json.Marshal(trackingEventPayload{
 		ShipmentNo: shipmentNo, OrderNo: orderNo, Source: resolution,
-		OccurredAt: s.now().Unix(),
+		Status: resolution, DisputeID: req.GetDisputeId(), ResolvedAtUnix: resolvedAt,
+		OccurredAt: resolvedAt,
 	})
 	if err := outbox.Append(ctx, tx, outbox.Event{
 		Topic: topicShipmentDisputeResolved, AggregateType: aggregateShipment, AggregateID: shipmentNo,

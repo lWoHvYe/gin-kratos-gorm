@@ -13,7 +13,10 @@
 
 AfterSales 订阅 `shop.shipment.dispute.resolved.v1`；`source=RESOLVED_UPHELD` 时按订单已支付金额创建一张 **REFUND_ONLY、待审** 售后单（幂等：`client_request_id=DISPUTE:<order>:<shipment>`）。`RESOLVED_REJECTED` 无操作。不回滚 Fulfillment 的 receipt/shipment 事实。
 
-## 非目标
+## 非目标（修订）
+
+- 事件字段按 ADR-0005 §18.8 补齐（`dispute_id/status/resolved_at_unix`），属对齐已批准契约，不是新契约。
+
 
 - 不自动审批/退款（由运营走正常流程）。
 - 不改 Fulfillment 的事实；不扩 harness（`PAY-AC58-CHAIN-03`）。

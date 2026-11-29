@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only |
 | 依据 | SPEC-0002 AC-47/INV-34；ADR-0007 §2.3/§2.4、§3.2、D-11 |
 | base | `49c2e65` |
-| head | `PENDING`（round 3；round 1 `98534fb`，round 2 `eb70148`） |
+| head | `94311e2`（round 3；round 1 `98534fb`，round 2 `eb70148`） |
 | 决策 | 人类 2026-11-29：D-11 计时器 = Payment worker（A）；明确/技术失败按 gRPC 状态分类 |
 | 结论 | 实现完成，**待独立 R3 审查**；AC-47 §15 仍 `未验证` |
 

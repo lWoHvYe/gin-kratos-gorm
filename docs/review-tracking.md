@@ -1,7 +1,7 @@
 ### 2026-11-29 实现变更: PAY-AC47-01 - 库存失败终止与 D-11 升级（R3 code-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；round 1 **FAIL** 3 blocker；round 2 **FAIL** 2 blocker residual（B1 关闭）；见 `docs/implementation/PAY-AC47-01/evidence/review.md`）
-- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `49c2e65..eb70148`（round 1 `98534fb`；round 2 `eb70148`）；审查 HEAD `eb70148`（`eb70148..0b54d5a` 仅 evidence/台账）
+- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `49c2e65..94311e2`（round 1 `98534fb`；round 2 `eb70148`；round 3 `94311e2`）；审查 HEAD `eb70148`（`eb70148..0b54d5a` 仅 evidence/台账）
 - Spec 和 ADR: SPEC-0002 AC-47/INV-34；ADR-0007 §2.3/§2.4/§3.2/D-11；不改 Spec/ADR
 - 决策: 人类 2026-11-29——D-11 计时器归 Payment worker；错误按 gRPC 状态分类
 - 结论: **FAIL（round 2/2；2 blocker residual；B1 关闭）**——B2 `isInventoryFailure` 仅按 message 含 `INVENTORY_NOT_READY` 判定，`MarkPaid` 初始 `Confirm` 的 Inventory 技术失败（Order message `confirm inventory before payment: ...`）不含 token → D-11 不触发、任务到 `FAILED_PERMANENT`、不退款（`payment/settlement.go:280-284`；`order/service.go:708`）；B3 `CancelOrder` 已加 deadline，但 D-11 分支的 `handleSettlementFailure.GetOrder`（`settlement.go:208`）与 `markPaidDirect.GetOrder`（`tcc.go:113`）仍无 deadline，worker 可被挂起；B1 的 HELD `Confirm` 分类已关闭；AC-47 §15 仍 `未验证`；review-task §6 的 **2-FAIL 停止/分类**；release_status: NOT RELEASE

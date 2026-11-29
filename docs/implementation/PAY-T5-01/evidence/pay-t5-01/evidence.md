@@ -113,12 +113,12 @@
 | AC | 分支 | 现有测试 | 断言 | 结果 |
 |---|---|---|---|---|
 | 58 | 收货后争议成立不回滚 receipt | `fulfillment/delivery_integration_test.go:321` `TestAC36PostReceiptDisputeDoesNotRollback` | 争议 `upheld` 后 `shipment_receipts` 仍 1 行、`shipments.status=RECEIVED` | PASS |
-| 62 | 拒绝矩阵（表驱动） | `order/t5_ac62_test.go` `TestAC62ReleaseMatrixZeroState` | 9 条拒绝路径：SETTLED、缺复核人、同人复核、过期、金额/订单/组不符、TRIGGER 无 application、PENDING application；每条断言 commitment 状态/version、release 行=0、orders/permits 未创建 | PASS |
+| 62 | 拒绝矩阵（表驱动，26 行） | `order/t5_ac62_test.go` `TestAC62ReleaseMatrixZeroState` | 覆盖 `ReleaseRefundCommitment` 的全部拒绝分支：必填字段（release_id/refund_id/authorization_id/operator/authorized_by/evidence_ref）、非正金额、非法 reason、`authorized_at` 零/未来、`expires_at` 零/过期、二次复核缺失/越窗/同人、SETTLED/非法状态/commitment 不存在、金额/订单/组不符、TRIGGER 无/PENDING application、release_id 已用、refund 已释放、USER_WITHDRAW+PENDING；每行断言 commitment 状态/version、release 行数、orders/permits 未创建 | PASS |
 | 62 | 成功后 changed-auth 不重复释放 | `TestAC62ChangedAuthAfterReleaseKeepsSingleRelease` | 幂等重放；改 `ExpiresAt`/`ReviewedAt` 被拒；commitment 仍 `RELEASED`/version 2、release 行=1、order/permit/group 不变 | PASS |
 | 62 | 成功/幂等/dry-run/并发/终止矩阵 | `refund_commitment_release_integration_test.go` 的 `TestReleaseCommitment{SuccessAndIdempotent,DryRunWritesNothing,ConcurrentOnlyOne}`、`ac62_release_app_termination_test.go` | 一次 `RESERVED→RELEASED`、dry-run 零写、并发唯一胜者、TCC 终止判定 | PASS |
 | 62 | 普通售后终止才可释放 | `ac62_release_app_termination_test.go:17` `TestAC62ReleaseRequiresAppTermination` | TCC app `PENDING`+`MANUAL_ABANDON` 拒；`FAILED_PERMANENT`/`REJECTED`/`USER_WITHDRAW` 按矩阵 | PASS |
 
-证据：`b4-order-race.txt`（29 RUN / 29 PASS / 0 FAIL / 0 SKIP，含表驱动矩阵）、`b4-fulfillment-race.txt`（1/1/0/0）。
+证据：`b4-order-race.txt`（47 RUN / 47 PASS / 0 FAIL / 0 SKIP，含 26 行矩阵）、`b4-fulfillment-race.txt`（1/1/0/0）。
 
 > **未覆盖（AC-58）**：争议成立后的“进入售后/退款流程”因果链**未覆盖**——仓库没有跨服务测试基座（无服务间 `_test` import、无第二 DSN），该链需要新建 harness，属新范围，不在 T5。owner `lead`；expiry 2026-12-31；如需覆盖另立 change（例如 `PAY-AC58-CHAIN-01`）。因此 AC-58 只能声明“receipt 保留”这一半，**不得标整体 AC-VERIFIED**。
 >

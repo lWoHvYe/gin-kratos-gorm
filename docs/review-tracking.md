@@ -1,3 +1,15 @@
+### 2026-11-29 契约变更: SPEC0001-REFSYNC-01 - SPEC-0001 §16.2 引用同步债关闭（R1 PASS）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-spec0001-refsync-01`（独立 R1；1/1 **PASS**）
+- 级别: 契约变更（非行为性引用同步）; 阶段: Spec; base..head: `9331b9b..2379571`
+- Spec 和 ADR: `specs/0001-fulfillment-quantity-split/spec.md` v1.7（historical）；无 ADR
+- 结论: **PASS（R1 1/1）**；只改 §16.2 `SPEC-0002-REF-SYNC-01` 一行（关闭状态 + 指向 2026-11-29 v1.12 批准条目）；无 AC/INV/行为/状态变更；不升版；release_status: NOT RELEASE
+- 依据: SPEC-0002 v1.12（2026-11-29 批准）版本记录/范围行/§11.12 关系块；台账同日 `SPEC-0002-REF-SYNC-01` 批准条目
+- 非阻断注记（审查）: ① §16.3/§16.4 的“需由 0002 下次升版同步到 v1.6”两句仍过时（先于本提交）；② `open-work.md` P3-11 随本提交失效，下次快照校正；③ **处置偏差**：台账 `:353` 曾写“由台账记关闭（0001 文本不改）”，本提交改写了 0001 文本——债务已关闭且引用属实，交人类合入时确认；④ 未升版导致文件不再与 v1.7 批准字节逐字节一致（债务登记簿可接受，或按 :353 口径回退）
+- 待办: 人类合入时确认处置（保留 0001 行关闭 / 回退为仅台账关闭）；R0/R2 试点待做
+- AC 位移: 无（SPEC-0001 仍 historical；无 AC 变化）
+- 风险层/模型/轮次: R1; 模型: 引用/版本; 轮次: 1/1 PASS; 升级: 无; 未决: 0
+
 ### 2026-11-29 实现变更: PAY-AC58-CHAIN-01 - AC-58 跨服务链路 harness（R3 code-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac58-chain-01`（独立 R3 code-only；round 2 **SCOPED-PASS（2/2）**；round 1 FAIL → B1–B3 关闭；见 `docs/implementation/PAY-AC58-CHAIN-01/evidence/review.md`）

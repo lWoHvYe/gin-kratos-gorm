@@ -39,6 +39,23 @@
 | B 独立性 | 只拿 diff；未跑测试（纯文档） |
 | 备注 | 审查非阻断：`:24`/`:118` 的“8 个 commit”、`:86` 的“33 个未推送”为历史残留，下次快照校正 |
 
+
+### SPEC0001-REFSYNC-01（R1）
+
+| 指标 | 值 |
+|---|---|
+| R 层 | R1（引用/版本同步） |
+| mode 序列 | Reference（无 plan/tasks/mode card） |
+| phase gate | G1 |
+| over-process | 无 |
+| phase bleed | 无（只改债务登记行；未碰 AC/INV） |
+| 轮次 | 1/1 PASS |
+| 返工 | 0 |
+| 覆盖 | SPEC-0001 §16.2 `SPEC-0002-REF-SYNC-01` 关闭（指向 SPEC-0002 v1.12） |
+| 上下文规模 | 只读该行 + 0002 v1.12 记录 + 台账条目 |
+| B 独立性 | 只拿 diff；未要求检查 mode |
+| 备注 | 审查提出处置偏差：台账曾记“0001 文本不改”，本 change 改了文本；交人类合入确认 |
+
 ## 待办
 
 - 试点仍需 R0、R1、R2 各一个 change（PILOT 要求 4 个；R3 已由本 change 占位；R2 可用后续 T5/小实现 change 记录）。

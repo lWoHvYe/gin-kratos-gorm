@@ -1,8 +1,8 @@
 ```yaml
 id: SPEC-0003
-title: 业务错误码（传输码不变，新增闭集 reason）
+title: 业务错误码（reason 承载，transport code 不变）
 status: draft              # draft | in-review | approved | superseded
-version: 0.1
+version: 0.2
 updated_at: 2026-11-29
 owner: Product Owner
 change_id: ERRCODE-01
@@ -12,117 +12,141 @@ approved_at: null
 domain: platform
 supersedes: []
 superseded_by: null
-adr: [0012]
+adr: [0013]
 ```
 
-# SPEC-0003 — 业务错误码（draft v0.1，待契约审查与人类批准）
+# SPEC-0003 — 业务错误码（draft v0.2，待契约审查 round 2 与人类批准）
 
 | 项 | 值 |
 |---|---|
-| 版本 | v0.1-draft（未批准；不得据本文件实现或声称 AC-VERIFIED） |
+| 版本 | v0.2-draft（round 1 FAIL 后修订；未批准，不得实现/声称 AC-VERIFIED） |
 | change_id | `ERRCODE-01`；父决定 `SPEC0002-CUT-01`（SPEC-0002 v1.13 冻结，新范围进新 spec） |
-| 依据 | SPEC-0002 v1.13 AC-39…68 的"返回 `CODE`"子句；SPEC-0001 v1.7 同；[ADR-0012](../../docs/adr/0012-business-error-codes.md)；`internal/platform/apperr/apperr.go`；`docs/adr/0012` 的映射表 |
-| 范围 | 只定义**错误呈现契约**：AC 点名的业务码如何出现在 gRPC/BFF 响应里；不改任何业务判定、状态机、拒绝条件 |
-| 非范围 | 不重写 SPEC-0001/0002 正文；不新增业务拒绝；不保证一次覆盖全仓所有错误点（分批迁移，见 §10） |
+| 依据 | **SPEC-0002 v1.13 §5.6（22 个错误码，唯一语义）**；SPEC-0002 §5.1/§5.6 映射行；[ADR-0013](../../docs/adr/0013-business-error-codes.md)；`internal/platform/apperr/apperr.go:107-144`；`internal/platform/grpcx/grpcx.go:83-93`；`internal/platform/httpx/httpx.go:67-91`；`internal/platform/bff/bff.go:30-88` |
+| 范围 | 只定义**错误呈现契约**：§5.6 的业务码如何以 `reason` 出现在 gRPC 与 BFF 响应；不改任何业务判定/状态机/拒绝条件 |
+| 非范围 | 不重写 SPEC-0001/0002 正文；不新增业务拒绝；前端可后续消费 `reason`（本版不要求前端改动） |
 
 ## 1. 目标与非目标
 
 **目标**
 
-1. SPEC-0001/0002 的 AC 点名的业务码（下称"reason"）成为**机器可读、闭集、双端一致**的字段。
-2. 传输层 gRPC code 的语义**不变**；老客户端只读 transport code/message 的行为不变。
-3. 一次定义、逐服务迁移；迁移不改变业务行为。
+1. §5.6 的 22 个业务码成为**机器可读、闭集、双端一致**的 `reason` 字段。
+2. 传输层 `code`（gRPC code / BFF `code`）**保持现状**；老客户端只读 `code`/`message` 的行为不变。
+3. 一次性定义、按服务分批迁移；迁移不改变任何调用点的 `code` 与业务判定。
 
 **非目标**
 
-- 不改变任何"何时拒绝/何时成功"的判定（纯呈现层）。
-- 不把 reason 当作业务状态字段（状态仍在 SPEC-0002 §2 的所有者表里）。
-- 不重编号/不改写既有 AC；SPEC-0003 只提供它们的错误码承载方式。
+- 不改变"何时拒绝/何时成功"。
+- 不把 `reason` 当业务状态（状态在 SPEC-0002 §2）。
+- 不把准入结果值（`POST_SHIP_ALLOWED`/`PRE_SHIP_REVOKED`）当错误码：它们是 AC-27A 谓词值，不是 §5.6 错误码。
+- 不改既有 `details.reason`（自由文本子原因，见 §4）。
 
 ## 2. 业务规则与验收标准（EARS）
 
-**AC-01 双端携带**
-- WHEN 任一服务返回业务错误，THE SYSTEM SHALL 在 gRPC 状态 details 的 `google.rpc.ErrorInfo.reason` 与 BFF JSON 的 `code` 字段中携带同一个 reason 字符串。
-- THE reason SHALL 取自 §3 闭集；不在闭集内的值 SHALL NOT 出现在 `reason`/`code` 中。
+**AC-01 reason 双端携带（闭集）**
+- WHEN §5.6 的业务错误发生，THE SYSTEM SHALL 在 gRPC `ErrorInfo.Metadata["reason"]` 与 BFF 错误 JSON 的顶层 `reason` 字段中携带同一个 §5.6 code。
+- THE `reason` SHALL 取自 §3 闭集（22 + `INTERNAL`）；闭集外值 SHALL NOT 出现在 `reason`。
 
-**AC-02 传输码不变**
-- THE gRPC status code SHALL 保持 §3 映射表的值；reason 子句的引入 SHALL NOT 改变现有客户端的 code 分支。
+**AC-02 transport 不变**
+- THE `code`（gRPC 与 BFF JSON）SHALL 保持迁移前的值；`reason` 是新增字段，SHALL NOT 复用或改写 `code`。
+- 既有 `ErrorInfo.Reason`（当前 = generic code）SHALL 保持原值，本契约不改写它。
 
-**AC-03 双端一致**
-- WHEN 同一错误经由 gRPC 与 BFF 暴露，THE `reason`（gRPC）与 `code`（BFF）SHALL 相等，且来自同一错误源（不得在 BFF 重新推导）。
+**AC-03 BFF 传播而非重推导**
+- WHEN BFF 收到带 `ErrorInfo.Metadata["reason"]` 的下游错误，THE BFF SHALL 把该值放入本地错误的 `reason`，不得按 `code` 重新推断业务码。
+- WHEN 下游未带 `reason`，THE BFF SHALL 按 AC-04 兜底。
+- THE BFF 顶层 `reason` 与下游 `ErrorInfo.Metadata["reason"]` SHALL 相等。
 
 **AC-04 未知兜底**
-- IF 调用点未提供 reason 或提供闭集外值，THEN THE SYSTEM SHALL 返回 reason `INTERNAL`，且 SHALL NOT 暴露闭集外字符串或内部细节（stack/SQL/路径）。
+- IF 调用点未提供 `reason` 或提供闭集外值，THEN `reason` SHALL 为 `INTERNAL`，且 SHALL NOT 暴露闭集外字符串或内部细节。
 
-**AC-05 无行为变更**
-- THE 引入 SHALL NOT 改变任一 AC 的成功/失败判定、状态迁移、重试策略或幂等语义；迁移前后同一输入的 transport code 与 message 语义 SHALL 等价。
+**AC-05 无行为变更（可判定）**
+- FOR EACH 已迁移调用点，`code`（gRPC/HTTP）与 message 语义 SHALL 与迁移前相同；迁移只允许新增 `reason`。
+- `EVENT_OUT_OF_ORDER` 迁移时 SHALL 保留 message 前缀（既有 3 处测试断言 `err.Error()` 含该串），并额外写 `reason`。
+- 判据：每个迁移点的回归测试断言迁移前后 `code` 相同（plan 列出调用点与当前 code）。
 
-**AC-06 可观测**
-- WHEN 业务错误返回，THE SYSTEM SHALL 允许按 reason 计数（至少日志字段 `reason`；metrics 可后续）；不得把 reason 编码进 message 作为唯一载体。
+**AC-06 命名空间隔离**
+- 顶层 `reason`（闭集业务码）与既有 `details.reason`（自由文本子原因，如 `open_dispute`）SHALL 是不同命名空间；SHALL NOT 把 `details.reason` 映射/复制到顶层 `reason`，反之亦然。
 
-## 3. 闭集与映射（19 + 兜底）
+**AC-07 可观测**
+- WHEN 业务错误返回，THE 日志 SHALL 带 `reason` 字段（metrics 可后续）；不得只把 reason 编码进 message。
 
-| reason | gRPC code | 来源（AC 点名） |
-|---|---|---|
-| `REFUND_ADMISSION_CONFLICT` | FAILED_PRECONDITION | SPEC-0002 AC-50/67 等 |
-| `POST_SHIP_ALLOWED` | FAILED_PRECONDITION | SPEC-0002 AC-27/50 |
-| `PARTIAL_REFUND_REQUIRES_FULL_GROUP` | FAILED_PRECONDITION | SPEC-0002 AC-64 |
-| `PRE_SHIP_REVOKED` | FAILED_PRECONDITION | SPEC-0002 AC-50 |
-| `FULFILLMENT_NOT_ALLOWED` | FAILED_PRECONDITION | SPEC-0002 AC-50/65 |
-| `SHORTAGE_CASE_CLOSED` | FAILED_PRECONDITION | SPEC-0002 AC-56 |
-| `EVENT_OUT_OF_ORDER` | FAILED_PRECONDITION | SPEC-0002 AC-59 |
-| `TCC_BATCH_REQUIRES_MANUAL_HANDLING` | FAILED_PRECONDITION | SPEC-0002 AC-51 |
-| `SHIPMENT_CANCELLED` | FAILED_PRECONDITION | SPEC-0002 AC-50 |
-| `REFUND_RELEASE_NOT_AUTHORIZED` | PERMISSION_DENIED | SPEC-0002 AC-62 |
-| `PAYMENT_AMOUNT_MISMATCH` | FAILED_PRECONDITION | SPEC-0002 AC-39 |
-| `SHIPMENT_NOT_SHIPPED` | FAILED_PRECONDITION | SPEC-0002 AC-57 |
-| `REFUND_COMMITMENT_CONFLICT` | ABORTED | SPEC-0002 AC-62 |
-| `RECEIPT_DISPUTE_OPEN` | FAILED_PRECONDITION | SPEC-0002 AC-57 |
-| `ORDER_STATE_CONFLICT` | FAILED_PRECONDITION | SPEC-0002 AC-45/46 |
-| `ORDER_CANCELLED` | FAILED_PRECONDITION | SPEC-0002 AC-46 |
-| `ORDER_ALREADY_PAID` | FAILED_PRECONDITION | SPEC-0002 AC-46 |
-| `INVENTORY_NOT_READY` | FAILED_PRECONDITION | SPEC-0002 AC-47 |
-| `DUPLICATE_PAYMENT` | ALREADY_EXISTS | SPEC-0002 AC-41/45 |
-| `INTERNAL` | INTERNAL | 兜底（AC-04） |
+## 3. reason 闭集（SPEC-0002 §5.6 的 22 个 + 兜底）
+
+> `transport code` 列是**当前/缺省**值：已存在调用点必须保持现状（AC-05）；未实现的新调用点默认 `FAILED_PRECONDITION`（`TRANSIENT_ERROR` 默认 `UNAVAILABLE`）。本表不授权改写任何现有 code。
+
+| # | reason | 返回方（§5.6） | 当前/缺省 transport |
+|---|---|---|---|
+| 1 | `PAYMENT_AMOUNT_MISMATCH` | Payment | FAILED_PRECONDITION |
+| 2 | `DUPLICATE_PAYMENT` | Payment/Order | FAILED_PRECONDITION |
+| 3 | `ORDER_CANCELLED` | Order | FAILED_PRECONDITION |
+| 4 | `ORDER_ALREADY_PAID` | Order | FAILED_PRECONDITION |
+| 5 | `SETTLEMENT_CONFLICT` | Order | FAILED_PRECONDITION |
+| 6 | `INVENTORY_NOT_READY` | Order | FAILED_PRECONDITION |
+| 7 | `FULFILLMENT_NOT_ALLOWED` | Order | FAILED_PRECONDITION |
+| 8 | `SHIPMENT_CANCELLED` | Fulfillment | FAILED_PRECONDITION |
+| 9 | `REFUND_ADMISSION_CONFLICT` | Order | FAILED_PRECONDITION |
+| 10 | `PARTIAL_REFUND_REQUIRES_FULL_GROUP` | Order | FAILED_PRECONDITION |
+| 11 | `SHORTAGE_CASE_CLOSED` | Order | FAILED_PRECONDITION |
+| 12 | `SHIPMENT_NOT_SHIPPED` | Fulfillment | FAILED_PRECONDITION |
+| 13 | `RECEIPT_DISPUTE_OPEN` | Fulfillment | FAILED_PRECONDITION |
+| 14 | `EVENT_OUT_OF_ORDER` | 消费者 | FAILED_PRECONDITION |
+| 15 | `TRANSIENT_ERROR` | Payment/Order | UNAVAILABLE |
+| 16 | `ORDER_STATE_CONFLICT` | Order | FAILED_PRECONDITION |
+| 17 | `REFUND_RELEASE_NOT_AUTHORIZED` | Order | FAILED_PRECONDITION（现状，不变） |
+| 18 | `REFUND_COMMITMENT_CONFLICT` | Order | FAILED_PRECONDITION（现状，不变） |
+| 19 | `LEGACY_PAYMENT_UNRESOLVED` | Order | FAILED_PRECONDITION |
+| 20 | `TCC_REFUND_SUM_MISMATCH` | Order | FAILED_PRECONDITION |
+| 21 | `TCC_BATCH_REQUIRES_MANUAL_HANDLING` | Order（TCC） | FAILED_PRECONDITION |
+| 22 | `REFUND_RESPONSIBILITY_INVALID` | Order | FAILED_PRECONDITION |
+| — | `INTERNAL`（兜底） | 全部 | INTERNAL |
 
 ## 4. 状态所有权
 
 | 事实 | 唯一所有者 | 说明 |
 |---|---|---|
-| transport code + message | `internal/platform/apperr` | 既有；不变 |
-| reason | `internal/platform/apperr`（闭集常量） | 新增；调用点只引用常量，不拼字符串 |
-| BFF JSON `code` | 各 BFF 的统一错误编码器 | 从 `apperr` 读取，不重新推导 |
+| `code`（transport） | `internal/platform/apperr`（9 值）+ `httpx.HTTPStatus` | 既有；不变 |
+| `reason` 常量 | `internal/platform/apperr`（§3 闭集） | 新增；调用点只引用常量 |
+| gRPC `ErrorInfo.Metadata["reason"]` | `apperr.GRPC`（`apperr.go:107-144`） | 新增 metadata 键；`ErrorInfo.Reason` 保持 generic |
+| BFF `reason` | `bff.RemoteError`/`remoteDetails`（`bff.go:30-88`）+ `httpx.Error`（`httpx.go:67-91`） | BFF 复制下游 reason，不推导 |
+| `details.reason` | 各调用点（既有） | 自由文本子原因；与顶层 `reason` 不同命名空间（AC-06） |
 | AC 状态 | Review（各 Spec §15） | 本 Spec 不拥有 SPEC-0001/0002 的 AC 状态 |
 
 ## 5. 契约与异常恢复
 
-- **兼容**：`code`/`reason` 是新增字段；既有客户端忽略未知字段即兼容。不得改变既有 transport code。
-- **崩溃窗口**：错误编码是请求路径内的纯函数，无持久状态；无 outbox/迁移。
-- **重复/乱序**：同一错误重复返回时 reason 稳定（同源），不得随重试变化。
-- **缺失**：见 AC-04 兜底。
-- **ADR**：wire 表示由 [ADR-0012](../../docs/adr/0012-business-error-codes.md) 决定。
+- **兼容**：`reason` 为新增字段；`code`/`message` 不变；前端 `ApiError.code` 行为不变（`frontend/packages/api/src/client.ts:135`）。
+- **传播**：BFF 从 gRPC status 的 `ErrorInfo.Metadata["reason"]` 复制；`remoteDetails` 当前忽略 `ErrorInfo.Reason` 且 metadata 为空返回 nil，实现须保证 reason 在 metadata 非空/为空两种情况下都能读到（reason 写入独立于 `Details`）。
+- **手写错误体**：`internal/services/gateway/checkout_handlers.go:152-157` 绕过 `httpx.Error`；迁移清单必须包含该出口，否则 `reason` 缺失（AC-01）。
+- **崩溃窗口**：纯呈现变更，无持久状态；5 个窗口（本地提交后、RPC 成功后、重复/乱序、取消/确认竞态、外部重放缺失）均**不适用**，恢复所有者=既有业务路径。
+- **ADR**：[ADR-0013](../../docs/adr/0013-business-error-codes.md)。
 
-## 6. 可达性（当前代码）
+## 6. 可达性（当前代码，HEAD `5880d1e`）
 
 | 点 | 现状 |
 |---|---|
-| `internal/platform/apperr/apperr.go:13-24` | 只有 generic `Code`；无 reason 字段 |
-| `internal/platform/httpx/httpx.go` | BFF JSON 错误编码；当前输出 code/message |
-| `internal/platform/runtime/runtime.go` | gRPC 拦截器/编码点（实现阶段确认） |
-| `internal/services/fulfillment/delivery.go:389-393` | 现有 `EVENT_OUT_OF_ORDER` 以 message 前缀承载 → 迁移为 reason |
+| `internal/platform/apperr/apperr.go:107-144` | `GRPC()` 写 `ErrorInfo` 仅当 `Details` 非空，`Reason=string(ae.Code)`；无业务 reason |
+| `internal/platform/grpcx/grpcx.go:83-93` | `errorMapper` 调 `apperr.GRPC`；11 个服务均 `grpcx.NewServer`（`cmd/*/main.go`） |
+| `internal/platform/httpx/httpx.go:67-91` | 统一 BFF 错误体：`{code, message, request_id, details}`；`code` = generic |
+| `internal/platform/bff/bff.go:30-88` | `RemoteError` 按 gRPC code 重建 apperr；`remoteDetails` 只取 Metadata，忽略 `ErrorInfo.Reason` |
+| `internal/services/gateway/checkout_handlers.go:152-157` | 手写错误体，绕过 `httpx.Error` |
+| `internal/services/fulfillment/delivery.go:392` | `EVENT_OUT_OF_ORDER` message 前缀（1/3） |
+| `internal/services/order/refund_consumer.go:72` | 同上（2/3） |
+| `internal/services/order/shortage.go:128` | 同上（3/3） |
+| `internal/services/order/tcc_settlement.go:131,136` | `details.tcc_error` 承载 `TCC_BATCH_REQUIRES_MANUAL_HANDLING` 语义 |
+| 既有 `details.reason` | `fulfillment/delivery.go:402`（`open_dispute`）、`order/tcc_payment.go:790`、`aftersales/workers.go:388`、SPEC-0002 `:483,605` |
+| 生产字面量现状 | `REFUND_ADMISSION_CONFLICT`/`EVENT_OUT_OF_ORDER`/`REFUND_RELEASE_NOT_AUTHORIZED`/`REFUND_COMMITMENT_CONFLICT` 以 message 前缀存在；`TCC_BATCH_REQUIRES_MANUAL_HANDLING` 以 `details.tcc_error` 存在；其余 12 个 0 次 → 迁移不是单一机械替换 |
 
 ## 7. 假设与不确定性
 
-- 客户端（BFF/前端/运维脚本）当前按 message 或 generic code 分支；新增 `code` 不破坏它们（AC-02/AC-05）。
-- 老 BFF 若已有 `code` 字段（generic）→ 需要确认是否改为 reason 或新增字段；实现阶段以实际 JSON 为准（[NEEDS CLARIFICATION] 见 §8）。
+- 假设客户端忽略未知 JSON 字段/未知 metadata（标准行为）。
+- 假设 `ErrorInfo.Metadata` 可新增 `reason` 键且不破坏既有 `tcc_error`/`details` 消费者。
+- 不确定项：是否有仓库外消费者读取 `ErrorInfo.Reason`（当前为 generic code）；**保护措施**：本契约不改 `ErrorInfo.Reason`。
 
 ## 8. 未决问题
 
-- `[NEEDS CLARIFICATION]` BFF 错误 JSON 现有字段名：若已有 `code` 承载 generic code，则 reason 放 `code` 还是新增 `reason`？批准前须以实际响应确认（`internal/platform/httpx/httpx.go` + 一次真实 4xx 响应）。
+- 无（`[NEEDS CLARIFICATION]` 已清零：BFF `code` 被 generic 占用，故 reason 用新字段；见 §5/§6）。
 
 ## 9. 业务裁决题
 
-- 无（reason 闭集与映射已在 §3 给出；如有异议按编号改表）。
+- 无。
 
 ## 10. 验收状态表（全部未验证）
 
@@ -132,18 +156,23 @@ adr: [0012]
 | AC-02 | 未验证 | 契约检查 | - | - |
 | AC-03 | 未验证 | 契约检查 | - | - |
 | AC-04 | 未验证 | 测试 | - | - |
-| AC-05 | 未验证 | 回归测试 | - | - |
-| AC-06 | 未验证 | 可观测指标 | - | - |
+| AC-05 | 未验证 | 回归测试（按调用点） | - | - |
+| AC-06 | 未验证 | 契约检查 | - | - |
+| AC-07 | 未验证 | 可观测指标 | - | - |
 
-## 11. 延期清单（实现迁移，按服务分批）
+## 11. 延期清单（实现按服务/批次，含 UAT 口径）
 
-| 项 | owner | expiry | reason |
-|---|---|---|---|
-| 19 个 reason 的调用点迁移（order/payment/fulfillment/aftersales/inventory） | Developer | 2026-12-31 | 实现阶段；本 Spec 只定义契约 |
-| SPEC-0001/0002 AC 的"错误码子句"重新解释为 reason | PO | 2026-12-31 | 批准后回写台账注记，不改 AC 正文 |
+| 批 | 服务/点 | AC | owner | expiry | UAT 覆盖 |
+|---|---|---|---|---|---|
+| 1 | `order`（含 refund_consumer/shortage/tcc_settlement） | 01/02/04/05/06/07 | Developer | 2026-12-31 | 是 |
+| 2 | `payment` | 01/02/04/05/07 | Developer | 2026-12-31 | 是 |
+| 3 | `fulfillment`（delivery 3 点） | 01/02/04/05/07 | Developer | 2026-12-31 | 是 |
+| 4 | `gateway`/BFF 传播 + 手写出口 | 01/03/06 | Developer | 2026-12-31 | 是 |
+| 5 | `aftersales`/`inventory` 其余调用点 | 01/02/04/05 | Developer | 2026-12-31 | 否（UAT 不覆盖，留 backlog） |
 
 ## 12. 与既有契约的关系
 
-- SPEC-0001 v1.7 / SPEC-0002 v1.13 的 AC 正文**不变**；其"返回 `CODE`"子句由本 Spec 的 reason 承载（批准后在台账注明）。
-- 本 Spec 是 `SPEC0002-CUT-01` 的"新范围进新 spec"第一个实例。
-- 未批准前不得实现；不得以本文件声称任何 AC-VERIFIED。
+- SPEC-0002 v1.13 §5.6 是 reason 的唯一语义来源；本 Spec **不新增、不改写** §5.6，只定义其 wire 承载。
+- SPEC-0001 v1.7 是 historical，**没有错误码表**；其 AC-27A 的 `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED` 是谓词值，不进 reason 闭集。
+- 受影响的 AC（正文含 §5.6 码，或 §5.6 映射明确指向）：SPEC-0002 AC-39/41/44/45/46/47/50/51/56/57/59/60/62/64/65/67/70/71。AC-42/49 不含字面码，不在本契约范围。
+- 本 Spec 是 `SPEC0002-CUT-01` 的"新范围进新 spec"实例；未批准前不得实现。

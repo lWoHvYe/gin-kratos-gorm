@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only（已有批准 Spec/ADR） |
 | 依据 | SPEC-0002 AC-39；ADR-0007 §2.1–§2.4、§3.2、§5.4、§4.1 |
 | base | `1ed66df`（plan；代码基线 `8a738aa`） |
-| head | `PENDING`（round 3；round 1 `5b243a1`，round 2 `9da9e25`） |
+| head | `92f5a63`（round 3；round 1 `5b243a1`，round 2 `9da9e25`） |
 | 结论 | 实现完成，**待独立 R3 审查**；SPEC-0002 §15.1 的 AC-39 仍为 `未验证`（Review 未升级），本 change 不声称升级 |
 
 ## 变更

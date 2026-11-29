@@ -1,14 +1,15 @@
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-03 - 四服务 AC-58 端到端 harness（R3）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
-- 级别: 实现变更（test-only + 导出 JSON handler）; 阶段: 代码; base..head: `0ca9f76..4867b4b`
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R3 **SCOPED-PASS**；0 blocker；见 `docs/implementation/PAY-AC58-CHAIN-03/evidence/review.md`）
+- 级别: 实现变更（test-only + 导出 JSON handler）; 阶段: 代码; base..head: `0ca9f76..2865b7e`（代码 `4867b4b`；`4867b4b..2865b7e` docs）
 - Spec 和 ADR: SPEC-0002 AC-58；ADR-0014（Accepted）；无契约变更
-- 结论: 端到端通过（SCOPED：Order `payment.refunded` 投影未接）；待独立 R3；release_status: NOT RELEASE
-- 内容: 4 disposable DB + 真实迁移 + in-process adapters；Fulfillment 争议 UPHELD → outbox → AfterSales 建单 → Approve → Refund worker → Order AdmitRefund POST → Payment RefundOrder → after-sale REFUNDED、receipt 保留
-- 验证: `go test -race ./internal/integration` 2/2 PASS
-- 未覆盖: order 投影 `refund_applications=DONE`/订单 refunded；NATS/DTM；多组/并发；owner `lead`/expiry 2026-12-31
-- 待办: 独立 R3；人类合入
-- AC 位移: 无（AC-58 仍 有引用）
+- 结论: **SCOPED-PASS（AC-58 主链路通过；0 blocker）**——4 disposable DB + 真实 migration + 真实服务：Fulfillment 争议 UPHELD → outbox → AfterSales 建单 → Approve → Refund 任务 → RunRefundWorker → Order AdmitRefund `POST_SHIP_ALLOWED` → Payment `refunds` → after-sale `REFUNDED/1000`、receipt 1/shipment `RECEIVED`；**未覆盖** Order `payment.refunded` 投影（`refund_applications=DONE`/订单 refunded）、Payment→Order 空 adapter、Order→Fulfillment `chainFulfillment{}` stub、after-sale `type/amount/items/key`/dispute 终态/Payment 退款金额/状态未断言、多组/并发、NATS/DTM、运营审批直调；AC-58 仍 `有引用`；release_status: NOT RELEASE
+- 内容: 4 DB + in-process adapters；Fulfillment `ConfirmReceipt→OpenReceiptDispute→Resolve(UPHELD)`；outbox `shipment.dispute_resolved`；`HandleDisputeResolvedJSON`；`Approve/Refund`；`RunRefundWorker`；`AdmitRefund`/`RefundOrder`；receipt/shipment 不回滚
+- 验证: 审查者独立复跑 `TestAC58FourServiceDisputeToRefund` **1/1 PASS（4.60s）**；作者 `./internal/integration` `-race` **2/2 PASS**（7.01s+4.08s，integration-race.txt）；4 个 DB 各跑真实 migrations；worker 用 `context.WithCancel` + 15s 超时 + 100ms 轮询，`-race` 通过；after-sale 由 handler 创建、非测试直接改；未发现假绿
+- 阻断项: 0（SCOPED 边界见结论）
+- 已知限制（owner/expiry）: Order 投影 `payment.refunded`/`refund_applications=DONE`/订单 refunded 未接；Payment→Order/Order→Fulfillment 为 stub；after-sale type/amount/items/key、dispute 终态、Payment 退款金额/状态未断言；多组/并发、NATS/DTM、运营审批直调；aftersales 2 个 base 既有失败非本 change；owner `lead`/expiry 2026-12-31
+- 待办: 人类合入/Release；CHAIN-03 后续补 `payment.refunded` 投影/真实 Payment→Order、Order→Fulfillment 接线、after-sale type/amount/items/key 与 Payment 金额/状态断言、多组/并发；AC-58 保持 `有引用`
+- AC 位移: 无（AC-58 仍 **有引用**；证据补充不升级）
 
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-02（ADR-0014 重置后） - 按组争议售后（R3）
 

@@ -15,7 +15,7 @@
 `internal/integration/ac58_chain3_test.go`：
 
 - 4 个 disposable DB，各跑真实 migrations（order/fulfillment/aftersales/payment）；
-- in-process adapters：Order/Payment 服务作为对方的客户端（不复制逻辑）；
+- in-process adapters：Order 作为 AfterSales/Fulfillment 的客户端（真实服务转发）；**Payment 的 order port 用空 adapter**（RefundOrder 路径未调用 Order）、**Order 的 fulfillment port 用 stub**（`chainFulfillment{}`，ListShipments 空）——不是全部真实接线；
 - 流程：Fulfillment `ConfirmReceipt → OpenReceiptDispute → Resolve(UPHELD)` → 读 outbox `shipment.dispute_resolved` → `aftersales.HandleDisputeResolvedJSON` → `Approve` → `Refund`（建任务）→ 启动 `RunRefundWorker` → 断言。
 
 ## AC-58 检查

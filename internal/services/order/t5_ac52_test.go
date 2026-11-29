@@ -93,8 +93,31 @@ func TestAC52ShortageRefundShipmentFacts(t *testing.T) {
 		}); err == nil || !strings.Contains(err.Error(), "freight refund exceeds") {
 			t.Fatalf("over-share freight = %v, want cap rejection", err)
 		}
-		if n := countRows(t, db, `SELECT COUNT(*) FROM order_refund_admissions WHERE order_no = 'ORD-AC52-F'`); n != 0 {
-			t.Fatalf("rejected freight wrote %d admissions", n)
+		for _, q := range []struct {
+			name  string
+			query string
+		}{
+			{"admissions", `SELECT COUNT(*) FROM order_refund_admissions WHERE refund_id = 'R-AC52-F-OVER'`},
+			{"commitments", `SELECT COUNT(*) FROM order_refund_commitments WHERE refund_id = 'R-AC52-F-OVER'`},
+			{"refund applications", `SELECT COUNT(*) FROM refund_applications WHERE refund_id = 'R-AC52-F-OVER'`},
+			{"outbox events", `SELECT COUNT(*) FROM outbox_events WHERE aggregate_id = 'ORD-AC52-F'`},
+		} {
+			var n int
+			if err := db.QueryRow(q.query).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			if n != 0 {
+				t.Fatalf("rejected freight wrote %s = %d, want 0", q.name, n)
+			}
+		}
+		var permit, orderRefundState string
+		if err := db.QueryRow(`SELECT p.state, o.refund_state FROM order_shipping_permits p
+			JOIN orders o ON o.order_no = p.order_no WHERE p.order_no = 'ORD-AC52-F'`).
+			Scan(&permit, &orderRefundState); err != nil {
+			t.Fatal(err)
+		}
+		if permit != permitConsumed || orderRefundState != refundStateNone {
+			t.Fatalf("rejected freight changed state: permit=%q order_refund_state=%q", permit, orderRefundState)
 		}
 		// Exactly the share is accepted and committed as the freight part.
 		if _, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{

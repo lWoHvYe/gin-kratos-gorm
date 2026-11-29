@@ -24,17 +24,17 @@
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a round 1 FAIL**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..9df4224`（B1 `d9f546d`；B2a `9df4224`；证据文档随后）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..9df4224`（B1 `d9f546d`；B2a `cce3a4d` / round 2 `9df4224`；证据文档随后）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
-- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a round 1 FAIL → 已修**：AC-46 补 outbox/状态日志/组/退款准入断言 + 目标门禁断言；同/异 payment 补状态与副作用断言；AC-48 用 fake inventory 覆盖 `HELD`/`CONFIRMED`/`MISSING`/`Confirm` 失败门禁 → **B2a round 2 待审**；release_status: NOT RELEASE
+- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（round 2/2）**：round 1 的 B2a-B1/B2/B3 已关闭（AC-46 目标门禁 + outbox/任意状态日志/组/退款准入=0；同/异 payment 状态/副作用；AC-48 fake inventory 四项行门禁）；B2a 8 RUN/8 PASS/0 FAIL/0 SKIP（`-race`）；未覆盖 AC-46 取消胜出/CAS、AC-48 `CANCELLED` 运单 Ship 保留 B2b/后续；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
 - B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
 - 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；**B2a 已提交（`9df4224`，AC-46/48）；B2b/B3/B4 待后续批次**
 - 已知限制（owner/expiry）: **错误码按 message 承载**（`ERRCODE-CLOSE-01`：wire 变更放弃；AC 的 code 子句由 message 承载），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
-- 待办: B2a round 2 复审；B2b（AC-52/54）；B3/B4；AC-43 CANCELLED FEATURE-GAP 独立 change；人类合入
+- 待办: B2b（AC-52/54）；B3/B4；AC-43 CANCELLED FEATURE-GAP 独立 change；`evidence.md:11` 结论文案更新；人类合入（PASS 不是 Release，AC-46/48 未整体 AC-VERIFIED）
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
-- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 1/2 FAIL + round 2 待审**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
 
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 

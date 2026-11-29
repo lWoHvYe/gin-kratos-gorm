@@ -30,9 +30,9 @@
 - 结论: **SCOPED-PASS**（R2 2/2；round 1 B1/B2 已关闭：AC-43 走 `Callback` 证明 capture+task 同事务、lease 过期恢复；CANCELLED 断言删除并登记 FEATURE-GAP；AC-57 行为测试保持）。仅复审 delta+新证据，未覆盖 AC-43 CANCELLED、AC-57 错误码/承运商、B2–B4；非阻断证据项 N1–N4 见 `review.md` R2-4；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
 - B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
-- 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2–B4 待后续批次
+- 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；**B2a 已提交（`cce3a4d`，AC-46/48）；B2b/B3/B4 待后续批次**
 - 已知限制（owner/expiry）: **错误码按 message 承载**（`ERRCODE-CLOSE-01`：wire 变更放弃；AC 的 code 子句由 message 承载），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
-- 待办: 非阻断证据项已在 `c60f8c4` 修复；B2–B4；AC-43 CANCELLED FEATURE-GAP 独立 change；人类合入
+- 待办: B2a（AC-46/AC-48，`cce3a4d`）待独立复审；B2b（AC-52/54）；B3/B4；AC-43 CANCELLED FEATURE-GAP 独立 change；人类合入
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
 - 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **2/2 SCOPED-PASS**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
 

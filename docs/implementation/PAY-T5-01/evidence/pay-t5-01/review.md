@@ -641,3 +641,131 @@ FAIL。B3 的多数绑定成立：AC-40 ①/③、AC-53 ①/③、AC-55 5 个分
 
 - **PASS（B3 2/2）**：B3-B1/B3-B2 关闭；B3 在声明范围内证据成立，未发现新 blocker。
 - 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B4 批次审查（2026-11-29，head `d323801`；AC-58/AC-62 证据绑定）
+
+| 项 | 值 |
+|---|---|
+| 批次 | **B4**：AC-58/62，EVIDENCE-READY 绑定，无新测试 |
+| 审查绑定 | 证据 `d323801`；工作区 HEAD `bd10ce1`；`git diff d323801..HEAD -- internal/` 为空 |
+| 范围 | `evidence.md` §3e、`b4-order-race.txt`、`b4-fulfillment-race.txt`；无代码/测试变更 |
+| 裁决 | **FAIL（B4 1/2）** |
+| 前序批次 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS |
+| Blockers | B4-B1（AC-58 争议→退款因果链）、B4-B2（AC-62 拒绝分支零状态断言不完整） |
+
+## B4-1 结论
+
+FAIL。AC-62 的 D-24 矩阵/幂等/并发/授权重用/终止态测试总体成立，known limitation 边界与 §15 一致；但 AC-58 的两侧绑定没有覆盖“争议成立 → 进入售后/退款、refund 可完成且 receipt 不回滚”的因果链；AC-62 若干拒绝分支只断言错误/无 release 行，未断言“零状态变更”的承诺/订单/许可状态。
+
+## B4-2 Blockers
+
+### B4-B1（阻断）AC-58 争议→售后/退款的因果链未覆盖
+
+- 依据：AC-58 [spec.md:303-304](specs/0002-payment-settlement-admission/spec.md#L303-L304)：“争议成立 → 保留已收货事实并**进入售后/退款流程**，不得回滚 receipt”。
+- 现状：
+  - Fulfillment [delivery_integration_test.go:321-380](internal/services/fulfillment/delivery_integration_test.go#L321-L380) `TestAC36PostReceiptDisputeDoesNotRollback` 只证明争议 upheld 后 receipt 仍 1 行、shipment `RECEIVED`；没有创建/触发售后或退款。
+  - Order [t5_ac52_test.go:45-73](internal/services/order/t5_ac52_test.go#L45-L73) `already_shipped` 只从组 `SHIPPED` + permit `CONSUMED` 调用 `AdmitRefund`，source 是 `system_shortage`，不是由争议/售后触发；它证明“已发货可 POST 退款”，不证明 AC-58 的“争议成立 → 进入退款流程”。
+  - 两侧分别成立，但没有一条测试把争议结果与退款准入连接起来；AC-58 的关键 SHALL 仍缺。
+- 最小可行断言（不是泛泛 E2E）：
+  1. 复用 fulfillment 的 receipt/dispute fixture，使 receipt=1、shipment=`RECEIVED`、dispute=`RESOLVED_UPHELD`；
+  2. 对同一 order/group 创建售后退款申请（`source=aftersale`，`refund_id=AS-...`，或等价的 AfterSales 路径），调用 `AdmitRefund`；
+  3. 断言 `POST_SHIP_ALLOWED`、`order_refund_admissions`/commitment 写入、`order.refunded_cent`/状态按 POST 投影；
+  4. 再断言 `shipment_receipts` 仍 1 行、`shipments.status=RECEIVED`、permit 保持 `CONSUMED`、无 `CancelIfCreated`/无回滚。
+  这可以用两侧现有 DB/fake 组合成一条跨服务边界测试，不需要完整部署 E2E。
+- 结论：AC-58 仍是 TEST-GAP，不能作为 EVIDENCE-READY 的两侧绑定通过；作者声明的“跨服务端到端未打通”在本 AC 上不可接受（AC-58 的正文就是跨事实因果）。
+
+### B4-B2（阻断）AC-62 拒绝分支的“零状态变更”断言不完整
+
+- 依据：AC-62 [spec.md:328-345](specs/0002-payment-settlement-admission/spec.md#L328-L345)：“任一字段缺失/越权/超阈值未复核/过期/撤销 → 拒绝，**不得改变任何额度或状态**”；`SETTLED`/金额不符同样拒绝且不得双重扣减。
+- 现状（`refund_commitment_release_integration_test.go`）：
+  - `TestReleaseCommitmentRejectsSettled:106-117` 只查 `refund_commitment_releases=0`，未断言 commitment 仍 `SETTLED`、订单/许可未变。
+  - `TestReleaseCommitmentSecondReview:119-138` 只断言缺复核/同人复核报错，未断言拒绝路径 release 行=0、commitment 仍 `RESERVED`。
+  - `TestReleaseCommitmentExpiredAndMismatch:140-171` 只查 release 行=0，未断言 commitment/订单/许可未变。
+  - `TestReleaseCommitmentTrigger:173-196` 只断言错误，未查 release 行/commitment。
+  - `TestReleaseCommitmentAuthorizationReuse:280-...` 只断言第二个授权报错，未查 release 行/commitment。
+  - `TestReleaseCommitmentDryRun` 与 `TestAC62ReleaseRequiresAppTermination` 的零状态断言较完整；`SuccessAndIdempotent`/`Concurrent` 也成立。
+- 影响：一个回归若在拒绝前/后改 commitment 状态、写 order 额度或允许行，当前这些子测试仍 PASS；AC-62 的“拒绝不得改变任何额度或状态”证据不足。
+- 结论：AC-62 的 D-24 矩阵测试需要在这些拒绝分支补零状态断言（commitment 原状态/版本、`order_refund_commitments`、permit/group/order 不变、release 行=0）；这属于测试断言缺口，不需要改生产代码。
+
+## B4-3 已成立/未覆盖
+
+- **AC-62 已成立**：`TestReleaseCommitmentSuccessAndIdempotent`（RESERVED→RELEASED、版本、release 行=1、二次幂等、授权变化拒绝、permit/group/order 不变）、`TestReleaseCommitmentDryRunWritesNothing`、`TestReleaseCommitmentConcurrentOnlyOne`、`TestReleaseCommitmentTriggerVariants`、`TestAC62ReleaseRequiresAppTermination`（PENDING+MANUAL_ABANDON 拒；FAILED_PERMANENT/REJECTED/USER_WITHDRAW 按矩阵；app/admission 保留）。
+- **AC-62 known limitation**：普通售后 release 的跨服务 task 校验未实现，owner `lead`/expiry 2026-12-31；SPEC §15 [spec.md:1102](specs/0002-payment-settlement-admission/spec.md#L1102) 与 evidence 一致，**不作为 blocker**；AC-62 仍“有引用”，不得整体 AC-VERIFIED。
+- **AC-58**：receipt 保留（fulfillment）与 shipped 退款准入（order）各自成立；因果链见 B4-B1。
+- **未覆盖**：AC-58 争议→售后/退款链路；AC-62 拒绝分支零状态断言（B4-B2）；AC-58/62 整体 AC-VERIFIED；B1–B4 全量 release 未审。
+
+## B4-4 证据/复跑
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `b4-order-race.txt:1` 的 `-run` + 完整 DSN（DB `mall_order_t5b4r`） | **18 RUN / 18 PASS / 0 FAIL / 0 SKIP**；`ok ... 17.084s` |
+| 2 | `b4-fulfillment-race.txt:1` 的 `-run` + 完整 DSN（DB `mall_fulfillment_t5b4r`） | **1 RUN / 1 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.673s` |
+| 3 | `git diff --stat d323801..HEAD -- internal/` | 空；代码与 head `d323801` 一致 |
+
+## B4-5 裁决与台账
+
+- **FAIL（B4 1/2）**：B4-B1 需一条最小跨服务边界测试（争议结果 → AfterSales/Order 退款准入 + receipt 不回滚）；B4-B2 需给 AC-62 拒绝分支补零状态断言。其余 AC-62 矩阵/known limitation 成立。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B4 Round 2 复审（2026-11-29，head `a7b1123`）
+
+| 项 | 值 |
+|---|---|
+| 复审范围 | B4-B1（AC-58 收缩）/B4-B2（AC-62 零状态）+ 新 diff（`a7b1123`）+ 更新证据 |
+| 审查绑定 | 测试 `a7b1123`；证据 `d323801` + `a7b1123` 更新；工作区 HEAD `59f62a7`（docs/ledger；`git diff a7b1123..HEAD -- internal/` 为空） |
+| 裁决 | **FAIL（B4 2/2）** |
+| 前序批次 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS |
+| Blockers | **B4-B2 残留**（Trigger 第二次拒绝未做零状态断言） |
+
+## B4-R2-1 结论
+
+FAIL。**B4-B1 的“收缩声明”可接受**：AC-58 因果链需要跨服务 harness，仓库无该基座，按 `SPEC0002-CUT-01` 属新范围；AC-58 只声明 receipt 保留半段并明确未覆盖，符合切线圈定。**B4-B2 仍未完全关闭**：`TestReleaseCommitmentTrigger` 的 PENDING 应用触发（第二次拒绝）之后没有调用新 helper，未断言 commitment/release/order/permit 零状态。
+
+## B4-R2-2 B4-B2 残留（阻断）
+
+### B4-B2-R（阻断）`TestReleaseCommitmentTrigger` 第二次拒绝未断言零状态
+
+- 位置：`internal/services/order/refund_commitment_release_integration_test.go:203-227`。
+- 现状：
+  - 第一次拒绝（无 `refund_applications` 的 `BUSINESS_REJECT`）后 `:213` 调用了 `assertReleaseRejectedNoStateChange`；
+  - 插入 `refund_applications(state='PENDING')` 后，`:218-220` 第二次拒绝只断言 `err != nil`，之后直接 `UPDATE state='REJECTED'` 并成功释放（`:221-226`）；
+  - **第二次拒绝后没有** `assertReleaseRejectedNoStateChange`。
+- 影响：一个回归在 PENDING 触发拒绝时写 commitment 状态/version、release 行或 order/permit 行，当前测试不会发现；最终成功路径只断言 `err == nil`，不检查之前的第二拒绝是否已污染状态。这正是 B4-B2 要求覆盖的“拒绝零状态变更”之一，且作者声明“Trigger（两次拒绝后）”与代码不符。
+- 修法（测试断言，不改生产代码）：在 `:220` 之后、`UPDATE` 之前加入 `assertReleaseRejectedNoStateChange(t, db, "R-TRIGGER", commitmentReserved)`；其余 4 个路径的 helper 已正确。
+- 复现：
+  ```bash
+  TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b4r2?parseTime=true&loc=UTC' \
+  go test -race ./internal/services/order -run 'TestReleaseCommitmentTrigger' -count=1 -v
+  # PASS，但第二次拒绝后无零状态断言
+  ```
+
+## B4-R2-3 AC-58 收缩判断（可接受，非 blocker）
+
+- 事实核对：仓库没有跨服务测试基座——`grep` 未发现 `order` 测试 import `fulfillment`（反之亦然），也没有第二 DSN；现有 helper 均为单 package、单 `TEST_MYSQL_DSN`。
+- 判断：AC-58 的“争议成立 → 进入售后/退款 → POST/退款完成 → receipt 不回滚”需要同时驱动两个服务/DB，属于新测试 harness，不是 `SPEC0002-CUT-01` 的 T5 证据绑定范围；作者删除 `TestAC52...already_shipped` 的 AC-58 绑定、只保留 receipt 保留半段，并在 evidence §3e 明确 AC-58 因果链未覆盖/owner `lead`/expiry 2026-12-31/另立 change，符合“T5 只补证据、新范围另立”。
+- 因此本审查**不**把 AC-58 因果链作为 B4 的 blocker；但 AC-58 只能 SCOPED-PASS 于“receipt 保留”半段，不得整体 AC-VERIFIED。
+- 若未来另立 change，最小路径：新增跨 package 集成测试，用两个 `*sql.DB`（两个 DSN）分别跑 `orderTestDB`/`fulfillmentTestDB` 等价的 DDL；在一条测试里先 `ResolveReceiptDispute(upheld)` 得到 receipt=1/RECEIVED，再调用 Order `AdmitRefund(source=aftersale, refund_id=AS-...)`，断言 POST、commitment/order 投影，再回查 receipt/shipment 不变。该 harness 不属于本 T5。
+
+## B4-R2-4 AC-62 其余核验
+
+- 5 个拒绝路径的 helper 已覆盖：`RejectsSettled`（SETTLED/version1）、`SecondReview`（两次拒绝后 Reserved/version1）、`ExpiredAndMismatch`、`Trigger` 第一次、`AuthorizationReuse`（R-AUTH2）；DryRun/Concurrent/AppTermination 原有断言成立。
+- `SuccessAndIdempotent` 的 `RESERVED→RELEASED`、permit/group/order 不变、release 行=1、二次幂等、授权变化拒绝仍成立。
+- `TestAC62ReleaseRequiresAppTermination` 4 子测试成立；AC-62 known limitation（普通售后跨服务 task 校验，owner lead/expiry 2026-12-31）与 SPEC §15 一致，不阻断。
+- 证据：B4-order 18/18/0/0（17.084s）、B4-fulfillment 1/1（1.673s）与 `b4-*` 日志一致；`TestReleaseCommitmentTrigger` 单独复跑 PASS，但缺第二拒绝零状态断言。
+
+## B4-R2-5 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `b4-order-race.txt:1` 的 18-test `-run` + 完整 DSN（DB `mall_order_t5b4r`） | **18 PASS / 0 FAIL / 0 SKIP**；`ok ... 17.084s` |
+| 2 | `b4-fulfillment-race.txt:1` 的 1-test `-run` + 完整 DSN（DB `mall_fulfillment_t5b4r`） | **1 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.673s` |
+| 3 | `go test -race ./internal/services/order -run 'TestReleaseCommitmentTrigger' -count=1 -v` | PASS；缺 `:220` 后的 helper 断言 |
+
+## B4-R2-6 裁决与台账
+
+- **FAIL（B4 2/2）**：B4-B2 的 Trigger 第二次拒绝零状态断言仍缺；B4-B1 的收缩可接受，AC-58 因果链列为未覆盖（SCOPED-PASS 半段），不是 blocker。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。

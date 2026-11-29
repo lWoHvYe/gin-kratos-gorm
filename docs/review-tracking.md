@@ -1,7 +1,7 @@
 ### 2026-11-29 实现变更: PAY-AC44-01 - 回调幂等证据 + AC-45 绑定（R2）
 
 - Actor / Reviewed-by: `lead`（作者）/ `pending`（R2；复用 payment reviewer）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `994e40a..PENDING`
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `994e40a..0a3d3d1`
 - Spec 和 ADR: SPEC-0002 AC-44/AC-45；无 Spec/ADR 变更
 - 结论: 实现完成，**待独立 R2 审查**；release_status: NOT RELEASE
 - 内容: 新增 `TestAC44DuplicateCallbackSingleEffect`（重复 event/同 payment 新 event → 1 intent/task/outbox、0 退款）；AC-45 绑定既有 `TestAC45TccConfirmRejectsSecondPayment` + AC-41 测试

@@ -1,3 +1,17 @@
+### 2026-11-29 实现变更: PAY-AC41-01 - 重复支付信号与 dup 退款身份（R3 code-only）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R3 审查）
+- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `760e3fc..64cd040`
+- Spec 和 ADR: SPEC-0002 AC-41；ADR-0007 §2.3/§4.1/§5.1/§5.4；不改 Spec/ADR
+- 结论: 实现完成，**待独立 R3 审查**；AC-41 §15.1 仍 `未验证`；release_status: NOT RELEASE
+- 内容: Order 第二支付冲突 message 携带 `DUPLICATE_PAYMENT`；Payment 在订单已由另一支付结清时以 `pay:<no>:dup` 全额退款、写非生效账本、任务 DONE
+- 验证: payment `-race` 74/74；order 全包 `-race`；新测试覆盖信号/退款/ledger/task/聚合
+- 已知限制（owner/expiry）: 并发由 Order CAS 决定；TCC 启用 duplicate 分支未单独覆盖；旧 key 无存量；owner `lead`/expiry 2026-12-31
+- 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
+- 待办: 独立 R3 审查；人类合入
+- AC 位移: 无
+- 风险层/模型/轮次: R3; 模型: settlement_payment_no/refund/ledger/task; 轮次: 0/2; 升级: 无; 未决: 0
+
 ### 2026-11-29 人类决定: PILOT-AB-MODE-01 - v4.2.0 试点判定生效
 
 - Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）

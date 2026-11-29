@@ -1,0 +1,7 @@
+# step added to test-integration:
+257:	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" chain)" $(GO) test -race ./internal/integration -run 'TestAC58' -count=1
+
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_integration_test?parseTime=true' sh -c 'TEST_MYSQL_DSN="$(./scripts/test-dsn.sh "$TEST_MYSQL_DSN" chain)" go test -race ./internal/integration -run TestAC58 -count=1 -v'
+=== RUN   TestAC58DisputeUpheldThenRefundKeepsReceipt
+--- PASS: TestAC58DisputeUpheldThenRefundKeepsReceipt (3.56s)
+ok  	gin-kratos-gorm/internal/integration	4.734s

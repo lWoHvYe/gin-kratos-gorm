@@ -253,6 +253,8 @@ test-integration:
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" catalog)" $(GO) test ./internal/services/catalog -run 'TestStockProjectionRejectsOlderVersion|TestKeysetPaginationBothReaders' -count=1
 	@echo ">> pricing quote cleanup (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" pricing)" $(GO) test ./internal/services/pricing -run TestCleanupQuotesRemovesOnlyExpiredRetention -count=1
+	@echo ">> cross-service AC-58 chain (MySQL, two disposable DBs)"
+	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" chain)" $(GO) test -race ./internal/integration -run 'TestAC58' -count=1
 
 test-race:
 	$(GO) test -race -p 1 ./internal/services/... ./internal/platform/...

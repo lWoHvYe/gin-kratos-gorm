@@ -8,7 +8,7 @@
 - 验证: 审查者复跑 payment `-race` **73/73 PASS**、order 全包 `-race` PASS（230.062s）、order AC-39 2/2 PASS；overlay 复验 B1（`lastPaidCent=900`、refund/ledger）、B2（round 1 `PAID/800` 复现转 PASS）、B3 两处（正常 200；混合 captured 1000/refunded 0、order_refunded 200；缺表 fail-closed）；**B4 复现失败**：`RefundBatch` 有效 200 + 非生效 800 → `order_refunded_cent=1000`（应 200）；作者 order 全包 337.834s
 - 已知限制（owner/expiry）: 回调 ack/异步退款；TCC 启用触发点未覆盖；旧少付数据无迁移；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: **人类先按 review-task §6 对 2-FAIL 分类/重置**（B4 是 B3 根因的未覆盖路径；即便按新根因计也已到 2/2 上限；未重置前不得第三版局部补丁）；重置后作者修 B4（`RefundBatch` 同 `NOT EXISTS` 排除）并修正 evidence N1（`head=9da9e25`、payment 73/73、`order-ac39-race.txt` 补 TCC test、AC-39 未验证）；TCC 端到端/历史少付/CLOSED/多渠道 known limitation（owner `lead`/expiry 2026-12-31）；硬化 backlog：`capturedAmount` 统一三处守卫、`RefundOrder` 排除非生效；人类合入/Release
+- 待办: **B4（RefundBatch 仍聚合非生效捕获）→ 2-FAIL 停止**；分类：实现遗漏（B3 只修了两处读路径，未统一 helper）；不得第三版局部补丁，交人类按宪法 20 决定重置/范围
 - AC 位移: 无（AC-39 仍 **未验证**；evidence/台账原文“有引用”与 SPEC-0002 §15.1 权威表不一致，Review 已按 §15.1 纠正；不升已验证）
 - 风险层/模型/轮次: R3; 模型: paid_cent/intent captured/refund/ledger/task/order-level aggregate/TCC confirm + 正常订单回归; 轮次: **2/2**; 升级: 无; 未决: 0
 

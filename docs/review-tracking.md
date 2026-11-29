@@ -1,3 +1,17 @@
+### 2026-11-29 实现变更: PAY-AC44-01 - 回调幂等证据 + AC-45 绑定（R2）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（R2；复用 payment reviewer）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `994e40a..PENDING`
+- Spec 和 ADR: SPEC-0002 AC-44/AC-45；无 Spec/ADR 变更
+- 结论: 实现完成，**待独立 R2 审查**；release_status: NOT RELEASE
+- 内容: 新增 `TestAC44DuplicateCallbackSingleEffect`（重复 event/同 payment 新 event → 1 intent/task/outbox、0 退款）；AC-45 绑定既有 `TestAC45TccConfirmRejectsSecondPayment` + AC-41 测试
+- 验证: payment `-race` 81/81；order AC-45 PASS
+- 已知限制（owner/expiry）: 持久化失败不 ack 未覆盖；AC-45 TCC 端到端未覆盖；owner `lead`/expiry 2026-12-31
+- 模式（v4.2.0 §2.5）: R2 → Plan → Implement；G2+G3
+- 待办: 独立 R2；人类合入
+- AC 位移: 无
+- 风险层/模型/轮次: R2; 模型: callback/intent/task/outbox; 轮次: 0/2; 升级: 无; 未决: 0
+
 ### 2026-11-29 实现变更: PAY-AC47-01 - 库存失败终止与 D-11 升级（R3 code-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；round 1 **FAIL** 3 blocker；round 2 **FAIL** 2 blocker residual；人类按宪法 20 分类并授权**针对性重置**；reset round 3 **SCOPED-PASS** 0 blocker；见 `docs/implementation/PAY-AC47-01/evidence/review.md`）

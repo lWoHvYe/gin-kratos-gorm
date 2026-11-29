@@ -36,7 +36,7 @@ func TestOpsReplayAfterSaleLeaseRecovery(t *testing.T) {
 	// Simulate the lost lease: PROCESSING with an expired lease.
 	if _, err := db.Exec(`UPDATE after_sale_refund_tasks
 		SET status = 'PROCESSING', lease_owner = 'dead-worker',
-		    lease_until = DATE_SUB(NOW(3), INTERVAL 1 MINUTE), attempts = 1, last_error = ''
+		    lease_until = DATE_SUB(NOW(3), INTERVAL 1 MINUTE), attempts = 1, last_error = 'stale-pre-recovery-error'
 		WHERE after_sale_no = ?`, as.GetAfterSaleNo()); err != nil {
 		t.Fatalf("simulate lost lease: %v", err)
 	}
@@ -113,9 +113,12 @@ func TestOpsReplayAfterSaleActiveLeaseNotStolen(t *testing.T) {
 	}
 }
 
-// TestOpsReplayAfterSaleFailedTaskNotReplayed: FAILED_PERMANENT is human-owned;
-// the worker must not reopen it.
-func TestOpsReplayAfterSaleFailedTaskNotReplayed(t *testing.T) {
+// TestOpsReplayAfterSaleScannerSkipsFailedTask: the refund scanner/worker must
+// not reopen a FAILED_PERMANENT task. An explicit Refund RPC is a separate path
+// (ADR 0007-amd1 §4.1: no code guard; an explicit new request may reopen the
+// task; accepted known limitation, owner lead, expiry 2026-12-31; AC-27
+// overall remains 有引用 until a separate change tightens it).
+func TestOpsReplayAfterSaleScannerSkipsFailedTask(t *testing.T) {
 	ctx := context.Background()
 	db := afterSaleTestDB(t)
 	svc, order, payment, _ := newAfterSaleTestService(t, db, "PAID")

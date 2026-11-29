@@ -1,0 +1,4 @@
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac41?parseTime=true' go test -race ./internal/services/order -run 'TestAC41' -count=1 -v
+=== RUN   TestAC41SecondPaymentCarriesDuplicateCode
+--- PASS: TestAC41SecondPaymentCarriesDuplicateCode (0.83s)
+ok  	gin-kratos-gorm/internal/services/order	2.000s

@@ -73,7 +73,8 @@ func (s *Service) TccConfirmMarkPaid(ctx context.Context, req *pb.TccPaymentRequ
 		if paymentNo != "" && record.SettlementPaymentNo == paymentNo {
 			return &pb.Empty{}, nil
 		}
-		return nil, apperr.Conflict("order was already settled by another payment")
+		return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
+			WithDetails(map[string]any{"order_no": orderNo, "payment_no": paymentNo, "settlement_payment_no": record.SettlementPaymentNo})
 	}
 	if record.Status != statusPendingPayment {
 		return nil, apperr.Failed(fmt.Sprintf("order cannot be paid in status %s", record.Status))

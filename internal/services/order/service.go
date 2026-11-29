@@ -616,7 +616,8 @@ func (s *Service) MarkPaid(ctx context.Context, req *pb.MarkPaidRequest) (*pb.Or
 		if paymentNo == "" || record.SettlementPaymentNo == paymentNo {
 			return s.replyFor(ctx, s.db, record)
 		}
-		return nil, apperr.Conflict("order was already settled by another payment")
+		return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
+			WithDetails(map[string]any{"order_no": orderNo, "payment_no": paymentNo, "settlement_payment_no": record.SettlementPaymentNo})
 	case statusPendingPayment:
 	default:
 		return nil, apperr.Failed(fmt.Sprintf("order cannot be paid in status %s", record.Status))

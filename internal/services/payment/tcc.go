@@ -48,6 +48,11 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 	case "CANCELLED", "CLOSED":
 		return s.refundNonEffective(ctx, in, "cancel")
 	case "PAID", "ALLOCATED", "SHIPPED", "COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED":
+		// AC-41: an order settled by another payment means this capture is the
+		// non-effective duplicate and must be refunded, not treated as success.
+		if order.GetSettlementPaymentNo() != in.PaymentNo {
+			return s.refundNonEffective(ctx, in, "dup")
+		}
 		return nil
 	}
 	req := &pb.TccPaymentRequest{

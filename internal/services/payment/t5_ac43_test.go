@@ -33,6 +33,9 @@ func (f *ac43OrderPort) MarkPaid(_ context.Context, req *pb.MarkPaidRequest, _ .
 	if f.failMarkPaid {
 		return nil, status.Error(codes.Unavailable, "order unavailable")
 	}
+	if f.order != nil && f.order.GetStatus() == "PAID" && f.order.GetSettlementPaymentNo() != req.GetPaymentNo() {
+		return nil, status.Error(codes.FailedPrecondition, "DUPLICATE_PAYMENT: order was already settled by another payment")
+	}
 	if f.order != nil && f.order.GetPayCent() > 0 && req.GetPaidCent() != f.order.GetPayCent() {
 		return nil, status.Error(codes.InvalidArgument, "paid_cent must equal pay_cent")
 	}

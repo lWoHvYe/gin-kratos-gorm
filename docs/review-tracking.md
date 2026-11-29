@@ -1,29 +1,30 @@
-### 2026-11-29 契约变更: ERRCODE-01 - 业务错误码（SPEC-0003 draft + ADR-0012）
+### 2026-11-29 契约变更: ERRCODE-01 - 业务错误码（SPEC-0003 v0.2 + ADR-0013）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立契约审查；人类批准前不实现）
-- 级别: 契约变更; 阶段: Spec; base..head: `21b79e6..<本次 docs 提交>`（无代码 diff）
-- Spec 和 ADR: `specs/0003-business-error-codes/spec.md` **v0.1-draft**；`docs/adr/0012-business-error-codes.md` **Proposed**
-- 声称受影响的其他 Spec 的 AC: SPEC-0002 AC-39/41/42/44/45/47/49/57/59/64 的“返回 `CODE`”子句；SPEC-0001 同表错误码子句（正文不改，批准后由台账注记解释）
-- 结论: 草案完成，**待契约审查 + 人类批准**；release_status: NOT RELEASE
-- 决定: transport gRPC code 不变；新增闭集 `reason`（19 个 AC 点名码 + `INTERNAL`），gRPC `ErrorInfo.reason` + BFF `code` 双端同源；无行为变更；按服务分批迁移
-- 未决: `[NEEDS CLARIFICATION]` BFF 错误 JSON 现有 `code` 字段是否被 generic code 占用（若占用则 reason 放新增字段）；批准前确认
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-errcode-01`（独立 R2 契约审查；round 1 **FAIL** → v0.2 已修 → round 2 待审；见 `specs/0003-business-error-codes/evidence/errcode-01/review.md`）
+- 级别: 契约变更; 阶段: Spec; base..head: `21b79e6..ea876b0`（v0.1 `5880d1e`，v0.2 `ea876b0`；无代码 diff）
+- Spec 和 ADR: `specs/0003-business-error-codes/spec.md` **v0.2-draft**；`docs/adr/0013-business-error-codes.md` **Proposed**（v0.1 的 0012 已撤销）
+- 声称受影响的其他 Spec 的 AC: SPEC-0002 AC-39/41/44/45/46/47/50/51/56/57/59/60/62/64/65/67/70/71（正文含 §5.6 码或 §5.6 映射指向）；SPEC-0001 v1.7 为 historical、无错误码表（其 `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED` 是谓词值，不进闭集）
+- 结论: round 1 **FAIL**（6 blocker）→ v0.2 已修 B1–B6（闭集=§5.6 的 22 码；reason 走 `ErrorInfo.Metadata`；`code`/`ErrorInfo.Reason` 不变；传输映射只反映现状；可达性/同源/AC 声明纠正；ADR 改号 0013）→ **待 round 2 复审**；release_status: NOT RELEASE
+- 决定: `code` 与 `ErrorInfo.Reason` 不变；reason 走 `ErrorInfo.Metadata["reason"]` + BFF 顶层 `reason`（闭集 22 + `INTERNAL`，=SPEC-0002 §5.6）；BFF 传播不重推导；无行为变更；按服务分批迁移
+- 未决: 0（BFF `code` 已被 generic code 占用，已事实确认并改为新增 `reason` 字段）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 0/2; 升级: 无; 未决: 1（BFF 字段名）
+- 待办: round 2 复审；批准前不得实现/合并
+- 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 1/2（FAIL）+ round 2 待审; 升级: 无; 未决: 0
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R2 审查）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；round 1 **FAIL**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
 - 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..8327849`（证据/docs 随后提交）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
-- 结论: B0（E7 证据绑定）+ B1（AC-43/57 新测试）完成，**待独立 R2 审查**；release_status: NOT RELEASE
+- 结论: **FAIL**（R2 1/2；2 blockers：AC-43 `CANCELLED` 退款测试固化非 ADR 身份 `auto-not-payable`/未置 `non_effective_capture`，与 ADR-0007 Amd1 §4.5/§4.8、INV-37/43 冲突；AC-43 crash 测试 seed capture+task、未走 `Callback`/无崩溃窗口，capture 断言空洞）；B0/B1 复跑无 FAIL/SKIP；错误码为已声明 known limitation，非 blocker；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order 45.246s、aftersales 5.791s；MySQL+NATS，无 SKIP）
 - B1: `payment/t5_ac43_test.go`（崩溃续跑 + CANCELLED 退款）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS
 - 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2–B4 待后续批次
 - 已知限制（owner/expiry）: **错误码约定未决**——AC 点名的 `SHIPMENT_NOT_SHIPPED`/`RECEIPT_DISPUTE_OPEN`/`PAYMENT_AMOUNT_MISMATCH`/`DUPLICATE_PAYMENT`/`INVENTORY_NOT_READY` 全仓不存在，需 PO 裁决（影响 39/41/42/44/45/47/49/57/59/64），owner PO/expiry 2026-12-31；AC-57 只断言行为
-- 待办: R2 审查；B2–B4；PO 错误码裁决
+- 待办: 作者修 B1/B2（AC-43 退款身份/`non_effective_capture` 与 crash/capture 证据）后复审；B0 evidence 补命令/DB/SKIP 计数并修 AC-67 时间归因；B2–B4；PO 错误码裁决（`ERRCODE-01` 独立推进，未批准）
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
-- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: 0/2; 升级: 无; 未决: 1（错误码约定，PO）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **1/2 FAIL**; 升级: 无; 未决: 1（错误码约定，PO）
 
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 

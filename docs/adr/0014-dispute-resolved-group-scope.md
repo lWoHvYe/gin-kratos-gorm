@@ -61,9 +61,9 @@
 | # | 窗口 | 预期行为 | 恢复所有者 | 幂等/唯一约束 |
 |---|---|---|---|---|
 | 1 | 本地提交后崩溃（outbox 已写、未投递） | 事件可重投；无售后单先于事件 | Fulfillment outbox relay | outbox 事件唯一；consumer 幂等 |
-| 2 | RPC 成功后崩溃（consumer 建单已提交、ack 前） | NATS 重投；`client_request_id` 唯一 | AfterSales consumer | `uk_after_sales_client_request` |
-| 3 | 重复/乱序/延迟 | 同 `dispute_id` 幂等；乱序的 REJECTED 在 UPHELD 后到达 → no-op（状态以事件 `status` 为准，逐事件判定） | AfterSales consumer | 每事件幂等键；状态过滤 |
-| 4 | 取消/确认竞态 | 争议只读 shipment/receipt 事实；取消/确认由 Fulfillment 行 CAS 决定，消费者不写 Fulfillment | Fulfillment（既有 CAS） | 争议不修改 shipment 状态 |
+| 2 | consumer 本地提交后崩溃（建单已提交、ack 前） | NATS 重投；`client_request_id` 唯一 | AfterSales consumer | `uk_after_sales_client_request` |
+| 3 | 重复/乱序/延迟（含 order 投影滞后） | 同 `dispute_id` 幂等；乱序 REJECTED → no-op；行剩余以 AfterSales 账本为准，不读滞后的 Order 投影 | AfterSales consumer | 每事件幂等键；状态过滤；账本唯一 |
+| 4 | 取消/确认竞态 | 争议只读 shipment/receipt 事实；取消/确认由 Fulfillment 行 CAS/状态机决定，消费者不写 Fulfillment | Fulfillment（既有 CAS/状态机） | 争议不修改 shipment 状态 |
 | 5 | 外部重放缺失（事件丢失） | 无事件则无售后单；由 Fulfillment 查询争议状态/人工重放补齐 | Fulfillment operator | 重放事件同 `dispute_id` 幂等 |
 
 ## 7. 兼容 / 滚动发布 / 回滚

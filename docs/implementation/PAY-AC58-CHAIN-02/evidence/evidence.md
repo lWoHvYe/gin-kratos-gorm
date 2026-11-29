@@ -5,7 +5,7 @@
 | change_id | `PAY-AC58-CHAIN-02` |
 | 级别 | 契约 + 实现变更 |
 | 风险层 | R3 |
-| 重置点 | `a2a77dd`；实现 head `PENDING`（round 2） |
+| 重置点 | `a2a77dd`；实现 head `2a3ade0`（round 2） |
 | 当前状态 | ADR-0014 **Accepted**（2026-11-30）；实现完成，待独立 R3 代码审查 |
 
 ## 实现（按 ADR-0014）

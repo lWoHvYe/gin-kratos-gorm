@@ -1,0 +1,28 @@
+# A-B 模式试点观测记录（非规范）
+
+> 按 `docs/archive/2026-11-29-ab-mode-draft/PILOT.md` 记录；不进台账状态字段。
+> 目的：验证"按 R0–R3 取最小够用模式"是否减少 over-process/phase bleed，同时不削弱独立审查。
+
+## 记录
+
+### PAY-AC58-CHAIN-01（R3 code-only）
+
+| 指标 | 值 |
+|---|---|
+| R 层 | R3 code-only（跨服务 + 资金链路；无 Spec/ADR 变更） |
+| mode 序列 | Implement → Review-fix（跳过 PO/Architect） |
+| phase gate | G2 + G3（plan/tasks 与实现证据见 `PAY-AC58-CHAIN-01/`） |
+| over-process | 无（未建 Spec/ADR/PO/Architect artifact） |
+| phase bleed | 无（Implement 只写测试 harness；未改生产代码/迁移/契约） |
+| 轮次 | 待审（B 独立审查中） |
+| 返工 | 待审 |
+| 覆盖 | AC-58：争议成立 → 售后退款准入 POST → receipt/shipment 不回滚（跨服务真实迁移 + 真实服务） |
+| 上下文规模 | packet 指针：plan(1) + tasks(1) + 测试(1) + evidence(1)；未加载 Spec/ADR 全文 |
+| B 独立性 | B 只拿 artifacts/evidence；未要求检查 mode/gate |
+| gate 完整性 | G2 5/5；G3 7/7 |
+| 备注 | 首次试点 change；此前 `PAY-T5-01` 属 R2（Plan→Implement）但未按试点记录 |
+
+## 待办
+
+- 试点仍需 R0、R1、R2 各一个 change（PILOT 要求 4 个；R3 已由本 change 占位；R2 可用后续 T5/小实现 change 记录）。
+- 试点结束由人类决定：提升 §2.5+review-task v1.4 / 保留 mode cards / 放弃。

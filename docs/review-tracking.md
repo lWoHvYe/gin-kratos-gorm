@@ -1,3 +1,17 @@
+### 2026-11-29 实现变更: PAY-AC58-CHAIN-01 - AC-58 跨服务链路 harness（R3 code-only）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R3 审查）
+- 级别: 实现变更（test-only；新增跨服务测试 harness）; 阶段: 代码; base..head: `31ef2b9..ceb0553`
+- Spec 和 ADR: SPEC-0002 v1.13 AC-58（已批准）；ADR-0007 Amd1 §4.5；不改 Spec/ADR
+- 结论: 实现完成，**待独立 R3 审查**；release_status: NOT RELEASE
+- 内容: 新增 `internal/integration`；两个 disposable DB 各跑真实 `migrations/{order,fulfillment}`；Fulfillment `ConfirmReceipt → OpenReceiptDispute → Resolve(UPHELD)`；Order `AdmitRefund(source=aftersale)` → `POST_SHIP_ALLOWED`；回查 receipt/shipment/permit/order 不回滚
+- 验证: `go test -race ./internal/integration -run TestAC58` **1/1 PASS**（`chain-race.txt`）；无生产代码/迁移/Spec/ADR diff
+- 已知限制（owner/expiry）: 不接 AfterSales（`source=aftersale` 模拟边界）；两 DB 同实例；仅单组；退款执行由 AC-55 覆盖。owner `lead`；expiry 2026-12-31
+- 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3；试点记录见 `docs/implementation/ab-mode-observation.md`
+- 待办: 独立 R3 审查；人类合入
+- AC 位移: 无（AC-58 仍按 Review/§15；作者不标 AC-VERIFIED）
+- 风险层/模型/轮次: R3; 模型: receipt/dispute/admission/commitment/permit; 轮次: 0/2; 升级: 无; 未决: 0
+
 ### 2026-11-29 人类批准: GOV-AB-MODE-01 - v4.2.0 模式/阶段出口切换（R3 PASS）
 
 - Actor / Reviewed-by: `lead`（记录人类批准）/ `rev-ab-mode`（独立 R3；B1/B2 关闭；N 非阻断；草案审查 base `31ef2b9..工作树`）

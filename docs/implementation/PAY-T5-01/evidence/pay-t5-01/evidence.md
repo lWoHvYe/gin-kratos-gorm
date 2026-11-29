@@ -6,7 +6,7 @@
 | 级别 | 实现变更（test-only；无生产代码/迁移/proto） |
 | 关联 | `specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
 | base | `7cae2c5` |
-| head | `190a8f2`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `190a8f2`） |
+| head | `2360ef6`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`） |
 | 阶段 | 代码 |
 | 结论 | B0/B1/B2a/B2b-1/B2b-2 完成；**B1 = 2/2 SCOPED-PASS；B2a = 2/2 PASS；B2b-1 = 1/2 PASS；B2b-2 = 待审**（仅声明范围，不代表 AC-46/48/54/52 整体已验证）；不声称 AC-VERIFIED、不是 Release |
 
@@ -76,7 +76,7 @@
 
 | AC | 新增测试 | 断言 | 结果 |
 |---|---|---|---|
-| AC-52 | `order/t5_ac52_test.go`：`TestAC52ShortageRefundShipmentFacts` | ① 许可 `CONSUMED` 但运单仍 `CREATED`（fake 返回 `CANCELLED`）→ 调用 `CancelIfCreated`（1 次）、结果 `PRE`；② 已离仓（组 `SHIPPED`）→ **不调用** `CancelIfCreated`、结果 `POST_SHIP_ALLOWED`、许可保持 `CONSUMED`；③ 运费上限 = 组 `freight_share`：超出 1 分被拒且无 admission 行，恰好等于则该金额写入 commitment `freight_cent` | PASS（`-race`，3 子测试） |
+| AC-52 | `order/t5_ac52_test.go`：`TestAC52ShortageRefundShipmentFacts` | ① 许可 `CONSUMED` 但运单仍 `CREATED`（fake 返回 `CANCELLED`）→ 调用 `CancelIfCreated`（1 次）、结果 `PRE`；② 已离仓（组 `SHIPPED`）→ **不调用** `CancelIfCreated`、结果 `POST_SHIP_ALLOWED`、许可保持 `CONSUMED`；③ 运费上限 = 组 `freight_share`：超出 1 分被拒，**admissions/commitments/refund_applications/outbox 均为 0、permit 与订单 `refund_state` 不变**；恰好等于则该金额写入 commitment `freight_cent` | PASS（`-race`，3 子测试） |
 
 证据：`b2b2-ac52-race.txt`（4 RUN / 4 PASS / 0 FAIL / 0 SKIP）。
 

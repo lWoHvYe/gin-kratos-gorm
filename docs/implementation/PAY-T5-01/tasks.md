@@ -9,7 +9,9 @@
       `ADR: §9`
 - [x] T3a（B2a）AC-46 + AC-48：取消/支付 CAS、许可门禁
       `ADR: §9`
-- [ ] T3b（B2b）AC-52 + AC-54：缺货退款、整单全退阻断
+- [x] T3b-1（B2b-1）AC-54：整单全退阻断/单组隔离/已发货 refund-only（`398fba2`，2/2 PASS）
+      `ADR: §9`
+- [ ] T3b-2（B2b-2）AC-52：缺货退款（未离仓 CancelIfCreated/已离仓只退款/freight_share）
 - [ ] T4（B3）AC-40/53/55：零元/资金投影/对账
 - [ ] T5（B4）AC-58/62：争议保留/释放矩阵（KL 保留）
 - [ ] T6 证据矩阵 + `evidence/` 提交，绑定 HEAD

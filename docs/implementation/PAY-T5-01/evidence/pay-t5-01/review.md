@@ -357,3 +357,56 @@ FAIL。3 条测试本身都能 PASS（`-race` 3/3），但其中两条 AC-46 测
 
 - **PASS（B2a 2/2）**：round 1 的 B2a-B1/B2/B3 全部关闭；未发现新 blocker。B1 保持 2/2 SCOPED-PASS。
 - 本批不改代码/测试；只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；AC-46/48 仍不得标 AC-VERIFIED（B2b/后续未覆盖）。
+
+---
+
+# B2b-1 批次审查（2026-11-29，head `398fba2`；AC-54）
+
+| 项 | 值 |
+|---|---|
+| 批次 | **B2b-1**：AC-54（order 新测试） |
+| 审查绑定 | 代码提交 `398fba2`；证据 `8158ec4`；工作区 HEAD `800ed5a`（docs/ledger；`git diff 398fba2..HEAD -- internal/` 为空） |
+| 范围 | `internal/services/order/t5_ac54_test.go`（98 行）；无生产代码/proto/迁移 |
+| 裁决 | **PASS（B2b-1 1/2）** |
+| B1/B2a | B1 2/2 SCOPED-PASS；B2a 2/2 PASS（均不重审） |
+| Blockers | 0 |
+
+## B2b-1-1 结论
+
+**PASS（B2b-1 1/2）**。3 个子测试各自独立（每个子测试重新 `orderTestDB`、独立订单号），均命中对应拦截点；4 RUN / 4 PASS / 0 FAIL / 0 SKIP（`-race`，2.854s）与 `b2b-ac54-race.txt` 一致。
+
+- **整单 FULL**：G1/G2 均被拒，错误命中 `fully refunded`，两组 permit 均 `NONE`（`t5_ac54_test.go:28-44`）。
+- **单组 REFUNDING**：G1 错误命中 `group refund is in progress`，G2 可授权且 permit `CONSUMED`（`:46-65`）；隔离语义成立。
+- **已消费许可**：`BlockShipmentForRefund` 后 permit 保持 `CONSUMED`、组 `REFUNDING`、订单仍 `PAID`（`:67-97`）；未回滚/未取消。
+- 夹具：`seedSettlementGroup`（`:12-20`）的列与 `orderTestDB` 的 `order_fulfillment_groups`（`settlement_integration_test.go:92-102`）以及迁移 `0013_group_refund_state.sql`/`0014_quantity_split.sql` 的 `refund_state`/`freight_share_cent` 对齐；`(order_no, group_no)`、`(order_no, seq)` 唯一键与 G1 seq=1/G2 seq=2 不冲突。
+
+## B2b-1-2 逐项核验
+
+1. **拦截点独立**：
+   - FULL 分支的错误只在 `AuthorizeShipment` 的 `record.RefundState == refundStateFull`（`settlement.go:371-373`）产生；测试用 `fully refunded` 锁定该点。
+   - 单组分支的错误只在 group `refund_state` 检查（`settlement.go:374-382`）产生；测试用 `group refund is in progress` 锁定该点。
+   - 已消费分支不走 `AuthorizeShipment`，直接验证 `BlockShipmentForRefund` 的“permit CONSUMED 时保持 refund-only”语义（`settlement.go:413-470`）。
+2. **refund-only**：`:82-96` 同时断言 permit `CONSUMED`、组 `REFUNDING`、订单 `PAID`；这正是 AC-54 “已发货组只退款、不回滚履约/不取消订单”的可判定子集。
+3. **fixture**：多组 seq 1/2 与唯一键一致；`freight_cent/freight_share_cent` 值满足迁移 CHECK（非负）；`orderTestDB` 每子测试重建表，子测试间无状态依赖；order 包无 `t.Parallel`，无并发共享表风险。
+4. **证据**：`b2b-ac54-race.txt` 的 `-run 'TestAC54'`、4 RUN/4 PASS/0 FAIL/0 SKIP 与复跑一致；`test-counts.txt` 已含 b2a/b2b 行；`evidence.md` §3b 与 `plan.md` 的 B2 文件行已更新。
+
+## B2b-1-3 非阻断/未覆盖
+
+- 单组子测试只断言 G1 被拒，未断言 G1 permit 为 `NONE`；当前 `AuthorizeShipment` 在 group 检查前执行 `ensurePermitTx`（生成 NONE 行），所以实际状态正确，但“消费后报错”的回归不会被该子测试发现。建议补 `permitState(G1)==NONE`（非阻断；完整 permit 断言由整单 FULL 子测试覆盖）。
+- 已消费子测试未断言无 `order.cancelled` outbox/状态日志、未断言 order `refund_state=REFUNDING`；当前 `BlockShipmentForRefund` 只更新组/订单状态，`PAID` 断言已覆盖“不取消”，属非阻断加强项。
+- 测试 DDL 未复制迁移的 `chk_order_fulfillment_group_seq`/`chk_order_fulfillment_group_freight` CHECK；本夹具值合法，非阻断。
+- 明确未覆盖（作者声明，不阻断本批）：多组并发退款与 `CancelIfCreated` 端到端（B2b-2/AC-52）；AC-52 缺货退款/已离仓只退款/`freight_share`；AC-54 整体 AC-VERIFIED。
+- `tasks.md:12` 的 T3b 仍是 `[ ]`（含 AC-54 已完成部分），建议拆成 AC-54 已完 / AC-52 未完；`evidence.md` 头部结论未提 B2b-1；均非阻断。
+
+## B2b-1-4 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b2b?parseTime=true&loc=UTC' go test -race ./internal/services/order -run 'TestAC54' -count=1 -v` | **4 PASS / 0 FAIL / 0 SKIP**；`ok ... 2.854s` |
+| 2 | `git diff --stat 9df4224..398fba2 -- internal/` | 仅 `t5_ac48_test.go`（B2a 非阻断补断言）与 `t5_ac54_test.go`；无生产代码/proto/迁移 |
+| 3 | `git diff --stat 398fba2..HEAD -- internal/` | 空；代码与 head `398fba2` 一致 |
+
+## B2b-1-5 裁决与台账
+
+- **PASS（B2b-1 1/2）**：3 子测试与 evidence 一致，未发现 blocker；AC-54 仅本批声明范围，不代表整体 AC-VERIFIED。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。

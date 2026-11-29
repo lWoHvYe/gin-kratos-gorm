@@ -1,16 +1,17 @@
 ### 2026-11-29 实现变更: PAY-AC44-01 - 回调幂等证据 + AC-45 绑定（R2）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（R2；复用 payment reviewer）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `994e40a..0a3d3d1`
-- Spec 和 ADR: SPEC-0002 AC-44/AC-45；无 Spec/ADR 变更
-- 结论: 实现完成，**待独立 R2 审查**；release_status: NOT RELEASE
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R2 round 1 **SCOPED-PASS** 0 blocker；见 `docs/implementation/PAY-AC44-01/evidence/review.md`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `994e40a..47fc22a`（代码 `0a3d3d1`；`0a3d3d1..47fc22a` 仅 evidence/台账）
+- Spec 和 ADR: SPEC-0002 AC-44/AC-45；无 Spec/ADR 变更（SPEC §15.1 验收表由审查者更新）
+- 结论: **SCOPED-PASS（round 1/2；0 blocker）**——`TestAC44DuplicateCallbackSingleEffect` 真实可复跑（重复 `(channel,event_id)` + 同 `payment_no` 新 event → intent/task/`payment.succeeded` 各 1、refunds 0；审查者 oracle 另验 `payment_callbacks=2`、`MarkPaid` 3 次幂等重跑）；AC-45 由 serial TCC confirm 拒绝 + AC-41 ALLOCATED/并发落败重读/唯一胜者绑定；**未覆盖** 持久化失败不 ack、event dedup 路径未在测试内直接断言、AC-45 TCC CAS post-read/DTM 端到端、不得副作用的既有测试断言；AC-44/45 §15.1 `未验证` -> `有引用`（不声称已验证）；release_status: NOT RELEASE
 - 内容: 新增 `TestAC44DuplicateCallbackSingleEffect`（重复 event/同 payment 新 event → 1 intent/task/outbox、0 退款）；AC-45 绑定既有 `TestAC45TccConfirmRejectsSecondPayment` + AC-41 测试
-- 验证: payment `-race` 81/81；order AC-45 PASS
-- 已知限制（owner/expiry）: 持久化失败不 ack 未覆盖；AC-45 TCC 端到端未覆盖；owner `lead`/expiry 2026-12-31
+- 验证: 审查者复跑 `TestAC44` PASS、payment 全包 `-race` PASS 15.042s（作者 14.022s；81 RUN/0 FAIL）、order `TestAC45|TestAC41` 4/4 PASS；overlay `TestReviewAC44DedupPathAndCounts`（callbacks=2、counts 1/1/1/0、MarkPaid 3）PASS、`TestReviewAC45SecondPaymentNoSideEffects`（outbox/status log 不变）PASS；`gofmt`/`git diff --check`/范围检查通过
+- 阻断项: 0
+- 已知限制（owner/expiry）: 持久化失败不 ack（需故障注入）；event dedup 路径未在测试内直接断言（仅效果计数）；AC-45 TCC CAS 落败/post-read、TCC→DTM 端到端未覆盖；AC-45 "不得库存/优惠/发货副作用" 的既有测试未直接断言（审查者 overlay 通过）；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R2 → Plan → Implement；G2+G3
-- 待办: 独立 R2；人类合入
-- AC 位移: 无
-- 风险层/模型/轮次: R2; 模型: callback/intent/task/outbox; 轮次: 0/2; 升级: 无; 未决: 0
+- 待办: 人类合入；硬化 backlog：AC-44 测试补 `payment_callbacks` 行数/MarkPaid 计数断言；AC-45 补 outbox/status log/库存调用前后计数（或显式绑定 `TestAC46...`）；TCC CAS/DTM 端到端与持久化故障注入为后续 known limitation
+- AC 位移: SPEC-0002 **AC-44/AC-45 未验证 -> 有引用**（证据：`internal/services/payment/ac44_test.go:13`、`internal/services/order/duplicate_payment_integration_test.go:12`、`internal/services/order/ac41_duplicate_test.go:38,57`、`internal/services/order/t5_ac46_test.go`；审查者 `reviewer-pay-ac41-01`；未覆盖见 review.md）
+- 风险层/模型/轮次: R2; 模型: callback/intent/task/outbox + AC-45 re-read/winner; 轮次: **1/2**; 升级: 无; 未决: 0
 
 ### 2026-11-29 实现变更: PAY-AC47-01 - 库存失败终止与 D-11 升级（R3 code-only）
 

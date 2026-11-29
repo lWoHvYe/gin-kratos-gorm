@@ -19,13 +19,13 @@
 - 未决: 4（R2-B1–R2-B4；其中 B2 是 wire 键设计、B1 是映射模型，均需人类裁决方向）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 待办: **B4 5/5 FAIL → 停止（作者承诺：不再自行补行）**；剩余 2 条分支：①release_id 已存在且授权相同、commitment 非 RELEASED；②`reason_code` 空串（与非法枚举不同分支）。交人类决定：补最后 2 行 / SCOPED-PASS 收口 / 重置
+- 待办: **B4 29 行矩阵（人类授权补最后 2 行）待复审**；B1–B3 已 PASS；通过后 T5 E/T 收口（AC-58 半段 SCOPED-PASS）
 - 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 2/2（FAIL；round 1 FAIL → round 2 FAIL）; 升级: 无; 未决: 0（作者声明）
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；**B3 2/2 PASS**；**B4 5/5 FAIL**（人类授权表驱动补全）；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..ca29cea`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 全量矩阵 `ca29cea`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..68280ed`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 29 行矩阵 `68280ed`）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
 - 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**；**B3 = PASS（2/2）**；**B4 = FAIL（5/5，人类授权表驱动补全）**：表实际 27 行；25 行 expected/阈值/隔离/证据正确；仍缺 2 条拒绝分支：①`release_id` 已存在同授权但 commitment 非 `RELEASED`（代码 `refund_commitment_release.go:128-135`；现有 release_id 行用不同授权，命中的是 `:129-131`）②`reason_code=""` 必填字段缺失（现有非法 reason 是非空枚举分支）；changed-auth 缺口已关闭；AC-58 收缩为 receipt 保留半段可接受（因果链需新 harness，未覆盖/owner lead/expiry 2026-12-31）；B4-order 47/47、B4-fulfillment 1/1；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）

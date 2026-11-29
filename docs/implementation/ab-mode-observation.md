@@ -56,6 +56,22 @@
 | B 独立性 | 只拿 diff；未要求检查 mode |
 | 备注 | 审查提出处置偏差：台账曾记“0001 文本不改”，本 change 改了文本；交人类合入确认 |
 
+
+### BUILD-INTEGRATION-TEST-01（R2）
+
+| 指标 | 值 |
+|---|---|
+| R 层 | R2（构建接线） |
+| mode 序列 | Plan → Implement |
+| phase gate | G2 + G3 |
+| over-process | 无（未启用 PO/Architect，未建 Spec/ADR） |
+| phase bleed | 无（只改 Makefile + docs） |
+| 轮次 | 待审 |
+| 返工 | 待审 |
+| 覆盖 | `internal/integration` 接入 `make test-integration`；新步骤 1/1 PASS |
+| 上下文规模 | Makefile `test-integration` + `scripts/test-dsn.sh` + 既有测试 |
+| B 独立性 | 待审 |
+
 ## 待办
 
 - 试点仍需 R0、R1、R2 各一个 change（PILOT 要求 4 个；R3 已由本 change 占位；R2 可用后续 T5/小实现 change 记录）。

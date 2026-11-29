@@ -1,3 +1,17 @@
+### 2026-11-29 实现变更: BUILD-INTEGRATION-TEST-01 - internal/integration 接入 make（R2）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R2 审查）
+- 级别: 实现变更（构建/Makefile）; 阶段: 代码; base..head: `2cd5ea5..a682e89`
+- Spec 和 ADR: 无（构建接线；不改 Spec/ADR）
+- 结论: 实现完成，**待独立 R2 审查**；release_status: NOT RELEASE
+- 内容: `make test-integration` 新增一步 `./internal/integration`（`test-dsn.sh ... chain`，-race）；不新增 DSN 变量/不改 CI
+- 验证: 新步骤用基 DSN（`/mall_integration_test`）→ **1/1 PASS**（`make-step.txt`）；缺 DSN 前置检查不变
+- 已知限制（owner/expiry）: 只接线；本地/CI 需自备 MySQL 与基 DSN；未跑完整 `test-integration`。owner `lead`；expiry 2026-12-31
+- 模式（v4.2.0 §2.5）: R2 → Plan → Implement；G2+G3；试点记录见 `docs/implementation/ab-mode-observation.md`
+- 待办: 独立 R2 审查；人类合入
+- AC 位移: 无
+- 风险层/模型/轮次: R2; 模型: 构建目标; 轮次: 0/2; 升级: 无; 未决: 0
+
 ### 2026-11-29 契约变更: SPEC0001-REFSYNC-01 - SPEC-0001 §16.2 引用同步债关闭（R1 PASS）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-spec0001-refsync-01`（独立 R1；1/1 **PASS**）

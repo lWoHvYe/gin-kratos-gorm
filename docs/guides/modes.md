@@ -61,7 +61,10 @@
 
 ### G3 Implement（R2/R3）
 
+- [ ] evidence 头表（change_id/级别/风险层/依据/base/head/结论）；
 - [ ] 测试/静态检查/手动演练日志绑定 HEAD（runbook 用 dry-run）；
+- [ ] 命令/结果/日志路径绑定 HEAD；
+- [ ] 【测试范围】【未覆盖范围】【取舍】三节；未覆盖有原因/owner/expiry/豁免；
 - [ ] 受影响 AC 有对应检查/证据；
 - [ ] 非回归证据（跨服务/既有 AC）；
 - [ ] 已知限制有 owner/expiry/范围/INV；
@@ -80,7 +83,7 @@
 - [ ] 业务裁决题（带编号选项，没有写“无”）；每处歧义 `[NEEDS CLARIFICATION]` 清零或转裁决题；
 - [ ] 验收状态表（AC/状态/检查类型/证据路径/审查者）+ 延期清单（owner/expiry/reason）；
 - [ ] 用 spec-template 时保留 User Scenarios & Testing/Edge Cases/Requirements/Success Criteria/Assumptions，并加“附录 A 对照”；Key Entities 若涉及数据；FR/SC 不替代 AC；
-- [ ] Spec frontmatter：id/title/status/version/owner/supersedes/superseded_by/adr。
+- [ ] Spec frontmatter：id/title/status/version/updated_at/owner/change_id/parent_change_id/approved_by/approved_at/domain/supersedes/superseded_by/adr；头部格式沿用目标 Spec（现有为 YAML 围栏；模板为 `---`），不混用。
 
 ### G5 ADR（R3 契约）
 
@@ -154,7 +157,7 @@
 - Goal：按已批准 Spec/ADR/plan 写代码/测试/证据。
 - Forbidden：改契约；越界；局部锁/if 绕过协议。
 - Stop：契约不符/设计缺陷/测试无法证明 → 回 Spec/ADR。
-- Output：代码/测试/日志/证据/已知限制（owner/expiry）/反妥协自检。
+- Output：代码/测试/日志/证据（按 docs/guides/evidence.md 结构）/已知限制（owner/expiry）/反妥协自检。
 
 ### Review-fix（R2/R3）
 
@@ -173,6 +176,7 @@
 ### B Reviewer
 
 - 按 `.specify/memory/review-task.md` 执行；只拿 artifacts/diff/plan/测试/台账；不拿 A 的推理链；不检查 mode/gate。
+- 报告头：change_id/级别/阶段/风险层/base/head/审查者/裁决/轮次/未覆盖/release_status；blocker 带 `文件:行号`。
 
 ## 5. Handoff / compact（R2/R3）
 

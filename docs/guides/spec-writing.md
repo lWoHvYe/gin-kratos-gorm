@@ -72,4 +72,4 @@ AND 不改变 refund/commitment/permit 状态。
 - 假设与不确定性。
 - 业务裁决题 + `[NEEDS CLARIFICATION]`；批准前清零。
 - 验收状态表（AC/状态/检查类型/证据路径/审查者）+ 延期清单（owner/expiry/reason）。
-- 用 `spec-template` 时：User Scenarios & Testing、Edge Cases、Requirements、Success Criteria、Assumptions；Key Entities 如涉及数据；frontmatter；末尾加“附录 A 对照”。
+- 用 `spec-template` 时：User Scenarios & Testing、Edge Cases、Requirements、Success Criteria、Assumptions；Key Entities 如涉及数据；frontmatter 含 `id/title/status/version/updated_at/owner/change_id/parent_change_id/approved_by/approved_at/domain/supersedes/superseded_by/adr`；头部格式沿用目标 Spec（现有 YAML 围栏，模板 `---`），不混用；末尾加“附录 A 对照”。

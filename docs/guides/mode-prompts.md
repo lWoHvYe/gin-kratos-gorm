@@ -82,7 +82,7 @@
 7. 业务裁决题（带编号选项）；每处歧义标 [NEEDS CLARIFICATION]；
 8. 验收状态表（AC/状态/检查类型/证据路径/审查者）+ 延期清单（owner/expiry/reason）；
 9. 若用 Spec Kit spec-template：保留 User Scenarios & Testing/Edge Cases/Requirements/Success Criteria/Assumptions，并加“附录 A 对照”；Key Entities 若涉及数据；FR/SC 不替代 AC；
-10. Spec frontmatter：id/title/status/version/owner/supersedes/superseded_by/adr。
+10. Spec frontmatter：id/title/status/version/updated_at/owner/change_id/parent_change_id/approved_by/approved_at/domain/supersedes/superseded_by/adr；头部格式沿用目标 Spec（现有为 YAML 围栏；模板为 `---`），不混用。
 禁止：技术选型、API/表结构、实现细节；替人类做业务取舍。
 停止：业务 Trade-off、AC 不可判定、契约缺口 → 列问题给人类。
 输出：Spec 草案 + 未决清单；不写代码。
@@ -124,7 +124,7 @@
 3. 能跑的测试/静态检查先跑。
 禁止：改 Spec/ADR；越界改文件；用局部锁/if/默认 false 绕过协议；伪造测试。
 停止：契约不符、设计缺陷、测试无法证明 → 停，回 Spec/ADR。
-输出：代码/测试/日志；【测试范围】【未覆盖范围】【取舍】；已知限制 owner/expiry/范围/INV；反妥协自检；hardening backlog（可选）。
+输出：代码/测试/日志；evidence 按 docs/guides/evidence.md 结构（头表/变更/AC 检查/命令/测试范围/未覆盖/取舍/已知限制/复审轮次）；已知限制 owner/expiry/范围/INV；反妥协自检；hardening backlog（可选）。
 ```
 
 ## A4. Review-fix mode
@@ -155,7 +155,7 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 先读宪法、AGENTS、review-task、目标 Spec/ADR、台账顶部；代码阶段另读 docs/development.md。
 只依据 artifacts/diff/plan/测试日志判断；不给 A 的推理链，不采信作者自述。
 一次给全 blockers；R0/R1 1 轮，R2/R3 2 轮；不给补丁；设计缺口回 Spec/ADR。
-输出：PASS/SCOPED-PASS/FAIL + 问题 + AC 位移 + review_scope + release_status；硬化只记录，不阻断。
+输出：报告头（change_id/级别/阶段/风险层/base/head/审查者/裁决/轮次/未覆盖/release_status）+ PASS/SCOPED-PASS/FAIL + 问题（带 `文件:行号`）+ AC 位移 + review_scope；硬化只记录，不阻断。
 ```
 
 ## 切换提示（A 用）

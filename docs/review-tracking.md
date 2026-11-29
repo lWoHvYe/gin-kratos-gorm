@@ -1,17 +1,17 @@
 ### 2026-11-29 实现变更: PAY-AC41-01 - 重复支付信号与 dup 退款身份（R3 code-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（独立 R3 code-only；round 1 **FAIL** 3 blocker；见 `docs/implementation/PAY-AC41-01/evidence/review.md`）
-- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `760e3fc..22f49be`（round 1 `64cd040`；round 2 `22f49be`）（审查 HEAD `64cd040`；`64cd040..4c62912` 仅台账）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（独立 R3 code-only；round 1 **FAIL** 3 blocker；round 2 **SCOPED-PASS** 0 blocker + 1 residual N1；见 `docs/implementation/PAY-AC41-01/evidence/review.md`）
+- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `760e3fc..22f49be`（round 1 `64cd040`；round 2 `22f49be`）；审查 HEAD `22f49be`（`22f49be..14c845e` 仅 evidence/台账）
 - Spec 和 ADR: SPEC-0002 AC-41；ADR-0007 §2.3/§4.1/§5.1/§5.4；不改 Spec/ADR
-- 结论: **FAIL（round 1/2；3 blocker）**——B1 历史 `PAID` 空身份被 `payment/tcc.go:53` 当作“他人已结清”全额退款（AC-41 第二条/INV-46；§4.1 要求按 §4.4 解析）；B2 `ALLOCATED+` 的第二支付在直接回退路径不退款、任务重试到 `FAILED_PERMANENT`，Order 也无 `DUPLICATE_PAYMENT`（AC-41 第一条/ADR §2.3/§2.4）；B3 并发 CAS 落败者被 `order/service.go:733-750` 当作幂等成功、不退款（AC-41 第三条/AC-45）；AC-41 §15.1 仍 `未验证`；release_status: NOT RELEASE
+- 结论: **SCOPED-PASS（round 2/2；0 blocker；1 residual N1）**——B1 空身份 `settlement != ""` 不再 dup 退款；B2 `settledByAnotherPayment` 覆盖 `ALLOCATED+` 且 Order 返回 `DUPLICATE_PAYMENT`；B3 CAS 落败重读比较 `settlement_payment_no`，非本笔返回冲突；独立 overlay 三个 blocker 复现全部转 PASS；全包 payment 76/76、order 340.953s PASS；**未覆盖** TCC 真实 DTM 端到端、跨实例 worker、`REFUNDED/FULL`/`REFUNDING` 的 Order 信号（Payment 仍退款，N1）、legacy 空身份 second capture 依赖 §4.4；AC-41 §15.1 仍 `未验证`；release_status: NOT RELEASE
 - 内容: Order 第二支付冲突 message 携带 `DUPLICATE_PAYMENT`；Payment 在订单已由另一支付结清时以 `pay:<no>:dup` 全额退款、写非生效账本、任务 DONE
-- 验证: 审查者复跑 payment AC-41 1/1 PASS、order AC-41 1/1 PASS、payment 全包 `-race` PASS（作者 74/74 一致）、order 全包 `-race` PASS 328.261s、AC-39 回归 PASS；三个 blocker 以 `go test -overlay` 独立复现 FAIL（legacy 空身份退款 1 行；ALLOCATED 直接路径 `task=FAILED_PERMANENT, refunds=0`；CAS 落败者返回 success `PAID/PAY-A`）；`gofmt`/`git diff --check`/范围检查通过
-- 阻断项: 3（全部为资金路径实际缺陷，非缺陷 0）
-- 已知限制（owner/expiry）: 作者声明的“并发由 Order CAS 决定；TCC 启用 duplicate 分支未单独覆盖；旧 key 无存量”保留；但 B1–B3 是实际缺陷，不得转为 known limitation；owner `lead`/expiry 2026-12-31
+- 验证: 审查者复跑 payment AC-41 3/3 PASS、order AC-41 3/3 PASS（`-count=5` 稳定）、payment 全包 `-race` PASS（76 RUN/0 FAIL）、order 全包 `-race` PASS 340.953s、AC-39/AC-43/cancel/legacy 回归 PASS；round 1 三个 overlay 复现转 PASS，额外 settled 状态与 `REFUNDED/FULL` 退款 overlay PASS；`gofmt`/`git diff --check`/范围检查通过
+- 阻断项: 0（round 2；round 1 为 3）；残余 N1 1（非资金信号，见 review.md）
+- 已知限制（owner/expiry）: TCC 启用路径真实 DTM 端到端未覆盖、跨实例 worker 未覆盖、legacy 空身份 second capture 依赖 §4.4、`REFUNDED/FULL`/`REFUNDING` 的 Order 信号被 RefundState guard 前置（Payment 已退款）；旧 `pay:...:duplicate` key 无存量；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: 作者修 B1（空身份先按 ADR §4.4/INV-46 解析或入队，不得直接 dup 退款）、B2（直接回退路径识别 `ALLOCATED+` 并退款/返回 `DUPLICATE_PAYMENT`）、B3（CAS=0 重读后比较 `settlement_payment_no`，非本笔返回冲突并退款）；重跑受影响状态并提交绑定新 HEAD 证据；下一轮独立复验；人类合入/Release。硬化 backlog：`mapOrderError` 的 `AlreadyExists`/`DUPLICATE_PAYMENT` message 断言、TCC 默认路径 dup 用例、账本更新错误处理
+- 待办: 人类合入/Release；N1（`REFUNDED/FULL`/`REFUNDING` 的 `DUPLICATE_PAYMENT` 信号）可后续 change；证据修正：`evidence.md:37` 74/74→76/76、`order-ac41-race.txt` 补 round 2 两个新测试；TCC 端到端/跨实例/legacy §4.4 为 known limitation；硬化 backlog：`mapOrderError` 的 `AlreadyExists`/`DUPLICATE_PAYMENT` message 断言、`settledStatus` 与测试 fake 状态表一致性、账本更新错误处理
 - AC 位移: 无（AC-41 仍 **未验证**）
-- 风险层/模型/轮次: R3; 模型: settlement_payment_no/refund/ledger/task/legacy 空身份/ALLOCATED+/CAS 并发; 轮次: **1/2**; 升级: 无; 未决: 0
+- 风险层/模型/轮次: R3; 模型: settlement_payment_no/refund/ledger/task/legacy 空身份/ALLOCATED+/CAS 并发/RefundState guard; 轮次: **2/2**; 升级: 无; 未决: 0
 
 ### 2026-11-29 人类决定: PILOT-AB-MODE-01 - v4.2.0 试点判定生效
 

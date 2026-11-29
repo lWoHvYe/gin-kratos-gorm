@@ -203,3 +203,102 @@ TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac41_rev_ord3?parseTime=true'
 3. B3：并发 CAS 落败者被当幂等成功，不退款（AC-41 第三条、AC-45）。
 
 作者需在 plan 允许路径内修 B1–B3，并重跑受影响状态（`PAID` 空身份、`ALLOCATED+`、TCC 开/关、并发 CAS=0、正常首笔、AC-39 mismatch/cancel）后提交绑定新 HEAD 的证据；不得用局部补丁绕过。按 `review-task.md` §6，下一轮由独立审查者复验 blocker + 受影响相邻状态。**release_status: NOT RELEASE；AC-41 仍 `未验证`；合入/Release 由人类决定。**
+
+---
+
+# Round 2（2026-11-29，head `22f49be`；最终轮）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC41-01` |
+| 级别 / 阶段 / 风险层 | 实现变更（Order + Payment）/ **代码** / **R3** |
+| 任务书 base..head | `760e3fc..22f49be`（round 1 `64cd040`；round 2 `22f49be`） |
+| 审查时仓库 HEAD | `22f49be`（`22f49be..14c845e` 仅 `evidence.md`/台账） |
+| 审查者 | `reviewer-pay-ac41-01`（独立；只读；只追加本段并更新台账该条） |
+| 裁决 | **SCOPED-PASS（round 2/2；0 blocker；1 residual N1）** |
+| 未覆盖（SCOPED 边界） | TCC 启用下 Payment→DTM→Order 的真实端到端；跨实例 worker 并发；`REFUNDED/FULL`/`REFUNDING` 的 Order 信号被 `RefundState` guard 前置（Payment 仍退款，N1）；legacy 空身份 second capture 依赖 §4.4（N2）；真实双 goroutine 的 TCC confirm 落败；渠道回调 ack/`ERRCODE-CLOSE-01` |
+| release_status | **NOT RELEASE**；AC-41 仍 `未验证`（`specs/0002-payment-settlement-admission/spec.md:1081`），本裁决不批准合入 |
+
+## R2.0 结论摘要
+
+**B1–B3 全部关闭，0 blocker；SCOPED-PASS。** 独立 overlay 三个 blocker 复现全部转 PASS；作者新测试与全包复跑通过。剩余 1 个非资金 residual（N1）：
+
+- **B1 关闭**：`payment/tcc.go:53` 增加 `settlement != ""`；空身份不再被 `dup` 退款。overlay 原 B1 复现（启用 TCC）现在 `refunds=0`；作者 `TestAC41LegacyPaidEmptySettlementReplayNotRefunded` PASS。
+- **B2 关闭**：`payment/settlement.go:190,233-241` 的 `settledByAnotherPayment` 覆盖 `PAID/ALLOCATED/SHIPPED/COMPLETED/PARTIALLY_REFUNDED/REFUNDED` 且要求已解析的 `settlement_payment_no`；Order 在 `service.go:632-637`、`tcc.go:79-84` 对这些状态返回 `DUPLICATE_PAYMENT`。overlay B2（直接回退 + `ALLOCATED`）现在退款成功且任务 `DONE`；Order overlay 返回 `DUPLICATE_PAYMENT`。
+- **B3 关闭**：`service.go:749-758`、`tcc.go:152-158` 的 CAS 落败重读改为“`settlement == paymentNo` 才成功，否则 `DUPLICATE_PAYMENT`”。overlay CAS=0 复现现在返回冲突；作者双 goroutine 测试 1 成功/1 duplicate（`-count=5` 稳定）。
+- **N1（非阻断 residual）**：`REFUNDED` 且 `refund_state=FULL`（以及 `REFUNDING`）时，`service.go:613-615`/`tcc.go:62-64` 的 RefundState guard 在 `settledStatus` 之前返回 `order refund is in progress`，因此 Order RPC 不返回 `DUPLICATE_PAYMENT`。Payment 侧仍由 `settledByAnotherPayment` 退款（overlay G 验证），**无资金影响**；是信号/错误码缺口，列为 uncovered/后续项，不作为本轮 blocker。
+
+## R2.1 独立复跑
+
+```bash
+export GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOMODCACHE=$PWD/.tmp/modcache \
+       GOPATH=$PWD/.tmp/gopath GOFLAGS=-mod=readonly
+# 作者新测试（payment 3/3、order 3/3）
+TEST_MYSQL_DSN='.../mall_ac41_r2_pay?parseTime=true' go test -race ./internal/services/payment -run 'TestAC41' -count=1 -v
+# PASS TestAC41DuplicateCaptureIsRefundedAsDup / TestAC41LegacyPaidEmptySettlementReplayNotRefunded / TestAC41AllocatedDuplicateRefunded
+TEST_MYSQL_DSN='.../mall_ac41_r2_ord?parseTime=true' go test -race ./internal/services/order -run 'TestAC41' -count=1 -v
+# PASS TestAC41SecondPaymentCarriesDuplicateCode / TestAC41SecondPaymentOnAllocatedCarriesDuplicateCode / TestAC41ConcurrentMarkPaidLoserGetsDuplicateCode
+TEST_MYSQL_DSN='.../mall_ac41_r2_stress?parseTime=true' go test -race ./internal/services/order -run 'TestAC41' -count=5
+# ok 18.209s（并发用例稳定）
+# 全包
+TEST_MYSQL_DSN='.../mall_ac41_r2_payfull?parseTime=true' go test -race ./internal/services/payment -count=1
+# ok 19.457s（evidence payment-race.txt 76 RUN/0 FAIL）
+TEST_MYSQL_DSN='.../mall_ac41_r2_ordfull?parseTime=true' go test -race ./internal/services/order -count=1
+# ok 340.953s（作者 order-race.txt 335.346s）
+```
+
+- **round 1 三个 overlay 复现全部转 PASS**：`TestReproAC41LegacyPaidEmptyReplayRefunds`（0 退款）、`TestReproAC41DirectAllocatedDuplicateNotRefunded`（退款 + 任务 DONE）、`TestReproAC41SecondPaymentOnAllocatedLacksDuplicateCode`、`TestReproAC41ConcurrentLoserTreatedAsSuccess`（冲突/`DUPLICATE_PAYMENT`）。
+- **回归 overlay**：`TestReproAC41Round2SettledStatusBranches` 对 `ALLOCATED/SHIPPED/COMPLETED/PARTIALLY_REFUNDED/REFUNDED`（`refund_state=NONE`）分别验证 `MarkPaid`/`TccConfirmMarkPaid` 的“他笔→duplicate、本笔→幂等成功”，全部 PASS；payment `REFUNDED/FULL` 仍退款（overlay G PASS）。
+- **范围**：`git diff 760e3fc..22f49be --name-status` 只含 Order/Payment 代码+测试+`docs/implementation/PAY-AC41-01/**`+台账；无 Spec/ADR/迁移/proto；`gofmt -l`/`git diff --check` 干净。
+
+## R2.2 代码核对（变更点）
+
+| 变更 | 文件:行号 | 结论 |
+|---|---|---|
+| 空身份不按 dup 退款 | `internal/services/payment/tcc.go:53-58` | 通过；空身份返回 nil，§4.4 拥有（N2 的直连重试见下） |
+| dup 判定覆盖 6 个已结清状态 | `internal/services/payment/settlement.go:190,233-241` | 通过；`settled != "" && settled != paymentNo` |
+| Order 状态信号 | `internal/services/order/service.go:632-637`、`tcc.go:79-84` | 通过（`refund_state` 非 REFUNDING/FULL 时） |
+| CAS 落败重读裁决 | `internal/services/order/service.go:749-758`、`tcc.go:152-158` | 通过；settlement 相同才成功 |
+| 正常首笔 post-CAS | `internal/services/order/service.go:749-754` | `settledStatus` 命中 PAID+本笔，`afterPaid` 仍执行；全包回归通过 |
+| cancelled 分支 | `internal/services/order/service.go:759-771` | 仍在 settledStatus 之后；全包 T16/AC46 通过 |
+
+## R2.3 回归结论
+
+- **正常首笔**：全包 payment 76/76、order 340.953s PASS；`MarkPaid` 首笔 post-CAS 的 `afterPaid` 在 `:749-754` 保留。
+- **`ALLOCATED`/后续状态幂等**：作者 `TestAC41SecondPaymentOnAllocatedCarriesDuplicateCode` + overlay R2.1 均 PASS；本笔 replay 成功，他笔 duplicate。
+- **legacy**：空身份不退款（B1 overlay/作者测试）；order 全包中 legacy/AC60/AC63 用例 PASS；TCC 与 direct 的空身份处理不同（N2）。
+- **cancelled**：order 全包 T16/AC46、payment 全包 AC43 cancel 用例 PASS；`refundCancelledAfterConfirm` 路径未被 settledStatus 改变。
+- **TCC confirm settled 分支**：overlay `ALLOCATED/SHIPPED/COMPLETED/PARTIALLY_REFUNDED/REFUNDED`（refund_state NONE）PASS；`REFUNDED/FULL`/`REFUNDING` 见 N1。
+- **AC-39 mismatch**：payment/order 全包 PASS（reason/ledger 条件未回退）。
+- **AC-43**：payment 全包 PASS。
+
+## R2.4 Residual / 非阻断（记录，不作为本轮 blocker）
+
+1. **N1（信号，非资金）**：`REFUNDED/FULL`（及 `REFUNDING`）时 `service.go:613-615`/`tcc.go:62-64` 的 guard 先返回 `order refund is in progress`，Order 不返回 `DUPLICATE_PAYMENT`；Payment 仍退款（`settledByAnotherPayment`，overlay G PASS）。复现：
+   ```bash
+   TEST_MYSQL_DSN='.../mall_ac41_r2_ordrepro3?parseTime=true' \
+     go test -overlay=.tmp/repro/overlay-order.json ./internal/services/order \
+     -run 'TestReproAC41Round2RefundedFullSignal' -count=1 -v
+   # FAIL: MarkPaid(other) on REFUNDED/FULL = FAILED_PRECONDITION: order refund is in progress,
+   #       want DUPLICATE_PAYMENT
+   ```
+   分类：fail-closed 的既有 RefundState guard 优先于新状态分支；不影响资金，属信号/错误码缺口，列后续（owner lead/expiry 2026-12-31）。
+2. **N2（legacy 空身份直连路径）**：`handleSettlementFailure` 对空身份不退款（正确），但 direct 回退下任务会重试到 `FAILED_PERMANENT`（TCC 路径直接 `DONE`）；second capture 的退款依赖 Order §4.4 `legacy_payment_resolution`，端到端未执行。owner lead/expiry 2026-12-31。
+3. **N3（证据）**：`evidence.md:37` 仍写 74/74，实际 `payment-race.txt` 为 **76 RUN/0 FAIL**；`order-ac41-race.txt` 仍是 round 1 的旧日志（只有 `TestAC41SecondPaymentCarriesDuplicateCode`），未包含 round 2 两个新测试；全包 `order-race.txt`（335.346s）覆盖了它们。属证据/记账修正，不阻断，但合入前应更正。
+4. **N4（注释）**：`settledStatus` 的注释与 `MarkPaid` 文档连在一起（`service.go:588-592`），`MarkPaid` 失去独立 doc；风格问题。
+5. **N5（测试重复）**：`t5_ac43_test.go` 的 `settledStatusForTest` 复制了生产状态列表；状态表变更时可能漂移，建议复用/导出或断言一致性（硬化 backlog）。
+6. **N6（round 1 N2 仍存）**：`mapOrderError` 不映射 `AlreadyExists`，真实 Order 冲突在 Payment 回调侧会落 `Internal`；worker 退款不受影响。
+7. **N7（round 1 N5）**：`refundNonEffective` 的 ledger `UPDATE ... REFUNDED` 仍吞错（`settlement.go:224-226`）。
+
+## R2.5 未覆盖 / 边界
+
+- TCC 启用下 Payment→DTM→Order 真实端到端（作者三份 payment 测试均走 direct；本轮的 TCC 早返回只用 overlay 直接调用 `markPaidTCC` 验证，无真实 DTM）。
+- 跨实例 worker 并发（`FOR UPDATE SKIP LOCKED` 的多实例争用）。
+- 真实双 goroutine 的 **TCC confirm** CAS 落败（作者并发测试只覆盖 `MarkPaid`；`tcc.go:152-158` 为静态核对 + 我的 settled overlay）。
+- `REFUNDED/FULL`/`REFUNDING` 的 Order 信号（N1）；legacy 空身份 second capture 的 §4.4 端到端（N2）。
+- 渠道回调 ack/`ERRCODE-CLOSE-01` 映射；`CLOSED` 变体；跨实例 worker 的重放/崩溃。
+- AC-41 仍 `未验证`；本报告不写 AC 状态、不批准合入/Release。
+
+## R2.6 结论
+
+**SCOPED-PASS（round 2/2；0 blocker；1 residual N1）。** B1/B2/B3 的修复均经独立 overlay 复现 + 作者测试 + 全包复跑验证：空身份不被误退、`ALLOCATED+` 退款与信号、CAS 落败者冲突。未发现新的资金/状态迁移回归。剩余 N1 是 `REFUNDED/FULL`/`REFUNDING` 的 Order 信号（Payment 已退款，无资金影响），按 uncovered/后续项列出；N3 证据计数/旧日志需合入前修正。**release_status: NOT RELEASE；AC-41 仍 `未验证`；合入/Release 由人类决定。**

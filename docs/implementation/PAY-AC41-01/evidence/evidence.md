@@ -34,7 +34,7 @@
 
 ```bash
 TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac41?parseTime=true' \
-  go test -race ./internal/services/payment -count=1     # 74/74 PASS
+  go test -race ./internal/services/payment -count=1     # 76/76 PASS
 TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac41?parseTime=true' \
   go test -race ./internal/services/order -count=1       # 全包 PASS
 ```

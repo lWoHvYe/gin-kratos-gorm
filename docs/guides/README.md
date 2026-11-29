@@ -5,7 +5,10 @@
 
 | 文件 | 何时读 |
 |---|---|
-| `spec-writing.md` | 写新 Spec / 重写 AC 时 |
+| `spec-writing.md` | 写新 Spec / 重写 AC 时（含目标/非目标/未决） |
+| `ledger.md` | 写台账/尾注/AC 位移时 |
+| `evidence.md` | 交付证据/独立 oracle/known limitation 时 |
+| `metrics.md` | 观察期指标/诊断时 |
 | `spec-kit.md` | 使用 specify/clarify/plan/tasks/implement 时 |
 | `review-protocol.md` | 调整 review 经济性 / 做 pilot 时；不用于单次变更裁决 |
 | `spec-kit-upgrade.md` | 升级 specify CLI / DSH integration / preset / bundle，或重放模板 delta 时 |

@@ -1,4 +1,4 @@
-```yaml
+---
 id: SPEC-0002
 title: 支付结算与履约准入
 status: approved         # draft | in-review | approved | superseded
@@ -13,7 +13,7 @@ domain: payment
 supersedes: []
 superseded_by: null
 adr: [0007]
-```
+---
 
 # SPEC-0002 — 支付结算与履约准入（P0，v1.13 approved — NOWB abandon/release 两步）
 

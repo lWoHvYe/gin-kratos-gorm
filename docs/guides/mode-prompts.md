@@ -82,7 +82,7 @@
 7. 业务裁决题（带编号选项）；每处歧义标 [NEEDS CLARIFICATION]；
 8. 验收状态表（AC/状态/检查类型/证据路径/审查者）+ 延期清单（owner/expiry/reason）；
 9. 若用 Spec Kit spec-template：保留 User Scenarios & Testing/Edge Cases/Requirements/Success Criteria/Assumptions，并加“附录 A 对照”；Key Entities 若涉及数据；FR/SC 不替代 AC；
-10. Spec frontmatter：id/title/status/version/updated_at/owner/change_id/parent_change_id/approved_by/approved_at/domain/supersedes/superseded_by/adr；头部格式沿用目标 Spec（现有为 YAML 围栏；模板为 `---`），不混用。
+10. Spec frontmatter：id/title/status/version/updated_at/owner/change_id/parent_change_id/approved_by/approved_at/domain/supersedes/superseded_by/adr；头部统一用 `---` frontmatter（不用 YAML 围栏）。
 禁止：技术选型、API/表结构、实现细节；替人类做业务取舍。
 停止：业务 Trade-off、AC 不可判定、契约缺口 → 列问题给人类。
 输出：Spec 草案 + 未决清单；不写代码。

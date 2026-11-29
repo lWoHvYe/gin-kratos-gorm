@@ -1,4 +1,4 @@
-```yaml
+---
 id: SPEC-0001
 title: 多仓按数量拆行、选仓优先级与承运商签收
 status: historical         # draft | in-review | approved | historical | superseded
@@ -11,7 +11,7 @@ domain: fulfillment
 supersedes: []
 superseded_by: null
 adr: [0005]               # Architect 出稿后回填
-```
+---
 
 # SPEC-0001 — 多仓按数量拆行、选仓优先级与承运商签收
 

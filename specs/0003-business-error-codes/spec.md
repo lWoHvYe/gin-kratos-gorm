@@ -1,4 +1,4 @@
-```yaml
+---
 id: SPEC-0003
 title: 业务错误码（reason 承载，transport code 不变）
 status: withdrawn          # 2026-11-29 人类决定放弃 wire 变更；见 ERRCODE-CLOSE-01
@@ -13,7 +13,7 @@ domain: platform
 supersedes: []
 superseded_by: null
 adr: [0013]
-```
+---
 
 # SPEC-0003 — 业务错误码（**withdrawn**，2026-11-29 人类决定放弃 wire 变更）
 

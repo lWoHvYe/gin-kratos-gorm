@@ -22,7 +22,7 @@
 - [ ] 延期/豁免有 owner、expiry、范围；没有“以后再说”。
 - [ ] 每条 AC 有现有触发态 `文件:行号` 或 `[不确定]`；假设/不确定性已列。
 - [ ] 验收表列（AC/状态/检查类型/证据路径/审查者）与延期 owner/expiry 已填。
-- [ ] 用 spec-template 时 User Scenarios/Edge Cases/Requirements/Success Criteria/Assumptions + 附录 A 对照已齐；Key Entities 如涉及数据；frontmatter 含 id/title/status/version/updated_at/owner/change_id/parent_change_id/approved_by/approved_at/domain/supersedes/superseded_by/adr；头部格式与目标 Spec 一致（YAML 围栏/`---` 不混用）。
+- [ ] 用 spec-template 时 User Scenarios/Edge Cases/Requirements/Success Criteria/Assumptions + 附录 A 对照已齐；Key Entities 如涉及数据；frontmatter 含 id/title/status/version/updated_at/owner/change_id/parent_change_id/approved_by/approved_at/domain/supersedes/superseded_by/adr；头部统一用 `---` frontmatter（不用 YAML 围栏）。
 - [ ] ADR 含元数据/背景/反模式/验证/后果；plan 含非目标/模型表/ADR Constraints/tasks/已知限制。
 - [ ] evidence 按 docs/guides/evidence.md 结构（头表/变更/AC 检查/命令/测试范围/未覆盖/取舍/已知限制/复审）；
 - [ ] tasks 每条有 ID/精确路径/AC/ADR/依赖/DoD，且可执行/可验证；行为变更有测试任务（负例/边界），纯文档/治理写 no-test 理由；迁移/回滚/兼容切换/清理/文档/quickstart 如适用；tasks 落 `specs/<feature>/tasks.md` 或 `docs/implementation/<change_id>/tasks.md`，不维护两份。

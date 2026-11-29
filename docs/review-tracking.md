@@ -19,6 +19,17 @@
 - 待办: AC-27 整体 SCOPED-PASS（不是 AC-VERIFIED）；其他三前置 SCOPED-PASS（not closed）；开放项按 §16.2 owner/expiry 跟踪
 - AC 位移: AC-50 **已验证**（无位移）；AC-27 仍 **有引用**
 
+### 2026-11-29 人类批准: GOV-V5-DRAFT-01 - v4.1.0 核心文件收敛（R3 PASS，限定范围）
+
+- Actor / Reviewed-by: `lead`（记录人类批准）/ `rev-v5-draft`（独立 R3；B1–B7 关闭；B4/B5 最终核验 PASS；审查草案基于 `f314334..工作树`）
+- 级别: 治理变更; 阶段: Spec; base..head: `dfa5b70..7597b0a`（内容提交；父提交 `dfa5b70` 为其他 change，未混入本提交）
+- Spec 和 ADR: 无（治理变更）；`.specify/memory/constitution.md` v4.1.0、`AGENTS.md` v4.1.0、`.specify/memory/review-task.md` v1.3.0
+- 结论: 批准（人类批准 v4.1.0 MINOR；R3 PASS 限定范围；B1–B7 关闭；B4/B5 最终核验 PASS）；release_status: NOT RELEASE
+- 取代: 无（v4.0.0 保留为历史；本条目生效 v4.1.0；版本由 v5.0.0 降为 v4.1.0，change_id 保留）
+- 阻断项: 无; 待办: 观察 2 个 change（不设日历期限）；硬化 backlog 可选；`docs/guides/{ledger,evidence,metrics}.md` 已建
+- AC 位移: 无（治理变更）
+- 风险层/模型/轮次: R3; 模型: 全模型; 轮次: 2/2 + B4/B5 最终核验; 升级: 无; 未决: 0
+
 ### 2026-11-29 人类批准: AC-27-OPS-CONV-01 - T5 SCOPED-PASS + KL-1（pre-abandon admission re-arm）
 
 - Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-ac27-ops-conv-01`（T5 补审 SCOPED-PASS；`cd34f70..8040776`；证据 `7482f63`）

@@ -19,7 +19,7 @@
 - 未决: 4（R2-B1–R2-B4；其中 B2 是 wire 键设计、B1 是映射模型，均需人类裁决方向）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 待办: **B4 round 3 待审**（人类 2026-11-29 授权一次针对性修复并重置轮次：`TestReleaseCommitmentTrigger` PENDING 拒绝补 helper 调用）；其余 B1–B3 已 PASS；通过后 T5 E/T 收口（AC-58 半段 SCOPED-PASS）
+- 待办: **B4 3/3 FAIL（授权重置后再次 FAIL）→ 停止**；三轮分别暴露 Trigger 第一次、Trigger PENDING、SuccessAndIdempotent changed-auth 三处零状态断言缺口，属“逐点补丁”模式；交人类决定是否改为表驱动结构化重写（覆盖全部拒绝/成功路径）而非继续逐行补
 - 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 2/2（FAIL；round 1 FAIL → round 2 FAIL）; 升级: 无; 未决: 0（作者声明）
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）

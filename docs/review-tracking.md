@@ -1,14 +1,24 @@
-### 2026-11-29 契约变更: ADR-0014 - `shipment.dispute_resolved` 组范围（R3，Spec；round 2/2 FAIL）
+### 2026-11-30 人类决定: SPEC0002-AC-COVERAGE-RETIRE-01 - ac-coverage 引用退场（R2，冻结例外）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-adr-0014`（独立 R3 Spec 审查；round 1 **FAIL** 7 blocker；round 2 **FAIL** 4 blocker；见 `docs/adr/0014-dispute-resolved-group-scope.review.md`）
-- 级别: 契约变更; 阶段: **Spec**; base..head: `a2a77dd..a761b42`（ADR round 2 `8c286cd`；`a761b42` 仅重置 docs/台账）
+- Actor / Reviewed-by: `lead`（记录）/ `human`（2026-11-30 选择选项1）
+- 级别: 契约变更; 阶段: Spec; base..head: `d511ea9..工作树`（R2 审查中）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` v1.13.1 in-review；无 ADR
+- 决定: 选项1——`ac-coverage.tsv` 不再作 current authority；改为 `Spec §15` + 台账；仅引用退场，不改 AC/INV/addendum/行为；作为 v1.13 冻结基线的引用修正例外；R2 审查中，批准待 PASS
+- 阻断项: 无; 待办: R2 审查；PASS 后改 `approved`/v1.13.1 并回填台账
+- AC 位移: 无（引用退场，不改状态）
+- 风险层/模型/轮次: R2; 模型: 引用/状态映射; 轮次: 0/2; 升级: 无; 未决: 0
+
+### 2026-11-29 契约变更: ADR-0014 - `shipment.dispute_resolved` 组范围（R3，Spec；round 4 PASS）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-adr-0014`（独立 R3 Spec 审查；round 1 **FAIL** 7；round 2 **FAIL** 4；round 3 **FAIL** 1；round 4 **PASS 0 blocker + 8 注记**；见 `docs/adr/0014-dispute-resolved-group-scope.review.md`）
+- 级别: 契约变更; 阶段: **Spec**; base..head: `a2a77dd..d78d731`（ADR `3dd5386` + `d78d731`；CHAIN-02 重置 `9d9749f`）
 - Spec 和 ADR: `docs/adr/0014-dispute-resolved-group-scope.md`（Proposed）；ADR-0005 §18.8；SPEC-0002 AC-58；声称受影响 AC: AC-58
-- 结论: **FAIL（round 2/2；4 blocker）**——**B1**（触发=多组缺组，一组一 shipment）、**B2**（单组整单/多组 fail-closed、registry 不收紧、§3.4 与 §7 一致）、**B3**（reopen 新键/额度不足 Permanent+告警、不重复退款）、**B5**（registry 可选、contracts 同步）**关闭**；**B4a** `quantity=订单行数量`、`amount=Σ line_paid` 全量，违 INV-47/AC-64 行剩余；有历史部分售后时 `validateAgainstOrder` 拒绝剩余争议（Permanent/DLQ），AC-58 不成立；**B4b** 运费引 AC-52（SYSTEM 缺货）而既有 INV-47/AC-64 的组运费 hold/168h 补退未说明，“不覆盖分摊”与开关打开后的实现冲突；**B6** §6 的 5 行不是附录 B 五类（缺取消/确认竞态、重复/乱序、外部重放缺失；列出的行 owner 与 outbox/refund worker 一致）；**B7** `PAY-AC58-CHAIN-02` 的 plan/tasks 未按 ADR 重置（仍“无新契约/金额=已支付”）、§8 无测试行；AC-58 仍 `有引用`；release_status: NOT RELEASE
-- 阻断项: 4（B4a/B4b/B6/B7；详见 review.md）
-- 未覆盖（SCOPED 边界）: Spec 阶段未跑测试/未改代码（宪法 11）；未审 ADR-0005 其余事件行；Payment 退款执行/CHAIN-03 不在本 ADR；AC-58 §15.1 证据行待代码阶段补“按组”分支
-- 待办: **2-FAIL 停止**；人类分类（契约缺口/设计问题/重置）并决定是否修订 INV-47/AC-64 或改回“行剩余”；修 B4a/B4b/B6/B7 后重走；plan/tasks 重置并补测试；ADR-0005 §18.8 registry required 的延后需显式记录（owner/expiry 已有）；契约 PASS 后仍需人类批准，ADR 才转 Accepted
+- 结论: **PASS（round 4；0 blocker；8 注记）**——**B3R 关闭**：`ADR:31` 主键 `DISPUTE:<dispute_id>` + 旧事件无 id 回退 `DISPUTE:S:<shipment_no>`，`ADR:54` §5 旧事件行、`ADR:72` 兼容窗口、`ADR:112` owner/expiry；B1/B2/B4a/B4b/B5/B6/B7 无回归（`ADR:42` 金额改以既有 `computeLineRefunds` 为准；`ADR:63-67` 五窗口；CHAIN-02 plan/tasks/evidence 已重置，§8 有测试行）；注记：回退键与现 draft `dispute_consumer.go:109-118` 的 `DISPUTE:<order>:<shipment>` 不一致（draft NOT RELEASE，无生产行，新实现须统一/迁移）、§6 行 3 Order 快照 vs 账本剩余、行 4 CAS 措辞、行 1/2 标签、B5 §18.8 required 延后显式化、B7 旧 `evidence/review.md` 历史、ADR 头仍 round 3；AC-58 仍 `有引用`；release_status: NOT RELEASE
+- 阻断项: 0（8 非阻断注记；详见 review.md）
+- 未覆盖（SCOPED 边界）: Spec 阶段未跑测试/未改代码（宪法 11）；未审 ADR-0005 其余事件行；Payment 退款执行/CHAIN-03 不在本 ADR；AC-58 §15.1 证据行待代码阶段补“按组/剩余”分支
+- 待办: 人类批准三点（ADR-0014 Proposed → Accepted；AC-58 维持 `有引用`；CHAIN-02 重置范围）；随后实现 producer/consumer + 测试 + CHAIN-03；实现时统一回退键/补 alias、§6 行 3/4 措辞、B5 延后声明、B7 历史标注、ADR 头 round 4
 - AC 位移: 无（AC-58 仍 **有引用**；本 ADR 不升级 AC 状态）
-- 风险层/模型/轮次: R3; 模型: 完整（事件/组/shipment/售后单/金额与行账本/运费 hold/registry/兼容回退）; 轮次: **2/2**; 2-FAIL 停止; 升级: 无; 未决: 0（§11 两项有 owner/expiry；registry 收口 owner `lead`/2026-12-31）
+- 风险层/模型/轮次: R3; 模型: 完整（事件/组/shipment/售后单/金额与行账本/运费 hold/registry/兼容回退）; 轮次: **4（人类授权重置后）**; 升级: 无; 未决: 0（§11/§7 owner/expiry）
 
 ### 2026-11-29 实现变更: PAY-AC58-CHAIN-02 - 争议成立进入售后（R3 code-only）
 

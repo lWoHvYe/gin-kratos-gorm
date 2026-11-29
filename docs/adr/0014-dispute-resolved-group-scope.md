@@ -1,6 +1,6 @@
 # ADR-0014：`shipment.dispute_resolved` 增加组范围（争议退款按组归属）
 
-- 状态：**Proposed（round 3；待独立契约审查 + 人类批准）**
+- 状态：**Proposed（round 4 契约审查 PASS；待人类批准转 Accepted）**
 - 日期：2026-11-29
 - 修订对象：ADR-0005 §18.8 第 1404 行 `shipment.dispute_resolved` 字段行（原地增补，不删既有字段）
 - 触发：多组订单的争议事件不带组，AfterSales 以 `items==0` 被 `validateAgainstOrder` 拒绝（`split orders require after-sale items`）→ Permanent/DLQ，另一组无售后单。

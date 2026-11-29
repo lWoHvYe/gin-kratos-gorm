@@ -40,6 +40,7 @@ vendor/
 .tmp/
 tmp/
 .gocache/
+.gotmp/
 
 # Local databases / test artifacts
 *.db

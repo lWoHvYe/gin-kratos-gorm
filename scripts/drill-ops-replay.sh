@@ -474,6 +474,20 @@ assert_eq "D11 admission REVIEW" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission
 assert_eq "D11 permit CONSUMED" "CONSUMED" "$(permit_state ORD-OPS G1)"
 assert_eq "D11 no release event" "0" "$(release_events)"
 
+log "== D7b/D11 re-arm after abandon is rejected (ordinary task + TCC) =="
+TASK_REOPEN="$(mysql_q mall_aftersales -e "UPDATE after_sale_refund_tasks SET status='PENDING', attempts=0, lease_owner='', lease_until=NULL WHERE after_sale_no='REF-OPS-ABANDON' AND status IN ('PENDING','PROCESSING'); SELECT ROW_COUNT();")"
+assert_eq "D7b ordinary re-arm 0 rows" "0" "$TASK_REOPEN"
+assert_eq "D7b task stays FAILED_PERMANENT" "FAILED_PERMANENT" "$(mysql_q mall_aftersales -e "SELECT status FROM after_sale_refund_tasks WHERE after_sale_no='REF-OPS-ABANDON'")"
+TCC_ADM="$(mysql_q mall_order -e "UPDATE order_refund_admissions SET result='PENDING_REMOTE', version=version+1 WHERE refund_id='REF-OPS-TCC-ABANDON' AND result='REVIEW_REQUIRED' AND state='PENDING_REMOTE' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE refund_id='REF-OPS-TCC-ABANDON' AND state='FAILED_PERMANENT'); SELECT ROW_COUNT();")"
+assert_eq "D7b TCC re-arm admission 0 rows" "0" "$TCC_ADM"
+TCC_BATCH="$(mysql_q mall_order -e "UPDATE refund_batches SET state='ADMITTING', version=version+1 WHERE batch_id='tcc:PAY-OPS-2:1' AND state='MANUAL_HOLD' AND NOT EXISTS (SELECT 1 FROM refund_applications WHERE refund_id='REF-OPS-TCC-ABANDON' AND state='FAILED_PERMANENT'); SELECT ROW_COUNT();")"
+assert_eq "D7b TCC re-arm batch 0 rows" "0" "$TCC_BATCH"
+assert_eq "D7b TCC batch stays MANUAL_HOLD" "MANUAL_HOLD" "$(mysql_q mall_order -e "SELECT state FROM refund_batches WHERE batch_id='tcc:PAY-OPS-2:1'")"
+assert_eq "D7b TCC app FAILED_PERMANENT" "FAILED_PERMANENT" "$(mysql_q mall_order -e "SELECT state FROM refund_applications WHERE refund_id='REF-OPS-TCC-ABANDON'")"
+assert_eq "D7b TCC admission REVIEW" "REVIEW_REQUIRED|PENDING_REMOTE|1" "$(admission_row REF-OPS-TCC-ABANDON)"
+assert_eq "D7b TCC commitment RESERVED" "RESERVED" "$(mysql_q mall_order -e "SELECT state FROM order_refund_commitments WHERE refund_id='REF-OPS-TCC-ABANDON'")"
+assert_eq "D7b TCC no release" "0" "$(release_events)"
+
 log ""
 log "== D8 authorization rejections (missing reviewer/expired/same-person/owner) =="
 set_auth NOWB_REARM REF-OPS ORD-OPS G1 100000

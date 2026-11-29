@@ -1066,19 +1066,35 @@ authorizer/reviewer) before executing. Then, in one Order transaction:
 ```sql
 SELECT result, state, version FROM order_refund_admissions
  WHERE refund_id = '<refund_id>' FOR UPDATE;   -- must be REVIEW_REQUIRED/PENDING_REMOTE
+SELECT state FROM refund_applications
+ WHERE refund_id = '<refund_id>' FOR UPDATE;   -- must NOT be FAILED_PERMANENT (abandon 后禁止 re-arm)
 UPDATE order_refund_admissions
    SET result = 'PENDING_REMOTE', version = version + 1, updated_at = NOW(3)
  WHERE refund_id = '<refund_id>'
    AND result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE'
-   AND version = <version_before>;               -- RowsAffected must be 1
+   AND version = <version_before>
+   AND NOT EXISTS (SELECT 1 FROM refund_applications
+                    WHERE refund_id = '<refund_id>' AND state = 'FAILED_PERMANENT');
+                                                  -- RowsAffected must be 1; 0 = abandon 后禁止 re-arm
 
 SELECT state, version, last_error FROM refund_batches
  WHERE batch_id = '<batch_id>' FOR UPDATE;      -- must be MANUAL_HOLD
 UPDATE refund_batches
    SET state = 'ADMITTING', version = version + 1, updated_at = NOW(3)
  WHERE batch_id = '<batch_id>' AND state = 'MANUAL_HOLD'
-   AND version = <batch_version_before>;         -- RowsAffected must be 1
+   AND version = <batch_version_before>
+   AND NOT EXISTS (SELECT 1 FROM refund_applications
+                    WHERE refund_id = '<refund_id>' AND state = 'FAILED_PERMANENT');
+                                                  -- RowsAffected must be 1; 0 = abandon 后禁止 re-arm
 ```
+
+**Abandon is terminal for re-arm.** If `refund_applications.state` is
+`FAILED_PERMANENT` (Step 1 NOWB abandon happened), both CAS above must return
+**0 rows** and the operator must stop: do not retry, do not force the batch to
+`ADMITTING`, keep `MANUAL_HOLD`/`REVIEW_REQUIRED`, and go to the release
+decision (AC-62) if quota must be freed. The `NOT EXISTS ... FAILED_PERMANENT`
+guard is the runbook's enforcement; the TCC driver also rejects a
+`FAILED_PERMANENT` application (0 Payment) if the guard is bypassed.
 
 Keep `refund_batches.last_error` canonical; keep
 `refund_applications.admission_result='REVIEW_REQUIRED'` (waiting for

@@ -254,6 +254,25 @@ func validateReleaseAuthorization(req RefundCommitmentReleaseRequest, now time.T
 func validateReleaseTrigger(ctx context.Context, tx *sql.Tx, refundID, reasonCode string) error {
 	switch reasonCode {
 	case "FAILED_PERMANENT", "MANUAL_ABANDON":
+		// AC-62 ②: the release is legal only after the application reached
+		// FAILED_PERMANENT (Step 1 abandon) or REJECTED/CANCELLED (① path).
+		// TCC has an Order-side refund_applications row; a PENDING/PROCESSING
+		// application must not be released by a bare MANUAL_ABANDON reason.
+		// Ordinary after-sale/legacy has no Order-side row: the D-24 owner
+		// approval plus the AfterSales task record are the control (documented
+		// known limitation), so the no-row case keeps its prior behavior.
+		var state string
+		err := tx.QueryRowContext(ctx, `SELECT state FROM refund_applications WHERE refund_id = ?`, refundID).Scan(&state)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return apperr.Internal("load refund application for release trigger", err)
+		}
+		if state != "FAILED_PERMANENT" {
+			return releaseNotAuthorized("refund application is not FAILED_PERMANENT", map[string]any{
+				"refund_id": refundID, "state": state})
+		}
 		return nil
 	case "USER_WITHDRAW", "BUSINESS_REJECT":
 		var state string

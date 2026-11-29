@@ -83,6 +83,7 @@ func main() {
 		FreightResponsibilityEnabled: cfg.FreightResponsibilityEnabled,
 	})
 	workers.Go(func(ctx context.Context) { aftersales.RunShortageConsumer(ctx, client, svc, logger) })
+	workers.Go(func(ctx context.Context) { aftersales.RunDisputeConsumer(ctx, client, svc, logger) })
 	workers.Go(func(ctx context.Context) { aftersales.RunRestockWorker(ctx, database, svc, logger, 5*time.Second) })
 	workers.Go(func(ctx context.Context) { aftersales.RunRefundWorker(ctx, database, svc, logger, 5*time.Second) })
 	workers.Go(func(ctx context.Context) { aftersales.RunFreightHoldWorker(ctx, database, svc, logger, time.Minute) })

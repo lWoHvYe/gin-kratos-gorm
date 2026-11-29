@@ -1,0 +1,43 @@
+# evidence — PAY-AC58-CHAIN-02（R3 code-only）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC58-CHAIN-02` |
+| 级别 | 实现变更（AfterSales 消费者） |
+| 风险层 | R3 code-only |
+| 依据 | SPEC-0002 AC-58；`shipment.dispute_resolved`；人类决策：待审不自动退款 |
+| base | `3a2f774` |
+| head | 本提交 |
+| 结论 | 实现完成，**待独立 R3 审查**；AC-58 因果边尚未端到端（CHAIN-03） |
+
+## 变更
+
+| 文件 | 变更 |
+|---|---|
+| `internal/services/aftersales/dispute_consumer.go` | 订阅 `shop.shipment.dispute.resolved.v1`；`HandleDisputeResolved`（可测）；`createDisputeAfterSale` 建 REFUND_ONLY 待审单，`client_request_id=DISPUTE:<order>:<shipment>` |
+| `cmd/aftersales/main.go` | 启动 `RunDisputeConsumer` |
+
+## AC-58 检查
+
+| 分支 | 断言 | 结果 |
+|---|---|---|
+| UPHELD | 建 1 张 `REFUND_ONLY`、待审、`user_id` 正确、reason 含 shipment | PASS（`TestAC58DisputeUpheldCreatesPendingAfterSale`） |
+| 重复投递 | 仍 1 张（幂等） | PASS（同上，两次调用） |
+| REJECTED | 无操作 | PASS（同上） |
+
+## 命令与证据
+
+```bash
+TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac58?parseTime=true' \
+  go test -race ./internal/services/aftersales -run 'TestAC58' -count=1
+```
+
+证据：`aftersales-ac58-race.txt`。
+
+**既有失败（非本 change）**：`TestAC12RefundCappedByCapturedRemaining`、`TestConcurrentAfterSaleCreateRespectsCaptured` 在 base `994e40a` 上同样失败（`preexisting-failures.txt` 记录），本 change 未触碰相关逻辑。
+
+## 已知限制（owner/expiry）
+
+- 多组订单的事件不含 group_no，REFUND_ONLY 无 items 会被拒；拆单需 payload 扩展（新契约）。owner `lead`；expiry 2026-12-31。
+- 只建单不自动退款；端到端由 `PAY-AC58-CHAIN-03` harness 驱动。owner `lead`；expiry 2026-12-31。
+- 消费者幂等依赖 `client_request_id` 唯一键；NATS 重投递验证为单元级。owner `lead`；expiry 2026-12-31。

@@ -1,3 +1,18 @@
+### 2026-11-29 实现变更: PAY-AC58-CHAIN-02 - 争议成立进入售后（R3 code-only）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
+- 级别: 实现变更（AfterSales 消费者）; 阶段: 代码; base..head: `3a2f774..PENDING`
+- Spec 和 ADR: SPEC-0002 AC-58；事件契约已存在；无 Spec/ADR 变更
+- 决策: 人类 2026-11-29——UPHELD 建"仅退款、待审"售后单，不自动打款
+- 结论: 实现完成，**待独立 R3 审查**；release_status: NOT RELEASE
+- 内容: 订阅 `shipment.dispute_resolved`；UPHELD → `REFUND_ONLY` 待审单（`client_request_id=DISPUTE:<order>:<shipment>` 幂等）；REJECTED 无操作；零元跳过
+- 验证: `TestAC58DisputeUpheldCreatesPendingAfterSale`（-race）；既有失败已在 base 复现（非本 change）
+- 已知限制（owner/expiry）: 多组需 payload 扩展；只建单不自动退款；owner `lead`/expiry 2026-12-31
+- 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
+- 待办: 独立 R3；人类合入；CHAIN-03 harness
+- AC 位移: 无
+- 风险层/模型/轮次: R3; 模型: dispute/after_sales/idempotency; 轮次: 0/2; 升级: 无; 未决: 0
+
 ### 2026-11-29 实现变更: PAY-AC44-01 - 回调幂等证据 + AC-45 绑定（R2）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R2 round 1 **SCOPED-PASS** 0 blocker；见 `docs/implementation/PAY-AC44-01/evidence/review.md`）

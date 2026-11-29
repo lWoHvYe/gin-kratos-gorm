@@ -21,11 +21,15 @@ redis:
 nats:
   url: nats://nats.mall-uat-data.svc.cluster.local:4222
 
+# UAT runs the assistant for real: AI-READY-UAT-01 makes UAT the production-
+# readiness caliber, and the RAG live drill (AI-RAG-LIVE-01) needs a deployed
+# build Job. Keep the UAT-appropriate providers (mock chat, hash embeddings);
+# the chart default stays ai.enabled=false for the production profile.
 ai:
-  enabled: false
-  ragEnabled: false
+  enabled: true
+  ragEnabled: true
   ragBuild:
-    enabled: false
+    enabled: true
 
 warehouseMode: split
 

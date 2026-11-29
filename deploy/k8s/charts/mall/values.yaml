@@ -485,3 +485,9 @@ authz:
     - name: dtm
       sources: [order, payment]
       paths: ["/dtmgimp.Dtm/*"]
+    # The storefront is server-rendered (Nuxt SSR) and calls the gateway BFF
+    # from its own SA. ADR-0001 §Compensating controls: add a rule only for a
+    # service that must call another; never a namespace-wide allow.
+    - name: storefront
+      sources: [storefront-web]
+      paths: ["/api/v1/*"]

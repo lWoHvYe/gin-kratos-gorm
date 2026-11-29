@@ -54,6 +54,18 @@ spec:
 {{- end }}
 {{- if .Values.frontend.storefront.enabled }}
 ---
+# The storefront renders pages on the server (Nuxt SSR) and calls the gateway
+# with this identity. A dedicated SA is required: ADR-0001 §Compensating
+# controls forbids a namespace-wide ALLOW, so the SSR hop needs its own rule.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: storefront-web-sa
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "mall.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -72,6 +84,7 @@ spec:
       labels:
         {{- include "mall.selectorLabels" (dict "name" "storefront-web" "root" .) | nindent 8 }}
     spec:
+      serviceAccountName: storefront-web-sa
       containers:
         - name: storefront-web
           image: {{ .Values.frontend.storefront.image }}

@@ -942,3 +942,51 @@ FAIL。表已覆盖大部分分支，expected/阈值/隔离/证据均正确；�
 
 - **FAIL（B4 5/5，人类授权表驱动补全）**：仅缺上述 2 条；其余 25 行、changed-auth、证据/隔离均成立。AC-58 因果链未覆盖（SCOPED-PASS 半段），不是本 blocker。
 - 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B4 最终复审（2026-11-29，head `68280ed`；29 行矩阵）
+
+| 项 | 值 |
+|---|---|
+| 复审范围 | 人类授权最后 2 行 + 全表 29 行 + `TestAC62ChangedAuthAfterReleaseKeepsSingleRelease` |
+| 审查绑定 | 测试 `68280ed`；证据 `307e6bc`；工作区 HEAD `307e6bc`；`git diff 68280ed..HEAD -- internal/` 为空 |
+| 裁决 | **SCOPED-PASS（B4 6/6；AC-58 因果链未覆盖）** |
+| 前序批次 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS |
+| Blockers | **0**（AC-58 因果链为声明未覆盖，不是 blocker） |
+
+## B4-F1 结论
+
+**SCOPED-PASS（B4 6/6）**。29 行表已覆盖 `ReleaseRefundCommitment` 的拒绝/成功分支；最后两行命中正确；`TestAC62ChangedAuthAfterReleaseKeepsSingleRelease` 保留；未发现新 blocker。AC-58 只覆盖“receipt 保留”半段，因果链未覆盖（需新跨服务 harness，属新范围），故 B4 为 SCOPED-PASS，不是全量 PASS。
+
+## B4-F2 最后两行核验
+
+### 1. `release_id exists with same authorization but commitment not released`
+- `afterReq` 在请求发出前把 `req.AuthorizedAt`/`req.ExpiresAt` 截断到毫秒，并用**同一请求**的 `release_id/refund_id/amount/authorization_id/operator/authorized_by/reason/evidence/authorized_at/expires_at` 预置 release 行（`reviewed_at` 为空）。
+- 代码命中顺序：`existing != nil` → `sameReleaseAuthorization`（时间用 `releaseTimesEqual` 的 1ms 容差，截断后相等）为 true → `state != commitmentReleased` → `releaseConflict("release row exists but commitment is not RELEASED")`（`refund_commitment_release.go:128-135`），**不是** `!sameReleaseAuthorization`。
+- 期望：`wantErr="commitment is not RELEASED"`、state `RESERVED`、version 1、release 行=1；与表一致。
+
+### 2. `empty reason_code`
+- `ReasonCode=""` 命中 `validateReleaseAuthorization` 的必填字段 map（`refund_commitment_release.go:211-221`），与“非法枚举”（非空 `NOT_A_REASON`）是不同分支。
+- 期望：`REFUND_RELEASE_NOT_AUTHORIZED`、state `RESERVED`、version 1、release=0；与表一致。
+
+## B4-F3 分支覆盖结论
+
+- 表实际 **29 行**；B4-order **49/49/0/0**（33.651s），B4-fulfillment 1/1；`test-counts` 49/49。
+- 覆盖：必填字段（含 reason_code 空）、amount<=0、非法 reason、authorized_at 零/未来、expires 零/过期、reviewed_by 缺失/同人、reviewed_at 缺失/越窗、commitment not found、SETTLED/PENDING 非法态、order/group/amount mismatch、release_id 已存在（异授权与同授权非 RELEASED）、refund_id 已有 release、trigger 无/PENDING application（BUSINESS/USER_WITHDRAW）、MANUAL_ABANDON PENDING（`TestAC62ReleaseRequiresAppTermination`）、成功/幂等/dry-run/并发/changed-auth。
+- 未发现新的独立拒绝分支缺口；`reviewed_at` 的 future 侧与 before 侧共用同一 `if` 校验，表用 before 侧覆盖该拒绝分支（非阻断边界注记）。
+- AC-58 因果链：仍需跨 Fulfillment/Order DB 的 harness；不在 T5，owner `lead`/expiry 2026-12-31，建议 `PAY-AC58-CHAIN-01`。AC-58 仅 SCOPED-PASS 于 receipt 半段。
+- AC-62 known limitation（普通售后跨服务 task 校验）与 SPEC §15 一致，不阻断。
+
+## B4-F4 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b4r7?parseTime=true&loc=UTC' go test -race ./internal/services/order -run 'TestReleaseCommitment|TestAC62|TestAC52ShortageRefundShipmentFacts' -count=1 -v` | **49 PASS / 0 FAIL / 0 SKIP**；`ok ... 33.651s` |
+| 2 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_fulfillment_t5b4r3?parseTime=true&loc=UTC' go test -race ./internal/services/fulfillment -run 'TestAC36PostReceiptDisputeDoesNotRollback' -count=1 -v` | **1 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.554s` |
+| 3 | `git diff --stat 68280ed..HEAD -- internal/` | 空；代码与 head `68280ed` 一致 |
+
+## B4-F5 裁决与台账
+
+- **SCOPED-PASS（B4 6/6）**：29 行矩阵、最后两行、changed-auth、证据均成立；无 B4-B2 blocker。AC-58 因果链未覆盖（SCOPED-PASS 半段，owner lead/expiry 2026-12-31）。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。

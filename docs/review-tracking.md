@@ -24,17 +24,17 @@
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；**B3 2/2 PASS**；**B4 5/5 FAIL**（人类授权表驱动补全）；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；**B3 2/2 PASS**；**B4 6/6 SCOPED-PASS**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
 - 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..68280ed`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 29 行矩阵 `68280ed`）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
-- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**；**B3 = PASS（2/2）**；**B4 = FAIL（5/5，人类授权表驱动补全）**：表实际 27 行；25 行 expected/阈值/隔离/证据正确；仍缺 2 条拒绝分支：①`release_id` 已存在同授权但 commitment 非 `RELEASED`（代码 `refund_commitment_release.go:128-135`；现有 release_id 行用不同授权，命中的是 `:129-131`）②`reason_code=""` 必填字段缺失（现有非法 reason 是非空枚举分支）；changed-auth 缺口已关闭；AC-58 收缩为 receipt 保留半段可接受（因果链需新 harness，未覆盖/owner lead/expiry 2026-12-31）；B4-order 47/47、B4-fulfillment 1/1；release_status: NOT RELEASE
+- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**；**B3 = PASS（2/2）**；**B4 = SCOPED-PASS（6/6；AC-58 因果链未覆盖）**：29 行矩阵（同授权非 RELEASED、`reason_code=""` 等均已覆盖）+ changed-auth 成立；B4-order 49/49、B4-fulfillment 1/1；AC-58 仅 receipt 保留半段，因果链需新跨服务 harness（另立 `PAY-AC58-CHAIN-01`，owner lead/expiry 2026-12-31）；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
 - B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
 - 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2a/B2b-1/B2b-2/B3 已审（`9df4224`/`398fba2`/`2360ef6`/`68c95c2`）；B4 证据已提交（`d323801`，AC-58/62 绑定）
 - 已知限制（owner/expiry）: **错误码按 message 承载**（`ERRCODE-CLOSE-01`：wire 变更放弃；AC 的 code 子句由 message 承载），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
-- 待办: 作者补 B4-B2-R5 两行（①同 release_id/同授权 + commitment 非 RELEASED；②`reason_code=""`）后复审；AC-58 因果链另立 change（`PAY-AC58-CHAIN-01` 建议，owner lead/expiry 2026-12-31）；AC-43 CANCELLED FEATURE-GAP 独立 change；多组运费分摊/`system_shortage` 端到端；`evidence.md:88` 的“本批不新增测试”文案更新；人类合入（PASS 不是 Release，AC-40/53/55/58/62 未整体 AC-VERIFIED）
+- 待办: AC-58 因果链另立 change（`PAY-AC58-CHAIN-01` 建议，owner lead/expiry 2026-12-31）；AC-43 CANCELLED FEATURE-GAP 独立 change；多组运费分摊/`system_shortage` 端到端；`evidence.md:88` 的“本批不新增测试”文案更新；人类合入（SCOPED-PASS 不是 Release，AC-40/53/55/58/62 未整体 AC-VERIFIED）
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
-- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS；B4 5/5 FAIL（人类授权表驱动补全）**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS；B4 6/6 SCOPED-PASS**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
 
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 

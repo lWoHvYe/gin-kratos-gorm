@@ -410,3 +410,117 @@ FAIL。3 条测试本身都能 PASS（`-race` 3/3），但其中两条 AC-46 测
 
 - **PASS（B2b-1 1/2）**：3 子测试与 evidence 一致，未发现 blocker；AC-54 仅本批声明范围，不代表整体 AC-VERIFIED。
 - 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B2b-2 批次审查（2026-11-29，head `190a8f2`；AC-52）
+
+| 项 | 值 |
+|---|---|
+| 批次 | **B2b-2**：AC-52（order 新测试） |
+| 审查绑定 | 代码提交 `190a8f2`；证据 `65642d6`；工作区 HEAD `f257612`（docs/ledger；`git diff 190a8f2..HEAD -- internal/` 为空） |
+| 范围 | `internal/services/order/t5_ac52_test.go`（116 行）；无生产代码/proto/迁移 |
+| 裁决 | **FAIL（B2b-2 1/2）** |
+| B1/B2a/B2b-1 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS（均不重审） |
+| Blockers | B2b-2-B1 |
+
+## B2b-2-1 结论
+
+FAIL。3 个子测试中 ①② 成立，③ 的 freight cap 命中了正确拦截点，但“拒绝时零写”只断言了 `order_refund_admissions=0`，没有覆盖 commitment/outbox 等持久副作用；无法排除“先写 commitment/outbox 再返回 freight 错误”的回归。
+
+## B2b-2-2 Blocker
+
+### B2b-2-B1（阻断）AC-52 freight cap 拒绝的“零写”断言不完整
+
+- 位置：`internal/services/order/t5_ac52_test.go:96-98`。
+- 现状：over-share 请求（`FreightRefundableCent:401`，组 share 400）断言错误含 `freight refund exceeds`，随后只查：
+  ```sql
+  SELECT COUNT(*) FROM order_refund_admissions WHERE order_no='ORD-AC52-F'
+  ```
+  为 0。
+- 缺口：未查 `order_refund_commitments`（`refund_id='R-AC52-F-OVER'` 或 order 级）、`outbox_events`（该请求/该 refund_id 的事件）、`refund_applications`、permit/order 状态。测试数据库这些表均存在（`orderTestDB` 的 `order_refund_commitments`/`outbox_events`），成本很低。
+- 依据：用户检查项 ③“拒绝时是否真的零写”；AC-52 要求缺货退款走准入且运费不超上限，拒绝发生在 `validateRefundComposition` 的 freight cap（`refund_composition.go:132-145`，错误在 `:142`）。若一个回归在 cap 拒绝前写 commitment/outbox（或 permit 变更）但仍返回该错误，当前测试仍 PASS，且会留下持久副作用/虚假承诺。
+- 当前代码在 `validateRefundComposition` 返回错误时尚未进入 Tx1 写入（`refund_admission.go:505-508`），所以**当前行为正确**；这是测试未断言“零写”的证据缺口，不是已发生的生产缺陷。
+- 复现：
+  ```bash
+  TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b2b2?parseTime=true&loc=UTC' \
+  go test -race ./internal/services/order -run 'TestAC52' -count=1 -v
+  # 4 PASS；测试未查询 commitments/outbox
+  ```
+
+## B2b-2-3 ①② 与 fixture 核验
+
+- ① `t5_ac52_test.go:22-43`：组 `PENDING`、permit `CONSUMED`、fake `CancelIfCreated` 返回 `CANCELLED`；`AdmitRefund` 在 `permitConsumed` 且 `exitClassUnshipped` 时置 `needsProbe=true`（`refund_admission.go:525-544`），由 `finishRemoteAdmission` 调 `CancelIfCreated`，结果 PRE；`cancelCalls=1` 来自该分支，未发现其他调用点。
+- ② `:45-73`：组 `SHIPPED` → `exitShipped`，`result=POST` 且不进入 probe（`refund_admission.go:537-540`）；`cancelCalls=0`、permit 保持 `CONSUMED`，与“投影直判 POST”一致。
+- ③ `:75-115`：over 请求命中 `refund_composition.go:142` 的 freight cap；exact 请求 `freight_cent=400` 写入 `order_refund_commitments`。数值路径正确。
+- 夹具：`seedReleaseOrder`（`refund_release_integration_test.go:42-64`）与 `seedReleaseGroup`（`:66-75`）使用实际列；`(order_no,group_no)`/`(order_no,seq)` 唯一键无冲突；每子测试 `orderTestDB` 重建表，无状态依赖；order 包无 `t.Parallel`，`-race` 实际作用于包。
+- 证据：`b2b2-ac52-race.txt` / `test-counts.txt` **4 RUN/4 PASS/0 FAIL/0 SKIP**，复跑 4 PASS（4.702s），一致。
+
+## B2b-2-4 非阻断/未覆盖
+
+- ① 的 fake 只计数，不记录 `CancelIfCreated` 的 request（order/group/refund_id）；当前单请求场景够用，非阻断。
+- ② 未断言 admission/commitment 的 POST 结果与无 cancel 的关联细节；结果/许可已覆盖。
+- 测试 DDL 未复制迁移的 group CHECK 约束；夹具值合法，非阻断。
+- 明确未覆盖（作者声明）：多组订单的运费分摊组合（本测试单组）；`system_shortage` 源到 AfterSales/履约端到端；B3/B4、F/B 全量。AC-52 不得据此标整体 AC-VERIFIED。
+- 文档：`tasks.md` T3b-2 已标 `[x]`；`evidence.md` §3c 已写；无阻断性文档问题。
+
+## B2b-2-5 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b2b2?parseTime=true&loc=UTC' go test -race ./internal/services/order -run 'TestAC52' -count=1 -v` | **4 PASS / 0 FAIL / 0 SKIP**；`ok ... 4.702s` |
+| 2 | `git diff --stat 398fba2..190a8f2 -- internal/` | 仅 `t5_ac52_test.go`；无生产代码/proto/迁移 |
+| 3 | `git diff --stat 190a8f2..HEAD -- internal/` | 空；代码与 head `190a8f2` 一致 |
+
+## B2b-2-6 裁决与台账
+
+- **FAIL（B2b-2 1/2）**：B2b-2-B1 为 freight cap 拒绝的“零写”证据缺口；①② 与 exact freight=400 成立。修测试后复审（无需改生产代码）。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B2b-2 Round 2 复审（2026-11-29，head `2360ef6`）
+
+| 项 | 值 |
+|---|---|
+| 复审范围 | B2b-2-B1 + 新 diff（`2360ef6`）+ 更新后的 `b2b2-ac52-race.txt` |
+| 审查绑定 | 测试 `2360ef6`；证据 `14b3200`（工作区 `b2b2-ac52-race.txt` 的耗时更新未提交，不影响结论）；`git diff 2360ef6..HEAD -- internal/` 为空 |
+| 裁决 | **PASS（B2b-2 2/2）** |
+| 轮次 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 **2/2 PASS** |
+| Blockers | **0** |
+
+## B2b-2-R2-1 结论
+
+**PASS（B2b-2 2/2）**。B2b-2-B1 已关闭：over-share 拒绝现在断言四张表零写 + permit/order 状态不变；后续 OK 请求不会被污染（零写断言在 OK 之前，且使用不同 `refund_id`）。复跑 **4 PASS / 0 FAIL / 0 SKIP**（4.702s），与 `b2b2-ac52-race.txt` 一致。
+
+## B2b-2-R2-2 逐项核验
+
+1. **四张表零写**：`t5_ac52_test.go:96-119` 对 `refund_id='R-AC52-F-OVER'` 查：
+   - `order_refund_admissions` = 0；
+   - `order_refund_commitments` = 0；
+   - `refund_applications` = 0；
+   - `outbox_events WHERE aggregate_id='ORD-AC52-F'` = 0。
+   这覆盖了“在 cap 拒绝前写 commitment/outbox/application”的回归；`outbox` 用 order 聚合键，恰好覆盖 `appendRefundAdmitted` 的落点，且在后续 OK 请求之前查询，不被污染。
+2. **permit/order 状态**：`:120-130` 查 `order_shipping_permits.state='CONSUMED'` 且 `orders.refund_state='NONE'`；与 `validateRefundComposition` 在 Tx1 之前返回（`refund_admission.go:505-508`）一致，拒绝不改变状态/许可。
+3. **脆弱性**：OVER 与 OK 使用不同 `refund_id`（`R-AC52-F-OVER` / `R-AC52-F-OK`），且 OVER 的零写断言全部在 OK 之前；`orderTestDB` 每子测试重建表；无 `t.Parallel`；未发现新脆弱性。
+4. **证据**：`b2b2-ac52-race.txt` 4/4/0/0 与复跑一致；`test-counts.txt` b2b2 4/4；`evidence.md` §3c 已更新为“四表零写 + 状态不变”。
+5. **①②**：round 1 已核验成立（未离仓 `needsProbe` → CancelIfCreated 1 次/PRE；已离仓 `exitShipped` → POST/0 次/permit CONSUMED），本轮测试代码未改这两段，复跑仍 PASS。
+
+## B2b-2-R2-3 未覆盖
+
+- 多组订单的运费分摊组合（本测试单组）。
+- `system_shortage` 源到 AfterSales/履约的端到端链路。
+- B3/B4、F/B 全量；AC-52 不得据此标整体 AC-VERIFIED。
+
+## B2b-2-R2-4 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b2b2b?parseTime=true&loc=UTC' go test -race ./internal/services/order -run 'TestAC52' -count=1 -v` | **4 PASS / 0 FAIL / 0 SKIP**；`ok ... 4.702s` |
+| 2 | `git diff --stat 190a8f2..2360ef6 -- internal/` | 仅 `t5_ac52_test.go` 的零写断言；无生产代码/proto/迁移 |
+| 3 | `git diff --stat 2360ef6..HEAD -- internal/` | 空；代码与 head `2360ef6` 一致 |
+
+## B2b-2-R2-5 裁决与台账
+
+- **PASS（B2b-2 2/2）**：B2b-2-B1 关闭；无新 blocker。B1 2/2 SCOPED-PASS、B2a 2/2 PASS、B2b-1 1/2 PASS 保留。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。

@@ -3,8 +3,8 @@
 === RUN   TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE
 === RUN   TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST
 === RUN   TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share
---- PASS: TestAC52ShortageRefundShipmentFacts (3.03s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (0.98s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (0.93s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (1.12s)
-ok  	gin-kratos-gorm/internal/services/order	4.238s
+--- PASS: TestAC52ShortageRefundShipmentFacts (3.50s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (1.12s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (1.04s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (1.35s)
+ok  	gin-kratos-gorm/internal/services/order	4.694s

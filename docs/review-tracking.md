@@ -24,17 +24,17 @@
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 1/2 FAIL**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..2360ef6`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；证据文档随后）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..2360ef6`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `190a8f2` / round 2 `2360ef6`；证据文档随后）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
-- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = FAIL（1/2）**：AC-52 ①② 成立，③ freight cap 命中 `refund_composition.go:142` 且 admission=0，但“拒绝零写”未断言 commitment/outbox/refund_application/permit；4 RUN/4 PASS 但证据不足以排除“先写副作用再报错”；release_status: NOT RELEASE
+- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**：AC-52 ①② 成立，③ over-share 拒绝现断言 admissions/commitments/refund_applications/outbox 四表 0 且 permit/order `refund_state` 不变；`TestAC52` 4 RUN/4 PASS/0 FAIL/0 SKIP（`-race`）；未覆盖多组运费分摊/`system_shortage` 端到端；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
 - B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
 - 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；**B2a 已提交（`9df4224`，AC-46/48）；B2b-1 已提交（`398fba2`，AC-54）；B2b-2 已提交（`190a8f2`，AC-52）；B3/B4 待后续批次**
 - 已知限制（owner/expiry）: **错误码按 message 承载**（`ERRCODE-CLOSE-01`：wire 变更放弃；AC 的 code 子句由 message 承载），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
-- 待办: 作者修 B2b-2-B1（freight cap 拒绝补 commitment/outbox/refund_application/permit 零写断言）后复审；多组并发/`CancelIfCreated`；B3/B4；AC-43 CANCELLED FEATURE-GAP 独立 change；`evidence.md` 头部结论补 B2b；人类合入（PASS 不是 Release，AC-46/48/54/52 未整体 AC-VERIFIED）
+- 待办: B2b-2-B1 已关闭；多组并发/`CancelIfCreated`、多组运费分摊、`system_shortage` 端到端；B3/B4；AC-43 CANCELLED FEATURE-GAP 独立 change；`evidence.md` 头部结论补 B2b；人类合入（PASS 不是 Release，AC-46/48/54/52 未整体 AC-VERIFIED）
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
-- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 1/2 FAIL**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
 
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 

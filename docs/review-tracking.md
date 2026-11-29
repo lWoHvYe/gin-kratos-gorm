@@ -1,12 +1,27 @@
+### 2026-11-30 实现变更: PAY-AC58-LEDGER-01 - A1 统一退款执行账本（R3）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
+- 级别: 实现变更（Order 准入写 `refund_applications`）; 阶段: 代码; base..head: `c0f6449..98dc630`
+- Spec 和 ADR: ADR-0007 §5.1；AC-50/55/58；人类 2026-11-30 选 A1（applications 为唯一执行账本；REVIEW 例外 O19）
+- 结论: 实现完成，待独立 R3；release_status: NOT RELEASE
+- 内容: `AdmitRefund` 对 aftersale/system_shortage 的 PRE/POST upsert application（PENDING、admission_result、goods=amount）；REVIEW 不写；TCC/零元各自 writer；两阶段仅 Tx2 写；`payment.refunded` 置 DONE
+- 验证: order 全包 `-race` PASS（356s）；integration `-race` 2/2（含 DONE 断言）；AC-50 REVIEW 无行/unsupported source PASS
+- 已知限制（owner/expiry）: application.amount=准入 goods 上限（运费另计）；历史无 application 存量不迁移；owner `lead`/expiry 2026-12-31
+- 待办: 独立 R3；人类合入
+- AC 位移: 无（AC-55/58 证据可由 Review 更新）
+
 ### 2026-11-30 实现变更: PAY-AC58-CLEANUP-01 - 消费者 seam 复用 + N+1（R2）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（R2；复用 payment reviewer）
-- 级别: 实现变更（重构）; 阶段: 代码; base..head: `c0f6449..6b63975`
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R2 **SCOPED-PASS**；0 blocker；1 非阻断正确性注记；见 `docs/implementation/PAY-AC58-CLEANUP-01/evidence/review.md`）
+- 级别: 实现变更（重构）; 阶段: 代码; base..head: `c0f6449..6c9cf1b`（代码 `6b63975`；`6b63975..6c9cf1b` docs）
 - Spec 和 ADR: 无（纯重构）
-- 结论: 实现完成，待独立 R2；release_status: NOT RELEASE
+- 结论: **SCOPED-PASS（0 blocker；1 非阻断注记）**——seam 复用等价（JSON/空 order/负值/Permanent 分类与 `RunDisputeConsumer` 的 `apperr.IsCode` 分类保留；`RunRefundConsumer` 同构）；`disputeItems` 单次 `GROUP BY line_no` 与逐行 SUM 在空/重复/`status <> 'REJECTED'` 路径等价；`rows.Close`/`Scan` 错误处理保留；**注记**：缺少 `rows.Err()`（`rows.Next` 中途错误可能静默）、`Scan/Close` raw error 未包 `apperr.Internal`（重试分类不变，错误码语义变化）；AC-58 状态不变；release_status: NOT RELEASE
 - 内容: `RunDisputeConsumer`/`RunRefundConsumer` 复用 `Handle*JSON`；`disputeItems` 单次 GROUP BY 查询
-- 验证: aftersales AC58、integration 2/2、order 全包 `-race` PASS
-- 待办: 独立 R2；人类合入
+- 验证: 审查者独立复跑 aftersales `TestAC58` **6/6 PASS（4.385s）**、`internal/integration` **2/2 PASS（15.128s）**；作者 order 全包 `-race` **PASS（415.701s）**；seam 的 JSON/空 order/负值/Permanent 与 GROUP BY 的 happy path 等价；错误路径（`rows.Err`）未覆盖
+- 阻断项: 0（`rows.Err`/raw error 为非阻断正确性注记）
+- 已知限制（owner/expiry）: `disputeItems` 的 `rows.Next` 迭代错误路径未覆盖；`Scan/Close` 错误码语义变化；order 全包 415s 未独立复跑（采纳作者证据）；owner `lead`/expiry 2026-12-31
+- 待办: 人类合入；硬化：补 `rows.Err()` 检查、`Scan/Close` 包 `apperr.Internal`、增加空/重复/错误路径单测
+- AC 位移: 无（AC-58 状态不变）
 
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-04 - Order 投影接缝 + 断言加强（R3）
 

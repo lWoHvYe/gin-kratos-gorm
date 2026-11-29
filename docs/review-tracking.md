@@ -1,3 +1,12 @@
+### 2026-11-29 人类决定: T5-UNFREEZE-01 - T5（PAY-SETTLE 证据矩阵）解冻
+
+- Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）
+- 决定: **解冻 T5**；由 `PAY-T5-01` 推进 AC-39…68 的证据矩阵（先补小范围 feature gap，再 test-only，依赖 T2/T3/T4/运维的 AC 明确保留 DEFERRED）
+- 依据: `docs/lead/PAY-SETTLE-01/tasks.md` T5.1–T5.7；`docs/implementation/PAY-SETTLE-01-T5-audit.md`（旧审计，将按当前 HEAD 重审）；`docs/adr/0011-legacy-24h-release-ack.md`（Accepted）
+- 影响: P1-1 从"T5 冻结"解除；AC-62/69/71 可按解冻后补矩阵；**不改变 SPEC-0002 AC 正文**；AC 状态仍只由 §15/Review 更新；Release 仍 `NOT RELEASE`
+- 约束: 仍按 R2/R3 分层审查；测试证据绑定 HEAD；SKIP/FAIL 不计；不得以"T5 解冻"声称 AC-VERIFIED
+- AC 位移: 无（仅解除冻结；AC 状态未改）
+
 ### 2026-11-29 实现变更: AI-RAG-LIVE-01 - UAT RAG live drill（crash/restart + build + rollback）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ai-rag-live-01`（独立 R3；round 1 PASS；见 `docs/implementation/ai-rag-live-01/evidence/ai-rag-live-01/review.md`）

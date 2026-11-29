@@ -824,3 +824,121 @@ FAIL。1 行修复正确：`TestReleaseCommitmentTrigger` 的 PENDING 第二次�
 
 - **FAIL（B4 3/3，人类授权轮次重置后）**：Trigger 1 行修复正确；但 `SuccessAndIdempotent` 的 changed-auth/reviewed-at 拒绝仍缺 post-success 零状态断言。AC-58 收缩可接受，因果链未覆盖（SCOPED-PASS 半段），不是 blocker。
 - 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B4 表驱动重写复审（2026-11-29，head `542958a`；人类授权重写）
+
+| 项 | 值 |
+|---|---|
+| 复审范围 | 人类授权的表驱动重写：`t5_ac62_test.go` + `TestAC62ReleaseMatrixZeroState` + `TestAC62ChangedAuthAfterReleaseKeepsSingleRelease` |
+| 审查绑定 | 测试 `542958a`；证据 `a37d3f3`；工作区 HEAD `5429fb7`（docs/ledger；`git diff 542958a..HEAD -- internal/` 为空） |
+| 裁决 | **FAIL（B4 4/4，人类授权重写）** |
+| 前序批次 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS |
+| Blockers | **B4-B2-R4**：表只覆盖 9 条拒绝路径，`ReleaseRefundCommitment` 仍有未覆盖的拒绝分支 |
+
+## B4-R4-1 结论
+
+FAIL。9 行表的 expected（state/version/release rows）、100000 二次复核阈值、每子测试重建 DB、成功后的 changed-auth 断言均正确；`TestAC62ChangedAuthAfterReleaseKeepsSingleRelease` 关闭了上一轮缺口。但“表覆盖全部拒绝路径”的声明不成立：按 `ReleaseRefundCommitment` 分支逐条核对，仍有多条拒绝分支不在表中，且其中多条也没有旧测试覆盖。
+
+## B4-R4-2 Blocker：表缺的具体路径
+
+### B4-B2-R4（阻断）`TestAC62ReleaseMatrixZeroState` 不是全量拒绝矩阵
+
+- 位置：`internal/services/order/t5_ac62_test.go:37-70`（9 行表）；`internal/services/order/refund_commitment_release.go:73-209`（分支）。
+- 已覆盖（9）：SETTLED、missing reviewer、same-person review、expired authorization、amount/order/group mismatch、TRIGGER without application、TRIGGER with PENDING application。
+- **表中缺失的拒绝分支**（按代码顺序）：
+  1. `validateReleaseAuthorization` 的必填字段缺失：`release_id`、`refund_id`、`authorization_id`、`operator`、`authorized_by`、`reason_code`、`evidence_ref`（表只覆盖了 `reviewer` 这一“二次复核”字段）；
+  2. `amount_cent <= 0`；
+  3. `reason_code` 非法（不在 `releaseReasonCodes`）；
+  4. `authorized_at` 缺失/未来时间；
+  5. `expires_at` 为零值（过期已覆盖，零值未覆盖）；
+  6. 金额 ≥100000 时 `reviewed_at` 缺失/超出窗口（表只覆盖 missing reviewer/same-person，未覆盖 reviewed_at 本身）；
+  7. commitment 不存在（`refund_id` 无行）；
+  8. commitment 状态既非 `SETTLED` 也非 `RESERVED`（如 `PENDING/RELEASED` 的非法态；表只覆盖 SETTLED）；
+  9. `release_id` 已存在但 commitment 不是 `RELEASED`；
+  10. 同一 `refund_id` 已有另一条 release（`loadRefundCommitmentReleaseByRefund` 命中）；
+  11. `USER_WITHDRAW` 且 application 为 `PENDING`（表只有 `BUSINESS_REJECT` PENDING；`TestAC62ReleaseRequiresAppTermination` 的 pending-manual-abandon 是 `MANUAL_ABANDON`，不等于 USER_WITHDRAW）。
+- 旧测试补充情况：`AuthorizationReuse` 覆盖 authorization_id 复用；`SuccessAndIdempotent`/`ChangedAuthAfterRelease` 覆盖成功后的 changed-auth（`release_id` 已存在同/异授权）；`TestAC62ReleaseRequiresAppTermination` 覆盖 MANUAL_ABANDON PENDING；但上述 1–10（除已注明）仍无测试覆盖，尤其必填字段缺失、amount<=0、非法 reason、authorized_at/expires 零值、reviewed_at、commitment not found、非 RESERVED 非法态、refund_id 已有 release。
+- 结论：表驱动本身正确，但“全量矩阵”不成立；AC-62 的 D-24“任一字段缺失/越权/过期/撤销/金额不符/SETTLED”仍有未测分支。请按上述路径补表行，而不是再补零散断言。
+
+## B4-R4-3 已核验/AC-58
+
+- 9 行 expected 正确：`settled` 的 wantState=SETTLED/version1/release0；missing reviewer/same-person 用 100000 触发阈值；amount mismatch/order/group/trigger 的 state/version/release 正确；每子测试 `orderTestDB` 重建，无共享状态。
+- `TestAC62ChangedAuthAfterReleaseKeepsSingleRelease` 正确覆盖成功后 changed ExpiresAt/ReviewedAt：commitment `RELEASED/version2`、release=1、order/permit/group/refunded 不变；上一轮缺口关闭。
+- AC-58 收缩仍可接受：仓库无跨服务 harness；AC-58 只覆盖 receipt 保留半段，因果链未覆盖（owner `lead`/expiry 2026-12-31，另立 `PAY-AC58-CHAIN-01`），不得整体 AC-VERIFIED。
+- AC-62 known limitation（普通售后跨服务 task 校验）与 SPEC §15 一致，不阻断。
+- 证据：B4-order **29/29/0/0**（25.174s）、B4-fulfillment 1/1（1.554s）与 `b4-*` 一致。
+
+## B4-R4-4 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b4r5?parseTime=true&loc=UTC' go test -race ./internal/services/order -run 'TestReleaseCommitment|TestAC62|TestAC52ShortageRefundShipmentFacts' -count=1 -v` | **29 PASS / 0 FAIL / 0 SKIP**；`ok ... 25.174s` |
+| 2 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_fulfillment_t5b4r3?parseTime=true&loc=UTC' go test -race ./internal/services/fulfillment -run 'TestAC36PostReceiptDisputeDoesNotRollback' -count=1 -v` | **1 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.554s` |
+| 3 | `git diff --stat 542958a..HEAD -- internal/` | 空；代码与 head `542958a` 一致 |
+
+## B4-R4-5 裁决与台账
+
+- **FAIL（B4 4/4，人类授权重写）**：表驱动 expected/隔离/证据正确，changed-auth 缺口已关闭；但表缺上述 11 项拒绝分支（见 B4-B2-R4），不能称“全量拒绝矩阵”。AC-58 因果链未覆盖（SCOPED-PASS 半段），不是本 blocker。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B4 全量矩阵复审（2026-11-29，head `ca29cea`；人类授权表驱动补全）
+
+| 项 | 值 |
+|---|---|
+| 复审范围 | `TestAC62ReleaseMatrixZeroState` 26/27 行补全 + `TestAC62ChangedAuthAfterReleaseKeepsSingleRelease` |
+| 审查绑定 | 测试 `ca29cea`；证据 `d62d697`；工作区 HEAD `f43949a`（docs/ledger；`git diff ca29cea..HEAD -- internal/` 为空） |
+| 裁决 | **FAIL（B4 5/5，人类授权表驱动补全）** |
+| 前序批次 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS |
+| Blockers | **B4-B2-R5**：表仍有 2 条 `ReleaseRefundCommitment` 拒绝分支未覆盖 |
+
+## B4-R5-1 结论
+
+FAIL。表已覆盖大部分分支，expected/阈值/隔离/证据均正确；但按 `ReleaseRefundCommitment` 逐分支核对，仍缺 2 条具体拒绝路径：
+
+1. **`release_id` 已存在且授权相同、commitment 非 `RELEASED`**；
+2. **`reason_code` 为空（必填字段缺失）**。
+
+表实际是 **27 行**（不是 26 行；47 RUN 中包含 27 个子测试 + 父测试），多出的一行不构成问题，但上述 2 条仍缺。
+
+## B4-R5-2 Blocker：表缺的两条路径
+
+### B4-B2-R5（阻断）`release_id` 已存在同授权 + 非 `RELEASED` 未覆盖
+
+- 代码分支：`internal/services/order/refund_commitment_release.go:128-135`：
+  - `existing != nil` 且 `sameReleaseAuthorization` 为 true，但 `state != commitmentReleased` → `releaseConflict("release row exists but commitment is not RELEASED")`。
+- 表行 `release_id already used`（`t5_ac62_test.go` 新行）预置的 release 行使用 `authorization_id='AUTH-OLD'`，而请求用 `AUTH-R-MATRIX`，实际命中 `!sameReleaseAuthorization`（`:129-131`）分支，**不是** `state != RELEASED` 分支。旧测试 `SuccessAndIdempotent`/`ChangedAuth` 只覆盖 state=`RELEASED` 的幂等/异授权，未覆盖同授权 + 非 RELEASED。
+- 需加一行：预置与请求完全相同的 release 字段（release_id/refund_id/amount/authorization/operator/authorized_by/reason/evidence/authorized_at）且 commitment 仍 `RESERVED`；期望 `REFUND_COMMITMENT_CONFLICT`、state/version 不变、release 行仍=1、orders/permits=0。
+- 影响：该内部一致性拒绝路径无测试；回归可在此路径写状态/额外行而不被发现。
+
+### B4-B2-R5（阻断）`reason_code` 为空未覆盖
+
+- 代码分支：`validateReleaseAuthorization`（`refund_commitment_release.go:211-221`）遍历必填字段 map，`reason_code == ""` 返回 `REFUND_RELEASE_NOT_AUTHORIZED`（missing reason_code）。
+- 表已有 `illegal reason code`（`NOT_A_REASON`，非空、走 `:225-226` 的非法枚举分支），以及 release_id/refund_id/authorization_id/operator/authorized_by/evidence_ref 缺失，但 **没有 `reason_code=""`**；这两条是不同校验分支。
+- 需加一行：`ReasonCode=""`；期望 `REFUND_RELEASE_NOT_AUTHORIZED`、commitment `RESERVED/version1`、release 行=0、orders/permits=0。
+- 影响：D-24 “任一字段缺失”仍缺 reason 字段；与 `illegal reason` 不等价。
+
+## B4-R5-3 已核验成立
+
+- 其余 25 行 expected 正确：`settled`、missing/same reviewer（100000 阈值）、expired、amount/order/group mismatch、trigger without/PENDING（BUSINESS）、missing release/refund/authorization/operator/authorized_by/evidence、amount<=0、illegal reason、authorized_at 零/未来、expires 零、reviewed_at 缺失/越窗、commitment not found（`wantNoCommitment` 跳过状态）、illegal state PENDING、release_id 已存在（异授权，release=1）、refund 已有 release（`REL-OLD`，release=1）、USER_WITHDRAW+PENDING。
+- 两个预置 release 行 expected=1 正确：`release_id already used` 与 `refund already released` 均 seed 1 行、请求被拒、行数保持 1；`commitment not found` 跳过状态断言并查 release=0，正确。
+- `TestAC62ChangedAuthAfterReleaseKeepsSingleRelease` 已覆盖成功后 changed ExpiresAt/ReviewedAt，commitment RELEASED/version2、release=1、order/permit/group 不变；关闭上一轮缺口。
+- 每子测试 `orderTestDB` 重建，无共享状态；reviewer 阈值 100000 用对；-race 47/47/0/0（32.722s）。
+- AC-58 收缩可接受：因果链需新跨服务 harness，属新范围，仅 receipt 半段覆盖；owner `lead`/expiry 2026-12-31/`PAY-AC58-CHAIN-01` 建议；不是本 blocker。
+- AC-62 known limitation 与 SPEC §15 一致，不阻断。
+
+## B4-R5-4 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b4r6?parseTime=true&loc=UTC' go test -race ./internal/services/order -run 'TestReleaseCommitment|TestAC62|TestAC52ShortageRefundShipmentFacts' -count=1 -v` | **47 PASS / 0 FAIL / 0 SKIP**；`ok ... 32.722s` |
+| 2 | `TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_fulfillment_t5b4r3?parseTime=true&loc=UTC' go test -race ./internal/services/fulfillment -run 'TestAC36PostReceiptDisputeDoesNotRollback' -count=1 -v` | **1 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.554s` |
+| 3 | `git diff --stat ca29cea..HEAD -- internal/` | 空；代码与 head `ca29cea` 一致 |
+
+## B4-R5-5 裁决与台账
+
+- **FAIL（B4 5/5，人类授权表驱动补全）**：仅缺上述 2 条；其余 25 行、changed-auth、证据/隔离均成立。AC-58 因果链未覆盖（SCOPED-PASS 半段），不是本 blocker。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。

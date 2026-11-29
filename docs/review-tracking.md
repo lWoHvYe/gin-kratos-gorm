@@ -19,22 +19,22 @@
 - 未决: 4（R2-B1–R2-B4；其中 B2 是 wire 键设计、B1 是映射模型，均需人类裁决方向）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 待办: **B4 全量矩阵（26 行，人类授权重写范围内）待复审**；B1–B3 已 PASS；通过后 T5 E/T 收口（AC-58 半段 SCOPED-PASS）
+- 待办: **B4 5/5 FAIL → 停止（作者承诺：不再自行补行）**；剩余 2 条分支：①release_id 已存在且授权相同、commitment 非 RELEASED；②`reason_code` 空串（与非法枚举不同分支）。交人类决定：补最后 2 行 / SCOPED-PASS 收口 / 重置
 - 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 2/2（FAIL；round 1 FAIL → round 2 FAIL）; 升级: 无; 未决: 0（作者声明）
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；**B3 2/2 PASS**；**B4 4/4 FAIL**（人类授权表驱动重写）；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；**B3 2/2 PASS**；**B4 5/5 FAIL**（人类授权表驱动补全）；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
 - 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..ca29cea`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 全量矩阵 `ca29cea`）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
-- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**；**B3 = PASS（2/2）**；**B4 = FAIL（4/4，人类授权表驱动重写）**：表驱动 9 行 expected/阈值/隔离正确，changed-auth 缺口已关闭；但表只覆盖 9 条，仍缺必填字段（release/refund/authorization/operator/authorized_by/reason/evidence）、amount<=0、非法 reason、authorized_at 缺失/未来、expires 零值、reviewed_at、commitment 不存在、非 RESERVED/非法状态、release_id 已存在但非 RELEASED、refund_id 已有 release、USER_WITHDRAW+PENDING 等拒绝分支；AC-58 收缩为 receipt 保留半段可接受（因果链需新 harness，未覆盖/owner lead/expiry 2026-12-31）；B4-order 29/29、B4-fulfillment 1/1；release_status: NOT RELEASE
+- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**；**B3 = PASS（2/2）**；**B4 = FAIL（5/5，人类授权表驱动补全）**：表实际 27 行；25 行 expected/阈值/隔离/证据正确；仍缺 2 条拒绝分支：①`release_id` 已存在同授权但 commitment 非 `RELEASED`（代码 `refund_commitment_release.go:128-135`；现有 release_id 行用不同授权，命中的是 `:129-131`）②`reason_code=""` 必填字段缺失（现有非法 reason 是非空枚举分支）；changed-auth 缺口已关闭；AC-58 收缩为 receipt 保留半段可接受（因果链需新 harness，未覆盖/owner lead/expiry 2026-12-31）；B4-order 47/47、B4-fulfillment 1/1；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
 - B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
 - 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2a/B2b-1/B2b-2/B3 已审（`9df4224`/`398fba2`/`2360ef6`/`68c95c2`）；B4 证据已提交（`d323801`，AC-58/62 绑定）
 - 已知限制（owner/expiry）: **错误码按 message 承载**（`ERRCODE-CLOSE-01`：wire 变更放弃；AC 的 code 子句由 message 承载），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
-- 待办: 作者按 B4-B2-R4 补表行（必填字段/amount<=0/非法 reason/authorized_at/expires 零值/reviewed_at/commitment not found/非 RESERVED/已存在 release 非 RELEASED/refund_id 已有 release/USER_WITHDRAW+PENDING）后复审；AC-58 因果链另立 change（`PAY-AC58-CHAIN-01` 建议，owner lead/expiry 2026-12-31）；AC-43 CANCELLED FEATURE-GAP 独立 change；多组运费分摊/`system_shortage` 端到端；`evidence.md:88` 的“本批不新增测试”文案更新；人类合入（PASS 不是 Release，AC-40/53/55/58/62 未整体 AC-VERIFIED）
+- 待办: 作者补 B4-B2-R5 两行（①同 release_id/同授权 + commitment 非 RELEASED；②`reason_code=""`）后复审；AC-58 因果链另立 change（`PAY-AC58-CHAIN-01` 建议，owner lead/expiry 2026-12-31）；AC-43 CANCELLED FEATURE-GAP 独立 change；多组运费分摊/`system_shortage` 端到端；`evidence.md:88` 的“本批不新增测试”文案更新；人类合入（PASS 不是 Release，AC-40/53/55/58/62 未整体 AC-VERIFIED）
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
-- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS；B4 4/4 FAIL（人类授权表驱动重写）**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS；B4 5/5 FAIL（人类授权表驱动补全）**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
 
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 

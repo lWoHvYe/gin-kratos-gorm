@@ -1,0 +1,4 @@
+AI read allowed
+AI write denied (PermissionDenied)
+AI pricing write denied (PermissionDenied)
+AI order write denied (PermissionDenied)

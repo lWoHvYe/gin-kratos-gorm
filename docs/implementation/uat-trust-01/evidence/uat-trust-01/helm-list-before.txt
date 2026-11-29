@@ -1,0 +1,2 @@
+NAME	NAMESPACE	REVISION	UPDATED                             	STATUS	CHART     	APP VERSION
+uat 	mall-uat 	6       	2026-11-22 10:54:21.749669 +0800 CST	failed	mall-0.1.0	0.1.0      

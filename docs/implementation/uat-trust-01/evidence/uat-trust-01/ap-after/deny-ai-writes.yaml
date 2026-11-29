@@ -1,0 +1,120 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"security.istio.io/v1","kind":"AuthorizationPolicy","metadata":{"annotations":{},"name":"deny-ai-writes","namespace":"mall-uat"},"spec":{"action":"DENY","rules":[{"from":[{"source":{"principals":["cluster.local/ns/mall-uat/sa/ai-sa"]}}],"to":[{"operation":{"paths":["/mall.v1.CatalogService/CreateProduct"]}}]}],"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"Gateway","name":"mall-waypoint"}]}}
+    meta.helm.sh/release-name: uat
+    meta.helm.sh/release-namespace: mall-uat
+  creationTimestamp: "2026-11-22T02:52:51Z"
+  generation: 3
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  name: deny-ai-writes
+  namespace: mall-uat
+  resourceVersion: "1456082"
+  uid: 867f8549-d199-4c81-ba96-d582a8989882
+spec:
+  action: DENY
+  rules:
+  - from:
+    - source:
+        principals:
+        - cluster.local/ns/mall-uat/sa/ai-sa
+    to:
+    - operation:
+        paths:
+        - /mall.v1.CatalogService/CreateCategory
+        - /mall.v1.CatalogService/UpdateCategory
+        - /mall.v1.CatalogService/DeleteCategory
+        - /mall.v1.CatalogService/CreateBrand
+        - /mall.v1.CatalogService/UpdateBrand
+        - /mall.v1.CatalogService/DeleteBrand
+        - /mall.v1.CatalogService/CreateProduct
+        - /mall.v1.CatalogService/UpdateProduct
+        - /mall.v1.CatalogService/DeleteProduct
+        - /mall.v1.CatalogService/SetProductStatus
+        - /mall.v1.CatalogService/ListAdminProducts
+        - /mall.v1.CatalogService/GetAdminProduct
+        - /mall.v1.CatalogService/CreateSku
+        - /mall.v1.CatalogService/UpdateSku
+        - /mall.v1.CatalogService/DeleteSku
+        - /mall.v1.CatalogService/SetSkuStatus
+        - /mall.v1.InventoryService/BatchGetStock
+        - /mall.v1.InventoryService/Reserve
+        - /mall.v1.InventoryService/Confirm
+        - /mall.v1.InventoryService/Release
+        - /mall.v1.InventoryService/AdminAdjustStock
+        - /mall.v1.InventoryService/ListStocks
+        - /mall.v1.InventoryService/ReplayInventoryOperation
+        - /mall.v1.InventoryService/AllocateOrder
+        - /mall.v1.InventoryService/Restock
+        - /mall.v1.InventoryService/TccTryConfirm
+        - /mall.v1.InventoryService/TccConfirm
+        - /mall.v1.InventoryService/TccCancelConfirm
+        - /mall.v1.InventoryService/TccQueryConfirm
+        - /mall.v1.InventoryService/AllocateSeckillStock
+        - /mall.v1.InventoryService/ReleaseSeckillStock
+        - /mall.v1.InventoryService/GetSeckillStock
+        - /mall.v1.InventoryService/HoldSeckillStock
+        - /mall.v1.InventoryService/ReleaseSeckillHold
+        - /mall.v1.InventoryService/CreateSeckillReservation
+        - /mall.v1.InventoryService/ReleaseSeckillReservation
+        - /mall.v1.PromotionService/EvaluatePromotions
+        - /mall.v1.PromotionService/ReservePromotions
+        - /mall.v1.PromotionService/ConfirmPromotions
+        - /mall.v1.PromotionService/ReleasePromotions
+        - /mall.v1.PromotionService/CreateCampaign
+        - /mall.v1.PromotionService/CreateCampaignWithRule
+        - /mall.v1.PromotionService/GetCampaignWithRuleByCode
+        - /mall.v1.PromotionService/UpdateCampaign
+        - /mall.v1.PromotionService/SetCampaignStatus
+        - /mall.v1.PromotionService/ListCampaigns
+        - /mall.v1.PromotionService/CreatePromotion
+        - /mall.v1.PromotionService/UpdatePromotion
+        - /mall.v1.PromotionService/SetPromotionStatus
+        - /mall.v1.PromotionService/ListPromotions
+        - /mall.v1.PromotionService/ListPromotionReservations
+        - /mall.v1.PricingService/CreateQuote
+        - /mall.v1.PricingService/LockCoupon
+        - /mall.v1.PricingService/UnlockCoupon
+        - /mall.v1.PricingService/ConsumeCoupon
+        - /mall.v1.PricingService/TccTryConsume
+        - /mall.v1.PricingService/TccConfirmConsume
+        - /mall.v1.PricingService/TccCancelConsume
+        - /mall.v1.PricingService/TccQueryConsume
+        - /mall.v1.OrderService/CreateOrder
+        - /mall.v1.OrderService/CreateSeckillOrder
+        - /mall.v1.OrderService/CreateOrderInner
+        - /mall.v1.OrderService/CancelOrder
+        - /mall.v1.OrderService/CancelOrderInner
+        - /mall.v1.OrderService/MarkPaid
+        - /mall.v1.OrderService/TccTryMarkPaid
+        - /mall.v1.OrderService/TccConfirmMarkPaid
+        - /mall.v1.OrderService/TccCancelMarkPaid
+        - /mall.v1.OrderService/TccQueryMarkPaid
+        - /mall.v1.OrderService/AuthorizeShipment
+        - /mall.v1.OrderService/BlockShipmentForRefund
+        - /mall.v1.AfterSalesService/CreateAfterSale
+        - /mall.v1.AfterSalesService/Approve
+        - /mall.v1.AfterSalesService/SubmitReturnTracking
+        - /mall.v1.AfterSalesService/ReceiveReturn
+        - /mall.v1.AfterSalesService/Refund
+        - /mall.v1.PaymentService/*
+        - /mall.v1.FulfillmentService/*
+        - /mall.v1.CartService/*
+        - /mall.v1.IdentityService/*
+        - /mall.v1.SeckillService/*
+        - /mall.v1.AIService/*
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mall-waypoint
+status:
+  conditions:
+  - lastTransitionTime: "2026-11-29T03:52:58.977336223Z"
+    message: bound to mall-uat/mall-waypoint
+    observedGeneration: "3"
+    reason: Accepted
+    status: "True"
+    type: WaypointAccepted

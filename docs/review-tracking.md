@@ -1,3 +1,17 @@
+### 2026-11-29 实现变更: UAT-TRUST-01 - mall-uat 恢复可信（权限矩阵落地 + failed release 修复 + AI/RAG 开启）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R2 审查）
+- 级别: 实现变更; 阶段: 代码; base..head: `3491701..59a1d4f`（证据随后提交）
+- Spec 和 ADR: 无 active Spec（AI）；`docs/adr/0001-internal-trust.md` §Compensating controls / §What actually enforces it；`docs/ext-review-1123.md` §0/H5；`AI-READY-UAT-01`
+- 结论: 实现完成，**待独立 R2 审查**；release_status: NOT RELEASE
+- 背景: `mall-uat` 被定为生产就绪口径，但 helm rev 6 failed（AP conflict）7 天；live `deny-ai-writes` 只有 1 条 path（chart 82 条）；`allow-ingress` 仍含 `mall-uat` 命名空间；`ai-sa` 实测可调 `PricingService/LockCoupon` 与 `OrderService/MarkPaid`；UAT AI/RAG 全关、无 build CronJob
+- 变更: `helm upgrade --server-side --force-conflicts --take-ownership`（rev 7）；`allow-ingress` sources 收窄为 `[istio-system]`；`deny-ai-writes` 1→82 path；新增 `storefront-web-sa` + `allow-storefront`（H5 收窄的 SSR 回归）；UAT 覆盖值开 `ai.enabled/ragEnabled/ragBuild.enabled`；`check-ai-mesh.sh` 改用 repo proto（不扩 reflection 权限）并加 Order 写探针
+- 验证: release deployed rev 7；`check-ai-mesh.sh` 4/4（读 Catalog 允许；写 Catalog/Pricing/Order 均 PermissionDenied）；storefront SSR 200；`ai-rag-build-scheduled` 手动 Job Complete（42 docs）；`ai_kb_current` 与 `ai:rag:current` 一致；全部 Deployment ready
+- 已知限制（owner/expiry）: hash/mock UAT 口径；只验证 build 链路（hit@5/crash/rollback 属 `AI-RAG-LIVE-01`）；path 级授权（ADR-0001 残余风险 2）；owner `lead`/expiry 2026-12-31
+- 待办: 独立 R2 审查；硬化候选（helm 管理对象禁止 kubectl apply、live AP 与 chart 渲染 diff 检查）记 backlog；人类批准后合入
+- AC 位移: 无（不改 Spec AC；不声称 AC-VERIFIED）
+- 风险层/模型/轮次: R2; 模型: 权限矩阵 + UAT 部署; 轮次: 0/2; 升级: 无; 未决: 0
+
 ### 2026-11-29 人类决定: AI-READY-UAT-01 - AI 生产就绪 = UAT；指标适度，不做硬性要求
 
 - Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）

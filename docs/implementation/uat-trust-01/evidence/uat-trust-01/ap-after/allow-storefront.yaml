@@ -1,0 +1,37 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  annotations:
+    meta.helm.sh/release-name: uat
+    meta.helm.sh/release-namespace: mall-uat
+  creationTimestamp: "2026-11-29T03:53:00Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  name: allow-storefront
+  namespace: mall-uat
+  resourceVersion: "1456126"
+  uid: 55e55f6e-d6eb-4d08-9cd1-6f64ebb5c2e2
+spec:
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - cluster.local/ns/mall-uat/sa/storefront-web-sa
+    to:
+    - operation:
+        paths:
+        - /api/v1/*
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mall-waypoint
+status:
+  conditions:
+  - lastTransitionTime: "2026-11-29T03:53:00.797990666Z"
+    message: bound to mall-uat/mall-waypoint
+    observedGeneration: "1"
+    reason: Accepted
+    status: "True"
+    type: WaypointAccepted

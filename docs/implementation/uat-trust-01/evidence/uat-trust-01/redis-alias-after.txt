@@ -1,0 +1,4 @@
+FT._LIST:
+ai_kb_v1795924742976298530
+ai:rag:current:
+{"index":"ai_kb_current","prefix":"ai_kb_v1795924742976298530:","created_at":1795924743}

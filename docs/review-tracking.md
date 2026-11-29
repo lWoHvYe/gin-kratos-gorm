@@ -1,16 +1,16 @@
 ### 2026-11-29 实现变更: UAT-TRUST-01 - mall-uat 恢复可信（权限矩阵落地 + failed release 修复 + AI/RAG 开启）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-uat-trust-01`（独立 R2；round 1 **FAIL** → 作者修复 → round 2 待审；见 `docs/implementation/uat-trust-01/evidence/uat-trust-01/review.md`）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-uat-trust-01`（独立 R2；round 1 **FAIL** → round 2 **PASS**（2/2，rev 8）；见 `docs/implementation/uat-trust-01/evidence/uat-trust-01/review.md`）
 - 级别: 实现变更; 阶段: 代码; base..head: `3491701..a8fd9ee`（round 1 `59a1d4f`，round 2 `a8fd9ee`；证据随后提交）
 - Spec 和 ADR: 无 active Spec（AI）；`docs/adr/0001-internal-trust.md` §Compensating controls / §What actually enforces it；`docs/ext-review-1123.md` §0/H5；`AI-READY-UAT-01`
-- 结论: round 1 **FAIL**（2 blocker：admin-web 的 `default` SA 服务端代理 403；`allow-aftersales` 缺 `inventory-sa`）→ 已修（rev 8）→ **待 round 2 复审**；release_status: NOT RELEASE
+- 结论: **PASS**（R2 2/2；round 1 的 2 个 blocker 已修复并 live 复验：admin-web 服务端代理 200/401、`allow-aftersales-inventory` 精确放行；rev 8 部署；范围: `3491701..a8fd9ee` + live `mall-uat`）；release_status: NOT RELEASE
 - 背景: `mall-uat` 被定为生产就绪口径，但 helm rev 6 failed（AP conflict）7 天；live `deny-ai-writes` 只有 1 条 path（chart 82 条）；`allow-ingress` 仍含 `mall-uat` 命名空间；`ai-sa` 实测可调 `PricingService/LockCoupon` 与 `OrderService/MarkPaid`；UAT AI/RAG 全关、无 build CronJob
 - 变更: `helm upgrade --server-side --force-conflicts --take-ownership`（rev 7/8）；`allow-ingress` 收窄为 `[istio-system]`；`deny-ai-writes` 1→82 path；新增 `storefront-web-sa`+`allow-storefront`、`admin-web-sa`+`allow-admin-web`、`allow-aftersales-inventory`（只放行 `VerifyRestockAuthorization`）；UAT 开 `ai.enabled/ragEnabled/ragBuild.enabled`；`check-ai-mesh.sh` 改用 repo proto（不扩 reflection 权限）并加 Order 写探针
 - 验证: release deployed rev 8；`check-ai-mesh.sh` 4/4（读 Catalog 允许；写 Catalog/Pricing/Order 均 PermissionDenied）；storefront SSR 200；admin-web 服务端代理 `/api/v1/`=200、`/api/admin/v1/`=401；`ai-rag-build-scheduled` 手动 Job Complete（42 docs）；`ai_kb_current` 与 `ai:rag:current` 一致；全部 Deployment ready
 - 已知限制（owner/expiry）: hash/mock UAT 口径；只验证 build 链路（hit@5/crash/rollback 属 `AI-RAG-LIVE-01`）；path 级授权（ADR-0001 残余风险 2）；owner `lead`/expiry 2026-12-31
-- 待办: round 2 复审；硬化候选（helm 管理对象禁止 kubectl apply、live AP 与 chart 渲染 diff 检查、旧 last-applied annotation）记 backlog；人类批准后合入
+- 待办: 人类批准后合入；硬化 backlog（helm 管理对象禁 kubectl apply、live AP 与 chart 渲染 diff、旧 last-applied annotation）；证据小修（`frontend-paths-after.txt` 的 SSR bytes、`kubectl-diff-preview.txt` 补 rev 8、evidence #4/#6 细节）；checkout/TCC live 冒烟按 known limitation
 - AC 位移: 无（不改 Spec AC；不声称 AC-VERIFIED）
-- 风险层/模型/轮次: R2; 模型: 权限矩阵 + UAT 部署; 轮次: 1/2（FAIL）+ round 2 待审; 升级: 无; 未决: 0
+- 风险层/模型/轮次: R2; 模型: 权限矩阵 + UAT 部署; 轮次: 2/2 PASS; 升级: 无; 未决: 0
 
 ### 2026-11-29 人类决定: AI-READY-UAT-01 - AI 生产就绪 = UAT；指标适度，不做硬性要求
 

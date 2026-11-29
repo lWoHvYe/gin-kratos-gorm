@@ -1,0 +1,88 @@
+--- /tmp/r7.yaml	2026-11-29 12:21:40
++++ /tmp/r8.yaml	2026-11-29 12:21:40
+@@ -176,6 +176,23 @@
+ kind: ServiceAccount
+ metadata:
+   name: dtm-sa
++  namespace: mall-uat
++  labels:
++    app.kubernetes.io/part-of: mall
++    app.kubernetes.io/managed-by: Helm
++    helm.sh/chart: mall-0.1.0
++automountServiceAccountToken: false
++
++---
++# Source: mall/templates/frontend.yaml
++# admin-web is a static SPA, but its Nginx pod proxies /api/v1/ to the gateway
++# and /api/admin/v1/ to admin for direct pod/port-forward access. That server
++# hop needs its own identity under the narrowed matrix (ADR-0001
++# §Compensating controls).
++apiVersion: v1
++kind: ServiceAccount
++metadata:
++  name: admin-web-sa
+   namespace: mall-uat
+   labels:
+     app.kubernetes.io/part-of: mall
+@@ -2526,6 +2543,7 @@
+         app.kubernetes.io/name: admin-web
+         app.kubernetes.io/instance: uat
+     spec:
++      serviceAccountName: admin-web-sa
+       containers:
+         - name: admin-web
+           image: mall/admin-web:dev
+@@ -3334,6 +3352,53 @@
+               - /api/v1/*
+ 
+ ---
++# Source: mall/templates/authorizationpolicy.yaml
++apiVersion: security.istio.io/v1
++kind: AuthorizationPolicy
++metadata:
++  name: allow-admin-web
++  namespace: mall-uat
++spec:
++  targetRefs:
++    - group: gateway.networking.k8s.io
++      kind: Gateway
++      name: mall-waypoint
++  action: ALLOW
++  rules:
++    - from:
++        - source:
++            principals:
++              - "cluster.local/ns/mall-uat/sa/admin-web-sa"
++      to:
++        - operation:
++            paths:
++              - /api/v1/*
++              - /api/admin/v1/*
++
++---
++# Source: mall/templates/authorizationpolicy.yaml
++apiVersion: security.istio.io/v1
++kind: AuthorizationPolicy
++metadata:
++  name: allow-aftersales-inventory
++  namespace: mall-uat
++spec:
++  targetRefs:
++    - group: gateway.networking.k8s.io
++      kind: Gateway
++      name: mall-waypoint
++  action: ALLOW
++  rules:
++    - from:
++        - source:
++            principals:
++              - "cluster.local/ns/mall-uat/sa/inventory-sa"
++      to:
++        - operation:
++            paths:
++              - /mall.v1.AfterSalesService/VerifyRestockAuthorization
++
++---
+ # Source: mall/templates/waypoint.yaml
+ apiVersion: gateway.networking.k8s.io/v1
+ kind: Gateway

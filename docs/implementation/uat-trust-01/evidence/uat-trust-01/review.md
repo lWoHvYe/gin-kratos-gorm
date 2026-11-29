@@ -1,5 +1,7 @@
 # UAT-TRUST-01 独立 R2 代码审查（review）
 
+> 状态：round 1 FAIL（§1–§10 保留原记录）；round 2 复审 **PASS（2/2）**，见文末「Round 2 复审」。
+
 | 项 | 值 |
 |---|---|
 | change_id | `UAT-TRUST-01` |
@@ -145,3 +147,68 @@
 - 未修改任何代码/配置/集群对象；只写了本文件与 `docs/review-tracking.md` 中 UAT-TRUST-01 条目的 `Reviewed-by`/`结论`/`待办` 字段。
 - 未给补丁；B1/B2 的修复机制由作者按 ADR-0001 决定，设计/范围问题回 ADR/人类。
 - 本次为 R2 第 1/2 轮；按宪法 20，同一问题 2 次 FAIL 必须停止/分类/重置。
+
+---
+
+## Round 2 复审（2026-11-29，rev 8；最终裁决：PASS 2/2）
+
+> 本节只复审 round 1 的失败项、新 diff 与 live rev 8；round 1 已确认成立的项不重审。PASS 不表示 AC-VERIFIED/Release；`release_status: NOT RELEASE`。
+
+### R2-1 结论
+
+**PASS（R2 2/2）**。round 1 的 B1/B2 均已关闭，未发现新的 blocker 或回归。rev 8 的 delta 与作者声明一致（1 个 Deployment + 2 个 AP + 1 个 SA），无镜像/端口/探针/其它 env 变更；`check-ai-mesh.sh` 仍 4/4，storefront SSR 仍 200，admin-web 服务端代理恢复为 200/401。
+
+### R2-2 范围
+
+- 新代码：`git diff a44e1e9..a8fd9ee -- deploy scripts` = `templates/frontend.yaml`（+`admin-web-sa`、admin-web `serviceAccountName`）与 `values.yaml`（+`allow-admin-web`、+`allow-aftersales-inventory`、denylist 注释纠正）；无 Go/迁移/其它 chart 变更。
+- 文档：`d97f87a`（plan/tasks/evidence/runbook/台账 + round-2 evidence 文件）；round-2 code head `a8fd9ee`。
+- live：`mall-uat` rev 8；只读查询 + `kubectl exec` 只读 GET + `bash scripts/check-ai-mesh.sh`；未创建其它 pod、未写对象。
+
+### R2-3 命令与结果
+
+| # | 检查 | 结果 |
+|---|---|---|
+| 1 | `helm -n mall-uat status uat` / `history` | deployed，REVISION 8；rev 7 superseded；rev 6 failed 历史不变 |
+| 2 | `helm get manifest --revision 7` vs `--revision 8` | 仅 4 个对象：新增 `admin-web-sa` SA、`allow-admin-web` AP、`allow-aftersales-inventory` AP；`admin-web` Deployment 加 `serviceAccountName`。无镜像/端口/probe/env 变更 |
+| 3 | `helm template ... > /tmp/uat-render8.yaml; kubectl diff -f /tmp/uat-render8.yaml` | 空（86 objects；exit 0） |
+| 4 | `kubectl get deploy admin-web -o jsonpath=...` / pod SA | `admin-web-sa`；pod `admin-web-7d4844b47-mrqfw` SA=`admin-web-sa`，Running |
+| 5 | `kubectl exec deploy/admin-web -- wget -S -O /dev/null http://127.0.0.1:8080/api/v1/products` | `HTTP/1.1 200 OK`（`Server: nginx/1.29.8`，`x-request-id` 来自 gateway） |
+| 6 | 同上 `/api/admin/v1/products` | `HTTP/1.1 401 Unauthorized`（应用层，不是 403/RBAC） |
+| 7 | host `port-forward svc/admin-web` 同样两条 | 200 / 401（与 pod 内一致） |
+| 8 | live `allow-admin-web` | principal `admin-web-sa`；paths `/api/v1/*`、`/api/admin/v1/*`；target `mall-waypoint`；Accepted |
+| 9 | live `allow-aftersales-inventory` | principal `inventory-sa`；唯一 path `/mall.v1.AfterSalesService/VerifyRestockAuthorization`；target `mall-waypoint`；Accepted |
+| 10 | 代码接线 | `cmd/inventory/main.go:66-74` dial aftersales + `SetAfterSalesClient`；`internal/services/inventory/restock.go:88` 调用该方法；与 AP 的 principal/path 一致 |
+| 11 | 全部 pod SA 扫描 | 17 个 Deployment + CronJob 均为专用 SA（`admin-web-sa`/`storefront-web-sa`/…），无 pod 使用 `default`；probe 用 `ai-sa` |
+| 12 | `bash scripts/check-ai-mesh.sh` | 4/4，exit 0；无 `ai-mesh-*` pod/CM 残留 |
+| 13 | ingress `/`、`/api/v1/products`、`/admin/` | 200（SSR 219989 bytes）、200、200 |
+| 14 | `allow-ingress` / `deny-ai-writes` | 仍 `["istio-system"]` / 82（rev 8 未改；`kubectl diff` 空覆盖） |
+| 15 | evidence head | `evidence.md` head=`a8fd9ee` ✓；round-2 表格除 §R2-6 两条外均可复现 |
+
+### R2-4 B1/B2 关闭判定
+
+- **B1（admin-web）关闭**：admin-web 已使用专用 `admin-web-sa`；`allow-admin-web` 精确放行其 Nginx 的两条服务端 proxy path；从 pod 内与 host port-forward 均 200/401（401 为 admin 应用层，非 RBAC 403）。round 1 的 403 不再出现；`docs/access.md` 的直连路径恢复。
+- **B2（allow-aftersales-inventory）关闭**：live AP 只放行 `inventory-sa` 的 `VerifyRestockAuthorization` 一个方法，与 `cmd/inventory/main.go` / `restock.go` 的唯一调用一致；无其它 inventory→aftersales 调用需要放宽。未创建 probe pod 做 live gRPC 200（任务限制），但 principal/path/绑定与代码接线一致，且该 path 当前仍是 latent（无调用方设置 `origin_warehouse_id`），规则本身正确。
+
+### R2-5 新 diff / 回归
+
+- rev7→rev8 的 helm manifest delta 只有上述 4 个对象；`kubectl diff` 空；无镜像/端口/probe/env 变更。
+- 调用方再扫描：所有 Deployment/CronJob 都有专用 SA，`default` SA 的对象无 pod 使用；round 1 的调用图（gateway/admin 全目标、order→payment/fulfillment/inventory/pricing/dtm、payment→order/inventory/pricing/dtm、aftersales→payment/inventory/order、seckill→inventory/order/payment、ai→只读、dtm→order/inventory/pricing、ingress→4 个前端）未变，两条新规则正好补上 round 1 的两个缺口；未发现新的遗漏调用方。
+- 残余（非 blocker）：CLI Job（`catalog-stock-rebuild`/`order-legacy-backfill`/`refund-commitment-release`）不在本 release 部署，若在集群内以 `default` SA 手动运行仍会被拒；属运维入口，不在本 change 的 live 矩阵内。
+
+### R2-6 非阻断（证据/文档，合入前修正即可）
+
+- `frontend-paths-after.txt` 的 `SSR status 200, bytes 647`：status 200 可复现，但 `storefront-web` pod 内 `wget -qO- http://127.0.0.1:3000/ | wc -c` = **219989**，ingress `/` 也是 219989 bytes；647 不是 SSR 页面的实际大小（可能是另一请求/瞬时页）。请重采该行或记录命令。**不改变 SSR 200 的结论**（本审查独立验证，且 HTML 含 API 商品名）。
+- `kubectl-diff-preview.txt` 仍是 rev 7 的预览；evidence §3 引用它说明 rev 8 = 4 个对象。该 delta 已由 `helm get manifest --revision 7/8` 独立证实，但未归档 rev 8 预览；建议补 `helm get manifest` 或新 preview。
+- evidence #4（pre-change ai-sa 探针）仍只引台账背景、无原始输出；#6（default SA）引用的文件不显示 pod SA 列；`git show 3491701:...frontend.yaml` 可证。属证据细节，非 live 不一致。
+- 无 checkout/TCC live 冒烟（round 1 已记；本 change 仍作为已知限制）。
+- hardening（helm 管理对象禁 kubectl apply、live AP 与 chart diff、旧 last-applied annotation）仍为 backlog，按治理不阻断。
+
+### R2-7 未覆盖
+
+- 写路径（下单/支付/TCC/退款/回库）的 live 端到端；B2 的 live gRPC 200；RAG hit@5/crash/rollback；AI 质量；`mall`（dev）实际升级；HA/备份。
+- 这些不改变本轮 PASS 的范围：PASS 只覆盖“round 1 两个 blocker 关闭 + rev 8 无回归 + 声明范围证据”。
+
+### R2-8 声明
+
+- 只改本文件与 `docs/review-tracking.md` 的 UAT-TRUST-01 条目字段；未改代码/配置/集群对象；未创建除 `check-ai-mesh.sh` 自带探针之外的 pod；该脚本对象已清理。
+- 本次为 R2 第 2/2 轮（最后一轮）；按宪法 20，不再有第三轮局部补丁。

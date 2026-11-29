@@ -17,9 +17,9 @@
 | 1 | `helm -n mall-uat list` = **failed**（rev 6，2026-11-22 10:54，AP `deny-ai-writes` conflict） | `helm-list-before.txt`、`helm-status-before.txt` |
 | 2 | live `deny-ai-writes` 只有 1 条 path（`CatalogService/CreateProduct`） | `ap-before/deny-ai-writes.yaml` |
 | 3 | live `allow-ingress` sources = `[istio-system, mall-uat]`（namespace-wide） | `ap-before/allow-ingress.yaml` |
-| 4 | `ai-sa` 实测可调 `PricingService/LockCoupon`、`OrderService/MarkPaid`（返回业务校验错误，非 PermissionDenied） | 探针在修复前的一次性 pod 中执行，输出见台账 `UAT-TRUST-01` 背景段；修复后 `gate-after.txt` 为 PermissionDenied |
+| 4 | `ai-sa` 实测可调 `PricingService/LockCoupon`、`OrderService/MarkPaid`（返回业务校验错误，非 PermissionDenied） | 探针在修复前的一次性 pod 中执行；**原始输出未归档**（审查已记），修复后由 `gate-after.txt` 覆盖（两项均 PermissionDenied） |
 | 5 | UAT `ai.enabled/ragEnabled/ragBuild.enabled=false`，无 `ai-rag-build` CronJob | `workloads-before.txt` |
-| 6 | 两个前端都以 `default` SA 运行（`kubectl get pod -o jsonpath` 实测：`storefront-web`、`admin-web` 的 `serviceAccountName` 为空） | `workloads-before.txt`；`sa-storefront-before.txt` 只证明 SA 当时不存在 |
+| 6 | 两个前端都以 `default` SA 运行（`kubectl get pod -o jsonpath` 实测：`storefront-web`、`admin-web` 的 `serviceAccountName` 为空） | `workloads-before.txt`；`frontend-template-before.txt`（`3491701` 的模板无 `serviceAccountName`）；`sa-storefront-before.txt` 只证明 SA 当时不存在 |
 | 7 | admin-web Nginx 服务端代理 `/api/v1/`→gateway、`/api/admin/v1/`→admin | `frontend/apps/admin-web/nginx.conf:12-25` |
 
 ## 2. 变更范围
@@ -44,7 +44,7 @@ helm -n mall-uat upgrade uat deploy/k8s/charts/mall -f deploy/k8s/uat/values-mal
   --server-side=true --force-conflicts --take-ownership --wait --timeout 8m
 ```
 
-两次升级前都用 `kubectl diff` 预演：rev 7 = 8 Deployment + CronJob + 5 AP + 1 SA；rev 8 = `admin-web` + 2 AP + 1 SA。见 `kubectl-diff-preview.txt`。
+两次升级前都用 `kubectl diff` 预演：rev 7 = 8 Deployment + CronJob + 5 AP + 1 SA（`kubectl-diff-preview.txt`）；rev 8 = `admin-web` + 2 AP + 1 SA。rev 7→8 的 `helm get manifest` delta 只有这 4 个对象（`helm-manifest-diff-r7-r8.txt`）。
 
 ## 4. 验证矩阵（round 2，rev 8 实测）
 
@@ -60,7 +60,8 @@ helm -n mall-uat upgrade uat deploy/k8s/charts/mall -f deploy/k8s/uat/values-mal
 | `ai-sa` 写 Catalog | PermissionDenied | PermissionDenied | `gate-after.txt` |
 | `ai-sa` 写 Pricing | PermissionDenied | PermissionDenied | `gate-after.txt` |
 | `ai-sa` 写 Order | PermissionDenied | PermissionDenied | `gate-after.txt` |
-| storefront SSR | 200 | 200（647 bytes） | `frontend-paths-after.txt` |
+| storefront SSR 页面 | 200 | 200（219359 bytes，含商品名） | `frontend-paths-after.txt` |
+| storefront SSR → gateway API | 200 | 200（JSON 647 bytes） | `frontend-paths-after.txt` |
 | admin-web → gateway | 200 | 200 | `frontend-paths-after.txt` |
 | admin-web → admin | 401（应用层） | 401 | `frontend-paths-after.txt` |
 | AI 开关 | `AI_ENABLED/AI_RAG_ENABLED=true` | true/true | `ai-env-after.txt` |
@@ -86,4 +87,4 @@ helm -n mall-uat upgrade uat deploy/k8s/charts/mall -f deploy/k8s/uat/values-mal
 
 ## 7. 证据文件
 
-`ap-before/`、`ap-after/`、`helm-*-before/after.txt`、`workloads-before.txt`、`workloads-after.txt`、`serviceaccounts-after.txt`、`cronjobs-after.txt`、`kubectl-diff-preview.txt`、`gate-after.txt`、`frontend-paths-after.txt`、`ai-env-after.txt`、`rag-build-job*.txt`、`redis-alias-after.txt`、`sa-storefront-before.txt`、`head-before.txt`、`review.md`（审查者）。
+`ap-before/`、`ap-after/`、`helm-*-before/after.txt`、`helm-manifest-diff-r7-r8.txt`、`workloads-before.txt`、`workloads-after.txt`、`serviceaccounts-after.txt`、`cronjobs-after.txt`、`kubectl-diff-preview.txt`、`gate-after.txt`、`frontend-paths-after.txt`、`frontend-template-before.txt`、`ai-env-after.txt`、`rag-build-job*.txt`、`redis-alias-after.txt`、`sa-storefront-before.txt`、`head-before.txt`、`review.md`（审查者）。

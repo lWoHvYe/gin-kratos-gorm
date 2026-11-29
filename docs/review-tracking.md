@@ -1,15 +1,25 @@
+### 2026-11-29 人类决定: ERRCODE-CLOSE-01 - 放弃业务错误码 wire 变更（message 承载）
+
+- Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）
+- 决定: **B**——放弃 `ERRCODE-01` 的 wire 变更（新增 `reason` 字段）；SPEC-0001/0002 AC 的“返回 `CODE`”子句由 **message 承载**（PO 裁决）
+- 依据: `ERRCODE-01` R2 **2/2 FAIL**（`docs/review-tracking.md` 该条；`specs/0003-business-error-codes/evidence/errcode-01/review.md`）；分类=设计问题（`Metadata["reason"]` 与既有 `Details["reason"]` 同键；同一 reason 的 transport code 按调用点不同）+ 作者实现错误
+- 处理: `SPEC-0003` → **withdrawn**；`ADR-0013` → **Rejected/Withdrawn**（仅历史）；`scope-cut.md` §6 记录口径
+- known limitation: owner `PO`，expiry **2026-12-31**；重启条件——出现真实消费方（前端按码分支/运维按码告警），届时先出逐调用点事实表再开新 change
+- 影响: `ERRCODE-01` 关闭（未实现、无代码 diff）；T5 的错误码 known limitation 采用同一口径；**不改 AC 正文/状态**
+- AC 位移: 无
+
 ### 2026-11-29 契约变更: ERRCODE-01 - 业务错误码（SPEC-0003 v0.2 + ADR-0013）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-errcode-01`（独立 R2 契约审查；round 1 **FAIL** → v0.2 已修 → round 2 **FAIL**（2/2；B1/B4 同根因二次 FAIL）；见 `specs/0003-business-error-codes/evidence/errcode-01/review.md`）
 - 级别: 契约变更; 阶段: Spec; base..head: `21b79e6..ea876b0`（v0.1 `5880d1e`，v0.2 `ea876b0`；无代码 diff）
 - Spec 和 ADR: `specs/0003-business-error-codes/spec.md` **v0.2-draft**；`docs/adr/0013-business-error-codes.md` **Proposed**（v0.1 的 0012 已撤销）
 - 声称受影响的其他 Spec 的 AC: SPEC-0002 AC-39/41/44/45/46/47/50/51/56/57/59/60/62/64/65/67/70/71（正文含 §5.6 码或 §5.6 映射指向）；SPEC-0001 v1.7 为 historical、无错误码表（其 `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED` 是谓词值，不进闭集）
-- 结论: **FAIL（2/2，已停止）**；4 blocker：R2-B1 transport 单值映射与现状冲突、R2-B2 `Metadata["reason"]` 与既有 `Details["reason"]` 同键、R2-B3 BFF 仅在部分分支保留 metadata/consumer-only 码无 BFF 出口、R2-B4 AC 列表（漏 AC-48、误含 51/60）。**治理分类**：主因=设计问题（B2/B3）+ 作者实现错误（B1/B4，round 1 B3/B6 同根因二次）；按 AGENTS §2.4/宪法 20 **交人类决定（重置/放弃/降级）**，不做第三版补丁；release_status: NOT RELEASE
+- 结论: **CLOSED（2/2 FAIL 后人类决定放弃）**——4 blocker 见 review.md；治理分类=设计问题+作者实现错误；人类 2026-11-29 选 **B（放弃 wire 变更，message 承载）**，见 `ERRCODE-CLOSE-01`；未实现、无代码 diff；release_status: NOT RELEASE
 - 决定: `code` 与 `ErrorInfo.Reason` 不变；reason 走 `ErrorInfo.Metadata["reason"]` + BFF 顶层 `reason`（闭集 22 + `INTERNAL`，=SPEC-0002 §5.6）；BFF 传播不重推导；无行为变更；按服务分批迁移
 - 未决: 4（R2-B1–R2-B4；其中 B2 是 wire 键设计、B1 是映射模型，均需人类裁决方向）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 待办: **等待人类决定**：(A) 重置为新 change（新 wire 键、无 transport 映射表、先做逐调用点事实表）；(B) 放弃 wire 变更，AC 的 code 子句按 message 承载记 known limitation；(C) 暂停。决定前不实现、不第三版补丁
+- 待办: 无（已关闭）；重启条件与 owner/expiry 见 `ERRCODE-CLOSE-01`
 - 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 2/2（FAIL；round 1 FAIL → round 2 FAIL）; 升级: 无; 未决: 0（作者声明）
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）

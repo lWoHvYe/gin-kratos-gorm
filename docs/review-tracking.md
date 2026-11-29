@@ -1,17 +1,18 @@
 ### 2026-11-29 实现变更: PAY-AC47-01 - 库存失败终止与 D-11 升级（R3 code-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
-- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `49c2e65..98534fb`
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；round 1 **FAIL** 3 blocker；见 `docs/implementation/PAY-AC47-01/evidence/review.md`）
+- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `49c2e65..eb70148`（round 1 `98534fb`；round 2 `eb70148`）（审查 HEAD `98534fb`；`98534fb..d8f8d0e` 仅 evidence/台账）
 - Spec 和 ADR: SPEC-0002 AC-47/INV-34；ADR-0007 §2.3/§2.4/§3.2/D-11；不改 Spec/ADR
 - 决策: 人类 2026-11-29——D-11 计时器归 Payment worker；错误按 gRPC 状态分类
-- 结论: 实现完成，**待独立 R3 审查**；AC-47 §15 仍 `未验证`；release_status: NOT RELEASE
+- 结论: **FAIL（round 1/2；3 blocker）**——B1 `checkOrderReady` 的 `HELD` `Confirm` 技术失败被标 definite → `abortForInventory`/取消/退款（AC-47 技术失败重试；`order/service.go:927-935`）；B2 D-11 对任何未处理 settlement 错误升级，非 Inventory 失败被以 `INVENTORY_NOT_READY` 取消/退款（AC-47 D-11 仅 Inventory 技术失败；`payment/settlement.go:158-185`；作者 D-11 测试用的是 Order unavailable）；B3 D-11 的 `CancelOrder` 无 Deadline，worker 可被挂起（C1 fail-closed；`settlement.go:169`）；AC-47 §15 仍 `未验证`；release_status: NOT RELEASE
 - 内容: 明确库存失败 → 订单 `CANCELLED`(INVENTORY_NOT_READY) + message 码；技术失败重试；D-11 2h 后 CancelOrder + cancel 退款 + DONE + 告警日志
-- 验证: payment `-race` PASS；order 全包 `-race` PASS；新测试覆盖明确/技术/D-11 前/后
-- 已知限制（owner/expiry）: D-11 默认 2h 可配；告警仅日志（AC-61）；BFF 文案未改；TCC 端到端未覆盖；owner `lead`/expiry 2026-12-31
+- 验证: 审查者复跑 payment AC-47 2/2 PASS、order AC-47 3/3 PASS、payment 全包 `-race` PASS 12.663s、order 全包 `-race` PASS 317.036s；三个 blocker 以 `go test -overlay` 独立复现 FAIL（HELD 技术失败 → status=CANCELLED/INVENTORY_NOT_READY；非 Inventory 失败 → cancel reason=INVENTORY_NOT_READY + refund；CancelOrder 无 deadline → runSettlementOnce 阻塞 >300ms）；`gofmt`/`git diff --check`/范围检查通过
+- 阻断项: 3（全部为库存失败/D-11 路径实际缺陷，非缺陷 0）
+- 已知限制（owner/expiry）: D-11 默认 2h 可配；告警仅日志（AC-61）；BFF 文案未改；TCC 端到端/取消竞态未覆盖；`checkOrderReady` HELD/MISSING、`TccConfirmMarkPaid` abort、CancelOrder 失败/超时、`INVENTORY_NOT_READY_WAIT` 非法值未单独覆盖；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: 独立 R3；人类合入
-- AC 位移: 无
-- 风险层/模型/轮次: R3; 模型: inventory error/order status/refund/task; 轮次: 0/2; 升级: 无; 未决: 0
+- 待办: 作者修 B1（HELD `Confirm` 用 `definiteInventoryFailure` 分类，技术失败重试）、B2（D-11 只对 Inventory 技术失败升级，或把扩展作为人类决策/known limitation 并同步测试）、B3（D-11 `CancelOrder` 加 Deadline，失败/超时 fail-closed）；补 TCC confirm abort、D-11 失败/超时、HELD/MISSING、INVENTORY_NOT_READY_WAIT 边界测试；重跑受影响状态并提交绑定新 HEAD 证据；下一轮独立复验；人类合入/Release
+- AC 位移: 无（AC-47 仍 **未验证**）
+- 风险层/模型/轮次: R3; 模型: inventory definite/transient/HELD confirm/order status/D-11 created_at/cancel refund/task; 轮次: **1/2**; 升级: 无; 未决: 0
 
 ### 2026-11-29 实现变更: PAY-AC41-01 - 重复支付信号与 dup 退款身份（R3 code-only）
 

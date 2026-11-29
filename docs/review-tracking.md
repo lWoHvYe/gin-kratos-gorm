@@ -10,7 +10,7 @@
 - 阻断项: 1（B3 单组多 shipment 整单金额）；B2 残留（`resolved_at_unix`/`shipmentEvent` 类型）为非阻断合同强化项
 - 已知限制（owner/expiry）: 多组/拆单（known）；同组多 shipment 金额（B3）；并发投递、`RunDisputeConsumer`/NATS JSON、`source` 旧 producer 回退、Payment 退款执行/CHAIN-03；`after_sales.source='USER'`、`order.paid_cent` vs captured、`GetOrder` 无 deadline；既有 2 个失败非本 change；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: 作者修 B3（按 shipment/组分配金额，或明确把同组多 shipment 排除并 human/known limitation）；补 `resolved_at_unix` registry 必填/`shipmentEvent` 类型、并发/消费者 JSON/旧 source 回退测试；重跑 aftersales 定向 + base 对照；人类合入/Release；CHAIN-03 harness
+- 待办: **B3/B2 残留 2-FAIL 停止**；分类：实现遗漏（B3 同组多 shipment 无金额/拆单模型；B2 registry 类型/必填遗漏）；交人类决定：契约扩展 / SCOPED 收口 / 针对性重置
 - AC 位移: 无（AC-58 仍 **有引用**；本 review 补充 AfterSales 一段证据，不升级已验证）
 - 风险层/模型/轮次: R3; 模型: dispute event/after_sales/idempotency key/contract; 轮次: **2/2**; 升级: 无; 未决: 0（1 blocker B3 + B2 残留）
 

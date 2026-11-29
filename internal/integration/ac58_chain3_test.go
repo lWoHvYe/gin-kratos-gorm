@@ -115,10 +115,14 @@ func TestAC58FourServiceDisputeToRefund(t *testing.T) {
 	if err := order.HandlePaymentRefundedJSON(ctx, orderSvc, refundPayload); err != nil {
 		t.Fatalf("order refund projection: %v", err)
 	}
-	// NOTE: the POST admission path does not create a refund_applications row
-	// (only the PRE/TCC/zereo paths do), so "DONE" is not asserted here; the
-	// order-level projection below is the authoritative check. This gap is
-	// declared in the evidence (SCOPED).
+	var applicationState string
+	if err := orderDB.QueryRow(`SELECT state FROM refund_applications WHERE refund_id = ?`, afterSaleNo).
+		Scan(&applicationState); err != nil {
+		t.Fatalf("refund application: %v", err)
+	}
+	if applicationState != "DONE" {
+		t.Fatalf("refund application state = %q, want DONE", applicationState)
+	}
 	var orderRefunded int64
 	var orderRefundStatus, orderRefundState string
 	if err := orderDB.QueryRow(`SELECT refunded_cent, refund_status, refund_state FROM orders WHERE order_no = 'ORD-CHAIN3'`).

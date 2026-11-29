@@ -569,6 +569,11 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 	if err := insertRefundCommitmentTx(ctx, tx, orderNo, groupNo, refundID, req.GetAmountCent(), composition); err != nil {
 		return nil, err
 	}
+	if !needsProbe && (result == refundResultPre || result == refundResultPost) {
+		if err := s.upsertRefundApplicationTx(ctx, tx, refundID, orderNo, groupNo, req.GetSource(), "", req.GetAmountCent(), result); err != nil {
+			return nil, err
+		}
+	}
 	if permit.state == permitNone && result == refundResultPre {
 		res, err := tx.ExecContext(ctx, `UPDATE order_shipping_permits
 			SET state = ?, version = version + 1, updated_at = NOW(3)
@@ -936,6 +941,50 @@ func zeroRefundableStatus(status string) bool {
 	}
 }
 
+// upsertRefundApplicationTx writes the group-refund execution application
+// (ADR-0007 §5.1): PRE/POST admissions own a PENDING row that payment.refunded
+// closes with DONE. REVIEW deliberately keeps O19's "no application row"
+// (the AfterSales task is the mirror). amount is the admitted group-goods cap;
+// freight is decided later by the refund calculator, so goods=amount/freight=0
+// satisfies chk_refund_app_amount and never claims freight money.
+func (s *Service) upsertRefundApplicationTx(ctx context.Context, tx *sql.Tx, refundID, orderNo, groupNo, source, batchID string, amount int64, admissionResult string) error {
+	source = strings.TrimSpace(source)
+	if source == "" {
+		source = "aftersale"
+	}
+	if !groupRefundSource(source) {
+		return nil
+	}
+	if admissionResult != refundResultPre && admissionResult != refundResultPost {
+		return nil
+	}
+	var batch any
+	if strings.TrimSpace(batchID) != "" {
+		batch = batchID
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO refund_applications
+		(refund_id, batch_id, source, order_no, group_no, non_effective_capture,
+		 amount_cent, goods_cent, freight_cent, state, admission_result, version)
+		VALUES (?, ?, ?, ?, ?, 0, ?, ?, 0, ?, ?, 1)
+		ON DUPLICATE KEY UPDATE admission_result = VALUES(admission_result), version = version + 1`,
+		refundID, batch, source, orderNo, groupNo, amount, amount, refundApplicationPending, admissionResult); err != nil {
+		return apperr.Internal("upsert refund application", err)
+	}
+	return nil
+}
+
+func groupRefundSource(source string) bool {
+	switch source {
+	case "aftersale", "system_shortage":
+		// TCC and zero already own their application writers (tcc_settlement /
+		// admitZeroRefund); letting this writer insert first would leave their
+		// batch/goods/freight fields empty.
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *Service) finishRemoteAdmission(ctx context.Context, row *refundAdmissionRow, source, batchID string) (*pb.AdmitRefundReply, error) {
 	if s.fulfillment == nil {
 		return nil, apperr.Unavailable("fulfillment client is required for consumed permits", nil)
@@ -1028,6 +1077,9 @@ func (s *Service) writeAdmissionTx2(ctx context.Context, row *refundAdmissionRow
 		return s.readBackAdmissionTx2(ctx, row)
 	}
 	if result == refundResultPre || result == refundResultPost {
+		if err := s.upsertRefundApplicationTx(ctx, tx, row.RefundID, row.OrderNo, row.GroupNo, source, batchID, row.AmountCent, result); err != nil {
+			return nil, err
+		}
 		if err := appendRefundAdmitted(ctx, tx, row.RefundID, row.OrderNo, row.GroupNo, result, row.AmountCent, row.Version+1, state); err != nil {
 			return nil, err
 		}

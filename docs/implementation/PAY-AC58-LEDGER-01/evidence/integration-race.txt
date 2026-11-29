@@ -1,0 +1,1 @@
+ok  	gin-kratos-gorm/internal/integration	14.414s

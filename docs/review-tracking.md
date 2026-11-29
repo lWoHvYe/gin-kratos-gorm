@@ -1,15 +1,15 @@
 ### 2026-11-29 实现变更: AI-RAG-LIVE-01 - UAT RAG live drill（crash/restart + build + rollback）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R3 审查）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ai-rag-live-01`（独立 R3；round 1 PASS；见 `docs/implementation/ai-rag-live-01/evidence/ai-rag-live-01/review.md`）
 - 级别: 实现变更; 阶段: 代码; base..head: `ed2d9ab..ed2d9ab`（**无代码 diff**；live drill 在该 HEAD 的 `mall-uat`）
 - Spec 和 ADR: 无 active Spec（AI）；`AI-READY-UAT-01`；`docs/ai-rag-rollback.md` §1–7
-- 结论: drill 完成，**待独立 R3 审查**；release_status: NOT RELEASE
+- 结论: **PASS**（R3 1/2，声明范围；无 blocker；独立 oracle: `make ai-rag-eval` 5/5 + `FT.SEARCH` + 复跑 crash/restart/rollback/roll-forward；见 `review.md`）；release_status: NOT RELEASE
 - 前置: `UAT-TRUST-01`（R2 2/2 PASS）后 UAT rev 8，AI/RAG 已开；起点 `ai_kb_v1795924742976298530`（42 docs）
 - 验证: hit@5 **5/5** 四次（baseline / crash-restart / build / rollback-after-reload）；删 AI pod → 新 pod 只 load 同 index、不重建、browse 200；`RAG_BUILD_FORCE=true` Job → 新 index `ai_kb_v1795926399987860145`（42 docs）+ alias/pointer 切换 + follower **15s** reload；rollback 四件套（alias/cache 11+2→0/pointer）→ follower **≤1m** reload → eval 恢复 → 回滚到最新；旧版本保留（42 keys，TTL -1，7d 注册表裁剪）
 - 已知限制（owner/expiry）: hash/mock UAT 口径；只验证 retrieval（grounded/refusal 不做门槛）；`mall_ai_rag_documents`/`versions` 在 follower 恒 0（build-only gauge）；单节点单副本；未构造失败 build/并发 build。owner `lead`/expiry 2026-12-31
-- 待办: 独立 R3 审查；人类批准后合入；硬化/观察项按 `AI-READY-UAT-01`
+- 待办: 人类批准后合入；硬化 backlog `make ai-rag-live-check`（index/alias/pointer/reload/eval 一致性）；已知限制按 owner `lead`/expiry 2026-12-31 跟踪；非阻断注记见 `review.md` §5/§7
 - AC 位移: 无（不改 Spec AC；不声称 AC-VERIFIED）
-- 风险层/模型/轮次: R3; 模型: RAG index/alias/pointer/follower + eval; 轮次: 0/2; 升级: 无; 未决: 0
+- 风险层/模型/轮次: R3; 模型: RAG index/alias/pointer/follower + eval; 轮次: 1/2 PASS; 升级: 无; 未决: 0
 
 ### 2026-11-29 实现变更: UAT-TRUST-01 - mall-uat 恢复可信（权限矩阵落地 + failed release 修复 + AI/RAG 开启）
 

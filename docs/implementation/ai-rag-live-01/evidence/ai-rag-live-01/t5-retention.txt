@@ -5,6 +5,6 @@ ai_kb_v1795926399987860145: 42
 -1
 == TTL sample (new version key) ==
 -1
-== alias ==
+== FT._LIST ==
 ai_kb_v1795926399987860145
 ai_kb_v1795924742976298530

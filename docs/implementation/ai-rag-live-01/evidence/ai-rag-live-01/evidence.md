@@ -33,9 +33,9 @@ eval 接入：`kubectl -n mall-uat port-forward svc/gateway 18080:8080`、`svc/a
 
 - 删除 `ai-598f7bbdb6-72bqz`；新 pod `ai-598f7bbdb6-2n89c` Running/ready。
 - 新 pod 只 load：`ai rag follower loaded current version ... prefix ai_kb_v1795924742976298530:`，**未重建**（`FT._LIST` 仍 1 个 index）。
-- hit@5 = **5/5**；browse `GET /api/v1/products` = 200。
+- hit@5 = **5/5**；读路径（admin token）`products/cart/orders/addresses` 均 200。
 
-证据：`t2-crash-restart.txt`、`t2-new-pod-log.txt`、`t2-eval-after-restart.txt`。
+证据：`t2-crash-restart.txt`、`t2-new-pod-log.txt`、`t2-eval-after-restart.txt`、`t2-browse-after-restart.txt`。
 
 ## 3. T3 build（`RAG_BUILD_FORCE=true`）
 
@@ -59,13 +59,16 @@ eval 接入：`kubectl -n mall-uat port-forward svc/gateway 18080:8080`、`svc/a
 | hit@5（reload 后复跑） | **5/5** |
 | 回滚后回滚到最新（恢复 UAT 到最新版本） | 04:28:55 reload 到 `ai_kb_v1795926399987860145:` |
 
-证据：`t4-rollback.txt`、`t4-follower-reload.txt`、`t4-eval-after-rollback.txt`、`t4-roll-forward.txt`。
+证据：`t4-rollback.txt`、`t4-follower-reload.txt`、`t4-eval-after-rollback.txt`、`t4-roll-forward.txt`、`t4-final-state.txt`。
+
+注：flush 前的计数（q=11、sem=2）来自 drill 当时的命令输出，未单独归档；归档的是 flush 后 `0/0`。cache TTL q=5m、sem=10m，rollback 后的 eval 会重新填充（复审时实测 5/1，属正常）。
 
 ## 5. T5 metrics / 保留 / 日志
 
 - `mall_ai_rag_search_total{mode="cache"}` 5→6（一次 search 后 +1）；`hybrid` 15；`empty/truncated/rebuild_failures` 均为 0。
 - `mall_ai_rag_documents` / `mall_ai_rag_versions` 在 AI follower 上为 **0**：这两个 gauge 只在 build 路径设置（`internal/services/ai/rag.go:148,476`），follower 不设置 → 不是 follower 的健康信号（见已知限制）。
 - 保留：两个版本各 42 keys 均存在；key `TTL=-1`（保留由 `pruneVersions` 的 7 天 dual-write 注册表裁剪完成，不是 key TTL）。
+- 观察项（审查者发现）：drill 前（03:54）有 13 条 `rag index is not ready` dead-letter；04:08 reconcile 后 42 docs 与 catalog（36+6）一致。owner `lead`；expiry 2026-12-31；不阻断本次 drill。
 - DB：本 drill 不写 MySQL；无 schema/数据变更。
 
 证据：`t5-metrics-before.txt`、`t5-metrics-after.txt`、`t5-retention.txt`。
@@ -85,4 +88,4 @@ eval 接入：`kubectl -n mall-uat port-forward svc/gateway 18080:8080`、`svc/a
 
 ## 8. 证据文件
 
-`t1-*`（baseline/eval）、`t2-*`（crash/restart）、`t3-*`（build）、`t4-*`（rollback/roll-forward）、`t5-*`（metrics/retention）。
+`t1-*`（baseline/eval）、`t2-*`（crash/restart/browse）、`t3-*`（build）、`t4-*`（rollback/roll-forward/final state）、`t5-*`（metrics/retention）、`review.md`（审查者）。

@@ -24,15 +24,16 @@ func commitmentStateVersion(t *testing.T, db *sql.DB, refundID string) (string, 
 // re-ordered rejection path cannot silently skip the assertion.
 func TestAC62ReleaseMatrixZeroState(t *testing.T) {
 	type matrixCase struct {
-		name        string
-		commitment  string
-		amount      int64 // defaults to 1000; >= 100000 requires a second reviewer
-		mutate      func(req *RefundCommitmentReleaseRequest)
-		setup       func(t *testing.T, db *sql.DB)
-		wantErr     string // empty means "any error is enough"
-		wantState   string
-		wantVersion int64
-		wantRelease int
+		name             string
+		commitment       string
+		amount           int64 // defaults to 1000; >= 100000 requires a second reviewer
+		mutate           func(req *RefundCommitmentReleaseRequest)
+		setup            func(t *testing.T, db *sql.DB)
+		wantErr          string // empty means "any error is enough"
+		wantState        string
+		wantVersion      int64
+		wantRelease      int
+		wantNoCommitment bool
 	}
 	cases := []matrixCase{
 		{name: "settled commitment", commitment: commitmentSettled, wantErr: "REFUND_COMMITMENT_CONFLICT",
@@ -67,6 +68,82 @@ func TestAC62ReleaseMatrixZeroState(t *testing.T) {
 				}
 			},
 			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		// Input-validation branches of validateReleaseAuthorization.
+		{name: "missing release_id", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.ReleaseID = "" },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "missing refund_id", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.RefundID = "" },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "missing authorization_id", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.AuthorizationID = "" },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "missing operator", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.Operator = "" },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "missing authorized_by", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.AuthorizedBy = "" },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "missing evidence_ref", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.EvidenceRef = "" },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "non-positive amount", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.AmountCent = 0 },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "illegal reason code", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.ReasonCode = "NOT_A_REASON" },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "zero authorized_at", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.AuthorizedAt = time.Time{} },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "future authorized_at", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.AuthorizedAt = time.Now().UTC().Add(2 * time.Hour) },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "zero expires_at", commitment: commitmentReserved,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.ExpiresAt = time.Time{} },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "missing reviewed_at over threshold", commitment: commitmentReserved, amount: 100000,
+			mutate:    func(req *RefundCommitmentReleaseRequest) { req.ReviewedBy = "director" },
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		{name: "reviewed_at outside window", commitment: commitmentReserved, amount: 100000,
+			mutate: func(req *RefundCommitmentReleaseRequest) {
+				req.ReviewedBy = "director"
+				req.ReviewedAt = req.AuthorizedAt.Add(-time.Hour)
+			},
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
+		// State/idempotency branches.
+		{name: "commitment not found", wantNoCommitment: true, wantRelease: 0},
+		{name: "illegal commitment state", commitment: "PENDING",
+			wantState: "PENDING", wantVersion: 1, wantRelease: 0},
+		{name: "release_id already used", commitment: commitmentReserved,
+			setup: func(t *testing.T, db *sql.DB) {
+				if _, err := db.Exec(`INSERT INTO refund_commitment_releases
+					(release_id, refund_id, amount_cent, authorization_id, operator, authorized_by,
+					 reason_code, evidence_ref, authorized_at)
+					VALUES ('REL-R-MATRIX','R-MATRIX',1000,'AUTH-OLD','ops','lead','MANUAL_ABANDON','E',NOW(3))`); err != nil {
+					t.Fatal(err)
+				}
+			},
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 1},
+		{name: "refund already released", commitment: commitmentReserved,
+			setup: func(t *testing.T, db *sql.DB) {
+				if _, err := db.Exec(`INSERT INTO refund_commitment_releases
+					(release_id, refund_id, amount_cent, authorization_id, operator, authorized_by,
+					 reason_code, evidence_ref, authorized_at)
+					VALUES ('REL-OLD','R-MATRIX',1000,'AUTH-OLD','ops','lead','MANUAL_ABANDON','E',NOW(3))`); err != nil {
+					t.Fatal(err)
+				}
+			},
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 1},
+		{name: "USER_WITHDRAW with pending application", commitment: commitmentReserved,
+			mutate: func(req *RefundCommitmentReleaseRequest) { req.ReasonCode = "USER_WITHDRAW" },
+			setup: func(t *testing.T, db *sql.DB) {
+				if _, err := db.Exec(`INSERT INTO refund_applications (refund_id, source, order_no, state)
+					VALUES ('R-MATRIX','aftersale','ORD-REL','PENDING')`); err != nil {
+					t.Fatal(err)
+				}
+			},
+			wantState: commitmentReserved, wantVersion: 1, wantRelease: 0},
 	}
 
 	for _, tc := range cases {
@@ -77,7 +154,9 @@ func TestAC62ReleaseMatrixZeroState(t *testing.T) {
 			if amount == 0 {
 				amount = 1000
 			}
-			seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-MATRIX", amount, tc.commitment)
+			if !tc.wantNoCommitment {
+				seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-MATRIX", amount, tc.commitment)
+			}
 			if tc.setup != nil {
 				tc.setup(t, db)
 			}
@@ -90,9 +169,11 @@ func TestAC62ReleaseMatrixZeroState(t *testing.T) {
 			} else if tc.wantErr != "" && !strings.Contains(err.Error(), tc.wantErr) {
 				t.Fatalf("%s: error = %v, want %s", tc.name, err, tc.wantErr)
 			}
-			state, version := commitmentStateVersion(t, db, "R-MATRIX")
-			if state != tc.wantState || version != tc.wantVersion {
-				t.Fatalf("%s: commitment = %s/%d, want %s/%d", tc.name, state, version, tc.wantState, tc.wantVersion)
+			if !tc.wantNoCommitment {
+				state, version := commitmentStateVersion(t, db, "R-MATRIX")
+				if state != tc.wantState || version != tc.wantVersion {
+					t.Fatalf("%s: commitment = %s/%d, want %s/%d", tc.name, state, version, tc.wantState, tc.wantVersion)
+				}
 			}
 			if n := countRows(t, db, `SELECT COUNT(*) FROM refund_commitment_releases WHERE refund_id = 'R-MATRIX'`); n != tc.wantRelease {
 				t.Fatalf("%s: release rows = %d, want %d", tc.name, n, tc.wantRelease)

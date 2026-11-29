@@ -123,3 +123,79 @@ TEST_MYSQL_DSN='.../mall_ac58_rev_ro?parseTime=true' \
 3. **证据缺口**：金额/待审精确状态/零元/并发/`RunDisputeConsumer` 未测；`source=USER`、`GetOrder` deadline、多组 known limitation 需明确。既有 2 个失败在 base `3a2f774` 复现，非本 change。
 
 作者需修 B1/B2（短键/哈希、事件契约字段或明确临时契约并升级），补金额/状态/零元/并发/消费者 JSON 测试，并重跑 aftersales 定向与 base 对照；不得把既有失败当本 change PASS。**release_status: NOT RELEASE；AC-58 仍 `有引用`；合入/Release 由人类决定。**
+
+---
+
+# Round 2（2026-11-29，head `45f5176`；最终轮）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC58-CHAIN-02` |
+| 级别 / 阶段 / 风险层 | 实现变更（AfterSales/Fulfillment/registry）/ **代码** / **R3** |
+| 任务书 base..head | `3a2f774..45f5176`（代码 `c658b33`；`c658b33..45f5176` 仅 evidence/台账） |
+| 审查时仓库 HEAD | `45f5176` |
+| 审查者 | `reviewer-pay-ac41-01`（同域复用；只读；只追加本段并更新台账/AC-58 验收表） |
+| 裁决 | **FAIL（round 2/2；1 新 blocker B3 + B2 残留 + 证据缺口）** |
+| 未覆盖（SCOPED 边界） | 单组多 shipment 的整单金额分配（B3）；`resolved_at_unix` 的 registry 必填（B2 残留）；并发投递；`RunDisputeConsumer`/NATS JSON；`source` 旧 producer 回退；Payment 退款执行/CHAIN-03；多组 known；AC-58 仍 `有引用` |
+| release_status | **NOT RELEASE**；AC-58 仍 `有引用`、未验证 |
+
+## R2.0 结论摘要
+
+**B1（key 截断碰撞）已关闭；B2 主路径（producer/consumer/registry dispute_id+status）已关闭，但 registry 仍漏 `resolved_at_unix`；新发现 B3：同一单组订单的两个不同 shipment，第一张 1000 全额售后单会占满 captured，第二张被 `CreateAfterSale` 以 `after-sale amount 1000 exceeds remaining refundable amount 0` 拒绝，`RunDisputeConsumer` 把它当 InvalidArgument → 永久（DLQ），第二笔争议无售后单。**
+
+- **B1 关闭**：`disputeAfterSaleKey` 优先 `DISPUTE:<dispute_id>`，无 id 回退 shipment，>64 用 sha256 缩写（`dispute_consumer.go:105-119`）；列/`clientRequestID` 的 64 截断不再作用于本 key。`TestAC58DisputeKeyIsBoundedAndUnique` PASS；`client_request_id=DISPUTE:501`。
+- **B2 主路径关闭**：producer 补 `DisputeID/Status/ResolvedAtUnix`（`fulfillment/delivery.go:160-172,772-780`）；registry 要求 `dispute_id/status`（`registry.go:378`）；consumer 以 `Status` 为准、`Source` 回退（`dispute_consumer.go:69-75`）；`fulfillment` + `platform/events` 全包 PASS。
+- **B3（新 blocker）**：B1 修复后，B1 overlay 的两个不同 shipment 不再碰撞（key 不同），但第二笔 `CreateAfterSale` 因第一笔已 reserved 1000 而失败；消费者对 `InvalidArgument` 返回 `consumer.Permanent`（`dispute_consumer.go:56-62`），第二笔争议永久无售后单。overlay 输出：`INVALID_ARGUMENT: after-sale amount 1000 exceeds remaining refundable amount 0`。
+- **B2 残留**：ADR §18.8 的 `resolved_at_unix` 仍未列入 registry 必填；`shipmentEvent` 类型也没有 `dispute_id`/`resolved_at_unix`（`DisputeID` 被加到了 `inventoryEvent`，`registry.go:73`），required 检查只对 raw JSON key 生效。oracle：`ValidateJSON("shipment.dispute_resolved", {shipment_no,order_no,dispute_id,status})` 通过（缺 `resolved_at_unix` 仍接受）。
+
+## R2.1 独立复跑
+
+```bash
+export GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOMODCACHE=$PWD/.tmp/modcache \
+       GOPATH=$PWD/.tmp/gopath GOFLAGS=-mod=readonly
+TEST_MYSQL_DSN='.../mall_ac58_r2?parseTime=true' \
+  go test -race ./internal/services/aftersales -run 'TestAC58' -count=1 -v
+# PASS TestAC58DisputeUpheldCreatesPendingAfterSale / TestAC58DisputeKeyIsBoundedAndUnique / TestAC58ZeroOrderDisputeSkipped
+go test -race ./internal/platform/events -count=1
+# ok
+TEST_MYSQL_DSN='.../mall_ac58_r2_ff?parseTime=true' go test -race ./internal/services/fulfillment -count=1
+# ok 10.387s（fulfillment-race.txt 101 RUN）
+```
+
+- B1 overlay（旧 `TestReviewAC58DisputeKeyTruncationCollides`，两 shipment 无 `DisputeID`）现在**不是 key 碰撞**，但第二笔在金额处失败：`INVALID_ARGUMENT: after-sale amount 1000 exceeds remaining refundable amount 0`。key 不同（sha 路径正确），所以 B1 的“截断碰撞”关闭；暴露的是 **B3**。
+- `TestAC58` 已补 `amount=1000`、`status=REQUESTED`、`client_request_id=DISPUTE:501`（≤64）、零元跳过；作者证据补强成立。
+
+## R2.2 B3 — 单组多 shipment 的第二笔争议无售后单（资金/售后）
+
+**违反**：AC-58 的 AfterSales 因果边应覆盖每个争议 shipment；plan/evidence 的 known limitation 只写“多组订单（`len(FulfillmentGroups)>1`）”，未声明同组多 shipment；人类决策“金额=已支付”对同一订单的多 shipment 全额重复预留不可行。
+
+**代码/事实**：
+
+- `createDisputeAfterSale` 用 `ExpectedAmountCent: order.GetPaidCent()`（`aftersales/dispute_consumer.go:97-99`）——每张售后单都是整单已支付金额。
+- `CreateAfterSale` 用 `capturedForOrder`（`settlement.go:49-66`）与 `reserveAmountTx` 占用 captured 剩余；第一张全额售后单 reserved 1000，第二张 available=0，`computedCent > available` 后 `reserveAmountTx` 返回 `InvalidArgument`（`service.go:270-320`）。
+- `RunDisputeConsumer` 把 `InvalidArgument`/`FailedPrecondition` 转 `consumer.Permanent`（`dispute_consumer.go:56-62`），第二笔争议进 DLQ，不再重试；用户第二笔 shipment 争议没有售后单/退款。
+
+**可达性**：同一履约组可拆多个 shipment（同组多次发货/多包裹）；每个 shipment 的 post-receipt dispute 都会发 `shipment.dispute_resolved`。`FulfillmentGroups` 只有 1 个时 `validateAgainstOrder` 不拒（`service.go:129-131` 只在 >1 组时拒），消费者会走到金额冲突。
+
+**复现**：B1 overlay 的两个 shipment（`longOrder`+`longShipA/B`）现在 key 不同；第一笔成功、第二笔 `INVALID_ARGUMENT: after-sale amount 1000 exceeds remaining refundable amount 0`。作者 `TestAC58DisputeKeyIsBoundedAndUnique` 只测 `disputeAfterSaleKey`，没有真正建两张售后单，因此未发现 B3。
+
+**说明**：这不是“多组 known limitation”已覆盖的场景；需要按 shipment/组分配金额、或明确声明同组多 shipment 不进入本消费者（known limitation + owner/expiry），不能以 key 修复代替。
+
+## R2.3 B2 残留 / 范围
+
+- **B2 主路径**：producer 已按 ADR §18.8 补 `dispute_id/status/resolved_at_unix`；registry 要求 `dispute_id/status`；consumer 用 `status`；`fulfillment`+`platform/events` 全包 PASS；当前只有 Fulfillment 一个 producer，未发现其他 producer/consumer 因收紧失败。
+- **残留**：ADR §18.8 的 `resolved_at_unix` 仍不是 registry 必填；`shipmentEvent` 类型无 `dispute_id`/`resolved_at_unix`，`DisputeID` 被加到 `inventoryEvent`（`registry.go:73`），required 只检查 raw key。oracle 显示缺 `resolved_at_unix` 仍通过；建议补齐，否则 ADR 对齐不完整。
+- **plan/scope**：`3a2f774..45f5176` 只含 aftersales/fulfillment/registry/tests/docs，无迁移/proto/Spec；但 plan 的 `baseline_impact`/允许路径仍只写 aftersales+cmd（round 1 文本），未同步 fulfillment/registry；属文档不一致（非 blocker）。
+- **`source=USER`**、`order.paid_cent` vs captured、`GetOrder` 无 deadline：round 1 的观察仍在，未在本轮处理。
+
+## R2.4 证据 / 既有失败
+
+- aftersales 既有 2 失败在 base `3a2f774` 同样失败（race / effective amount），非本 change；aftersales 全包仍红，不能声称全包 PASS。
+- `fulfillment` + `platform/events` 全包 `-race` PASS（101 RUN）；`TestAC58` 3/3 PASS。
+- 仍未覆盖：并发投递、`RunDisputeConsumer`/NATS JSON、`source` 旧 producer 回退、单组多 shipment 金额（B3）、多组、Payment 退款执行/CHAIN-03；AC-58 仍 `有引用`。
+
+## R2.5 结论
+
+**FAIL（round 2/2；1 新 blocker B3 + B2 残留 + 证据缺口）。** B1 的 key 截断碰撞已修；B2 的 producer/consumer/registry 主路径已按 ADR §18.8 对齐（但 registry 漏 `resolved_at_unix`，且类型字段未落到 `shipmentEvent`）。B3 是真实售后缺口：同一单组订单的多 shipment 都发全额 1000 售后单，第二张被 captured 余量拒绝并永久 DLQ，用户第二笔争议没有售后单/退款；plan/evidence 的 known limitation 只覆盖多组，未覆盖同组多 shipment。
+
+作者需修 B3（按 shipment/组分配金额，或明确把同组多 shipment 排除并 human/known limitation），补 `resolved_at_unix` registry 必填/`shipmentEvent` 类型、并发/消费者 JSON/旧 source 回退测试；重跑 aftersales 定向 + base 对照。**release_status: NOT RELEASE；AC-58 仍 `有引用`；合入/Release 由人类决定。**

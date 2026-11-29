@@ -1,0 +1,42 @@
+HEAD: c8195736eb586b7c19d4bf788621a3ea28b8b990
+date: 2026-11-30T07:46:49+08:00
+cmd: go test -p 1 ./internal/integration ./internal/services/aftersales -run 'TestAC58|TestZero' -count=1 -v
+invalid log level: , switching to default: INFO
+=== RUN   TestAC58FourServiceDisputeToRefund
+--- PASS: TestAC58FourServiceDisputeToRefund (4.70s)
+=== RUN   TestAC58DisputeUpheldThenRefundKeepsReceipt
+--- PASS: TestAC58DisputeUpheldThenRefundKeepsReceipt (2.50s)
+PASS
+ok  	gin-kratos-gorm/internal/integration	7.294s
+=== RUN   TestAC58MultiGroupCreatesPerGroupAfterSale
+--- PASS: TestAC58MultiGroupCreatesPerGroupAfterSale (0.42s)
+=== RUN   TestAC58MissingGroupFailsClosed
+--- PASS: TestAC58MissingGroupFailsClosed (0.37s)
+=== RUN   TestAC58ReopenUsesRemaining
+--- PASS: TestAC58ReopenUsesRemaining (0.44s)
+=== RUN   TestAC58DisputeKeyIsBoundedAndUnique
+--- PASS: TestAC58DisputeKeyIsBoundedAndUnique (0.00s)
+=== RUN   TestAC58ZeroOrderDisputeSkipped
+--- PASS: TestAC58ZeroOrderDisputeSkipped (0.37s)
+=== RUN   TestAC58UnknownGroupFailsClosed
+--- PASS: TestAC58UnknownGroupFailsClosed (0.32s)
+=== RUN   TestZeroAfterSaleRefundTaskCompletesWithoutPayment
+--- PASS: TestZeroAfterSaleRefundTaskCompletesWithoutPayment (0.35s)
+=== RUN   TestZeroAfterSaleCancelFailureRetriesWithoutS19
+--- PASS: TestZeroAfterSaleCancelFailureRetriesWithoutS19 (0.40s)
+=== RUN   TestZeroAfterSaleS19WrittenThenCrashIsIdempotent
+--- PASS: TestZeroAfterSaleS19WrittenThenCrashIsIdempotent (0.47s)
+=== RUN   TestZeroReturnRefundRequiresRestockBeforeAdmission
+--- PASS: TestZeroReturnRefundRequiresRestockBeforeAdmission (0.44s)
+=== RUN   TestZeroRefundTaskExhaustionFailsPermanent
+--- PASS: TestZeroRefundTaskExhaustionFailsPermanent (0.57s)
+=== RUN   TestZeroRefundDoesNotRequirePaymentClient
+--- PASS: TestZeroRefundDoesNotRequirePaymentClient (0.37s)
+=== RUN   TestZeroAfterSaleEndToEndCreateApproveRefundWithoutPayment
+--- PASS: TestZeroAfterSaleEndToEndCreateApproveRefundWithoutPayment (0.56s)
+=== RUN   TestZeroAfterSaleApprovalRejectsPositiveAmount
+--- PASS: TestZeroAfterSaleApprovalRejectsPositiveAmount (0.36s)
+=== RUN   TestZeroSystemShortageRefundUsesZeroTask
+--- PASS: TestZeroSystemShortageRefundUsesZeroTask (0.43s)
+PASS
+ok  	gin-kratos-gorm/internal/services/aftersales	5.952s

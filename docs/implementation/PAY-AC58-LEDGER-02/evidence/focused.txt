@@ -1,0 +1,18 @@
+HEAD: c8195736eb586b7c19d4bf788621a3ea28b8b990
+date: 2026-11-30T07:47:12+08:00
+cmd: go test -p 1 ./internal/services/order -run 'TestAdmitRefundEmptySourceRejected|TestRefundReleaseSourceMapping|TestAdmitRefundUnsupportedReleaseSourceRejects|TestPaymentRefundedOverAdmittedAmount|TestPaymentRefundedUnderAdmittedAmount|TestPaymentRefundedSettlesCommitmentApplicationAndBatch' -count=1 -v
+invalid log level: , switching to default: INFO
+=== RUN   TestPaymentRefundedSettlesCommitmentApplicationAndBatch
+--- PASS: TestPaymentRefundedSettlesCommitmentApplicationAndBatch (0.55s)
+=== RUN   TestPaymentRefundedOverAdmittedAmountKeepsApplicationPending
+--- PASS: TestPaymentRefundedOverAdmittedAmountKeepsApplicationPending (0.57s)
+=== RUN   TestPaymentRefundedUnderAdmittedAmountClosesApplicationDone
+--- PASS: TestPaymentRefundedUnderAdmittedAmountClosesApplicationDone (0.52s)
+=== RUN   TestRefundReleaseSourceMapping
+--- PASS: TestRefundReleaseSourceMapping (0.00s)
+=== RUN   TestAdmitRefundUnsupportedReleaseSourceRejects
+--- PASS: TestAdmitRefundUnsupportedReleaseSourceRejects (0.78s)
+=== RUN   TestAdmitRefundEmptySourceRejected
+--- PASS: TestAdmitRefundEmptySourceRejected (0.56s)
+PASS
+ok  	gin-kratos-gorm/internal/services/order	3.087s

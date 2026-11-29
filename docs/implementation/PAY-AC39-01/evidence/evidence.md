@@ -7,8 +7,8 @@
 | 风险层 | R3 code-only（已有批准 Spec/ADR） |
 | 依据 | SPEC-0002 AC-39；ADR-0007 §2.1–§2.4、§3.2、§5.4、§4.1 |
 | base | `1ed66df`（plan；代码基线 `8a738aa`） |
-| head | `PENDING`（round 2；round 1 `5b243a1`） |
-| 结论 | 实现完成，**待独立 R3 审查**；AC-39 仍"有引用"，不是 AC-VERIFIED |
+| head | `PENDING`（round 3；round 1 `5b243a1`，round 2 `9da9e25`） |
+| 结论 | 实现完成，**待独立 R3 审查**；SPEC-0002 §15.1 的 AC-39 仍为 `未验证`（Review 未升级），本 change 不声称升级 |
 
 ## 变更
 
@@ -29,7 +29,7 @@
 | 回调金额不符 | 回调 ack；intent `SUCCEEDED`、`captured_cent=800`；任务 `PENDING`→`DONE` | PASS（`TestAC39MismatchedCaptureIsRefundedPaymentLevel`） |
 | 支付级退款 | `refunds.idempotency_key=pay:<no>:mismatch`、reason `payment mismatch`；outbox `non_effective_capture=true`、`refund_id` 同 key | PASS（同上） |
 | 非生效记账 | `payment_duplicate_captures` 行 `REFUNDED`、refund_id=`pay:<no>:mismatch` | PASS（同上） |
-| 回归 | payment 全包 `-race` **72/72 PASS**；order 全包 `-race` PASS | PASS（`payment-race.txt`、`order-race.txt`） |
+| 回归 | payment 全包 `-race` **73/73 PASS**；order 全包 `-race` PASS | PASS（`payment-race.txt`、`order-race.txt`） |
 
 ## Round 2（B1–B3 修复）
 
@@ -38,6 +38,12 @@
 | B1 直接回退路径用 intent 金额 | `markPaidDirect`/TCC 分支改传 `capturedAmount(in)`（渠道实际捕获）；fake MarkPaid 按 `paid_cent != pay_cent` 拒绝，测试断言 `lastPaidCent=800`（非 1000） | `TestAC39MismatchedCaptureIsRefundedPaymentLevel` |
 | B2 默认 TCC 写路径仍少付 | `TccTryMarkPaid`/`TccConfirmMarkPaid` 改用 `paidAmount`（精确相等） | `TestAC39TccMarkPaidRequiresExactAmount` |
 | B3 非生效捕获进入订单聚合 | `GetPaymentByOrder` 跳过 `payment_duplicate_captures` 中的 payment_no；`Refund` 的 `order_refunded_cent` 用 `NOT EXISTS` 排除 | `TestAC39NonEffectiveCaptureExcludedFromOrderAggregates`（captured 1000/refunded 0，退款后 order_refunded_cent=200） |
+
+## Round 3（B4：RefundBatch 结构化修复）
+
+- 抽出 `repo.orderRefundedCent`（`NOT EXISTS payment_duplicate_captures`），`Refund` 与 `RefundBatch` 共用；`GetPaymentByOrder` 继续用 `nonEffectivePaymentNos` 跳过。
+- 测试扩展：同一混合订单先 `RefundBatch(200)` → `order_refunded_cent=200`，再 `Refund(200)` → `400`；非生效 800 始终不计入。
+- 全量读路径盘点：`grep 'SUM(refunded_cent)'` 仅剩 helper 内一处。
 
 ## 已知限制（owner/expiry）
 

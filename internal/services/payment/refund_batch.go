@@ -222,10 +222,9 @@ func (s *Service) RefundBatch(ctx context.Context, req *pb.RefundBatchRequest) (
 				}
 			}
 
-			var orderRefunded int64
-			if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(refunded_cent), 0)
-				FROM payment_intents WHERE order_no = ?`, in.OrderNo).Scan(&orderRefunded); err != nil {
-				return apperr.Internal("sum order refunds", err)
+			orderRefunded, err := r.orderRefundedCent(ctx, tx, in.OrderNo)
+			if err != nil {
+				return err
 			}
 			for _, item := range newItems {
 				result := results[item.refundID]

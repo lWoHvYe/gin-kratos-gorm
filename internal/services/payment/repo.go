@@ -359,3 +359,18 @@ func (r *repo) nonEffectivePaymentNos(ctx context.Context, q querier, orderNo st
 	}
 	return out, rows.Err()
 }
+
+// orderRefundedCent is the order-level refunded aggregate. Non-effective
+// captures (duplicate/mismatch, tracked in payment_duplicate_captures) never
+// count towards it (ADR-0007 §4.1); all order-level readers must use this.
+func (r *repo) orderRefundedCent(ctx context.Context, q querier, orderNo string) (int64, error) {
+	var total int64
+	if err := q.QueryRowContext(ctx, `SELECT COALESCE(SUM(i.refunded_cent), 0)
+		FROM payment_intents i
+		WHERE i.order_no = ? AND NOT EXISTS (
+			SELECT 1 FROM payment_duplicate_captures c WHERE c.payment_no = i.payment_no)`,
+		orderNo).Scan(&total); err != nil {
+		return 0, apperr.Internal("sum order refunds", err)
+	}
+	return total, nil
+}

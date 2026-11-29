@@ -116,6 +116,23 @@ func TestAC39MismatchedCaptureIsRefundedPaymentLevel(t *testing.T) {
 	}
 }
 
+func lastOrderRefundedCent(t *testing.T, db *sql.DB, paymentNo string) int64 {
+	t.Helper()
+	var payload string
+	if err := db.QueryRow(`SELECT payload FROM outbox_events
+		WHERE aggregate_id = ? AND event_type = 'payment.refunded'
+		ORDER BY id DESC LIMIT 1`, paymentNo).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	var fact struct {
+		OrderRefundedCent int64 `json:"order_refunded_cent"`
+	}
+	if err := json.Unmarshal([]byte(payload), &fact); err != nil {
+		t.Fatal(err)
+	}
+	return fact.OrderRefundedCent
+}
+
 // AC-39/ADR §4.1: a non-effective (mismatch) capture never enters the
 // order-level captured/refunded aggregates.
 func TestAC39NonEffectiveCaptureExcludedFromOrderAggregates(t *testing.T) {
@@ -138,24 +155,21 @@ func TestAC39NonEffectiveCaptureExcludedFromOrderAggregates(t *testing.T) {
 		t.Fatalf("order aggregate = captured %d / refunded %d, want 1000 / 0 (non-effective excluded)",
 			got.GetCapturedCent(), got.GetRefundedCent())
 	}
+	if _, err := svc.RefundBatch(ctx, &pb.RefundBatchRequest{
+		PaymentNo: "PAY-AC39-E", BatchId: "B-AC39-1", ExpectedTotalCent: 200, Reason: "aftersale",
+		Items: []*pb.RefundBatchItem{{RefundId: "R-AC39-B1", AmountCent: 200}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastOrderRefundedCent(t, db, "PAY-AC39-E"); got != 200 {
+		t.Fatalf("RefundBatch order_refunded_cent = %d, want 200 (non-effective 800 excluded)", got)
+	}
 	if _, err := svc.Refund(ctx, &pb.RefundRequest{
 		PaymentNo: "PAY-AC39-E", AmountCent: 200, Reason: "aftersale", IdempotencyKey: "R-AC39-E1",
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var payload string
-	if err := db.QueryRow(`SELECT payload FROM outbox_events
-		WHERE aggregate_id = 'PAY-AC39-E' AND event_type = 'payment.refunded'
-		ORDER BY id DESC LIMIT 1`).Scan(&payload); err != nil {
-		t.Fatal(err)
-	}
-	var fact struct {
-		OrderRefundedCent int64 `json:"order_refunded_cent"`
-	}
-	if err := json.Unmarshal([]byte(payload), &fact); err != nil {
-		t.Fatal(err)
-	}
-	if fact.OrderRefundedCent != 200 {
-		t.Fatalf("order_refunded_cent = %d, want 200 (non-effective 800 excluded)", fact.OrderRefundedCent)
+	if got := lastOrderRefundedCent(t, db, "PAY-AC39-E"); got != 400 {
+		t.Fatalf("Refund order_refunded_cent = %d, want 400 after two 200 refunds", got)
 	}
 }

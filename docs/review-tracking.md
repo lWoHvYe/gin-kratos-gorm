@@ -1,7 +1,7 @@
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-04 - Order 投影接缝 + 断言加强（R3）
 
 - Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
-- 级别: 实现变更（test-only + 导出 JSON seam）; 阶段: 代码; base..head: `1bc69ce..PENDING`
+- 级别: 实现变更（test-only + 导出 JSON seam）; 阶段: 代码; base..head: `1bc69ce..6401056`
 - Spec 和 ADR: SPEC-0002 AC-58；无契约变更
 - 结论: 实现完成，待独立 R3；release_status: NOT RELEASE
 - 内容: 新增 `order.HandlePaymentRefundedJSON`；harness 读 `payment.refunded` → 投影；断言订单 refunded 1000/REFUNDED/FULL、after-sale REFUND_ONLY/1000/DISPUTE:*/G1

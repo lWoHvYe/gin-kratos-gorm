@@ -6,7 +6,7 @@
 | 级别 | 实现变更（test-only；无生产代码/迁移/proto） |
 | 关联 | `specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
 | base | `7cae2c5` |
-| head | `2360ef6`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`） |
+| head | `68c95c2`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 AC-53 测试 `68c95c2`） |
 | 阶段 | 代码 |
 | 结论 | B0/B1/B2a/B2b-1/B2b-2/B3 完成；**B1 = 2/2 SCOPED-PASS；B2a = 2/2 PASS；B2b-1 = 1/2 PASS；B2b-2 = 2/2 PASS；B3（AC-40/53/55 证据绑定）待审**（仅声明范围，不代表相关 AC 整体已验证）；不声称 AC-VERIFIED、不是 Release |
 
@@ -92,16 +92,18 @@
 | 40 | 零元短路不调 Payment | `refund_admission_integration_test.go:449` `TestAdmitRefundSystemZeroShortCircuit` | `DONE/PRE/0`；`payments.getCalls/listCalls=0`；application/admission 行 `source=system_zero` | PASS |
 | 40 | 有捕获 intent 不得走零元 | `legacy_resolution_worker_test.go:77` `TestLegacyZeroGateCapturedIntentIsNotZero` | 拒绝、`reason=LEGACY_PAYMENT_UNRESOLVED`、排队 1 行、未写 settlement | PASS |
 | 40 | 零元身份/捕获冲突 | `legacy_resolution_integration_test.go:141` `TestLegacyResolutionZeroIdentityAndCapturedZeroConflict` | 冲突拒绝、不写零元身份 | PASS |
+| 40 | 有捕获 24h 分支不得 `EXPIRED_ZERO` | `legacy_resolution_worker_test.go:115` `TestLegacyExpiryBranches` | `capture_unshipped -> COMPENSATING`、`capture_shipped -> EXPIRED_FINANCE`（无捕获才 `EXPIRED_ZERO`） | PASS |
 | 53 | 非生效捕获不计订单额度 | `refund_consumer_integration_test.go:169` `TestPaymentRefundedIgnoresNonEffectiveCapture` | commitment 仍 `RESERVED`、application/batch 不变、`orders.refunded_cent=0` | PASS |
 | 53 | 未知 `refund_id` 只投影订单 | `refund_consumer_integration_test.go:210` `TestPaymentRefundedUnknownRefundIDProjectsOrderOnly` | 订单 `PARTIALLY_REFUNDED/PARTIAL/1000`；无 commitment/application | PASS |
-| 53 | 多 intent 聚合（Payment 事实） | `payment/settlement_integration_test.go:155` `TestGetPaymentByOrderAggregatesCapturedIntents` | 聚合 captured 金额，只读 | PASS |
+| 53 | **Order 级多 intent 整单判定** | `order/t5_ac53_test.go` `TestAC53MultiIntentOrderLevelProjection` | 两个 intent 先后退 6000/4000：订单级聚合驱动 `PARTIALLY_REFUNDED` → `REFUNDED`；回放旧聚合不降级 | PASS |
+| 53 | 多 intent 聚合（Payment 事实，补充） | `payment/settlement_integration_test.go:155` `TestGetPaymentByOrderAggregatesCapturedIntents` | 聚合 captured 金额，只读 | PASS |
 | 55 | 无成功事实：保持 | `tcc_reconcile_integration_test.go:159` `TestTccReconcileWorkerLeavesOutstandingWithoutFact` | batch `ADMITTED`、commitments `RESERVED`、order `0/REFUNDING` | PASS |
 | 55 | 部分成功：保持 REFUNDING | `tcc_reconcile_integration_test.go:89` `TestTccReconcileWorkerKeepsRefundingForPartialBatch` | batch `PAYING`、G1 `SETTLED`/G2 `RESERVED`、order `6000/PARTIALLY_REFUNDED/REFUNDING` | PASS |
 | 55 | 丢失事件补投影 | `tcc_reconcile_integration_test.go:44` `TestTccReconcileWorkerSettlesLostEventsAndProjectsOrder` | 补投影到 REFUNDED，不重复退款 | PASS |
 | 55 | 与事件不重复计数 | `tcc_reconcile_integration_test.go:248` `TestTccReconcileWorkerDoesNotDoubleCountWithEvent` | 事件+worker 只结一次 | PASS |
 | 55 | 并发幂等 | `tcc_reconcile_integration_test.go:190` `TestTccReconcileWorkerConcurrentIsIdempotent` | 并发不重复 | PASS |
 
-证据：`b3-order-race.txt`（14 RUN / 14 PASS / 0 FAIL / 0 SKIP）、`b3-payment-race.txt`（4/4/0/0）。
+证据：`b3-order-race.txt`（21 RUN / 21 PASS / 0 FAIL / 0 SKIP，含 `TestLegacyExpiryBranches` 与 `TestAC53MultiIntentOrderLevelProjection`）、`b3-payment-race.txt`（4/4/0/0）。
 
 > **未覆盖**：AC-40 的“正金额捕获退款”分支受 **AC-39 FEATURE-GAP**（渠道捕获≠`pay_cent` 不退款）阻塞，不在 T5；AC-55 的零元例外由 AC-67/68 的证据覆盖（本批未重复）。AC-40/53/55 均不得据此标整体 AC-VERIFIED。
 

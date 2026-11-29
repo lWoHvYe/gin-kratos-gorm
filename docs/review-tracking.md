@@ -1,3 +1,12 @@
+### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
+
+- Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）
+- 决定: **A 策略**——SPEC-0002 **v1.13 冻结为最终基线**；**T5 只补证据**（`EVIDENCE-READY` + `TEST-GAP`），`FEATURE-GAP`/`BLOCKED` 不进 T5；新范围进新 spec，不回填 0002
+- 规则: 不再新增/修改 AC、INV、addendum（例外：live 缺陷或人类产品决定，须单独 change_id 并写明来源）；每条 DEFERRED 必须有 owner/expiry 且 UAT 不覆盖；一个 workstream 同时一个 change
+- 依据: `specs/0002-payment-settlement-admission/scope-cut.md`；`T5-UNFREEZE-01`；T5 重审分类
+- 影响: T5 范围收敛为"补证据"；AC-62/63/64/66 等依赖 T2/T3/T4 的保持 DEFERRED；**不改变 AC 正文/状态/§15**；Release 仍 `NOT RELEASE`
+- AC 位移: 无
+
 ### 2026-11-29 人类决定: T5-UNFREEZE-01 - T5（PAY-SETTLE 证据矩阵）解冻
 
 - Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）

@@ -22,14 +22,14 @@
 |---|---|---|---|---|---|
 | P0-1 | **合入/推送 8 个 commit** | `git log origin/main..HEAD` | 未推送 | merge/push；Release 另议 | 人类 |
 | P0-2 | ~~v5 治理草案决策~~ | [PROMOTED](archive/2026-11-29-v5-draft/PROMOTED.md) | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
-| P0-3 | **T5（PAY-SETTLE）冻结/解冻** | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | 冻结；AC-62/69/71 有引用 | 解冻则补 T5 矩阵；不解冻则 AC-62/69/71 保持有引用 | 人类 |
+| P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**（2026-11-29 `T5-UNFREEZE-01`）；`PAY-T5-01` 已补 E/T 证据 | 人类合入；AC-62/69/71 仍“有引用” | 人类 |
 | P0-4 | **Release** | 台账 | `NOT RELEASE` | 当前不满足（AC-27 SCOPED-PASS；AC-62/69/71/61 有引用；T5 冻结） | 人类 |
 
 ## 2. P1 — 高优先（spec/AI 收口）
 
 | # | 事项 | 来源 | 状态 | 下一步 |
 |---|---|---|---|---|
-| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；T5 audit | T5 冻结；AC-62/69/71 有引用 | 解冻后补 T5；`PAY-OPS-MANUAL-02` 已 SCOPED-PASS |
+| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；[T5 plan](implementation/PAY-T5-01/plan.md) | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；AC-62/69/71 仍“有引用” | 人类合入；F/B 12 条与 AC-58 因果链按 owner/expiry 跟踪 |
 | P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | open：只“未关闭”，无告警路径 | code/test（读模型告警）；独立 change |
 | P1-3 | **explicit `Refund` RPC 重开 `FAILED_PERMANENT`** | ADR-0007 §4.1；B-2 | ADR 无代码 guard；人类接受 known limitation | 另立 R3 代码 change（拒绝重开/要求新 refund_id）；同步 ADR/AC |
 | P1-4 | **AI hardening #1：RAG Job/CronJob UAT crash/restart drill** | [ai-hardening-review](ai-hardening-review.md) | **done**：`AI-RAG-LIVE-01` R3 PASS（crash/restart + build + rollback） | 人类合入；失败 build/并发 build 仍为观察项 |
@@ -76,7 +76,7 @@
 ## 5. “做了一半”清单（按可收口性）
 
 1. **AI hardening 5 项**：RAG live drill 已收口（`AI-RAG-LIVE-01` R3 PASS）；#2–#5 仍是观察项。
-2. **T5（PAY-SETTLE）**：冻结，卡 AC-62/69/71。
+2. **T5（PAY-SETTLE）**：已解冻并补 E/T 证据（`PAY-T5-01`）；F/B 12 条、AC-58 因果链（`PAY-AC58-CHAIN-01`）、AC-43 CANCELLED 分支另行。
 3. **AC-27 P1**：AC-27A 告警、explicit Refund RPC（各一个独立 change）。
 4. **`aftersales-0012`**：方案待批、未实施。
 5. **Seckill S4**：HA/load/WAF/自动对账。
@@ -116,5 +116,5 @@ git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD | 
 
 1. P0-1 人类合入/推送 8 个 commit（含 `UAT-TRUST-01`、`AI-RAG-LIVE-01`）。
 2. P1-5 AI hardening #2（浏览器 E2E）或 P1-6 Phase 6 指标（UAT 口径，各自独立 change）。
-3. P1-1 T5 或 P1-2/P1-3 AC-27 P1（二选一先做，各自独立 change；T5 需人类决定）。
+3. P1-2/P1-3 AC-27 P1（T5 已收口；二者各自独立 change）。
 4. P2 的 AC-61/部署 LIVE/Seckill S4/Frontend/`aftersales-0012`；P3 的 P3 deferred。

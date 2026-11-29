@@ -769,3 +769,58 @@ FAIL。**B4-B1 的“收缩声明”可接受**：AC-58 因果链需要跨服务
 
 - **FAIL（B4 2/2）**：B4-B2 的 Trigger 第二次拒绝零状态断言仍缺；B4-B1 的收缩可接受，AC-58 因果链列为未覆盖（SCOPED-PASS 半段），不是 blocker。
 - 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。
+
+---
+
+# B4 Round 3 复审（2026-11-29，head `634444e`；人类授权针对性修复后）
+
+| 项 | 值 |
+|---|---|
+| 复审范围 | 人类授权的 1 行修复 + `634444e` + B4 evidence 重跑 |
+| 审查绑定 | 测试 `634444e`；证据 `81720dc`（docs/ledger）；工作区 HEAD `81720dc`；`git diff 634444e..HEAD -- internal/` 为空 |
+| 裁决 | **FAIL（B4 3/3）** |
+| 前序批次 | B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS |
+| Blockers | **B4-B2 残留（第三处）**：`SuccessAndIdempotent` 的 changed-auth/changed-reviewed-at 拒绝后无零状态断言 |
+
+## B4-R3-1 结论
+
+FAIL。1 行修复正确：`TestReleaseCommitmentTrigger` 的 PENDING 第二次拒绝后、`UPDATE ... REJECTED` 前已调用 helper（`:221`）；Trigger 路径已补全。但“其它拒绝路径”仍有一处漏调：`TestReleaseCommitmentSuccessAndIdempotent` 在成功释放后用 changed `ExpiresAt`/`ReviewedAt` 两次拒绝（`:98-107`），之后只断言 order/permit/group/refunded，**未再断言 commitment `RELEASED/version=2`、release 行仍=1**；该测试的 `:95` 只覆盖了同请求幂等，不覆盖这两个“变更授权后的拒绝”。
+
+## B4-R3-2 Blocker
+
+### B4-B2-R3（阻断）SuccessAndIdempotent 的 changed-auth 拒绝后未断言“仍只有一次释放”
+
+- 位置：`internal/services/order/refund_commitment_release_integration_test.go:98-107`（拒绝），`:108-125`（后续断言）。
+- 现状：
+  - 初始释放后 `:84-86` 查 release 行=1；同请求幂等后 `:95-97` 再查=1；
+  - `:99-102` changed `ExpiresAt` 被拒，`:103-107` changed `ReviewedAt` 被拒；
+  - 之后只检查 order status/settlement/permit/group/refunded（`:108-125`），没有再次查 `refund_commitment_releases`/commitment state/version。
+- 影响：一个回归在两个 changed-auth 拒绝路径上写第二行 release（或改 commitment）仍会 PASS；AC-62 “同一 `refund_id` 重复提交返回首次结果、不重复释放/不改变额度”的零状态没有覆盖这两个路径。`assertReleaseRejectedNoStateChange` 不适用（该承诺已 `RELEASED/version=2`，helper 期望 `version=1`/release 行=0），因此需要一个新的 post-success 断言：commitment 仍 `RELEASED/version=2`、`refund_commitment_releases` 仍=1、order/permit/group 不变。
+- 修法（测试断言，不改生产代码）：在 `:107` 之后补上述断言（或扩展 helper 接受 `wantVersion`/`wantReleaseRows`，在 SuccessAndIdempotent 用 `RELEASED/2/1`）。
+- 复现：
+  ```bash
+  TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b4r4?parseTime=true&loc=UTC' \
+  go test -race ./internal/services/order -run 'TestReleaseCommitmentSuccessAndIdempotent' -count=1 -v
+  # PASS，但 changed-auth 拒绝后无零状态断言
+  ```
+
+## B4-R3-3 已核验/AC-58 判断
+
+- **1 行修复正确**：`TestReleaseCommitmentTrigger:218-221` 在 PENDING 第二次拒绝后、`UPDATE` 前调用 helper；helper 检查 commitment 状态/version、release 行、orders/permits，满足 B4-B2 的 Trigger 路径。
+- 其它 5 条路径：`RejectsSettled`、`SecondReview`（两次拒绝后）、`ExpiredAndMismatch`、`Trigger` 第一次+第二次、`AuthorizationReuse` 均有 helper（或成功路径断言）；仅 `SuccessAndIdempotent` 的 changed-auth/reviewed-at 两个拒绝漏掉 post-success 零状态断言。
+- **AC-58 收缩可接受**：仓库无跨服务测试基座（无服务间 `_test` import、无第二 DSN）；AC-58 因果链需新 harness，属新范围，不在 T5。保留 AC-58 只覆盖“receipt 保留”半段；因果链：未覆盖，owner `lead`/expiry 2026-12-31，建议 `PAY-AC58-CHAIN-01`。本审查不将其作为 B4 blocker，但 AC-58 不得整体 AC-VERIFIED。
+- AC-62 known limitation（普通售后跨服务 task 校验，owner lead/expiry 2026-12-31）与 SPEC §15 一致，不阻断。
+- 证据：B4-order 18/18/0/0（11.934s）、B4-fulfillment 1/1（1.554s）与 `b4-*` 一致；`test-counts` 18/18、1/1。
+
+## B4-R3-4 复跑命令
+
+| # | 命令 | 结果 |
+|---|---|---|
+| 1 | `b4-order-race.txt:1` 的 18-test `-run` + 完整 DSN（DB `mall_order_t5b4r3`） | **18 PASS / 0 FAIL / 0 SKIP**；`ok ... 11.934s` |
+| 2 | `b4-fulfillment-race.txt:1` 的 1-test `-run` + 完整 DSN（DB `mall_fulfillment_t5b4r3`） | **1 PASS / 0 FAIL / 0 SKIP**；`ok ... 1.554s` |
+| 3 | `go test -race ./internal/services/order -run 'TestReleaseCommitmentSuccessAndIdempotent' -count=1 -v` | PASS；changed-auth 拒绝后无零状态断言 |
+
+## B4-R3-5 裁决与台账
+
+- **FAIL（B4 3/3，人类授权轮次重置后）**：Trigger 1 行修复正确；但 `SuccessAndIdempotent` 的 changed-auth/reviewed-at 拒绝仍缺 post-success 零状态断言。AC-58 收缩可接受，因果链未覆盖（SCOPED-PASS 半段），不是 blocker。
+- 只写本文件与 `docs/review-tracking.md` 中 PAY-T5-01 条的 `Reviewed-by`/`结论`/`待办`/轮次；未改代码/测试。

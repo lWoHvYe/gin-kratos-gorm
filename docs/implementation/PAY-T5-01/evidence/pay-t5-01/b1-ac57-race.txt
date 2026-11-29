@@ -1,4 +1,5 @@
+# cmd: TEST_MYSQL_DSN=mall_fulfillment_t5b1 go test -race ./internal/services/fulfillment -run TestAC57 -count=1 -v
 === RUN   TestAC57ReceiptGates
---- PASS: TestAC57ReceiptGates (0.67s)
+--- PASS: TestAC57ReceiptGates (0.54s)
 PASS
-ok  	gin-kratos-gorm/internal/services/fulfillment	1.848s
+ok  	gin-kratos-gorm/internal/services/fulfillment	1.717s

@@ -1,7 +1,7 @@
-invalid log level: , switching to default: INFO
+# cmd: TEST_MYSQL_DSN=mall_payment_t5b1b go test -race ./internal/services/payment -run TestAC43 -count=1 -v
 === RUN   TestAC43CallbackPersistsCaptureAndSettlementTask
---- PASS: TestAC43CallbackPersistsCaptureAndSettlementTask (0.25s)
+--- PASS: TestAC43CallbackPersistsCaptureAndSettlementTask (0.22s)
 === RUN   TestAC43SettlementResumesAfterLeaseExpiry
---- PASS: TestAC43SettlementResumesAfterLeaseExpiry (1.46s)
+--- PASS: TestAC43SettlementResumesAfterLeaseExpiry (1.41s)
 PASS
-ok  	gin-kratos-gorm/internal/services/payment	2.883s
+ok  	gin-kratos-gorm/internal/services/payment	2.809s

@@ -62,6 +62,17 @@ func RunDisputeConsumer(ctx context.Context, client *mq.Client, svc *Service, lo
 	}
 }
 
+// HandleDisputeResolvedJSON decodes a raw shipment.dispute_resolved payload and
+// runs the handler. It is the seam the cross-service harness (and any
+// non-NATS caller) uses without naming the event type.
+func HandleDisputeResolvedJSON(ctx context.Context, svc *Service, payload []byte) error {
+	var event disputeResolvedEvent
+	if err := json.Unmarshal(payload, &event); err != nil {
+		return consumer.Permanent(err)
+	}
+	return HandleDisputeResolved(ctx, svc, event)
+}
+
 // HandleDisputeResolved is the testable handler behind the consumer.
 func HandleDisputeResolved(ctx context.Context, svc *Service, event disputeResolvedEvent) error {
 	if strings.TrimSpace(event.OrderNo) == "" || strings.TrimSpace(event.ShipmentNo) == "" {

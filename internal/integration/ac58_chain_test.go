@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -278,6 +279,68 @@ func TestAC58DisputeUpheldThenRefundKeepsReceipt(t *testing.T) {
 	}
 	if orderStatus != "PAID" || permitState != "CONSUMED" {
 		t.Fatalf("order/permit after refund = %s/%s, want PAID/CONSUMED", orderStatus, permitState)
+	}
+
+	// Idempotent replay: the same refund_id must not create a second
+	// admission/commitment.
+	replay, err := orderSvc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
+		RefundId: "AS-CHAIN", OrderNo: "ORD-CHAIN", GroupNo: "G1", AmountCent: 1000, Source: "aftersale",
+	})
+	if err != nil || replay.GetResult() != "POST_SHIP_ALLOWED" {
+		t.Fatalf("idempotent replay = (%v, %v), want POST_SHIP_ALLOWED", replay.GetResult(), err)
+	}
+	// Concurrent duplicate: the ledger must stay single.
+	var wg sync.WaitGroup
+	concurrentErrs := make([]error, 2)
+	for i := range concurrentErrs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			_, concurrentErrs[i] = orderSvc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
+				RefundId: "AS-CHAIN", OrderNo: "ORD-CHAIN", GroupNo: "G1", AmountCent: 1000, Source: "aftersale",
+			})
+		}(i)
+	}
+	wg.Wait()
+	succeeded := 0
+	for _, err := range concurrentErrs {
+		if err == nil {
+			succeeded++
+		}
+	}
+	if succeeded == 0 {
+		t.Fatalf("concurrent replay all failed: %v", concurrentErrs)
+	}
+	var admissions, commitments int
+	if err := orderDB.QueryRow(`SELECT COUNT(*) FROM order_refund_admissions WHERE order_no = 'ORD-CHAIN'`).Scan(&admissions); err != nil {
+		t.Fatal(err)
+	}
+	if err := orderDB.QueryRow(`SELECT COUNT(*) FROM order_refund_commitments WHERE order_no = 'ORD-CHAIN'`).Scan(&commitments); err != nil {
+		t.Fatal(err)
+	}
+	if admissions != 1 || commitments != 1 {
+		t.Fatalf("ledger after replay/concurrency = %d admissions / %d commitments, want 1/1", admissions, commitments)
+	}
+	// Negative: a refund beyond the committed amount is rejected and writes
+	// nothing for that refund_id.
+	if _, err := orderSvc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
+		RefundId: "AS-CHAIN-OVER", OrderNo: "ORD-CHAIN", GroupNo: "G1", AmountCent: 5000, Source: "aftersale",
+	}); err == nil {
+		t.Fatal("over-amount refund was accepted")
+	}
+	var overRows int
+	if err := orderDB.QueryRow(`SELECT COUNT(*) FROM order_refund_admissions WHERE refund_id = 'AS-CHAIN-OVER'`).Scan(&overRows); err != nil {
+		t.Fatal(err)
+	}
+	if overRows != 0 {
+		t.Fatalf("rejected over-amount refund wrote %d admission rows", overRows)
+	}
+	var cancelledLogs int
+	if err := orderDB.QueryRow(`SELECT COUNT(*) FROM order_status_logs WHERE order_no = 'ORD-CHAIN' AND to_status = 'CANCELLED'`).Scan(&cancelledLogs); err != nil {
+		t.Fatal(err)
+	}
+	if cancelledLogs != 0 {
+		t.Fatalf("refund wrote %d CANCELLED status rows", cancelledLogs)
 	}
 
 	// Fulfillment side: the receipt fact survives the upheld dispute and the

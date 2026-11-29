@@ -6,7 +6,7 @@
 | 级别 | 实现变更（test-only；新增跨服务测试 harness，无生产代码） |
 | 风险层 | **R3 code-only**（跨服务 + 资金链路；已批准 SPEC-0002 AC-58，不改 Spec/ADR） |
 | base | `31ef2b9`（`PAY-T5-01` 收口后） |
-| 依据 | SPEC-0002 v1.13 AC-58；`docs/implementation/PAY-T5-01/evidence/pay-t5-01/evidence.md` §3e（AC-58 因果链未覆盖）；ADR-0007 Amd1 §4.5（POST 退款只退不取消） |
+| 依据 | SPEC-0002 v1.13 AC-58；`docs/implementation/PAY-T5-01/evidence/pay-t5-01/evidence.md` §3e（AC-58 因果链未覆盖）；ADR-0007 §4.1（生效支付与订单级金额） |
 | 模式 | Implement → Review-fix（G2+G3；跳过 PO/Architect；不新建 Spec/ADR） |
 
 ## 目标
@@ -31,7 +31,8 @@
 | `delivery_disputes.status` | Fulfillment | `OPEN → RESOLVED_UPHELD` | Resolve | 同上 |
 | `order_refund_admissions` | Order | `POST` 一行 | AdmitRefund | SPEC-0002 AC-50/58 |
 | `order_refund_commitments` | Order | `RESERVED` | AdmitRefund | 同上 |
-| `orders.status` / `refund_state` | Order | 仍 `PAID` / `REFUNDING` | AdmitRefund | 同上 |
+| `orders.status` | Order | 仍 `PAID`（AdmitRefund 不改生命周期） | AdmitRefund | 同上 |
+| `orders.refund_state` | `BlockShipmentForRefund` | **本测试不置位**：`AdmitRefund` 不写该列，写入者是 `BlockShipmentForRefund`（`settlement.go:449-457`），本测试不调用 | 本测试不触发 | 同上 |
 | `order_shipping_permits.state` | Order | 仍 `CONSUMED` | AdmitRefund | 同上 |
 
 ## AC→检查

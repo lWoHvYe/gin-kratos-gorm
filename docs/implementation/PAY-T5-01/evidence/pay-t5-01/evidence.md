@@ -8,7 +8,7 @@
 | base | `7cae2c5` |
 | head | `9df4224`（B1 `d9f546d`；B2a `9df4224`） |
 | 阶段 | 代码 |
-| 结论 | B0 + B1 完成，**round 1 FAIL 的两项已修，待 round 2 复审**；不声称 AC-VERIFIED、不是 Release |
+| 结论 | B0/B1/B2a 完成；**B1 = 2/2 SCOPED-PASS；B2a = 2/2 PASS**（仅声明范围，不代表 AC-46/48 整体已验证）；不声称 AC-VERIFIED、不是 Release |
 
 ## 1. 范围
 

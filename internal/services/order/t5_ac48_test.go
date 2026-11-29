@@ -170,6 +170,9 @@ func TestAC48LineReadinessGate(t *testing.T) {
 		if inventory.confirmed != 0 {
 			t.Fatalf("Confirm calls = %d, want 0", inventory.confirmed)
 		}
+		if got := permitState(t, db, "ORD-AC48-CONFIRMED", "G1"); got != permitConsumed {
+			t.Fatalf("permit = %q, want CONSUMED", got)
+		}
 	})
 
 	t.Run("MISSING blocks before the permit", func(t *testing.T) {

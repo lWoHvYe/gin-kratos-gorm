@@ -1,16 +1,16 @@
 ### 2026-11-29 实现变更: PAY-AC58-CHAIN-01 - AC-58 跨服务链路 harness（R3 code-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R3 审查）
-- 级别: 实现变更（test-only；新增跨服务测试 harness）; 阶段: 代码; base..head: `31ef2b9..ceb0553`
-- Spec 和 ADR: SPEC-0002 v1.13 AC-58（已批准）；ADR-0007 Amd1 §4.5；不改 Spec/ADR
-- 结论: 实现完成，**待独立 R3 审查**；release_status: NOT RELEASE
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac58-chain-01`（独立 R3 code-only；round 1 **FAIL**；3 blocker；见 `docs/implementation/PAY-AC58-CHAIN-01/evidence/review.md`）
+- 级别: 实现变更（test-only；新增跨服务测试 harness）; 阶段: 代码; base..head: `31ef2b9..ef84037`（round 1 `ceb0553`；round 2 `ef84037`）
+- Spec 和 ADR: SPEC-0002 v1.13 AC-58（已批准）；ADR-0007 Amd1 §4.1（POST）/§4.5；不改 Spec/ADR
+- 结论: **FAIL（1/2）**——harness 可复跑通过（1 RUN/1 PASS/0 SKIP，`-race`），真实迁移/双真实服务成立；blocker：**B1** `evidence.md:67`（原台账同项）把 AC-58 退款完成说成由 AC-55 证据覆盖，但 SPEC-0002 §15.1 AC-55 为未验证/无证据；**B2** `plan.md:34` 的 `orders.refund_state→REFUNDING` 后置不成立（`AdmitRefund` 不写 orders；实际写者 `BlockShipmentForRefund` `settlement.go:449-457`，测试未调用/未断言）；**B3** R3 仅 happy path，无并发/故障注入或等价负例且无人类书面豁免（宪法 12/`docs/development.md:97`）。未覆盖：AfterSales 因果边、Payment 退款执行、负例、多组、跨实例。release_status: NOT RELEASE
 - 内容: 新增 `internal/integration`；两个 disposable DB 各跑真实 `migrations/{order,fulfillment}`；Fulfillment `ConfirmReceipt → OpenReceiptDispute → Resolve(UPHELD)`；Order `AdmitRefund(source=aftersale)` → `POST_SHIP_ALLOWED`；回查 receipt/shipment/permit/order 不回滚
 - 验证: `go test -race ./internal/integration -run TestAC58` **1/1 PASS**（`chain-race.txt`）；无生产代码/迁移/Spec/ADR diff
-- 已知限制（owner/expiry）: 不接 AfterSales（`source=aftersale` 模拟边界）；两 DB 同实例；仅单组；退款执行由 AC-55 覆盖。owner `lead`；expiry 2026-12-31
+- 已知限制（owner/expiry）: 不接 AfterSales（`source=aftersale` 仅为请求字段）；两 DB 同实例；仅单组；**Payment 退款执行未覆盖（AC-55 未验证，不得引用为证据）**。owner `lead`；expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3；试点记录见 `docs/implementation/ab-mode-observation.md`
-- 待办: 独立 R3 审查；人类合入
-- AC 位移: 无（AC-58 仍按 Review/§15；作者不标 AC-VERIFIED）
-- 风险层/模型/轮次: R3; 模型: receipt/dispute/admission/commitment/permit; 轮次: 0/2; 升级: 无; 未决: 0
+- 待办: round 2 复审中（B1 证据事实/B2 模型归因已修；B3 已补幂等重放、并发重复、超额负例）；人类合入
+- AC 位移: 无（AC-58 保持 §15.1 `未验证`；本 FAIL 不产生 AC 状态迁移）
+- 风险层/模型/轮次: R3; 模型: receipt/dispute/admission/commitment/permit/orders; 轮次: **1/2**; 升级: 无; 未决: 0（B1–B3 未闭）
 
 ### 2026-11-29 人类批准: GOV-AB-MODE-01 - v4.2.0 模式/阶段出口切换（R3 PASS）
 

@@ -70,7 +70,6 @@ type inventoryEvent struct {
 	WarehouseID   int64  `json:"warehouse_id,omitempty"`
 	Quantity      int64  `json:"quantity,omitempty"`
 	Status        string `json:"status,omitempty"`
-	DisputeID     int64  `json:"dispute_id,omitempty"`
 	OccurredAt    int64  `json:"occurred_at_unix,omitempty"`
 	OnHand        int64  `json:"on_hand,omitempty"`
 	Reserved      int64  `json:"reserved,omitempty"`
@@ -130,19 +129,21 @@ type orderRefundAdmittedEvent struct {
 }
 
 type shipmentEvent struct {
-	ShipmentNo    string `json:"shipment_no"`
-	OrderNo       string `json:"order_no"`
-	GroupNo       string `json:"fulfillment_group_no,omitempty"`
-	Warehouse     int64  `json:"warehouse_id,omitempty"`
-	Carrier       string `json:"carrier,omitempty"`
-	CarrierCode   string `json:"carrier_code,omitempty"`
-	TrackingNo    string `json:"tracking_no,omitempty"`
-	Status        string `json:"status,omitempty"`
-	TrackStatus   string `json:"track_status,omitempty"`
-	ExceptionType string `json:"exception_type,omitempty"`
-	EventID       string `json:"event_id,omitempty"`
-	Source        string `json:"source,omitempty"`
-	Items         []struct {
+	ShipmentNo     string `json:"shipment_no"`
+	OrderNo        string `json:"order_no"`
+	GroupNo        string `json:"fulfillment_group_no,omitempty"`
+	Warehouse      int64  `json:"warehouse_id,omitempty"`
+	Carrier        string `json:"carrier,omitempty"`
+	CarrierCode    string `json:"carrier_code,omitempty"`
+	TrackingNo     string `json:"tracking_no,omitempty"`
+	Status         string `json:"status,omitempty"`
+	TrackStatus    string `json:"track_status,omitempty"`
+	ExceptionType  string `json:"exception_type,omitempty"`
+	EventID        string `json:"event_id,omitempty"`
+	Source         string `json:"source,omitempty"`
+	DisputeID      int64  `json:"dispute_id,omitempty"`
+	ResolvedAtUnix int64  `json:"resolved_at_unix,omitempty"`
+	Items          []struct {
 		SkuID    int64 `json:"sku_id"`
 		Quantity int32 `json:"quantity"`
 	} `json:"items,omitempty"`
@@ -375,7 +376,7 @@ var schemas = map[string]schema{
 	"shipment.exception":              {shipmentEvent{}, []string{"shipment_no", "order_no", "exception_type"}},
 	"shipment.received":               {shipmentEvent{}, []string{"shipment_no", "order_no", "source"}},
 	"shipment.dispute_opened":         {shipmentEvent{}, []string{"shipment_no", "order_no"}},
-	"shipment.dispute_resolved":       {shipmentEvent{}, []string{"shipment_no", "order_no", "dispute_id", "status"}},
+	"shipment.dispute_resolved":       {shipmentEvent{}, []string{"shipment_no", "order_no"}},
 	"aftersale.created":               {afterSale{}, []string{"after_sale_no", "order_no", "user_id", "type", "status", "amount_cent"}},
 	"aftersale.approved":              {afterSale{}, []string{"after_sale_no", "order_no", "user_id", "type", "status", "amount_cent"}},
 	"aftersale.rejected":              {afterSale{}, []string{"after_sale_no", "order_no", "user_id", "type", "status", "amount_cent"}},

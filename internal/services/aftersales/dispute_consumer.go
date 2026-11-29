@@ -147,6 +147,15 @@ func disputeGroup(order *pb.Order, event disputeResolvedEvent) (string, error) {
 	groupNo := strings.TrimSpace(event.GroupNo)
 	groups := order.GetFulfillmentGroups()
 	if groupNo != "" {
+		if len(groups) > 0 {
+			for _, group := range groups {
+				if group.GetGroupNo() == groupNo {
+					return groupNo, nil
+				}
+			}
+			return "", apperr.Failed("dispute event group is not part of the order").
+				WithDetails(map[string]any{"order_no": event.OrderNo, "group_no": groupNo})
+		}
 		return groupNo, nil
 	}
 	if len(groups) > 1 {

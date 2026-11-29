@@ -199,3 +199,48 @@ TEST_MYSQL_DSN='.../mall_ac58_r2_ff?parseTime=true' go test -race ./internal/ser
 **FAIL（round 2/2；1 新 blocker B3 + B2 残留 + 证据缺口）。** B1 的 key 截断碰撞已修；B2 的 producer/consumer/registry 主路径已按 ADR §18.8 对齐（但 registry 漏 `resolved_at_unix`，且类型字段未落到 `shipmentEvent`）。B3 是真实售后缺口：同一单组订单的多 shipment 都发全额 1000 售后单，第二张被 captured 余量拒绝并永久 DLQ，用户第二笔争议没有售后单/退款；plan/evidence 的 known limitation 只覆盖多组，未覆盖同组多 shipment。
 
 作者需修 B3（按 shipment/组分配金额，或明确把同组多 shipment 排除并 human/known limitation），补 `resolved_at_unix` registry 必填/`shipmentEvent` 类型、并发/消费者 JSON/旧 source 回退测试；重跑 aftersales 定向 + base 对照。**release_status: NOT RELEASE；AC-58 仍 `有引用`；合入/Release 由人类决定。**
+
+---
+
+# Round 3（ADR-0014 Accepted 重置后；base `a2a77dd`，head `b9a470e`，实现 `06e027c`）
+
+| 项 | 值 |
+|---|---|
+| change_id | `PAY-AC58-CHAIN-02` |
+| 级别 / 阶段 / 风险层 | 契约 + 实现变更 / **代码** / **R3** |
+| 任务书 base..head | `a2a77dd..b9a470e`（实现 `06e027c`；实现提交只含 aftersales/fulfillment + docs） |
+| 审查时仓库 HEAD | `b9a470e`（`06e027c..b9a470e` docs；ADR-0014 由 `reviewer-adr-0014` round 4 PASS，人类 2026-11-30 Accepted） |
+| 审查者 | `reviewer-pay-ac41-01`（同域复用；只读；只追加本段并更新台账/AC-58 验收表） |
+| 裁决 | **FAIL（R3；2 blocker：B1 registry 契约未对齐、B2 producer 组来源 COALESCE；B3 错组未 fail-closed 非阻断；证据缺口）** |
+| 未覆盖 | 部分剩余、行金额 1 分余数/运费、并发投递、旧无组事件端到端、`RunDisputeConsumer`/NATS JSON、CHAIN-03；AC-58 仍 `有引用` |
+| release_status | **NOT RELEASE**；AC-58 保持 `有引用` |
+
+## R3.0 结论摘要
+
+ADR-0014 的核心实现已到位：`validateAgainstOrder` 的剩余口径被 `disputeItems` **逐字复用**（`status <> 'REJECTED'` + `line_no` + `quantity`，`service.go:204-215` 对 `dispute_consumer.go:164-168`）；按组 items + `computeLineRefunds` expected 已在测试中验证；多组缺组 fail-closed、单组回退、剩余 0 跳过、`DISPUTE:<dispute_id>`/`DISPUTE:S:<shipment>` 均已实现。**但 2 个 blocker 仍在：**
+
+- **B1（registry 契约未按 ADR-0014 §7 对齐）**：当前 `registry.go:378` 仍是 round 2 的 `required ⊆ {shipment_no, order_no, dispute_id, status}`；ADR-0014 §7 明确“registry 对 `fulfillment_group_no/dispute_id/resolved_at_unix` **不新增必填**（避免滚动期旧 producer 写失败）”，并计划把 `shipmentEvent` 增 `dispute_id/resolved_at_unix`（可选）。实现提交 `06e027c` **没有改 registry**；`shipmentEvent`（`registry.go:132-149`）仍无 `dispute_id/resolved_at_unix`，而 `DisputeID` 被放在 `inventoryEvent`（`:66-83`）。task/evidence 的“registry 补字段（可选，不收紧）”与现状不符；旧 producer（无 `dispute_id/status`）事件仍会被 required 拒绝。
+- **B2（producer 组来源对 legacy 不可靠）**：`ResolveReceiptDispute` 用 `LEFT JOIN shipments ... COALESCE(s.fulfillment_group_no, 'G1')`（`fulfillment/delivery.go:739-742`）。ADR-0014 §3.1 要求新 producer **必填真实组**；§11 明确“历史无组事件：单组按整单剩余；**多组 fail-closed**”。`COALESCE` 把缺失/空的组静默写成 `G1`，多组 legacy/缺失 shipment 行会被当作 G1；consumer 因 `event.GroupNo != ""` 不会走 fail-closed，可能给错组建单/退错额度。
+- **B3（非阻断）**：consumer 对“事件带了组但组不在订单”没有校验（`disputeGroup` 直接返回 `event.GroupNo`，`dispute_consumer.go:139-156`），`disputeItems` 无行 → 走“剩余 0 跳过+告警”（ack），而不是 fail-closed；ADR §3.4 只写了“缺组”，但错组同样是不可信组范围。建议把 group 存在性校验并入 fail-closed。
+
+## R3.1 已核验通过
+
+- **剩余口径同源**：`disputeItems` 的 `SELECT SUM(i.quantity) ... WHERE a.order_no=? AND a.status <> 'REJECTED' AND i.line_no=?` 与 `validateAgainstOrder`（`service.go:205-210`）逐字一致；`remaining = line.quantity - used`；`after_sale_items` 汇总、`line_no`、`quantity` 同口径。
+- **computeLineRefunds expected**：`disputeItems` 的 `items.Quantity = remaining`；`computeLineRefunds`（`refund_lines.go:36+`）计算 `refunds`；`expected = Σ refund.AmountCent`；`CreateAfterSale` 用同一 `computeLineRefunds`（`service.go:270-320`）算 `computedCent`。对 post-receipt（`orderUnshipped=false`）运费为 0，expected 与最终 `effective_amount_cent` 同源；最后一行余数由既有 `computeLineRefunds` 处理（未另写舍入）。
+- **多组缺组/单组/剩余 0**：`disputeGroup` 多组缺组 → `apperr.Failed` → `consumer.Permanent`（`dispute_consumer.go:56-62,141-148`）；单组回退该组、无组回退 `G1`；`len(items)==0` → `Warn` + `return nil`（ack），NATS 重投只重复告警、不建单；reopen 新 `dispute_id` 在行剩余 0 时同样跳过。
+- **key**：`DISPUTE:<dispute_id>`（ADR §3.3/§5）；无 id 回退 `DISPUTE:S:<shipment_no>`（不是旧 draft 的 `DISPUTE:<order>:<shipment>`）；>64 用 sha256 缩写；`TestAC58DisputeKeyIsBoundedAndUnique` PASS。旧 draft key 无生产存量（ADR 兼容窗口）；实现已统一为 `DISPUTE:S:`。
+- **测试**：`TestAC58MultiGroupCreatesPerGroupAfterSale`（两组各 500）、`TestAC58MissingGroupFailsClosed`、`TestAC58ReopenUsesRemaining`、`TestAC58DisputeKeyIsBoundedAndUnique`、`TestAC58ZeroOrderDisputeSkipped` 共 **5/5 PASS**（`-race`）；`fulfillment + platform/events` 全包 101 RUN/0 FAIL（`fulfillment-events-race.txt`）；aftersales 2 个既有失败（AC12/Concurrent）仍为 base 问题。
+- **未触碰 Fulfillment receipt/shipment 事实**：消费者只读 Order、写 AfterSales；producer 只读 `shipments.fulfillment_group_no`。
+
+## R3.2 证据缺口 / 范围
+
+1. **部分剩余/1 分/运费未测**：现有 5 个测试只有 full remaining 与 remaining 0；没有“部分剩余建部分单”、行金额非整除（1 分余数）、`freightResponsibilityEnabled` 下的运费后置补退用例。
+2. **并发/旧事件/JSON 未测**：`RunDisputeConsumer`/NATS JSON、无 `dispute_id` 旧 producer（`DISPUTE:S:` 回退）、并发投递/同 dispute 重投的端到端未覆盖；`after_sale_items` 中 `REJECTED` 的排除仅有代码层面同源，无独立用例。
+3. **范围**：实现提交 `06e027c` 只含 `aftersales/dispute_consumer.go|_test.go`、`fulfillment/delivery.go` + docs；**没有 registry 改动**（B1）。`a2a77dd..b9a470e` 的 range 还包含 ADR-0014 文档、`SPEC-0001/0002/0003/README`、`docs/guides`/`checklists`/`mode-prompts`/`ac-coverage`/qc 等（来自 ADR/格式/状态同步的中间提交）；实现提交本身 scoped，但“range 只含 fulfillment/registry/aftersales/tests/docs、无 Spec 正文”的表述不成立，需在 evidence 中区分实现提交与契约/格式提交。ADR-0014 属本 change 的修订，Spec 的 v1.13.1 引用退场属另一 change（`SPEC0002-AC-COVERAGE-RETIRE-01`）。
+4. **producer 组来源**：`LEFT JOIN shipments` 在 resolve 事务内读取，`FOR UPDATE` 覆盖 dispute+shipment 行；但 `COALESCE(...,'G1')` 使 missing/空组不可 fail-closed（B2）；`shipments.UNIQUE(order_no, fulfillment_group_no)` 保证一组一 shipment 的前提成立。
+
+## R3.3 结论
+
+**FAIL（R3；B1/B2 blocker + B3/证据缺口）。** ADR-0014 的组范围、剩余口径、expected 同源、缺组 fail-closed、剩余 0 跳过、key 回退均实现；但 registry 仍带 round 2 的 required `dispute_id/status`、`shipmentEvent` 未补字段（与 ADR §7 及 task 声明不符），producer 的 `COALESCE` 又把缺失组当 G1（多组 legacy/缺失 shipment 会错组）。这两点会破坏滚动兼容与组归属，必须在合入前修复/对齐；错组 present 的 fail-closed 与部分剩余/1 分/运费/并发/旧事件证据为补充项。
+
+**release_status: NOT RELEASE；AC-58 仍 `有引用`；合入/Release 由人类决定。**

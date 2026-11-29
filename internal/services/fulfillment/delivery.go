@@ -737,8 +737,8 @@ func (s *Service) ResolveReceiptDispute(ctx context.Context, req *pb.ResolveRece
 	}
 	defer func() { _ = tx.Rollback() }()
 	var shipmentNo, orderNo, status, groupNo string
-	err = tx.QueryRowContext(ctx, `SELECT d.shipment_no, d.order_no, d.status, COALESCE(s.fulfillment_group_no, 'G1')
-		FROM delivery_disputes d LEFT JOIN shipments s ON s.shipment_no = d.shipment_no
+	err = tx.QueryRowContext(ctx, `SELECT d.shipment_no, d.order_no, d.status, s.fulfillment_group_no
+		FROM delivery_disputes d JOIN shipments s ON s.shipment_no = d.shipment_no
 		WHERE d.id = ? FOR UPDATE`, req.GetDisputeId()).Scan(&shipmentNo, &orderNo, &status, &groupNo)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("dispute not found")
@@ -748,6 +748,10 @@ func (s *Service) ResolveReceiptDispute(ctx context.Context, req *pb.ResolveRece
 	}
 	if status != disputeOpen {
 		return nil, apperr.Failed("dispute is already resolved")
+	}
+	if strings.TrimSpace(groupNo) == "" {
+		return nil, apperr.Failed("dispute shipment has no fulfillment_group_no").
+			WithDetails(map[string]any{"shipment_no": shipmentNo})
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE delivery_disputes
 		SET status = ?, resolution_reason = ?, resolved_by = ?, resolved_at = NOW(3), version = version + 1

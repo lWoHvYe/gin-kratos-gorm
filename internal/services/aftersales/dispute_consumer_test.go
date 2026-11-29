@@ -150,3 +150,23 @@ func TestAC58ZeroOrderDisputeSkipped(t *testing.T) {
 		t.Fatalf("zero order created %d after-sale(s)", count)
 	}
 }
+
+// AC-58/ADR-0014: a group that is not part of the order is untrusted; it must
+// fail closed instead of silently creating nothing.
+func TestAC58UnknownGroupFailsClosed(t *testing.T) {
+	db := afterSaleTestDB(t)
+	svc := New(db, nil, nil, nil, &fakeOrderService{order: disputeOrder()}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	err := HandleDisputeResolved(context.Background(), svc, disputeResolvedEvent{
+		ShipmentNo: "SHIP-X", OrderNo: "ORD-AC58", Status: "RESOLVED_UPHELD", DisputeID: 504, GroupNo: "G9",
+	})
+	if err == nil || !strings.Contains(err.Error(), "not part of the order") {
+		t.Fatalf("unknown group error = %v, want fail-closed", err)
+	}
+	var count int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM after_sales WHERE order_no = 'ORD-AC58'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("unknown group created %d after-sale(s)", count)
+	}
+}

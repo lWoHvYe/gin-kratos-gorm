@@ -19,13 +19,13 @@
 - 未决: 4（R2-B1–R2-B4；其中 B2 是 wire 键设计、B1 是映射模型，均需人类裁决方向）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 待办: **B4 2/2 FAIL → 按宪法 20 / AGENTS §2.4 停止**，交人类决定（分类：实现错误——作者在 `TestReleaseCommitmentTrigger` 第二次拒绝漏调 helper，同一问题二次）；不自行做第三版补丁；其余 B1–B3 已 PASS
+- 待办: **B4 round 3 待审**（人类 2026-11-29 授权一次针对性修复并重置轮次：`TestReleaseCommitmentTrigger` PENDING 拒绝补 helper 调用）；其余 B1–B3 已 PASS；通过后 T5 E/T 收口（AC-58 半段 SCOPED-PASS）
 - 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 2/2（FAIL；round 1 FAIL → round 2 FAIL）; 升级: 无; 未决: 0（作者声明）
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；**B3 2/2 PASS**；**B4 2/2 FAIL**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..a7b1123`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 `a7b1123`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..634444e`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 `634444e`）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
 - 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**；**B3 = PASS（2/2）**；**B4 = FAIL（2/2）**：AC-58 收缩为“receipt 保留”半段可接受（因果链需新跨服务 harness，属新范围，未覆盖/owner lead/expiry 2026-12-31）；AC-62 的 `assertReleaseRejectedNoStateChange` 已覆盖 5 个拒绝路径中的 4 个完整 + Trigger 第一次，但 `TestReleaseCommitmentTrigger` PENDING 第二次拒绝后仍未调用 helper（缺 commitment/release/order/permit 零状态断言）；B4-order 18/18、B4-fulfillment 1/1；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）

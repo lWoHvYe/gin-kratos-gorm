@@ -1,3 +1,30 @@
+### 2026-11-29 实现变更: PAY-AC43-01 - CANCELLED 捕获修正使用支付级退款身份（R3 code-only）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R3 审查）
+- 级别: 实现变更（生产代码：payment）; 阶段: 代码; base..head: `a7d517a..62c96ff`
+- Spec 和 ADR: ADR-0007 Amd1 §4.5/§4.8（已批准）；SPEC-0002 AC-43；不改 Spec/ADR
+- 结论: 实现完成，**待独立 R3 审查**；release_status: NOT RELEASE
+- 内容: `tcc.go` 3 处 CANCELLED/CLOSED 修正改为 `refundNonEffective(..., "cancel")`（`pay:<payment_no>:cancel`、`payment cancel`、`non_effective_capture=true`）；删除死函数 `refundUnpayable`
+- 验证: payment 全包 `-race` **71/71 PASS**；新测试 `TestAC43CancelledOrderUsesPaymentLevelCancelIdentity` 断言 key/reason/flag/intent/task
+- 已知限制（owner/expiry）: AC-43 HELD/CONFIRMED+INV-44 仍缺；旧 key 无存量迁移（UAT 无）；owner `lead`/expiry 2026-12-31
+- 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
+- 待办: 独立 R3 审查；人类合入
+- AC 位移: 无（AC-43 仍“有引用”，§15 由 Review 更新）
+- 风险层/模型/轮次: R3; 模型: refund identity/intent/task/outbox; 轮次: 0/2; 升级: 无; 未决: 0
+
+### 2026-11-29 审查/状态同步: T5-STATUS-SYNC-01 - SPEC-0002 §15.1 AC 状态同步（Review 写；按 PAY-T5-01 已审证据）
+
+- Actor / Reviewed-by: `reviewer-t5-status-sync-01`（独立审查者；Review 写 §15；未改代码/测试/Spec AC 正文）; 级别: 实现变更（状态同步，doc-only）; 阶段: 代码（状态写回；无代码 delta）; base..head: `a7d517a`（写入前 HEAD）；证据绑定 `7cae2c5`（B0）、`d9f546d`（B1）、`9df4224`（B2a）、`398fba2`（B2b-1）、`2360ef6`（B2b-2）、`68c95c2`（B3）、`68280ed`（B4 29 行）、`ef84037`（AC-58 链）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` §15.1（AC 状态/证据/审查者）；未改 §15 表头规则、AC/INV 正文；SPEC-0002 v1.13；ADR-0007 Amd1
+- 范围: 只写 SPEC-0002 §15.1 AC-39…72 行的状态/证据路径/审查者（含 B0 绑定）；未改 §15.2/§15.3、AC/INV 正文、代码/测试/迁移/proto；未覆盖见下条
+- 结论: **状态同步完成（Review 写入；0 blocker）**——§15.1 **11 行 未验证 → 有引用**（AC-40/43/46/48/52/53/54/55/57/58/68），**0 行升 已验证**；AC-62 保持 有引用（B4 29 行矩阵补充 + 跨服务 task KL）；AC-50/51/60/63/65/67 补 B0 绑定；F/B 12 条保持原状；release_status: NOT RELEASE
+- 依据: `PAY-T5-01` B0–B4（B1 2/2 SCOPED-PASS、B2a 2/2、B2b-1 1/2、B2b-2 2/2、B3 2/2、B4 6/6 SCOPED-PASS）与 `PAY-AC58-CHAIN-01` R3 2/2 SCOPED-PASS；逐 AC 判定依据/未覆盖/旧新差异见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/status-sync.md`
+- 未覆盖（写入 §15.1 证据列括注）: AC-40 正金额捕获退款（AC-39 F）/零元→PAID；AC-43 CANCELLED（FEATURE-GAP）/HELD-CONFIRMED+INV-44/故障注入；AC-46 取消胜出/CAS；AC-48 Ship-on-CANCELLED/同 shipment 幂等/承运商；AC-52 多组运费分摊/端到端/责任归因；AC-53 PAID 前 captured 起点；AC-54 CancelIfCreated；AC-55 Payment 退款执行（不得当“退款完成”证据）；AC-57 承运商/CANCELLED 状态/幂等返回/错误码 message；AC-58 半段（AfterSales 因果边/Payment 退款执行/首单并发/PRE/多组）；AC-62 KL（普通售后跨服务 task 校验）；AC-68 DONE(zero_amount) 展示/正金额边界
+- §15.3/规则: **未关闭任何行、未改文本**（无 AC 升 已验证；剩余缺口写入 §15.1 括注）；观察项：§15.3 仍列 AC-60/63 的 tsv 迁移行（§15.1 已 已验证，属迁移清单，未改）；§15 表头规则未改，“证据路径照录 tsv”为 `GOV-CONVERT-01` 迁移时点陈述
+- AC 位移: SPEC-0002 **AC-40/43/46/48/52/53/54/55/57/58/68 未验证 -> 有引用**；**AC-62 有引用 -> 有引用**（证据补充）；AC-50/60/63 已验证 -> 已验证（B0 非回归）；AC-51/65/67 有引用 -> 有引用（B0 绑定）；无 AC 升 已验证；AC-39/41/42/44/45/47/49/56/59/64/66 未验证不变；AC-61 有引用不变；§15.2 无位移
+- 轮次/模型: R2（验收表状态语义；不改行为/契约/迁移）; 模型: AC-39…72 验收状态（证据→状态映射）; 轮次: 1/1（审查者一次写入，无作者返工）；升级: 无; 未决: 0
+- 限制: 未复跑测试（状态同步不新增证据，判定基于已审且独立复跑的批次证据：B0/B1/B2a/B2b/B3/B4/AC-58 链）；不声称 AC-VERIFIED；人类合入/Release 仍待人类
+
 ### 2026-11-29 人类决定: AB-MODE-CLOSE-01 - A-B 试点结论：提升（文本已生效）
 
 - Actor / Reviewed-by: `lead`（记录人类决定）/ `human`（2026-11-29）

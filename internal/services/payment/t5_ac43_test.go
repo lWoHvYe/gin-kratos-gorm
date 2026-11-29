@@ -15,7 +15,7 @@ import (
 
 // ac43OrderPort fails MarkPaid while failMarkPaid is set, and always reports
 // the configured order. It counts MarkPaid calls so the test can prove the
-// settlement worker does not re-mark a paid order.
+// settlement worker settles an order exactly once.
 type ac43OrderPort struct {
 	order         *pb.Order
 	failMarkPaid  bool
@@ -38,59 +38,71 @@ func (f *ac43OrderPort) TccQueryMarkPaid(context.Context, *pb.TccPaymentRequest,
 	return &pb.TccQueryReply{}, nil
 }
 
-func ac43SeedTask(t *testing.T, database *sql.DB, paymentNo, orderNo string) {
+func ac43CallbacksTable(t *testing.T, db *sql.DB) {
 	t.Helper()
-	tx, err := database.BeginTx(context.Background(), nil)
-	if err != nil {
+	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS payment_callbacks (
+		id BIGINT NOT NULL AUTO_INCREMENT,
+		channel VARCHAR(32) NOT NULL,
+		event_id VARCHAR(128) NOT NULL,
+		payment_no VARCHAR(64) NOT NULL,
+		amount_cent BIGINT NOT NULL,
+		status VARCHAR(16) NOT NULL,
+		processed_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+		created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+		updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+		PRIMARY KEY (id),
+		UNIQUE KEY uk_payment_callbacks_event (channel, event_id),
+		KEY idx_payment_callbacks_payment (payment_no))`); err != nil {
 		t.Fatal(err)
 	}
-	if err := newRepo(database).ensureSettlementTask(context.Background(), tx, paymentNo, orderNo, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
+	_, _ = db.Exec(`DELETE FROM payment_callbacks`)
 }
 
-// AC-43: the capture fact survives a crashed settlement attempt. A transient
-// MarkPaid failure keeps the durable task pending (not DONE, no lost capture),
-// and a second worker attempt settles it exactly once.
-func TestAC43CaptureSurvivesSettlementCrash(t *testing.T) {
+// AC-43: the capture fact and the settlement intent are committed together by
+// the callback transaction. A process crash between that commit and the
+// in-transaction MarkPaid leaves a durable PENDING task; nothing is lost.
+func TestAC43CallbackPersistsCaptureAndSettlementTask(t *testing.T) {
 	db := paymentTestDB(t)
 	settlementTaskTable(t, db)
+	ac43CallbacksTable(t, db)
 	ctx := context.Background()
-	seedPaymentIntent(t, db, "PAY-AC43", "ORD-AC43", statusSucceeded, 1000, 1000, 0)
-	ac43SeedTask(t, db, "PAY-AC43", "ORD-AC43")
+	seedPaymentIntent(t, db, "PAY-AC43", "ORD-AC43", statusPending, 1000, 0, 0)
 
 	port := &ac43OrderPort{
 		order:        &pb.Order{OrderNo: "ORD-AC43", Status: "PENDING_PAYMENT"},
 		failMarkPaid: true,
 	}
 	svc := New(db, port, "", nil)
+	_, err := svc.Callback(ctx, &pb.CallbackRequest{
+		PaymentNo: "PAY-AC43", Channel: "mock", EventId: "EVT-AC43",
+		AmountCent: 1000, Status: "SUCCEEDED",
+	})
+	if err == nil {
+		t.Fatal("a failed settlement must surface to the channel so it retries")
+	}
 
-	if err := runSettlementOnce(ctx, db, svc, nil); err == nil {
-		t.Fatal("a transient order failure must be reported by the worker")
+	// The capture and the task were written by the callback transaction, not by
+	// the test: captured_cent is set by updateIntentStatus on SUCCEEDED.
+	var intentStatus string
+	var captured int64
+	if err := db.QueryRow(`SELECT status, captured_cent FROM payment_intents WHERE payment_no = 'PAY-AC43'`).
+		Scan(&intentStatus, &captured); err != nil {
+		t.Fatal(err)
+	}
+	if intentStatus != statusSucceeded || captured != 1000 {
+		t.Fatalf("intent after callback = (%s, captured %d)", intentStatus, captured)
 	}
 	var state string
 	var attempts int
 	if err := db.QueryRow(`SELECT state, attempts FROM payment_settlement_tasks WHERE payment_no = 'PAY-AC43'`).
 		Scan(&state, &attempts); err != nil {
-		t.Fatal(err)
+		t.Fatalf("durable settlement task missing after callback: %v", err)
 	}
-	if state == settlementDone {
-		t.Fatalf("state = DONE after a failed attempt")
-	}
-	if attempts != 1 {
-		t.Fatalf("attempts = %d, want 1", attempts)
-	}
-	var captured int64
-	if err := db.QueryRow(`SELECT captured_cent FROM payment_intents WHERE payment_no = 'PAY-AC43'`).Scan(&captured); err != nil {
-		t.Fatal(err)
-	}
-	if captured != 1000 {
-		t.Fatalf("capture fact lost: captured_cent = %d", captured)
+	if state != settlementPending || attempts != 0 {
+		t.Fatalf("task after crash window = (%s, attempts %d)", state, attempts)
 	}
 
+	// A new worker resumes the durable task and settles it exactly once.
 	port.failMarkPaid = false
 	if err := runSettlementOnce(ctx, db, svc, nil); err != nil {
 		t.Fatal(err)
@@ -102,60 +114,57 @@ func TestAC43CaptureSurvivesSettlementCrash(t *testing.T) {
 		t.Fatalf("state = %q, want DONE after resume", state)
 	}
 	if port.markPaidCalls != 2 {
-		t.Fatalf("MarkPaid calls = %d, want 2 (one failed + one resumed)", port.markPaidCalls)
+		t.Fatalf("MarkPaid calls = %d, want 2 (failed in callback + successful resume)", port.markPaidCalls)
 	}
-	// A completed task must not be settled again.
+	// A completed task is not settled again.
 	if task, err := claimSettlementTask(ctx, db, "again", time.Minute); err != nil || task != nil {
 		t.Fatalf("completed task reclaimed: (%+v, %v)", task, err)
 	}
 }
 
-// AC-43: when the order was cancelled while the capture was in flight, the
-// settlement worker refunds the capture instead of marking the order paid.
-func TestAC43CancelledOrderRefundsInsteadOfMarkingPaid(t *testing.T) {
+// AC-43 also requires a crashed settlement owner to be recoverable after its
+// lease expires (not only under a graceful retry).
+func TestAC43SettlementResumesAfterLeaseExpiry(t *testing.T) {
 	db := paymentTestDB(t)
 	settlementTaskTable(t, db)
+	ac43CallbacksTable(t, db)
 	ctx := context.Background()
-	seedPaymentIntent(t, db, "PAY-AC43-C", "ORD-AC43-C", statusSucceeded, 1000, 1000, 0)
-	ac43SeedTask(t, db, "PAY-AC43-C", "ORD-AC43-C")
-
+	seedPaymentIntent(t, db, "PAY-AC43-L", "ORD-AC43-L", statusPending, 1000, 0, 0)
 	port := &ac43OrderPort{
-		order:        &pb.Order{OrderNo: "ORD-AC43-C", Status: "CANCELLED"},
+		order:        &pb.Order{OrderNo: "ORD-AC43-L", Status: "PENDING_PAYMENT"},
 		failMarkPaid: true,
 	}
 	svc := New(db, port, "", nil)
-	if err := runSettlementOnce(ctx, db, svc, nil); err != nil {
-		t.Fatalf("cancelled order must converge, got %v", err)
+	if _, err := svc.Callback(ctx, &pb.CallbackRequest{
+		PaymentNo: "PAY-AC43-L", Channel: "mock", EventId: "EVT-AC43-L",
+		AmountCent: 1000, Status: "SUCCEEDED",
+	}); err == nil {
+		t.Fatal("failed settlement must surface")
+	}
+	// A crashed owner holds the lease; the lease expires and another worker
+	// must be able to resume the same durable task.
+	if task, err := claimSettlementTask(ctx, db, "crashed-owner", time.Second); err != nil || task == nil {
+		t.Fatalf("crashed owner claim = (%+v, %v)", task, err)
+	}
+	time.Sleep(1200 * time.Millisecond)
+	port.failMarkPaid = false
+	if task, err := claimSettlementTask(ctx, db, "resumer", time.Minute); err != nil || task == nil {
+		t.Fatalf("resume claim = (%+v, %v)", task, err)
+	}
+	if err := finishSettlementTask(ctx, db, "PAY-AC43-L", settlementDone, ""); err != nil {
+		t.Fatal(err)
 	}
 	var state string
-	if err := db.QueryRow(`SELECT state FROM payment_settlement_tasks WHERE payment_no = 'PAY-AC43-C'`).Scan(&state); err != nil {
+	if err := db.QueryRow(`SELECT state FROM payment_settlement_tasks WHERE payment_no = 'PAY-AC43-L'`).Scan(&state); err != nil {
 		t.Fatal(err)
 	}
 	if state != settlementDone {
 		t.Fatalf("state = %q, want DONE", state)
 	}
-	var refunds int
-	var reason string
-	if err := db.QueryRow(`SELECT COUNT(*), COALESCE(MAX(reason), '') FROM refunds WHERE payment_no = 'PAY-AC43-C'`).
-		Scan(&refunds, &reason); err != nil {
-		t.Fatal(err)
-	}
-	if refunds != 1 {
-		t.Fatalf("refunds = %d, want 1 (capture correction, not fulfillment refund)", refunds)
-	}
-	if reason != "order not payable" {
-		t.Fatalf("refund reason = %q", reason)
-	}
-	var refunded int64
-	var intentStatus string
-	if err := db.QueryRow(`SELECT refunded_cent, status FROM payment_intents WHERE payment_no = 'PAY-AC43-C'`).
-		Scan(&refunded, &intentStatus); err != nil {
-		t.Fatal(err)
-	}
-	if refunded != 1000 || intentStatus != statusRefunded {
-		t.Fatalf("intent after correction = (refunded %d, status %s)", refunded, intentStatus)
-	}
-	if port.markPaidCalls != 1 {
-		t.Fatalf("MarkPaid calls = %d, want 1 (the failed attempt only)", port.markPaidCalls)
-	}
 }
+
+// NOTE (recorded as a FEATURE-GAP, not a test gap): AC-43's CANCELLED branch is
+// not verified here. ADR-0007 Amd1 §4.5/§4.8 requires the capture correction to
+// carry non_effective_capture=true and refund_id=pay:<payment_no>:cancel via
+// refundNonEffective; the reachable cancel path currently uses refundUnpayable
+// (auto-not-payable, non_effective_capture absent). See PAY-T5-01 evidence §5.

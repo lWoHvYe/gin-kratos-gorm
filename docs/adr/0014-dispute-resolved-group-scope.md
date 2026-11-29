@@ -28,7 +28,7 @@
 
 1. `shipment.dispute_resolved` 增加 **`fulfillment_group_no`**（新 producer 必填；registry 暂可选，见 §7）。
 2. AfterSales 消费：按 `fulfillment_group_no` 取订单行，**按 INV-47/AC-64 计算每行剩余可退数量与金额**，创建 REFUND_ONLY items（`quantity = 行剩余可退`，不取订单行全量）；状态 `REQUESTED`。
-3. 幂等键 `client_request_id = DISPUTE:<dispute_id>`；reopen = 新单。
+3. 幂等键 `client_request_id = DISPUTE:<dispute_id>`（reopen = 新单）。**旧 producer 无 `dispute_id` 时回退 `DISPUTE:S:<shipment_no>`**（不同 shipment 不碰撞）；回退键按 shipment 归并同一 shipment 的重复事件，属兼容窗口行为。
 4. 缺组：单组订单按整单行剩余处理（兼容）；多组缺组 → **fail-closed**（Permanent + 告警，不猜组）。
 5. `dispute_id/status/resolved_at_unix` 按 ADR-0005 §18.8；`status` 为准，`source` 仅旧 producer 回退。
 
@@ -39,7 +39,7 @@
 | items 来源 | 订单行按 `group_no = event.fulfillment_group_no` 过滤 |
 | `quantity` | **该行剩余可退数量** = 订单行数量 − 已售后数量（AfterSales 账本/`after_sale_items` 汇总，`service.go:204-215` 的同一口径） |
 | 剩余为 0 | 不建单；返回成功并告警（不进入 DLQ 循环） |
-| `amount_cent` | 按 AC-64 行剩余金额：`line_paid_cent × 剩余数量 / 行数量`，余数按 ADR-0005 §6.3（末笔补差） |
+| `amount_cent` | 按 AC-64 行剩余金额，**以既有 `computeLineRefunds`（`refund_lines.go`）为准**（分数式仅说明口径；不得另写一套舍入，避免差 1 分） |
 | `effective_amount_cent` | AfterSales 依 `after_sale_amount_ledger` 计算，不取事件值 |
 | 运费 | 按 **INV-47/AC-64** 的组运费 hold/168h 补退与责任规则（`responsibility.go`/`workers.go` 既有实现，受 `freightResponsibilityEnabled` 开关）；**不引用 AC-52（SYSTEM 缺货）** |
 | 组间隔离 | 每张单只占其组行剩余；组间不共享（INV-38） |
@@ -51,6 +51,7 @@
 | `status=RESOLVED_UPHELD` | 建 1 张 `REFUND_ONLY`/`REQUESTED`（按组剩余） |
 | `status=RESOLVED_REJECTED` | no-op |
 | 重复投递（同 `dispute_id`） | 幂等成功，仍 1 张 |
+| 旧事件无 `dispute_id` | 回退 `DISPUTE:S:<shipment_no>`；同一 shipment 重复事件仍 1 张 |
 | 同 shipment 新 `dispute_id`（reopen） | 新单；若该组行剩余为 0 → 不建单+告警；若部分剩余 → 按剩余建单（不重复退） |
 | 多组订单缺组 | fail-closed（Permanent+告警） |
 | 零元单 | 跳过（AC-67 所有） |
@@ -68,7 +69,7 @@
 ## 7. 兼容 / 滚动发布 / 回滚
 
 - registry 对 `fulfillment_group_no/dispute_id/resolved_at_unix` **不新增必填**（避免滚动期旧 producer 写失败）；契约必填由 consumer fail-closed 判定（多组缺组）。
-- 新 producer 首发带组；旧事件单组可消费。
+- 新 producer 首发带组；旧事件单组可消费；旧事件无 `dispute_id` 走 `DISPUTE:S:<shipment>` 回退（不碰撞、同 shipment 归并）。
 - 回滚：consumer 可退回整单逻辑（仅单组）；多组缺组保持 fail-closed。
 - 收口：UAT 全量新 producer 后另评估 registry 必填（owner `lead`，expiry 2026-12-31）。
 
@@ -108,4 +109,5 @@
 ## 11. 未决/假设
 
 - 历史无组事件：单组按整单剩余；多组 fail-closed（UAT 观察，owner `lead`，2026-12-31）。
+- 无 `dispute_id` 的旧事件回退键 `DISPUTE:S:<shipment>`；同一 shipment 的 reopen 在旧事件下会归并（兼容窗口，owner `lead`，expiry 2026-12-31）；新 producer 齐全后不再产生。
 - registry 必填收口时点：全量新 producer 后评估。

@@ -19,22 +19,22 @@
 - 未决: 4（R2-B1–R2-B4；其中 B2 是 wire 键设计、B1 是映射模型，均需人类裁决方向）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 待办: B4（AC-58/62 证据绑定）待复审；通过后 T5 的 E/T 全部有证据、F/B 有清单；AC-43 CANCELLED FEATURE-GAP 独立 change；人类合入（PASS 不是 Release，相关 AC 未整体 AC-VERIFIED）
+- 待办: B4 round 2 复审中（AC-62 零状态断言 + AC-58 范围收缩）；通过后 T5 的 E/T 全部有证据（AC-58 声明半覆盖）、F/B 有清单；AC-58 因果链/AC-43 CANCELLED 各自独立 change；人类合入
 - 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 2/2（FAIL；round 1 FAIL → round 2 FAIL）; 升级: 无; 未决: 0（作者声明）
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；**B3 2/2 PASS**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..d323801`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 `d323801`）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；**B3 2/2 PASS**；**B4 1/2 FAIL**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..a7b1123`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 `a7b1123`）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
-- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**；**B3 = PASS（2/2）**：AC-40 ①/②/③、AC-53 ①/②/③、AC-55 5 分支均已绑定；新增 `TestAC53MultiIntentOrderLevelProjection` 证明订单级 `OrderRefundedCent` 聚合（非单 intent）且回放不降级；`TestLegacyExpiryBranches` 已绑定 24h 捕获分支；B3-order 21/21、B3-payment 4/4；AC-40 正金额捕获受 AC-39 FEATURE-GAP 未覆盖；release_status: NOT RELEASE
+- 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**；**B3 = PASS（2/2）**：AC-40/53/55 分支已绑定（含 `TestAC53MultiIntentOrderLevelProjection`、`TestLegacyExpiryBranches`）；**B4 = FAIL（1/2）**：AC-58 两侧绑定未覆盖“争议成立 → 售后/退款”因果链（需最小跨服务边界断言）；AC-62 9 个 release 测试 + app termination 的 D-24/幂等/并发成立，但若干拒绝分支未断言 commitment/订单/许可零状态。B4-order 18/18、B4-fulfillment 1/1；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
 - B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
 - 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2a/B2b-1/B2b-2/B3 已审（`9df4224`/`398fba2`/`2360ef6`/`68c95c2`）；B4 证据已提交（`d323801`，AC-58/62 绑定）
 - 已知限制（owner/expiry）: **错误码按 message 承载**（`ERRCODE-CLOSE-01`：wire 变更放弃；AC 的 code 子句由 message 承载），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
-- 待办: B4；AC-43 CANCELLED FEATURE-GAP 独立 change；多组运费分摊/`system_shortage` 端到端；`evidence.md:88` 的“本批不新增测试”文案更新；人类合入（PASS 不是 Release，AC-40/53/55 未整体 AC-VERIFIED）
+- 待办: 作者修 B4-B1（AC-58 最小跨服务边界断言：争议 upheld → AfterSales/Order 退款准入 POST + receipt 仍 1/RECEIVED）与 B4-B2（AC-62 拒绝分支补 commitment/订单/许可零状态断言）；AC-43 CANCELLED FEATURE-GAP 独立 change；多组运费分摊/`system_shortage` 端到端；`evidence.md:88` 的“本批不新增测试”文案更新；人类合入（PASS 不是 Release，AC-40/53/55/58/62 未整体 AC-VERIFIED）
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
-- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **B1 2/2 SCOPED-PASS；B2a 2/2 PASS；B2b-1 1/2 PASS；B2b-2 2/2 PASS；B3 2/2 PASS；B4 1/2 FAIL**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
 
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 

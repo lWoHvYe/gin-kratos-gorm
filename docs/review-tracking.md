@@ -1,3 +1,16 @@
+### 2026-11-29 人类批准: PAY-OPS-MANUAL-02 - AC-62/69/71 carrier-first + ADR errata 1.1
+
+- Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-pay-ops-impl-01`（R3 2/2 SCOPED-PASS；`f9e6edb..4206c27`；证据 `4ed9c9d`）
+- 级别: 实现变更; 阶段: 代码; base..head: `a73f240..4ed9c9d`（实现 `f9e6edb`、修复 `4206c27`、证据/§15 `4ed9c9d`）
+- Spec 和 ADR: SPEC-0002 v1.13（approved）；`docs/adr/0007-amd1-addendum-ops-manual.md` 1.0 + **errata 1.1（carrier-first；本批准生效）**
+- 结论: 批准（SCOPED-PASS + 人类批准）；范围: B-1…B-3 关闭（release guard、carrier-first re-arm、①/多组、D7b）；未覆盖: 全量 AC-VERIFIED、其他模块、跨服务运行时、Release；release_status: NOT RELEASE
+- 取代: 2026-11-29 第 1 轮 FAIL 的 B-1…B-3（已关闭）；不取代 GOV-TIERING-01/GOV-REVIEW-TIERS-01
+- 阻断项: 无（本范围）；已知限制: N-2 ordinary release 无法跨服务校验 AfterSales task；owner `lead`；expiry 2026-12-31；影响 AC-62 ②/INV-45；**人类接受**；N-1/证据绑定已修
+- 待办: 合入/推送（人类）；AC-62/69/71 仍 有引用；SPEC-0001 AC-27/27A 仍 AC-REF（drill D7/D11 仅相邻非回归）；`AC-27-LIVE-01` 另立；观察期按台账
+- AC 位移: 无（AC-62/69/71 仍 有引用；不声称 AC-VERIFIED）
+- 验证: `4206c27` focused 17.039s PASS；`-race -p 1` 307.400s PASS；drill 79/0 PASS；`git diff --check f9e6edb 4206c27` 0；证据/§15 `4ed9c9d`
+- 风险层/模型/轮次: R3（资金/状态机）；模型: 全模型（变更+相邻）；轮次: 2/2；升级: 无；未决: 无（B-1…B-3 关闭；N-1/证据绑定已修；N-2 人类接受）
+
 # Architecture review tracking
 
 This is the canonical running status ledger. Update it every round with evidence

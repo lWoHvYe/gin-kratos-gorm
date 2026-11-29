@@ -6,7 +6,7 @@
 | 级别 | 实现变更（test-only；无生产代码/迁移/proto） |
 | 关联 | `specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
 | base | `7cae2c5` |
-| head | `9df4224`（B1 `d9f546d`；B2a `9df4224`） |
+| head | `398fba2`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`） |
 | 阶段 | 代码 |
 | 结论 | B0/B1/B2a 完成；**B1 = 2/2 SCOPED-PASS；B2a = 2/2 PASS**（仅声明范围，不代表 AC-46/48 整体已验证）；不声称 AC-VERIFIED、不是 Release |
 
@@ -60,6 +60,17 @@
 
 > AC-48 未覆盖：`CANCELLED` 运单的 fulfillment Ship 拒绝（B2b/后续）、承运商签收。行级 `CONFIRMED` 门禁已由 `TestAC48LineReadinessGate` 覆盖。
 
+
+## 3b. B2b-1 — AC-54（新增测试）
+
+| AC | 新增测试 | 断言 | 结果 |
+|---|---|---|---|
+| AC-54 | `order/t5_ac54_test.go`：`TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated` | 整单 `FULL` 时 G1/G2 均被拒（`fully refunded`）且许可 `NONE`；仅 G1 `REFUNDING` 时 G1 被拒、G2 可授权并 `CONSUMED`；已消费许可的退款只置 `REFUNDING`、许可保持 `CONSUMED`、订单仍 `PAID`（取消/回滚不发生） | PASS（`-race`，3 子测试） |
+
+证据：`b2b-ac54-race.txt`（4 RUN / 4 PASS / 0 FAIL / 0 SKIP）。
+
+> AC-54 未覆盖：多组并发退款与取消运单的端到端（需 fulfillment `CancelIfCreated`）；本测试覆盖 order 侧阻断/隔离语义。
+
 ## 4. 未纳入（FEATURE-GAP / BLOCKED）
 
 | 类 | AC | 去向 |
@@ -78,4 +89,4 @@
 
 ## 6. 证据文件
 
-`audit.md`、`b0-order.txt`、`b0-aftersales.txt`、`b1-ac43-race.txt`、`b1-ac57-race.txt`、`b2a-race.txt`、`test-counts.txt`、`head.txt`、`review.md`（审查者）。
+`audit.md`、`b0-order.txt`、`b0-aftersales.txt`、`b1-ac43-race.txt`、`b1-ac57-race.txt`、`b2a-race.txt`、`b2b-ac54-race.txt`、`test-counts.txt`、`head.txt`、`review.md`（审查者）。

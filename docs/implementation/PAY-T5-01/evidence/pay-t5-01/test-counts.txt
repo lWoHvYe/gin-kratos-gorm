@@ -3,3 +3,4 @@ b0-aftersales.txt  RUN=9 PASS=9 SKIP=0 FAIL=0  ok=1
 b1-ac43-race.txt  RUN=2 PASS=2 SKIP=0 FAIL=0  ok=1
 b1-ac57-race.txt  RUN=1 PASS=1 SKIP=0 FAIL=0  ok=1
 b2a-race.txt  RUN=8 PASS=8 SKIP=0 FAIL=0  ok=1
+b2b-ac54-race.txt  RUN=4 PASS=4 SKIP=0 FAIL=0  ok=1

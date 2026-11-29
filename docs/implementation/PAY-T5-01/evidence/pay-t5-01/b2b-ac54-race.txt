@@ -1,0 +1,10 @@
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b2?parseTime=true' go test -race ./internal/services/order -run 'TestAC54' -count=1 -v
+=== RUN   TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated
+=== RUN   TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated/whole-order_full_refund_blocks_every_group
+=== RUN   TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated/one_refunding_group_does_not_block_another_group
+=== RUN   TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated/a_shipped_permit_is_refund-only,_never_cancelled
+--- PASS: TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated (1.82s)
+    --- PASS: TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated/whole-order_full_refund_blocks_every_group (0.63s)
+    --- PASS: TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated/one_refunding_group_does_not_block_another_group (0.57s)
+    --- PASS: TestAC54FullRefundBlocksAllGroupsSingleGroupIsolated/a_shipped_permit_is_refund-only,_never_cancelled (0.62s)
+ok  	gin-kratos-gorm/internal/services/order	2.968s

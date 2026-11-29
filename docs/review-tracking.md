@@ -1,3 +1,15 @@
+### 2026-11-30 实现变更: PAY-AC58-CHAIN-02（ADR-0014 重置后） - 按组争议售后（R3）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-adr-0014`（契约 round 4 PASS；人类 2026-11-30 批准 Accepted）；实现审查 `pending`（复用 payment reviewer）
+- 级别: 契约 + 实现变更; 阶段: 代码; base..head: `a2a77dd..06e027c`
+- Spec 和 ADR: SPEC-0002 AC-58；`docs/adr/0014-dispute-resolved-group-scope.md` Accepted（修订 ADR-0005:1404）
+- 结论: 实现完成，**待独立 R3 代码审查**；AC-58 保持 `有引用`；release_status: NOT RELEASE
+- 内容: producer 带 `fulfillment_group_no`（+dispute_id/status/resolved_at_unix）；registry 补字段（可选）；consumer 按组行 INV-47 剩余建 REFUND_ONLY/REQUESTED，`computeLineRefunds` 算金额，剩余 0 跳过，缺组多组 fail-closed，key `DISPUTE:<dispute_id>`/`DISPUTE:S:<shipment>`
+- 验证: aftersales TestAC58 5/5（-race）；fulfillment+events 全包 101 RUN/0 FAIL；`aftersales-ac58-race.txt`、`fulfillment-events-race.txt`
+- 已知限制（owner/expiry）: 历史无组单组按整单剩余、多组 fail-closed；registry 必填收口延后；owner `lead`/expiry 2026-12-31
+- 待办: 独立 R3 代码审查；人类合入；CHAIN-03 harness
+- AC 位移: 无（AC-58 仍 有引用）
+
 ### 2026-11-30 人类决定: SPEC0002-AC-COVERAGE-RETIRE-01 - ac-coverage 引用退场（R2，冻结例外）
 
 - Actor / Reviewed-by: `lead`（记录）/ `human`（2026-11-30 选择选项1并批准 v1.13.1）/ `rev-accov-retire-r2`（R2 PASS）

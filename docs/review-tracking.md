@@ -24,17 +24,17 @@
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；round 1 **FAIL** → 已修 → round 2 待审；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..d9f546d`（round 1 `8327849`，round 2 `d9f546d`）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；round 1 **FAIL** → round 2 **SCOPED-PASS（2/2）**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..d9f546d`（round 1 `8327849`，round 2 `d9f546d`，证据修 `c60f8c4`）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
-- 结论: round 1 **FAIL**（2 blockers）→ 已修：AC-43 改走 `Callback` 证明 capture+task 同事务、崩溃窗口 + 租约过期恢复；删除与 ADR 冲突的 `CANCELLED` 断言并登记为 **FEATURE-GAP**；B0 证据补命令/计数 → **待 round 2 复审**；release_status: NOT RELEASE
-- B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **50 RUN/50 PASS/0 SKIP/0 FAIL**；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
+- 结论: **SCOPED-PASS**（R2 2/2；round 1 B1/B2 已关闭：AC-43 走 `Callback` 证明 capture+task 同事务、lease 过期恢复；CANCELLED 断言删除并登记 FEATURE-GAP；AC-57 行为测试保持）。仅复审 delta+新证据，未覆盖 AC-43 CANCELLED、AC-57 错误码/承运商、B2–B4；非阻断证据项 N1–N4 见 `review.md` R2-4；release_status: NOT RELEASE
+- B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
 - B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
 - 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；B2–B4 待后续批次
-- 已知限制（owner/expiry）: **错误码约定未决**（`ERRCODE-01` 未批准），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
-- 待办: round 2 复审；B2–B4；PO 错误码裁决（`ERRCODE-01` 独立推进，未批准）
+- 已知限制（owner/expiry）: **错误码按 message 承载**（`ERRCODE-CLOSE-01`：wire 变更放弃；AC 的 code 子句由 message 承载），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
+- 待办: 非阻断证据项已在 `c60f8c4` 修复；B2–B4；AC-43 CANCELLED FEATURE-GAP 独立 change；人类合入
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）
-- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: 1/2 FAIL + round 2 待审; 升级: 无; 未决: 1（错误码约定，PO）
+- 风险层/模型/轮次: R2; 模型: 结算任务 + 收货门禁; 轮次: **2/2 SCOPED-PASS**; 升级: 无; 未决: 0（错误码已按 `ERRCODE-CLOSE-01` 关闭）
 
 ### 2026-11-29 人类决定: SPEC0002-CUT-01 - SPEC-0002 切线圈定（v1.13 冻结）
 

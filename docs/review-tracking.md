@@ -19,18 +19,18 @@
 - 未决: 4（R2-B1–R2-B4；其中 B2 是 wire 键设计、B1 是映射模型，均需人类裁决方向）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 待办: B2b-2（AC-52，`2360ef6`）round 2 复审中；B3/B4；AC-43 CANCELLED FEATURE-GAP 独立 change；人类合入（PASS 不是 Release，AC-46/48/52/54 未整体 AC-VERIFIED）
+- 待办: B3（AC-40/53/55，证据绑定）待复审；B4（AC-58/62）；AC-43 CANCELLED FEATURE-GAP 独立 change；人类合入（PASS 不是 Release，相关 AC 未整体 AC-VERIFIED）
 - 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 2/2（FAIL；round 1 FAIL → round 2 FAIL）; 升级: 无; 未决: 0（作者声明）
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-t5-01`（独立 R2；**B1 2/2 SCOPED-PASS**；**B2a 2/2 PASS**；**B2b-1 1/2 PASS**；**B2b-2 2/2 PASS**；见 `docs/implementation/PAY-T5-01/evidence/pay-t5-01/review.md`）
-- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..2360ef6`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `190a8f2` / round 2 `2360ef6`；证据文档随后）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `7cae2c5..c481f46`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 证据 `c481f46`）
 - Spec 和 ADR: SPEC-0002 v1.13 §9/§15；`specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[T5 audit](implementation/PAY-T5-01/audit.md)
 - 结论: **B1 = SCOPED-PASS（2/2）**；**B2a = PASS（2/2）**；**B2b-1 = PASS（1/2）**；**B2b-2 = PASS（2/2）**：AC-52 ①② 成立，③ over-share 拒绝现断言 admissions/commitments/refund_applications/outbox 四表 0 且 permit/order `refund_state` 不变；`TestAC52` 4 RUN/4 PASS/0 FAIL/0 SKIP（`-race`）；未覆盖多组运费分摊/`system_shortage` 端到端；release_status: NOT RELEASE
 - B0: AC-50/51/60/63/65/67/68 在 HEAD `7cae2c5` 复跑（order **143 RUN/143 PASS/0 SKIP/0 FAIL**（含 `TestAdmitRefund*`/`TestTccCancel`/`TestTCCReview`）；aftersales **9/9/0/0**；MySQL+NATS；命令见 `b0-*.txt`）
 - B1: `payment/t5_ac43_test.go`（Callback 同事务持久化 + 租约过期恢复）、`fulfillment/t5_ac57_test.go`（收货门禁/幂等/争议）；`-race` PASS（2/2、1/1）
-- 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；**B2a 已提交（`9df4224`，AC-46/48）；B2b-1 已提交（`398fba2`，AC-54）；B2b-2 已提交（`190a8f2`，AC-52）；B3/B4 待后续批次**
+- 未纳入（按切线圈定）: FEATURE-GAP AC-39/41/44/45/47/49/56/59/64；BLOCKED AC-42/61/66；**B2a/B2b-1/B2b-2 已提交（`9df4224`/`398fba2`/`2360ef6`）；B3 证据已提交（`c481f46`，AC-40/53/55 绑定）；B4 待后续批次**
 - 已知限制（owner/expiry）: **错误码按 message 承载**（`ERRCODE-CLOSE-01`：wire 变更放弃；AC 的 code 子句由 message 承载），owner PO/expiry 2026-12-31；AC-57 只断言行为；**AC-43 CANCELLED 分支为 FEATURE-GAP**（`non_effective_capture`/`refund_id` 身份不符 ADR-0007 Amd1 §4.5/§4.8），owner Developer/expiry 2026-12-31
 - 待办: B2b-2-B1 已关闭；多组并发/`CancelIfCreated`、多组运费分摊、`system_shortage` 端到端；B3/B4；AC-43 CANCELLED FEATURE-GAP 独立 change；`evidence.md` 头部结论补 B2b；人类合入（PASS 不是 Release，AC-46/48/54/52 未整体 AC-VERIFIED）
 - AC 位移: 无（作者不标 AC-VERIFIED；§15 由 Review 更新）

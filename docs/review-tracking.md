@@ -1,16 +1,16 @@
 ### 2026-11-29 实现变更: PAY-AC39-01 - 金额维度足额校验（R3 code-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac39-01`（独立 R3 code-only；round 1 **FAIL** 3 blocker；round 2 **FAIL** 1 blocker B4；见 `docs/implementation/PAY-AC39-01/evidence/review.md` §Round 2）
-- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `8a738aa..9da9e25`（round 1 `5b243a1`；round 2 `9da9e25`；审查 HEAD `9da9e25`，`b065f5c` 仅 docs/台账）
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac39-01`（独立 R3 code-only；round 1 **FAIL** 3 blocker；round 2 **FAIL** 1 blocker B4；人类按宪法 20 分类并授权**结构化重置（选项 C：单点聚合 helper）**；reset round 1 **SCOPED-PASS** 0 blocker；见 `docs/implementation/PAY-AC39-01/evidence/review.md` §Round 3）
+- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `8a738aa..92f5a63`（reset 后 round 3；历史 round 1 `5b243a1`、round 2 `9da9e25`；审查 HEAD `92f5a63`，`2ef26ba` 仅 evidence/台账）
 - Spec 和 ADR: SPEC-0002 AC-39；ADR-0007 §2.1–§2.4/§3.2/§5.4/§4.1；不改 Spec/ADR
-- 结论: **FAIL（round 2/2；1 blocker B4）**——B1/B2 关闭；B3 仅 `GetPaymentByOrder`/`Refund` 关闭，`RefundBatch`（`refund_batch.go:226`）仍把非生效 mismatch 800 计入 `order_refunded_cent`（有效批量退款 200 报 1000），Order consumer 会投影成全退；B4 与 B3 同根因（非生效进入订单级 refunded），按 review-task §6 触发 2-FAIL 停/分类/重置，不得第三版局部补丁；release_status: NOT RELEASE
+- 结论: **SCOPED-PASS（reset 后 1/2；0 blocker）**——B4 由单点 `repo.orderRefundedCent`（`NOT EXISTS payment_duplicate_captures`）关闭，`Refund`/`RefundBatch` 共用、grep 只剩 helper 一处；`RefundBatch` 的 `NonEffectiveCapture:false` 语义正确（有效批量退款，order 级仅排除非生效 capture）；B1/B2/B3 未回退；未覆盖 TCC 端到端（`payment/tcc.go:42/:83`）、历史 `paid_cent < pay_cent`、`captured_cent=0` 遗留守卫、`CLOSED`/多渠道、`RefundOrder` 非生效、cancel 未入账本、仓外 `payment.succeeded`；release_status: NOT RELEASE
 - 内容: Order `paidAmount` 严格等于 `pay_cent`；Payment 回调记录实际 captured；worker 判 `captured != pay_cent` → `pay:<no>:mismatch` 支付级退款 + 非生效记账 + 任务 DONE
-- 验证: 审查者复跑 payment `-race` **73/73 PASS**、order 全包 `-race` PASS（230.062s）、order AC-39 2/2 PASS；overlay 复验 B1（`lastPaidCent=900`、refund/ledger）、B2（round 1 `PAID/800` 复现转 PASS）、B3 两处（正常 200；混合 captured 1000/refunded 0、order_refunded 200；缺表 fail-closed）；**B4 复现失败**：`RefundBatch` 有效 200 + 非生效 800 → `order_refunded_cent=1000`（应 200）；作者 order 全包 337.834s
-- 已知限制（owner/expiry）: 回调 ack/异步退款；TCC 启用触发点未覆盖；旧少付数据无迁移；owner `lead`/expiry 2026-12-31
+- 验证: 审查者复跑 payment `-race` **73/73 PASS**、order AC-39 2/2 PASS（order 全包 round 2 已 PASS 230.062s，order 代码本轮未变）；B4 原 overlay 复跑转 **PASS**（`RefundBatch` 有效 200 + 非生效 800 → `order_refunded_cent=200`，事件 `non_effective_capture=NULL`/false）；作者测试 `RefundBatch 200→200`、`Refund 200→400`；`grep 'SUM(i.refunded_cent)'` 仅 helper 一处；N1 head/73/73/order-ac39/AC-39 未验证已修
+- 已知限制（owner/expiry）: 回调 ack/异步退款；TCC 启用触发点未覆盖；旧少付数据无迁移；`captured_cent=0` 遗留守卫（N2）、`RefundOrder` 非生效路径（N3）、cancel 路径未入 `payment_duplicate_captures`（N4）为硬化 backlog；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: **人类授权结构化重置（选项 C）**：round 3 已把订单级 refunded 聚合收敛为 `repo.orderRefundedCent`（Refund/RefundBatch 共用），测试覆盖 RefundBatch；复审中
-- AC 位移: 无（AC-39 仍 **未验证**；evidence/台账原文“有引用”与 SPEC-0002 §15.1 权威表不一致，Review 已按 §15.1 纠正；不升已验证）
-- 风险层/模型/轮次: R3; 模型: paid_cent/intent captured/refund/ledger/task/order-level aggregate/TCC confirm + 正常订单回归; 轮次: **2/2**; 升级: 无; 未决: 0
+- 待办: 人类合入/Release；TCC 端到端/历史少付/CLOSED/多渠道 known limitation（owner `lead`/expiry 2026-12-31）；硬化 backlog：`capturedAmount` 统一三处守卫、`RefundOrder` 排除非生效、cancel 路径入账本；`tasks.md` T5/T6 勾选收口（执行进度，不阻断）；人类保留本 reset 轮次记录
+- AC 位移: 无（AC-39 仍 **未验证**；evidence 已改为“§15.1 未验证、本 change 不声称升级”，不再写“有引用”）
+- 风险层/模型/轮次: R3; 模型: paid_cent/intent captured/refund/ledger/task/order-level aggregate helper/TCC confirm + 正常订单回归; 轮次: **reset 后 1/2**（历史 round 1/2 FAIL 已按人类宪法 20 授权结构化重置；不继承旧轮次）; 升级: 无; 未决: 0
 
 ### 2026-11-29 实现变更: PAY-AC43-01 - CANCELLED 捕获修正使用支付级退款身份（R3 code-only）
 

@@ -331,9 +331,11 @@ podDisruptionBudgets:
     minAvailable: 1
 
 authz:
-  # The AI service account is read-only. This DENY is the final guard against
-  # a future wildcard ALLOW or an L4 waypoint bypass; every current non-read
-  # method on a service the AI may reach is listed explicitly.
+  # The AI service account is read-only. The primary control is the narrowed
+  # allow-ingress plus the precise *-ai-read ALLOW rules; this DENY is the
+  # second line (a future wildcard ALLOW or an L4 waypoint bypass). It lists
+  # the write methods added so far, not every non-read RPC in the proto: a new
+  # write method is denied by default only because no ALLOW matches it.
   aiDenyPaths:
     - "/mall.v1.CatalogService/CreateCategory"
     - "/mall.v1.CatalogService/UpdateCategory"
@@ -491,3 +493,13 @@ authz:
     - name: storefront
       sources: [storefront-web]
       paths: ["/api/v1/*"]
+    # admin-web's Nginx proxies the same-origin BFF routes when the pod is the
+    # entry point (port-forward / direct pod access).
+    - name: admin-web
+      sources: [admin-web]
+      paths: ["/api/v1/*", "/api/admin/v1/*"]
+    # Cross-warehouse restock asks aftersales to verify the restock
+    # authorization; inventory is the only caller of this method.
+    - name: aftersales-inventory
+      sources: [inventory]
+      paths: ["/mall.v1.AfterSalesService/VerifyRestockAuthorization"]

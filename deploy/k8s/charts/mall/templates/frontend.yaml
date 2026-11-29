@@ -1,4 +1,17 @@
 {{- if .Values.frontend.admin.enabled }}
+# admin-web is a static SPA, but its Nginx pod proxies /api/v1/ to the gateway
+# and /api/admin/v1/ to admin for direct pod/port-forward access. That server
+# hop needs its own identity under the narrowed matrix (ADR-0001
+# §Compensating controls).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: admin-web-sa
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "mall.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,6 +30,7 @@ spec:
       labels:
         {{- include "mall.selectorLabels" (dict "name" "admin-web" "root" .) | nindent 8 }}
     spec:
+      serviceAccountName: admin-web-sa
       containers:
         - name: admin-web
           image: {{ .Values.frontend.admin.image }}

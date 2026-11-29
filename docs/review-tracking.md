@@ -1,14 +1,15 @@
 ### 2026-11-30 实现变更: PAY-AC58-LEDGER-01 - A1 统一退款执行账本（R3）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
-- 级别: 实现变更（Order 准入写 `refund_applications`）; 阶段: 代码; base..head: `c0f6449..98dc630`
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R3 **SCOPED-PASS**；0 blocker；3 非阻断注记；见 `docs/implementation/PAY-AC58-LEDGER-01/evidence/review.md`）
+- 级别: 实现变更（Order 准入写 `refund_applications`）; 阶段: 代码; base..head: `c0f6449..3fc2aa7`（LEDGER 实现 `98dc630`；`3fc2aa7` docs；range 还含已审 CLEANUP `6b63975/6c9cf1b`）
 - Spec 和 ADR: ADR-0007 §5.1；AC-50/55/58；人类 2026-11-30 选 A1（applications 为唯一执行账本；REVIEW 例外 O19）
-- 结论: 实现完成，待独立 R3；release_status: NOT RELEASE
-- 内容: `AdmitRefund` 对 aftersale/system_shortage 的 PRE/POST upsert application（PENDING、admission_result、goods=amount）；REVIEW 不写；TCC/零元各自 writer；两阶段仅 Tx2 写；`payment.refunded` 置 DONE
-- 验证: order 全包 `-race` PASS（356s）；integration `-race` 2/2（含 DONE 断言）；AC-50 REVIEW 无行/unsupported source PASS
-- 已知限制（owner/expiry）: application.amount=准入 goods 上限（运费另计）；历史无 application 存量不迁移；owner `lead`/expiry 2026-12-31
-- 待办: 独立 R3；人类合入
-- AC 位移: 无（AC-55/58 证据可由 Review 更新）
+- 结论: **SCOPED-PASS（0 blocker；3 非阻断注记）**——A1 PRE/POST upsert `state=PENDING`/`admission_result`/`amount=准入额`/`goods=amount`/`freight=0` 满足 `chk_refund_app_amount`；REVIEW 不写（O19 测试 0 行）；TCC/零元各自 writer，`ON DUPLICATE` 由 `refund_id` 主键兜住且只改 `admission_result/version`；两阶段 `needsProbe` Tx1 不写/Tx2 写；`payment.refunded` 置 DONE（integration 恢复断言）；**注记**：空 source 默认 `aftersale`（绕过来源守卫）、`payment.refunded` 未比对 application amount、range 含 CLEANUP 提交、order 全包 356s 未独立复跑；AC-55/58 仍 `有引用`；release_status: NOT RELEASE
+- 内容: `AdmitRefund` 对 aftersale/system_shortage 的 PRE/POST upsert application；REVIEW 不写；TCC/零元各自 writer；两阶段仅 Tx2 写；`payment.refunded` 置 DONE
+- 验证: 审查者独立复跑 `internal/integration` **2/2 PASS（14.414s，含 application DONE 断言）**；作者 order 全包 `-race` PASS（356.134s）采纳；AC-50 REVIEW 无行/unsupported source PASS；`refund_applications` PK `refund_id`/`chk_refund_app_amount`/`ON DUPLICATE` 语义核对通过
+- 阻断项: 0（3 非阻断注记见结论）
+- 已知限制（owner/expiry）: 空 source 守卫、payment.refunded amount 比对、system_shortage 端到端、order 全包未独立复跑；application.amount=准入 goods 上限（运费另计）；历史无 application 存量不迁移；owner `lead`/expiry 2026-12-31
+- 待办: 人类合入/Release；硬化：空 source 拒绝/显式化、markDONE 比对 application amount、补 system_shortage 与金额冲突测试；AC-55/58 保持 `有引用`
+- AC 位移: 无（AC-55/58 仍 **有引用**；证据补充不升级）
 
 ### 2026-11-30 实现变更: PAY-AC58-CLEANUP-01 - 消费者 seam 复用 + N+1（R2）
 

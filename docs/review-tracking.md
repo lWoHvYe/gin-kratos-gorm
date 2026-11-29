@@ -1,16 +1,16 @@
 ### 2026-11-29 实现变更: PAY-AC39-01 - 金额维度足额校验（R3 code-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（待独立 R3 审查）
-- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `8a738aa..5b243a1`
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac39-01`（独立 R3 code-only；round 1 **FAIL**；3 blocker；见 `docs/implementation/PAY-AC39-01/evidence/review.md`）
+- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `8a738aa..9da9e25`（round 1 `5b243a1`；round 2 `9da9e25`）
 - Spec 和 ADR: SPEC-0002 AC-39；ADR-0007 §2.1–§2.4/§3.2/§5.4/§4.1；不改 Spec/ADR
-- 结论: 实现完成，**待独立 R3 审查**；AC-39 仍"有引用"；release_status: NOT RELEASE
+- 结论: **FAIL（round 1/2；3 blocker）**——B1 直接回退 `markPaidDirect` 用 intent 金额调 `MarkPaid`，少付捕获仍 `PAID/1000` 不退款；B2 默认 TCC 的 `TccConfirmMarkPaid` 仍只拒多付，`paid=800/pay=1000` 写 `PAID/800`；B3 非生效 mismatch 退款进入订单级 captured/refunded 聚合（`GetPaymentByOrder` captured=1800、`order_refunded_cent` 200→1000）；release_status: NOT RELEASE
 - 内容: Order `paidAmount` 严格等于 `pay_cent`；Payment 回调记录实际 captured；worker 判 `captured != pay_cent` → `pay:<no>:mismatch` 支付级退款 + 非生效记账 + 任务 DONE
-- 验证: payment `-race` 72/72；order 全包 `-race` PASS；新测试覆盖少付/多付、回调 mismatch、退款身份/flag/ledger/task
+- 验证: 审查者独立复跑 payment `-race` **72/72 PASS**、order AC-39 PASS；`-overlay` 独立复现 B1（`800/0/SUCCEEDED` vs `800/800/REFUNDED`）、B2（`status=PAID paid_cent=800`）、B3（`order_refunded_cent=1000`、`GetPaymentByOrder captured=1800`）；作者 order 全包 285s 未由审查者复跑
 - 已知限制（owner/expiry）: 回调 ack/异步退款；TCC 启用触发点未覆盖；旧少付数据无迁移；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: 独立 R3 审查；人类合入
-- AC 位移: 无（AC-39 仍"有引用"，§15 由 Review 更新）
-- 风险层/模型/轮次: R3; 模型: paid_cent/intent captured/refund/ledger/task; 轮次: 0/2; 升级: 无; 未决: 0
+- 待办: 作者修复 B1/B2/B3 并按 plan 允许路径重跑绑定新 HEAD 的证据；round 2 复验 B1/B2/B3 复现用例与受影响状态；人类不合入
+- AC 位移: 无（AC-39 仍 **未验证**；evidence/台账原文“有引用”与 SPEC-0002 §15.1 权威表不一致，Review 已按 §15.1 纠正）
+- 风险层/模型/轮次: R3; 模型: paid_cent/intent captured/refund/ledger/task/order-level aggregate/TCC confirm; 轮次: **1/2**; 升级: 无; 未决: 0
 
 ### 2026-11-29 实现变更: PAY-AC43-01 - CANCELLED 捕获修正使用支付级退款身份（R3 code-only）
 

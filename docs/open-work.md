@@ -1,6 +1,6 @@
 # Open work — 剩余工作总览（快照，非权威）
 
-> **快照**：2026-11-29 12:45，`HEAD` = 本快照提交（`git log -1`），领先 `origin/main` 8 个 commit；工作树干净。
+> **快照**：2026-11-29 17:55，`HEAD` = 本快照提交（`git log -1`），领先 `origin/main` 9 个 commit（含本快照）；工作树干净。
 >
 > **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md)、[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) 为准；运行/裁决/冻结以 [review-tracking](review-tracking.md) 为准；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
 >
@@ -8,13 +8,14 @@
 
 ## 0. 一句话现状
 
-- **Spec**：SPEC-0002 active v1.13（AC-50 已验证；AC-62/69/71/61 有引用；T5 冻结）；SPEC-0001 historical v1.7（AC-27 整体 **SCOPED-PASS**，不是 AC-VERIFIED）；`sdd-struct-align-01` historical。
+- **Spec**：SPEC-0002 active v1.13（AC-50 已验证；AC-62/69/71/61 有引用）；**T5 已解冻**（`T5-UNFREEZE-01`），E/T 18 条已由 `PAY-T5-01` 绑定证据（B4 6/6 SCOPED-PASS）；SPEC-0001 historical v1.7（AC-27 整体 **SCOPED-PASS**，不是 AC-VERIFIED）；`sdd-struct-align-01` historical。
 - **AI**：Phase 1–5/7 done；**6/8/9 partial**；Phase 10 deferred；P3 AI（Turn/Action、版本化 RAG）被 Spec/ADR 门禁阻塞。**2026-11-29 人类决定 `AI-READY-UAT-01`：AI 生产就绪 = UAT；指标适度，无硬门槛；6/8/9 partial 与 hardening #1-5 作观察项。**
 - **UAT 可信**：`UAT-TRUST-01`（R2 2/2 PASS）→ `mall-uat` rev 8；权限矩阵落地、`check-ai-mesh.sh` 4/4；AI/RAG 已开（mock+hash）。
 - **AI live drill**：`AI-RAG-LIVE-01`（R3 1/2 PASS）→ UAT crash/restart + build + rollback，hit@5 5/5。
+- **A-B 试点**：`PAY-AC58-CHAIN-01`（R3 code-only，SCOPED-PASS）已记录于 [ab-mode-observation](implementation/ab-mode-observation.md)；R0/R1/R2 待做。
 - **P0–P3**：P0–P2 基本 done（生产备份/恢复 deferred）；P3-0 done；P3 implementation blocked。
 - **未来计划**：frontend、seckill S4、HA/Ambient、phase-legacy 均有半成品；cost-reduction 已撤回。
-- **未 Release**；33 个 commit 未推送。
+- **未 Release**；9 个 commit 未推送（T5 已合入 origin）。
 
 ## 1. P0 — 人类/收尾（先做）
 
@@ -23,13 +24,13 @@
 | P0-1 | **合入/推送 8 个 commit** | `git log origin/main..HEAD` | 未推送 | merge/push；Release 另议 | 人类 |
 | P0-2 | ~~v5 治理草案决策~~ | [PROMOTED](archive/2026-11-29-v5-draft/PROMOTED.md) | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
 | P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**（2026-11-29 `T5-UNFREEZE-01`）；`PAY-T5-01` 已补 E/T 证据 | 人类合入；AC-62/69/71 仍“有引用” | 人类 |
-| P0-4 | **Release** | 台账 | `NOT RELEASE` | 当前不满足（AC-27 SCOPED-PASS；AC-62/69/71/61 有引用；T5 冻结） | 人类 |
+| P0-4 | **Release** | 台账 | `NOT RELEASE` | 当前不满足（AC-27 SCOPED-PASS；AC-62/69/71/61 有引用；T5 E/T 已收口但 AC-62 仍有引用） | 人类 |
 
 ## 2. P1 — 高优先（spec/AI 收口）
 
 | # | 事项 | 来源 | 状态 | 下一步 |
 |---|---|---|---|---|
-| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；[T5 plan](implementation/PAY-T5-01/plan.md) | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；AC-62/69/71 仍“有引用” | 人类合入；F/B 12 条与 AC-58 因果链按 owner/expiry 跟踪 |
+| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；[T5 plan](implementation/PAY-T5-01/plan.md) | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；**AC-58 跨服务边界** `PAY-AC58-CHAIN-01` SCOPED-PASS（receipt 半段；因果边未覆盖）；AC-62/69/71 仍“有引用” | 人类合入；F/B 12 条与 AC-58 因果边按 owner/expiry 跟踪 |
 | P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | open：只“未关闭”，无告警路径 | code/test（读模型告警）；独立 change |
 | P1-3 | **explicit `Refund` RPC 重开 `FAILED_PERMANENT`** | ADR-0007 §4.1；B-2 | ADR 无代码 guard；人类接受 known limitation | 另立 R3 代码 change（拒绝重开/要求新 refund_id）；同步 ADR/AC |
 | P1-4 | **AI hardening #1：RAG Job/CronJob UAT crash/restart drill** | [ai-hardening-review](ai-hardening-review.md) | **done**：`AI-RAG-LIVE-01` R3 PASS（crash/restart + build + rollback） | 人类合入；失败 build/并发 build 仍为观察项 |

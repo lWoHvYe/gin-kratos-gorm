@@ -1,3 +1,18 @@
+### 2026-11-29 实现变更: PAY-AC47-01 - 库存失败终止与 D-11 升级（R3 code-only）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
+- 级别: 实现变更（Order + Payment）; 阶段: 代码; base..head: `49c2e65..98534fb`
+- Spec 和 ADR: SPEC-0002 AC-47/INV-34；ADR-0007 §2.3/§2.4/§3.2/D-11；不改 Spec/ADR
+- 决策: 人类 2026-11-29——D-11 计时器归 Payment worker；错误按 gRPC 状态分类
+- 结论: 实现完成，**待独立 R3 审查**；AC-47 §15 仍 `未验证`；release_status: NOT RELEASE
+- 内容: 明确库存失败 → 订单 `CANCELLED`(INVENTORY_NOT_READY) + message 码；技术失败重试；D-11 2h 后 CancelOrder + cancel 退款 + DONE + 告警日志
+- 验证: payment `-race` PASS；order 全包 `-race` PASS；新测试覆盖明确/技术/D-11 前/后
+- 已知限制（owner/expiry）: D-11 默认 2h 可配；告警仅日志（AC-61）；BFF 文案未改；TCC 端到端未覆盖；owner `lead`/expiry 2026-12-31
+- 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
+- 待办: 独立 R3；人类合入
+- AC 位移: 无
+- 风险层/模型/轮次: R3; 模型: inventory error/order status/refund/task; 轮次: 0/2; 升级: 无; 未决: 0
+
 ### 2026-11-29 实现变更: PAY-AC41-01 - 重复支付信号与 dup 退款身份（R3 code-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（独立 R3 code-only；round 1 **FAIL** 3 blocker；round 2 **SCOPED-PASS** 0 blocker + 1 residual N1；见 `docs/implementation/PAY-AC41-01/evidence/review.md`）

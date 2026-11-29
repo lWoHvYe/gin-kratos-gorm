@@ -1,3 +1,26 @@
+### 2026-11-29 契约变更: ADR-0014 - dispute_resolved 组范围（round 2 待审）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-adr-0014`（round 1 FAIL 7 blocker；round 2 待审）
+- 级别: 契约变更; 阶段: Spec; base..head: `a2a77dd..8c286cd`
+- Spec 和 ADR: `docs/adr/0014-dispute-resolved-group-scope.md`（Proposed）；修订 ADR-0005:1404
+- 结论: round 2 **待独立契约审查**；PASS 后需人类批准才转 Accepted；release_status: NOT RELEASE
+- 内容: 事件增 `fulfillment_group_no`；AfterSales 按组建 REFUND_ONLY（金额=组行 line_paid 之和）；缺组 fail-closed；兼容窗口/5 崩溃窗口/金额口径/映射表补齐
+- 关联: `PAY-AC58-CHAIN-02` 按其重置（plan/evidence 已标注）
+- 待办: 契约 round 2；人类批准；随后实现 producer/consumer + CHAIN-03
+- AC 位移: 无（AC-58 仍 `有引用`）
+
+### 2026-11-29 契约变更: ADR-0014 - `shipment.dispute_resolved` 增加组范围（R3，Spec）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-adr-0014`（独立 R3 Spec 审查；round 1 **FAIL** 7 blocker；见 `docs/adr/0014-dispute-resolved-group-scope.review.md`）
+- 级别: 契约变更; 阶段: **Spec**; base..head: `a2a77dd..bd79c44`（`bd79c44` 仅新增 ADR；`5050204` 为 CHAIN-02 2-FAIL 台账）
+- Spec 和 ADR: `docs/adr/0014-dispute-resolved-group-scope.md`（Proposed）；ADR-0005 §18.8；SPEC-0002 AC-58；声称受影响 AC: AC-58
+- 结论: **FAIL（round 1/2；7 blocker）**——组粒度方向与 `shipments.UNIQUE(order_no, fulfillment_group_no)` 一致；但 **B1** 触发事实“同组多 shipment”在现有模型不可达且与 ADR:13 自相矛盾（真实可达是多组）；**B2** 历史/部署兼容回退“按整单处理”对多组历史事件不可执行（`service.go:129-131` items==0 → Permanent/DLQ），若改成带 items 的整单则违组间额度/INV-38；且与“缺字段=契约违规”矛盾，旧 producer/rolling deploy 仍产无组事件（`outbox.go:35-41`）；**B3** reopen“新争议=新单”与组额度/行账本不自洽（`service.go:204-215`/`settlement.go:109-115`→Permanent/DLQ）；**B4** 组行“quantity/金额字段/组归一化/运费”口径不足；**B5** 决策1 与影响清单矛盾：`resolved_at_unix` 未入 registry 必填、`docs/contracts.md` 未同步；**B6** 缺目标/非目标、决策→AC/INV/测试、5 崩溃窗口/恢复所有者、兼容/回滚，且 INV-34 引用错误（receipt 保留是 INV-41）；**B7** ADR-0005 覆盖行表述错误（“增补一行”）且 CHAIN-02 plan/evidence/台账未声明重置；AC-58 仍 `有引用`；release_status: NOT RELEASE
+- 阻断项: 7（B1–B7；详见 review.md）
+- 未覆盖（SCOPED 边界）: Spec 阶段未跑测试/未改代码（宪法 11 不要求 HEAD 执行证据）；未审 ADR-0005 其余事件行；Payment 退款执行/CHAIN-03 不在本 ADR；AC-58 §15.1 证据行待代码阶段补“按组”分支
+- 待办: 作者修 B1–B7 后重送 Spec 审查（round 2/2）；重述触发/历史回退/reopen/金额口径并补齐契约段；同步 ADR-0005 `shipment.dispute_resolved` 行、`docs/contracts.md`、`PAY-AC58-CHAIN-02` plan/tasks/evidence 与台账口径；契约 PASS 后仍需人类批准，ADR 才转 Accepted；人类决定 2-FAIL 的 CHAIN-02 按本 ADR 重置/收口
+- AC 位移: 无（AC-58 仍 **有引用**；本 ADR 不升级 AC 状态）
+- 风险层/模型/轮次: R3; 模型: 完整（事件/组/shipment/售后单/金额与行账本/registry/兼容回退）; 轮次: **1/2**; 升级: 无; 未决: 2（ADR §未决/假设；缺 owner/expiry）
+
 ### 2026-11-29 实现变更: PAY-AC58-CHAIN-02 - 争议成立进入售后（R3 code-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；round 1 **FAIL** 2 blocker；round 2 **FAIL** 1 新 blocker B3 + B2 残留；见 `docs/implementation/PAY-AC58-CHAIN-02/evidence/review.md`）

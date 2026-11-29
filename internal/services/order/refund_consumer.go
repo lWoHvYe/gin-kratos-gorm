@@ -41,6 +41,20 @@ func RunRefundConsumer(ctx context.Context, client *mq.Client, svc *Service, log
 	}
 }
 
+// HandlePaymentRefundedJSON decodes a raw payment.refunded payload and applies
+// the projection. It is the seam used by the cross-service harness (and any
+// non-NATS caller) without naming the event type.
+func HandlePaymentRefundedJSON(ctx context.Context, svc *Service, payload []byte) error {
+	var event paymentRefundedEvent
+	if err := json.Unmarshal(payload, &event); err != nil {
+		return consumer.Permanent(err)
+	}
+	if event.OrderNo == "" || event.RefundedCent < 0 {
+		return nil
+	}
+	return applyPaymentRefunded(ctx, svc, event)
+}
+
 // applyPaymentRefunded projects one Payment refund fact onto the order. Its
 // only writers are the amount projection (refunded_cent/refund_status/
 // refund_state) and the refund execution ledger (commitment SETTLED,

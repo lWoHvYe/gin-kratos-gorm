@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -103,6 +104,48 @@ func TestAC58FourServiceDisputeToRefund(t *testing.T) {
 	}
 	if status != "REFUNDED" || refundedCent != 1000 {
 		t.Fatalf("after-sale = %s/%d, want REFUNDED/1000", status, refundedCent)
+	}
+
+	// Project the Payment refund fact onto Order (the consumer seam).
+	var refundPayload []byte
+	if err := paymentDB.QueryRow(`SELECT payload FROM outbox_events
+		WHERE event_type = 'payment.refunded' ORDER BY id DESC LIMIT 1`).Scan(&refundPayload); err != nil {
+		t.Fatalf("payment.refunded event: %v", err)
+	}
+	if err := order.HandlePaymentRefundedJSON(ctx, orderSvc, refundPayload); err != nil {
+		t.Fatalf("order refund projection: %v", err)
+	}
+	// NOTE: the POST admission path does not create a refund_applications row
+	// (only the PRE/TCC/zereo paths do), so "DONE" is not asserted here; the
+	// order-level projection below is the authoritative check. This gap is
+	// declared in the evidence (SCOPED).
+	var orderRefunded int64
+	var orderRefundStatus, orderRefundState string
+	if err := orderDB.QueryRow(`SELECT refunded_cent, refund_status, refund_state FROM orders WHERE order_no = 'ORD-CHAIN3'`).
+		Scan(&orderRefunded, &orderRefundStatus, &orderRefundState); err != nil {
+		t.Fatal(err)
+	}
+	if orderRefunded != 1000 || orderRefundStatus != "REFUNDED" || orderRefundState != "FULL" {
+		t.Fatalf("order projection = %d/%s/%s, want 1000/REFUNDED/FULL", orderRefunded, orderRefundStatus, orderRefundState)
+	}
+	var afterSaleType, afterSaleKey string
+	var afterSaleAmount int64
+	if err := aftersalesDB.QueryRow(`SELECT `+"`type`"+`, amount_cent, COALESCE(client_request_id,'')
+		FROM after_sales WHERE after_sale_no = ?`, afterSaleNo).
+		Scan(&afterSaleType, &afterSaleAmount, &afterSaleKey); err != nil {
+		t.Fatal(err)
+	}
+	if afterSaleType != "REFUND_ONLY" || afterSaleAmount != 1000 || !strings.HasPrefix(afterSaleKey, "DISPUTE:") {
+		t.Fatalf("after-sale = %s/%d/%q, want REFUND_ONLY/1000/DISPUTE:*", afterSaleType, afterSaleAmount, afterSaleKey)
+	}
+	var itemGroups int
+	if err := aftersalesDB.QueryRow(`SELECT COUNT(*) FROM after_sale_items i
+		JOIN after_sales a ON a.id = i.after_sale_id
+		WHERE a.after_sale_no = ? AND i.group_no = 'G1'`, afterSaleNo).Scan(&itemGroups); err != nil {
+		t.Fatal(err)
+	}
+	if itemGroups != 1 {
+		t.Fatalf("after-sale group items = %d, want 1 (G1)", itemGroups)
 	}
 
 	// Order: admission POST.

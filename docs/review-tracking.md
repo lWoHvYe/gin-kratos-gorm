@@ -1,3 +1,15 @@
+### 2026-11-30 实现变更: PAY-AC58-CHAIN-04 - Order 投影接缝 + 断言加强（R3）
+
+- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
+- 级别: 实现变更（test-only + 导出 JSON seam）; 阶段: 代码; base..head: `1bc69ce..PENDING`
+- Spec 和 ADR: SPEC-0002 AC-58；无契约变更
+- 结论: 实现完成，待独立 R3；release_status: NOT RELEASE
+- 内容: 新增 `order.HandlePaymentRefundedJSON`；harness 读 `payment.refunded` → 投影；断言订单 refunded 1000/REFUNDED/FULL、after-sale REFUND_ONLY/1000/DISPUTE:*/G1
+- 验证: `go test -race ./internal/integration` 2/2 PASS
+- 未覆盖（SCOPED）: POST 准入路径不建 `refund_applications` 行（DONE 不适用）；NATS/DTM、多组、并发；owner `lead`/expiry 2026-12-31
+- 待办: 独立 R3；人类合入
+- AC 位移: 无
+
 ### 2026-11-30 实现变更: PAY-AC58-CHAIN-03 - 四服务 AC-58 端到端 harness（R3）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R3 **SCOPED-PASS**；0 blocker；见 `docs/implementation/PAY-AC58-CHAIN-03/evidence/review.md`）

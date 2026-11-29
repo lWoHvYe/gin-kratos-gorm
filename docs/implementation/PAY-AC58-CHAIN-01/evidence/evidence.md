@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only（无 Spec/ADR 变更；SPEC-0002 AC-58 已批准） |
 | 关联 | SPEC-0002 v1.13 AC-58；ADR-0007 §4.1；`PAY-T5-01` evidence §3e（因果链未覆盖） |
 | base | `31ef2b9` |
-| head | `ceb0553`（round 1）；round 2 见 `chain-race.txt` 提交 |
+| head | `ef84037`（round 2；round 1 `ceb0553`） |
 | 阶段 | 代码 |
 | 结论 | 实现完成，**待独立 R3 审查**；不是 Release、不声称 AC-58 整体 AC-VERIFIED |
 
@@ -49,7 +49,7 @@
 | 退款准入 | `AdmitRefund` = `POST_SHIP_ALLOWED`；admission 行 `POST_SHIP_ALLOWED`；commitment `RESERVED` | PASS |
 | 不取消/不回滚 | 订单 `PAID`、许可 `CONSUMED`、`order_status_logs` 无 `CANCELLED` 行 | PASS |
 | 幂等重放 | 同 `refund_id` 重放返回 `POST_SHIP_ALLOWED`；admission/commitment 各 1 行 | PASS |
-| 并发重复 | 两 goroutine 同 `refund_id`：至少一次成功；admission/commitment 仍各 1 行（无重复写） | PASS |
+| 并发重复（**弱**） | 首单已是 terminal 后再并发同 `refund_id`：命中只读快路径，ledger 仍 1/1；**不覆盖首单并发/退款 vs 发货竞态**（见未覆盖） | PASS（仅重复读路径） |
 | 负例（超额） | 同组 `AS-CHAIN-OVER` 5000 被拒；该 `refund_id` admission=0；receipt 不变 | PASS |
 
 ## 命令与结果
@@ -67,4 +67,6 @@ TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_chain?parseTime=true' \
 - 不接 AfterSales 服务；`source=aftersale` 只模拟其边界。owner `lead`；expiry 2026-12-31。
 - 两 DB 同 MySQL 实例；跨实例/网络分区不在本测试。owner `lead`；expiry 2026-12-31。
 - 仅单组路径；多组/承运商签收不在本 change。owner `lead`；expiry 2026-12-31。
+- **首单并发**（两请求同时创建同一 `refund_id`）与**退款 vs 发货**竞态未覆盖；本 change 的“并发”只是 terminal 后的幂等重放。owner `lead`；expiry 2026-12-31。
+- 迁移脚本的 `SET @s/PREPARE` 依赖单 session；当前用 `multiStatements` 在同一 Exec 内执行，**未**加 `SetMaxOpenConns(1)`（`ef84037` commit message 的该句不准确，已撤回）。owner `lead`；expiry 2026-12-31。
 - 仅证明准入 POST 与事实保留；**未在测试内完成 Payment 退款执行**，且 **AC-55 在 SPEC-0002 §15 仍为“未验证”**，因此本 change 不声称“退款完成”有证据。owner `lead`；expiry 2026-12-31。

@@ -14,13 +14,13 @@
 | phase gate | G2 + G3（plan/tasks 与实现证据见 `PAY-AC58-CHAIN-01/`） |
 | over-process | 无（未建 Spec/ADR/PO/Architect artifact） |
 | phase bleed | 无（Implement 只写测试 harness；未改生产代码/迁移/契约） |
-| 轮次 | 待审（B 独立审查中） |
-| 返工 | 待审 |
+| 轮次 | 2/2（round 1 FAIL：3 blocker；round 2 SCOPED-PASS） |
+| 返工 | 1 次（B1 证据事实 / B2 模型归因 / B3 并发与负例） |
 | 覆盖 | AC-58：争议成立 → 售后退款准入 POST → receipt/shipment 不回滚（跨服务真实迁移 + 真实服务） |
 | 上下文规模 | packet 指针：plan(1) + tasks(1) + 测试(1) + evidence(1)；未加载 Spec/ADR 全文 |
 | B 独立性 | B 只拿 artifacts/evidence；未要求检查 mode/gate |
 | gate 完整性 | G2 5/5；G3 7/7 |
-| 备注 | 首次试点 change；此前 `PAY-T5-01` 属 R2（Plan→Implement）但未按试点记录 |
+| 备注 | 首次试点 change；B 独立（只拿 artifacts）；SCOPED-PASS 未覆盖：AfterSales 因果边、Payment 退款执行（AC-55 未验证）、首单并发、多组/跨实例 |
 
 ## 待办
 

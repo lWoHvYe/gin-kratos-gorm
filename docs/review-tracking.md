@@ -1,7 +1,7 @@
 ### 2026-11-30 实现变更: PAY-AC58-CLEANUP-01 - 消费者 seam 复用 + N+1（R2）
 
 - Actor / Reviewed-by: `lead`（作者）/ `pending`（R2；复用 payment reviewer）
-- 级别: 实现变更（重构）; 阶段: 代码; base..head: `c0f6449..PENDING`
+- 级别: 实现变更（重构）; 阶段: 代码; base..head: `c0f6449..6b63975`
 - Spec 和 ADR: 无（纯重构）
 - 结论: 实现完成，待独立 R2；release_status: NOT RELEASE
 - 内容: `RunDisputeConsumer`/`RunRefundConsumer` 复用 `Handle*JSON`；`disputeItems` 单次 GROUP BY 查询

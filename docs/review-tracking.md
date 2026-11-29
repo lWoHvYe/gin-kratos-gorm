@@ -1,17 +1,18 @@
 ### 2026-11-29 实现变更: PAY-AC58-CHAIN-02 - 争议成立进入售后（R3 code-only）
 
-- Actor / Reviewed-by: `lead`（作者）/ `pending`（R3；复用 payment reviewer）
-- 级别: 实现变更（AfterSales 消费者）; 阶段: 代码; base..head: `3a2f774..bb8e013`
-- Spec 和 ADR: SPEC-0002 AC-58；事件契约已存在；无 Spec/ADR 变更
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R3 round 1 **FAIL** 2 blocker + 证据缺口；见 `docs/implementation/PAY-AC58-CHAIN-02/evidence/review.md`）
+- 级别: 实现变更（AfterSales 消费者）; 阶段: 代码; base..head: `3a2f774..e9c1998`（代码 `bb8e013`；`bb8e013..e9c1998` 仅 evidence/台账）
+- Spec 和 ADR: SPEC-0002 AC-58；`shipment.dispute_resolved` 事件（ADR-0005 §18.8/registry）；无 Spec/ADR 变更
 - 决策: 人类 2026-11-29——UPHELD 建"仅退款、待审"售后单，不自动打款
-- 结论: 实现完成，**待独立 R3 审查**；release_status: NOT RELEASE
+- 结论: **FAIL（round 1/2；2 blocker + 证据缺口）**——B1 `client_request_id` 列/`clientRequestID` 硬截断 64，生产 order/shipment 各 38 字符使 `DISPUTE:<order>:<shipment>`（~85）丢掉 shipment 随机后缀；同一订单两个不同 shipment 的争议只建 1 张售后单（overlay 复现 `created 1, want 2`）；B2 消费者用 producer 的 `source` 过滤，而 ADR-0005 §18.8 要求 `dispute_id/status/resolved_at_unix`、registry 只校验 shipment/order；按 ADR 的事件会被静默 no-op，缺 `dispute_id` 还会合并重开争议；plan 的 stop condition 未执行；证据缺口：金额/待审精确状态/零元/并发/`RunDisputeConsumer`/NATS JSON 未测；AC-58 仍 `有引用`；release_status: NOT RELEASE
 - 内容: 订阅 `shipment.dispute_resolved`；UPHELD → `REFUND_ONLY` 待审单（`client_request_id=DISPUTE:<order>:<shipment>` 幂等）；REJECTED 无操作；零元跳过
-- 验证: `TestAC58DisputeUpheldCreatesPendingAfterSale`（-race）；既有失败已在 base 复现（非本 change）
-- 已知限制（owner/expiry）: 多组需 payload 扩展；只建单不自动退款；owner `lead`/expiry 2026-12-31
+- 验证: 审查者复跑 `TestAC58` PASS；aftersales 全包 2 个既有失败（`TestAC12...`/`TestConcurrent...`）在 base `3a2f774` 同样 FAIL，非本 change；B1 overlay `TestReviewAC58DisputeKeyTruncationCollides` FAIL（1/2）；范围仅 aftersales 新文件/cmd/docs；未触碰 Fulfillment；`gofmt`/`git diff --check` 干净
+- 阻断项: 2（B1 幂等键截断；B2 事件契约）
+- 已知限制（owner/expiry）: 多组/拆单事件无 group_no（known）；零元/金额/待审精确状态/并发投递/`RunDisputeConsumer`+NATS JSON 未测；`after_sales.source='USER'` 审计语义；`order.paid_cent` vs Payment captured；`GetOrder` 无 deadline；Payment 退款执行/AC-58 harness（CHAIN-03）；既有 2 个失败非本 change；owner `lead`/expiry 2026-12-31
 - 模式（v4.2.0 §2.5）: R3 code-only → Implement → Review-fix；G2+G3
-- 待办: 独立 R3；人类合入；CHAIN-03 harness
-- AC 位移: 无
-- 风险层/模型/轮次: R3; 模型: dispute/after_sales/idempotency; 轮次: 0/2; 升级: 无; 未决: 0
+- 待办: 作者修 B1（短键/哈希或提升列宽，确保不同 shipment 可区分）、B2（事件契约补 `dispute_id/status/resolved_at_unix` 并用契约字段，或回 Spec/ADR 记录临时 `source` 契约）；补金额/待审/零元/并发/消费者 JSON 测试；重跑 aftersales 定向 + base 对照；人类合入/Release；CHAIN-03 harness
+- AC 位移: 无（AC-58 仍 **有引用**；本 review 补充 AfterSales 一段证据，不升级已验证）
+- 风险层/模型/轮次: R3; 模型: dispute event/after_sales/idempotency key/contract; 轮次: **1/2**; 升级: 无; 未决: 0（2 blocker 待修）
 
 ### 2026-11-29 实现变更: PAY-AC44-01 - 回调幂等证据 + AC-45 绑定（R2）
 

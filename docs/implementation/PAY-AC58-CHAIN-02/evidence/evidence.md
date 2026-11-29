@@ -7,7 +7,7 @@
 | 风险层 | R3 code-only |
 | 依据 | SPEC-0002 AC-58；`shipment.dispute_resolved`；人类决策：待审不自动退款 |
 | base | `3a2f774` |
-| head | `PENDING`（round 2；round 1 `bb8e013`） |
+| head | `c658b33`（round 2；round 1 `bb8e013`） |
 | 结论 | 实现完成，**待独立 R3 审查**；AC-58 因果边尚未端到端（CHAIN-03） |
 
 ## 变更

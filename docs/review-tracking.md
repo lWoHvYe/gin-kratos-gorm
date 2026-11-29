@@ -1,3 +1,16 @@
+### 2026-11-29 人类批准: AC-27-CLOSE-01 - AC-27 整体 SCOPED-PASS + AC-50-FIX-01 实质关闭
+
+- Actor / Reviewed-by: `lead`（记录人类批准）/ `reviewer-ac27-close-01`（SCOPED-PASS；`68ddf42..ca8fe2b`；6 处证据修正 `8d2e90a`）
+- 级别: 证据/审查; 阶段: 代码; base..head: `68ddf42..8d2e90a`（证据 `ca8fe2b`；修正/台账 `8d2e90a`）
+- Spec 和 ADR: SPEC-0001 v1.7（approved，historical）AC-27/27A/§16.2/§16.3；SPEC-0002 v1.13 AC-50/61/69/71；ADR-0005 Rev 1.3；ADR-0007 Rev 2.3 + errata 1.1
+- 结论: 批准（**SCOPED-PASS**；**不是 AC-VERIFIED**；AC-27 仍 **有引用**；不声称 Release PASS/merge）；`release_status: NOT RELEASE`
+- 四前置: `AC-50-FIX-01` **实质 closed**（SPEC-0002 AC-50 已验证 + tests + 台账记录）；`AC-27-NOWB-01`/`AC-27-LIVE-01`/`AC-27A-STATE-01` **SCOPED-PASS（not closed）**
+- 开放项（接受，继续跟踪）: AC-27A IF 告警、AC-61 人工入口/30min/对账、部署式多服务 LIVE、explicit `Refund` RPC 重开 `FAILED_PERMANENT`、KL-1、AC-27A 迟到 shipment 告警/端到端、存量 `result=PRE,state≠result` 审计；owner/expiry 2026-12-31；受影响 INV-38/42/43/44/45/51/52
+- 待办: 开放项按 §16.2 owner/expiry；AC-27 仍 有引用；不声称 AC-VERIFIED；合入/推送（人类）
+- AC 位移: 无（AC-27 仍 有引用；AC-27A/AC-61 仍 有引用；AC-50 已验证 无位移）
+- 验证: reviewer focused 32.927s、order `-race` 277.039s、aftersales 3.599s、projection 1.567s；author 44.089s/175.751s/3.816s；HEAD `ca8fe2b`；修正 `8d2e90a`
+- 风险层/模型/轮次: R3; 模型: 全模型（变更+相邻）; 轮次: 1/2（SCOPED-PASS；6 处证据修正）; 升级: 无; 未决: 0（开放项按 known limitation 跟踪）
+
 ### 2026-11-29 状态变化: AC-50-FIX-01 - 实质关闭（代码/测试确认；SPEC-0002 AC-50 已验证）
 
 - Actor / Reviewed-by: `lead` / `reviewer-ac27-close-01`（AC-27-CLOSE-01 SCOPED-PASS）

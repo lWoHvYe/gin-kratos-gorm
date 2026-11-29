@@ -1,38 +1,60 @@
-# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b4?parseTime=true' go test -race ./internal/services/order -run 'TestReleaseCommitment|TestAC62ReleaseRequiresAppTermination|TestAC52ShortageRefundShipmentFacts' -count=1 -v
+# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_order_t5b4?parseTime=true' go test -race ./internal/services/order -run 'TestReleaseCommitment|TestAC62|TestAC52ShortageRefundShipmentFacts' -count=1 -v
 === RUN   TestAC62ReleaseRequiresAppTermination
 === RUN   TestAC62ReleaseRequiresAppTermination/pending-manual-abandon
 === RUN   TestAC62ReleaseRequiresAppTermination/failed-manual-abandon
 === RUN   TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw
 === RUN   TestAC62ReleaseRequiresAppTermination/failed-user-withdraw
---- PASS: TestAC62ReleaseRequiresAppTermination (3.87s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/pending-manual-abandon (0.68s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-manual-abandon (0.93s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw (1.11s)
-    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-user-withdraw (1.16s)
+--- PASS: TestAC62ReleaseRequiresAppTermination (3.57s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/pending-manual-abandon (0.97s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-manual-abandon (0.81s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw (0.82s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-user-withdraw (0.96s)
 === RUN   TestReleaseCommitmentSuccessAndIdempotent
---- PASS: TestReleaseCommitmentSuccessAndIdempotent (0.64s)
+--- PASS: TestReleaseCommitmentSuccessAndIdempotent (0.72s)
 === RUN   TestReleaseCommitmentRejectsSettled
---- PASS: TestReleaseCommitmentRejectsSettled (1.10s)
+--- PASS: TestReleaseCommitmentRejectsSettled (0.70s)
 === RUN   TestReleaseCommitmentSecondReview
---- PASS: TestReleaseCommitmentSecondReview (1.29s)
+--- PASS: TestReleaseCommitmentSecondReview (0.72s)
 === RUN   TestReleaseCommitmentExpiredAndMismatch
---- PASS: TestReleaseCommitmentExpiredAndMismatch (1.06s)
+--- PASS: TestReleaseCommitmentExpiredAndMismatch (0.80s)
 === RUN   TestReleaseCommitmentTrigger
---- PASS: TestReleaseCommitmentTrigger (0.78s)
+--- PASS: TestReleaseCommitmentTrigger (0.76s)
 === RUN   TestReleaseCommitmentDryRunWritesNothing
---- PASS: TestReleaseCommitmentDryRunWritesNothing (0.61s)
+--- PASS: TestReleaseCommitmentDryRunWritesNothing (0.69s)
 === RUN   TestReleaseCommitmentConcurrentOnlyOne
---- PASS: TestReleaseCommitmentConcurrentOnlyOne (0.69s)
+--- PASS: TestReleaseCommitmentConcurrentOnlyOne (0.76s)
 === RUN   TestReleaseCommitmentTriggerVariants
---- PASS: TestReleaseCommitmentTriggerVariants (0.62s)
+--- PASS: TestReleaseCommitmentTriggerVariants (0.67s)
 === RUN   TestReleaseCommitmentAuthorizationReuse
---- PASS: TestReleaseCommitmentAuthorizationReuse (0.67s)
+--- PASS: TestReleaseCommitmentAuthorizationReuse (0.70s)
 === RUN   TestAC52ShortageRefundShipmentFacts
 === RUN   TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE
 === RUN   TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST
 === RUN   TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share
---- PASS: TestAC52ShortageRefundShipmentFacts (2.21s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (0.70s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (0.66s)
-    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (0.84s)
-ok  	gin-kratos-gorm/internal/services/order	14.701s
+--- PASS: TestAC52ShortageRefundShipmentFacts (2.44s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/not_shipped_cancels_the_created_shipment_and_admits_PRE (0.82s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/already_shipped_is_refund-only_and_admits_POST (0.80s)
+    --- PASS: TestAC52ShortageRefundShipmentFacts/freight_refund_is_capped_by_the_group_freight_share (0.82s)
+=== RUN   TestAC62ReleaseMatrixZeroState
+=== RUN   TestAC62ReleaseMatrixZeroState/settled_commitment
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_reviewer
+=== RUN   TestAC62ReleaseMatrixZeroState/same-person_review
+=== RUN   TestAC62ReleaseMatrixZeroState/expired_authorization
+=== RUN   TestAC62ReleaseMatrixZeroState/amount_mismatch
+=== RUN   TestAC62ReleaseMatrixZeroState/order_mismatch
+=== RUN   TestAC62ReleaseMatrixZeroState/group_mismatch
+=== RUN   TestAC62ReleaseMatrixZeroState/trigger_without_application
+=== RUN   TestAC62ReleaseMatrixZeroState/trigger_with_pending_application
+--- PASS: TestAC62ReleaseMatrixZeroState (6.21s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/settled_commitment (0.71s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_reviewer (0.74s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/same-person_review (0.62s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/expired_authorization (0.66s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/amount_mismatch (0.66s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/order_mismatch (0.70s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/group_mismatch (0.73s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/trigger_without_application (0.61s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/trigger_with_pending_application (0.77s)
+=== RUN   TestAC62ChangedAuthAfterReleaseKeepsSingleRelease
+--- PASS: TestAC62ChangedAuthAfterReleaseKeepsSingleRelease (0.77s)
+ok  	gin-kratos-gorm/internal/services/order	20.757s

@@ -1,0 +1,205 @@
+# cmd: TEST_MYSQL_DSN='.../mall_ac58_f?parseTime=true' go test -race ./internal/services/fulfillment ./internal/platform/events -count=1 -v
+=== RUN   TestCancelIfCreatedOnlyCancelsCreated
+--- PASS: TestCancelIfCreatedOnlyCancelsCreated (0.60s)
+=== RUN   TestCancelIfCreatedRefusesExceptionAfterShipment
+--- PASS: TestCancelIfCreatedRefusesExceptionAfterShipment (0.47s)
+=== RUN   TestCancelIfCreatedNoWaybill
+--- PASS: TestCancelIfCreatedNoWaybill (0.56s)
+=== RUN   TestAC17CarrierRegistryRejectsUnknownCarrier
+--- PASS: TestAC17CarrierRegistryRejectsUnknownCarrier (0.48s)
+=== RUN   TestAC18DuplicateTrackingIsRejected
+--- PASS: TestAC18DuplicateTrackingIsRejected (0.69s)
+=== RUN   TestAC19TrackingIsMonotonic
+--- PASS: TestAC19TrackingIsMonotonic (0.58s)
+=== RUN   TestAC20AutoConfirmT1
+--- PASS: TestAC20AutoConfirmT1 (0.58s)
+=== RUN   TestAC22ReceiptDisputeFreezesAutoConfirm
+--- PASS: TestAC22ReceiptDisputeFreezesAutoConfirm (0.67s)
+=== RUN   TestAC24ExceptionDoesNotChangeTrackStatusOrRefund
+--- PASS: TestAC24ExceptionDoesNotChangeTrackStatusOrRefund (0.49s)
+=== RUN   TestAC35AppealGraceBeforeAutoConfirm
+--- PASS: TestAC35AppealGraceBeforeAutoConfirm (0.66s)
+=== RUN   TestAC36PostReceiptDisputeDoesNotRollback
+--- PASS: TestAC36PostReceiptDisputeDoesNotRollback (0.72s)
+=== RUN   TestAC29GroupShipmentExposesTracking
+--- PASS: TestAC29GroupShipmentExposesTracking (0.55s)
+=== RUN   TestAC21AutoConfirmT7
+--- PASS: TestAC21AutoConfirmT7 (0.63s)
+=== RUN   TestAC37AutoT7DoesNotClaimDelivered
+--- PASS: TestAC37AutoT7DoesNotClaimDelivered (0.57s)
+=== RUN   TestAC23DirectReceiveRejected
+--- PASS: TestAC23DirectReceiveRejected (0.51s)
+=== RUN   TestAC20DuplicateDeliveredDoesNotShrinkWindow
+--- PASS: TestAC20DuplicateDeliveredDoesNotShrinkWindow (0.57s)
+=== RUN   TestAC59ReceiptBeforeShipmentRejected
+--- PASS: TestAC59ReceiptBeforeShipmentRejected (0.48s)
+=== RUN   TestRefundAdmittedConsumerReviewAndDuplicate
+--- SKIP: TestRefundAdmittedConsumerReviewAndDuplicate (0.00s)
+=== RUN   TestOrderPaidCreatesRealPlaceholderThenReviewNoop
+--- SKIP: TestOrderPaidCreatesRealPlaceholderThenReviewNoop (0.00s)
+=== RUN   TestValidateCreateShipment
+=== RUN   TestValidateCreateShipment/empty_order
+=== RUN   TestValidateCreateShipment/no_items
+=== RUN   TestValidateCreateShipment/nil_item
+=== RUN   TestValidateCreateShipment/zero_sku
+=== RUN   TestValidateCreateShipment/zero_quantity
+=== RUN   TestValidateCreateShipment/negative_quantity
+=== RUN   TestValidateCreateShipment/quantity_overflow
+=== RUN   TestValidateCreateShipment/valid
+--- PASS: TestValidateCreateShipment (0.00s)
+    --- PASS: TestValidateCreateShipment/empty_order (0.00s)
+    --- PASS: TestValidateCreateShipment/no_items (0.00s)
+    --- PASS: TestValidateCreateShipment/nil_item (0.00s)
+    --- PASS: TestValidateCreateShipment/zero_sku (0.00s)
+    --- PASS: TestValidateCreateShipment/zero_quantity (0.00s)
+    --- PASS: TestValidateCreateShipment/negative_quantity (0.00s)
+    --- PASS: TestValidateCreateShipment/quantity_overflow (0.00s)
+    --- PASS: TestValidateCreateShipment/valid (0.00s)
+=== RUN   TestValidateCreateShipmentMergesDuplicateSKUs
+--- PASS: TestValidateCreateShipmentMergesDuplicateSKUs (0.00s)
+=== RUN   TestShipOutcome
+=== RUN   TestShipOutcome/CREATED
+=== RUN   TestShipOutcome/SHIPPED
+=== RUN   TestShipOutcome/RECEIVED
+=== RUN   TestShipOutcome/BOGUS
+--- PASS: TestShipOutcome (0.00s)
+    --- PASS: TestShipOutcome/CREATED (0.00s)
+    --- PASS: TestShipOutcome/SHIPPED (0.00s)
+    --- PASS: TestShipOutcome/RECEIVED (0.00s)
+    --- PASS: TestShipOutcome/BOGUS (0.00s)
+=== RUN   TestReceiveOutcome
+=== RUN   TestReceiveOutcome/SHIPPED
+=== RUN   TestReceiveOutcome/RECEIVED
+=== RUN   TestReceiveOutcome/CREATED
+=== RUN   TestReceiveOutcome/BOGUS
+--- PASS: TestReceiveOutcome (0.00s)
+    --- PASS: TestReceiveOutcome/SHIPPED (0.00s)
+    --- PASS: TestReceiveOutcome/RECEIVED (0.00s)
+    --- PASS: TestReceiveOutcome/CREATED (0.00s)
+    --- PASS: TestReceiveOutcome/BOGUS (0.00s)
+=== RUN   TestShipRequiresOrderPermit
+--- PASS: TestShipRequiresOrderPermit (0.54s)
+=== RUN   TestShipUsesShipmentGroup
+--- PASS: TestShipUsesShipmentGroup (0.64s)
+=== RUN   TestCreateShipmentValidatesGroupWarehouseAndItems
+--- PASS: TestCreateShipmentValidatesGroupWarehouseAndItems (0.52s)
+=== RUN   TestCancelCreatedShipmentOnlyVoidsDraft
+--- PASS: TestCancelCreatedShipmentOnlyVoidsDraft (0.49s)
+=== RUN   TestSettlementSwitchConfigFailuresDoNotTouchDB
+--- PASS: TestSettlementSwitchConfigFailuresDoNotTouchDB (0.00s)
+=== RUN   TestSettlementSwitchPaidNeedsNoApprovalRow
+--- PASS: TestSettlementSwitchPaidNeedsNoApprovalRow (0.11s)
+=== RUN   TestSettlementSwitchShadowMatrix
+=== RUN   TestSettlementSwitchShadowMatrix/missing_row
+=== RUN   TestSettlementSwitchShadowMatrix/approved_with_NULL_expiry
+=== RUN   TestSettlementSwitchShadowMatrix/approved_with_future_expiry
+=== RUN   TestSettlementSwitchShadowMatrix/expired
+=== RUN   TestSettlementSwitchShadowMatrix/not_approved
+=== RUN   TestSettlementSwitchShadowMatrix/release_range_mismatch
+=== RUN   TestSettlementSwitchShadowMatrix/settled_row_does_not_authorize_shadow
+=== RUN   TestSettlementSwitchShadowMatrix/any_valid_row_among_invalid_rows_exists
+--- PASS: TestSettlementSwitchShadowMatrix (0.24s)
+    --- PASS: TestSettlementSwitchShadowMatrix/missing_row (0.01s)
+    --- PASS: TestSettlementSwitchShadowMatrix/approved_with_NULL_expiry (0.01s)
+    --- PASS: TestSettlementSwitchShadowMatrix/approved_with_future_expiry (0.01s)
+    --- PASS: TestSettlementSwitchShadowMatrix/expired (0.02s)
+    --- PASS: TestSettlementSwitchShadowMatrix/not_approved (0.02s)
+    --- PASS: TestSettlementSwitchShadowMatrix/release_range_mismatch (0.03s)
+    --- PASS: TestSettlementSwitchShadowMatrix/settled_row_does_not_authorize_shadow (0.03s)
+    --- PASS: TestSettlementSwitchShadowMatrix/any_valid_row_among_invalid_rows_exists (0.03s)
+=== RUN   TestSettlementSwitchSettledMatrix
+=== RUN   TestSettlementSwitchSettledMatrix/missing_row
+=== RUN   TestSettlementSwitchSettledMatrix/valid_settled
+=== RUN   TestSettlementSwitchSettledMatrix/expired
+=== RUN   TestSettlementSwitchSettledMatrix/NULL_expiry
+=== RUN   TestSettlementSwitchSettledMatrix/not_approved
+=== RUN   TestSettlementSwitchSettledMatrix/target_mode_mismatch
+=== RUN   TestSettlementSwitchSettledMatrix/release_range_mismatch
+=== RUN   TestSettlementSwitchSettledMatrix/different_approval_id_does_not_match
+--- PASS: TestSettlementSwitchSettledMatrix (0.24s)
+    --- PASS: TestSettlementSwitchSettledMatrix/missing_row (0.01s)
+    --- PASS: TestSettlementSwitchSettledMatrix/valid_settled (0.04s)
+    --- PASS: TestSettlementSwitchSettledMatrix/expired (0.01s)
+    --- PASS: TestSettlementSwitchSettledMatrix/NULL_expiry (0.01s)
+    --- PASS: TestSettlementSwitchSettledMatrix/not_approved (0.02s)
+    --- PASS: TestSettlementSwitchSettledMatrix/target_mode_mismatch (0.02s)
+    --- PASS: TestSettlementSwitchSettledMatrix/release_range_mismatch (0.02s)
+    --- PASS: TestSettlementSwitchSettledMatrix/different_approval_id_does_not_match (0.02s)
+=== RUN   TestSettlementSwitchReadFailureDoesNotFallBackToPaid
+--- PASS: TestSettlementSwitchReadFailureDoesNotFallBackToPaid (0.11s)
+=== RUN   TestAC57ReceiptGates
+--- PASS: TestAC57ReceiptGates (0.84s)
+ok  	gin-kratos-gorm/internal/services/fulfillment	14.782s
+=== RUN   TestCoreEventContractsEncodeRequiredFields
+--- PASS: TestCoreEventContractsEncodeRequiredFields (0.00s)
+=== RUN   TestRegistryCoversKnownEventTypes
+--- PASS: TestRegistryCoversKnownEventTypes (0.00s)
+=== RUN   TestValidateJSONFailsClosed
+--- PASS: TestValidateJSONFailsClosed (0.00s)
+=== RUN   TestOrderRefundRequestedPaymentCancelFieldsAreOptional
+--- PASS: TestOrderRefundRequestedPaymentCancelFieldsAreOptional (0.00s)
+=== RUN   TestRefundReleaseContractAcceptsValidEvent
+--- PASS: TestRefundReleaseContractAcceptsValidEvent (0.00s)
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_group_no
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_warehouse_id
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/zero_warehouse_id
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_quantity
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/empty_items
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/release_id_mismatch
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_refund_id
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/schema_version_2
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_release_scope
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_group_count
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/zero_group_count
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/covered_other_group
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/covered_length_mismatch
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/wrong_release_scope
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/empty_covered_group
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/duplicate_covered_group
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/unknown_source
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/reason_does_not_match_source
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/bad_requested_at
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/duplicate_sku_and_warehouse
+=== RUN   TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/quantity_is_not_a_number
+--- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents (0.02s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_group_no (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_warehouse_id (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/zero_warehouse_id (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_quantity (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/empty_items (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/release_id_mismatch (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_refund_id (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/schema_version_2 (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_release_scope (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/missing_group_count (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/zero_group_count (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/covered_other_group (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/covered_length_mismatch (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/wrong_release_scope (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/empty_covered_group (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/duplicate_covered_group (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/unknown_source (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/reason_does_not_match_source (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/bad_requested_at (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/duplicate_sku_and_warehouse (0.00s)
+    --- PASS: TestRefundReleaseContractRejectsIncompleteOrIncoherentEvents/quantity_is_not_a_number (0.00s)
+=== RUN   TestRefundReleaseSourceReasonPairs
+--- PASS: TestRefundReleaseSourceReasonPairs (0.00s)
+=== RUN   TestRefundReleaseIDIsDeterministic
+--- PASS: TestRefundReleaseIDIsDeterministic (0.00s)
+=== RUN   TestRefundReleaseCoveredGroupAuditIsValidForSingleGroup
+--- PASS: TestRefundReleaseCoveredGroupAuditIsValidForSingleGroup (0.00s)
+=== RUN   TestRefundReleaseCompletedContract
+=== RUN   TestRefundReleaseCompletedContract/bad_status
+=== RUN   TestRefundReleaseCompletedContract/release_mismatch
+=== RUN   TestRefundReleaseCompletedContract/missing_order
+=== RUN   TestRefundReleaseCompletedContract/bad_timestamp
+=== RUN   TestRefundReleaseCompletedContract/schema_2
+--- PASS: TestRefundReleaseCompletedContract (0.00s)
+    --- PASS: TestRefundReleaseCompletedContract/bad_status (0.00s)
+    --- PASS: TestRefundReleaseCompletedContract/release_mismatch (0.00s)
+    --- PASS: TestRefundReleaseCompletedContract/missing_order (0.00s)
+    --- PASS: TestRefundReleaseCompletedContract/bad_timestamp (0.00s)
+    --- PASS: TestRefundReleaseCompletedContract/schema_2 (0.00s)
+ok  	gin-kratos-gorm/internal/platform/events	1.166s

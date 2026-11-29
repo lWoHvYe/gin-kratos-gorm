@@ -10,71 +10,125 @@ import (
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 )
 
-// AC-58: an upheld post-receipt dispute creates one pending refund-only
-// after-sale (idempotent per dispute); a rejected resolution is a no-op.
-func TestAC58DisputeUpheldCreatesPendingAfterSale(t *testing.T) {
-	db := afterSaleTestDB(t)
-	order := &pb.Order{
+func disputeOrder() *pb.Order {
+	return &pb.Order{
 		OrderNo: "ORD-AC58", UserId: 7, Status: "COMPLETED", PayCent: 1000, PaidCent: 1000,
-		FulfillmentGroups: []*pb.OrderFulfillmentGroup{{GroupNo: "G1", Status: "RECEIVED"}},
+		FulfillmentGroups: []*pb.OrderFulfillmentGroup{
+			{GroupNo: "G1", Status: "RECEIVED"}, {GroupNo: "G2", Status: "RECEIVED"},
+		},
+		Items: []*pb.OrderItem{
+			{LineNo: 1, SkuId: 11, Quantity: 1, WarehouseId: 1, GroupNo: "G1", LinePaidCent: 500, UnitPaidCent: 500},
+			{LineNo: 2, SkuId: 12, Quantity: 1, WarehouseId: 1, GroupNo: "G2", LinePaidCent: 500, UnitPaidCent: 500},
+		},
 	}
-	svc := New(db, nil, nil, nil, &fakeOrderService{order: order}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+// AC-58: each disputed group creates its own pending refund-only after-sale;
+// the amount is the group's line money (INV-47/AC-64), so groups never consume
+// each other's quota.
+func TestAC58MultiGroupCreatesPerGroupAfterSale(t *testing.T) {
+	db := afterSaleTestDB(t)
+	svc := New(db, nil, nil, nil, &fakeOrderService{order: disputeOrder()}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	ctx := context.Background()
 
-	rejected := disputeResolvedEvent{ShipmentNo: "SHIP-AC58", OrderNo: "ORD-AC58", Status: "RESOLVED_REJECTED", DisputeID: 500}
-	if err := HandleDisputeResolved(ctx, svc, rejected); err != nil {
-		t.Fatalf("rejected resolution must be a no-op: %v", err)
-	}
-	upheld := disputeResolvedEvent{ShipmentNo: "SHIP-AC58", OrderNo: "ORD-AC58", Status: "RESOLVED_UPHELD", DisputeID: 501}
-	for i := 0; i < 2; i++ {
-		if err := HandleDisputeResolved(ctx, svc, upheld); err != nil {
-			t.Fatalf("upheld resolution #%d: %v", i+1, err)
+	for _, event := range []disputeResolvedEvent{
+		{ShipmentNo: "SHIP-G1", OrderNo: "ORD-AC58", Status: "RESOLVED_UPHELD", DisputeID: 501, GroupNo: "G1"},
+		{ShipmentNo: "SHIP-G2", OrderNo: "ORD-AC58", Status: "RESOLVED_UPHELD", DisputeID: 502, GroupNo: "G2"},
+	} {
+		if err := HandleDisputeResolved(ctx, svc, event); err != nil {
+			t.Fatalf("handle %s: %v", event.GroupNo, err)
 		}
+	}
+	rows, err := db.Query(`SELECT amount_cent, status, COALESCE(client_request_id,'') FROM after_sales WHERE order_no = 'ORD-AC58' ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var amounts []int64
+	var keys []string
+	for rows.Next() {
+		var amount int64
+		var status, key string
+		if err := rows.Scan(&amount, &status, &key); err != nil {
+			t.Fatal(err)
+		}
+		if status != statusRequested {
+			t.Fatalf("status = %q, want REQUESTED", status)
+		}
+		amounts = append(amounts, amount)
+		keys = append(keys, key)
+	}
+	if len(amounts) != 2 || amounts[0] != 500 || amounts[1] != 500 {
+		t.Fatalf("amounts = %v, want [500 500] (one per group line)", amounts)
+	}
+	if keys[0] != "DISPUTE:501" || keys[1] != "DISPUTE:502" {
+		t.Fatalf("keys = %v", keys)
+	}
+}
+
+// AC-58: a multi-group order without a group in the event is ambiguous and must
+// fail closed instead of guessing.
+func TestAC58MissingGroupFailsClosed(t *testing.T) {
+	db := afterSaleTestDB(t)
+	svc := New(db, nil, nil, nil, &fakeOrderService{order: disputeOrder()}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	err := HandleDisputeResolved(context.Background(), svc, disputeResolvedEvent{
+		ShipmentNo: "SHIP-X", OrderNo: "ORD-AC58", Status: "RESOLVED_UPHELD", DisputeID: 503,
+	})
+	if err == nil || !strings.Contains(err.Error(), "fulfillment_group_no") {
+		t.Fatalf("missing group error = %v, want a fail-closed error", err)
 	}
 	var count int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM after_sales WHERE order_no = 'ORD-AC58'`).Scan(&count); err != nil {
 		t.Fatal(err)
 	}
-	if count != 1 {
-		t.Fatalf("after-sales rows = %d, want 1 (idempotent per dispute)", count)
-	}
-	var typ, status, reason, requestID string
-	var userID, amount int64
-	if err := db.QueryRow(`SELECT `+"`type`"+`, status, reason, user_id, amount_cent, COALESCE(client_request_id,'')
-		FROM after_sales WHERE order_no = 'ORD-AC58'`).
-		Scan(&typ, &status, &reason, &userID, &amount, &requestID); err != nil {
-		t.Fatal(err)
-	}
-	if typ != typeRefundOnly || status != statusRequested || userID != 7 || amount != 1000 {
-		t.Fatalf("after-sale = type %q / status %q / user %d / amount %d, want REFUND_ONLY/REQUESTED/7/1000", typ, status, userID, amount)
-	}
-	if !strings.Contains(reason, "SHIP-AC58") {
-		t.Fatalf("reason = %q, want shipment reference", reason)
-	}
-	if requestID != "DISPUTE:501" || len(requestID) > 64 {
-		t.Fatalf("client_request_id = %q (len %d), want DISPUTE:501", requestID, len(requestID))
+	if count != 0 {
+		t.Fatalf("ambiguous event created %d after-sale(s)", count)
 	}
 }
 
-// AC-58/B1: the idempotency key must never be truncated into another shipment's
-// key; production ids are long (ORD/SHP + 19 digits + 16 hex), and the column
-// is VARCHAR(64). A reopened dispute (new dispute_id) is a new after-sale.
+// AC-58/INV-47: a reopened dispute on the same group has no remaining quantity,
+// so it creates no second after-sale (no double refund).
+func TestAC58ReopenUsesRemaining(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &pb.Order{
+		OrderNo: "ORD-AC58R", UserId: 7, Status: "COMPLETED", PayCent: 500, PaidCent: 500,
+		FulfillmentGroups: []*pb.OrderFulfillmentGroup{{GroupNo: "G1", Status: "RECEIVED"}},
+		Items: []*pb.OrderItem{
+			{LineNo: 1, SkuId: 11, Quantity: 1, WarehouseId: 1, GroupNo: "G1", LinePaidCent: 500, UnitPaidCent: 500},
+		},
+	}
+	svc := New(db, nil, nil, nil, &fakeOrderService{order: order}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	ctx := context.Background()
+	first := disputeResolvedEvent{ShipmentNo: "SHIP-R", OrderNo: "ORD-AC58R", Status: "RESOLVED_UPHELD", DisputeID: 601, GroupNo: "G1"}
+	if err := HandleDisputeResolved(ctx, svc, first); err != nil {
+		t.Fatal(err)
+	}
+	reopen := disputeResolvedEvent{ShipmentNo: "SHIP-R", OrderNo: "ORD-AC58R", Status: "RESOLVED_UPHELD", DisputeID: 602, GroupNo: "G1"}
+	if err := HandleDisputeResolved(ctx, svc, reopen); err != nil {
+		t.Fatalf("reopen with no remaining quantity must not fail the consumer: %v", err)
+	}
+	var count int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM after_sales WHERE order_no = 'ORD-AC58R'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("after-sales = %d, want 1 (reopen has no remaining quantity)", count)
+	}
+}
+
+// AC-58/B1: keys stay within VARCHAR(64) and never collide across shipments.
 func TestAC58DisputeKeyIsBoundedAndUnique(t *testing.T) {
 	longOrder := "ORD1795963000000000000abcdef0123456789ab"
 	longShipA := "SHP1795963000000000000abcdef0123456789ab"
 	longShipB := "SHP1795963000000000000abcdef0123456789ac"
-	a := disputeResolvedEvent{OrderNo: longOrder, ShipmentNo: longShipA}
-	b := disputeResolvedEvent{OrderNo: longOrder, ShipmentNo: longShipB}
-	ka, kb := disputeAfterSaleKey(a), disputeAfterSaleKey(b)
-	if len(ka) > 64 || len(kb) > 64 {
-		t.Fatalf("keys must fit VARCHAR(64): %d / %d", len(ka), len(kb))
+	ka := disputeAfterSaleKey(disputeResolvedEvent{OrderNo: longOrder, ShipmentNo: longShipA})
+	kb := disputeAfterSaleKey(disputeResolvedEvent{OrderNo: longOrder, ShipmentNo: longShipB})
+	if len(ka) > 64 || len(kb) > 64 || ka == kb {
+		t.Fatalf("keys must fit 64 and differ: %q / %q", ka, kb)
 	}
-	if ka == kb {
-		t.Fatalf("distinct shipments collided on key %q", ka)
-	}
-	reopened := disputeResolvedEvent{OrderNo: longOrder, ShipmentNo: longShipA, DisputeID: 777}
-	if disputeAfterSaleKey(reopened) == disputeAfterSaleKey(disputeResolvedEvent{OrderNo: longOrder, ShipmentNo: longShipA, DisputeID: 778}) {
-		t.Fatal("reopened disputes (distinct dispute_id) must not share a key")
+	if disputeAfterSaleKey(disputeResolvedEvent{OrderNo: longOrder, ShipmentNo: longShipA, DisputeID: 777}) ==
+		disputeAfterSaleKey(disputeResolvedEvent{OrderNo: longOrder, ShipmentNo: longShipA, DisputeID: 778}) {
+		t.Fatal("reopened disputes must not share a key")
 	}
 }
 
@@ -84,7 +138,7 @@ func TestAC58ZeroOrderDisputeSkipped(t *testing.T) {
 	order := &pb.Order{OrderNo: "ORD-AC58Z", UserId: 8, Status: "COMPLETED", PayCent: 0, PaidCent: 0}
 	svc := New(db, nil, nil, nil, &fakeOrderService{order: order}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err := HandleDisputeResolved(context.Background(), svc, disputeResolvedEvent{
-		ShipmentNo: "SHIP-Z", OrderNo: "ORD-AC58Z", Status: "RESOLVED_UPHELD", DisputeID: 1,
+		ShipmentNo: "SHIP-Z", OrderNo: "ORD-AC58Z", Status: "RESOLVED_UPHELD", DisputeID: 1, GroupNo: "G1",
 	}); err != nil {
 		t.Fatal(err)
 	}

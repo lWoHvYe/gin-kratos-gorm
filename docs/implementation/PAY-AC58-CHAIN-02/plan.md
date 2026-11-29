@@ -7,7 +7,7 @@
 | 风险层 | R3（契约 + 资金） |
 | base | `a2a77dd`（重置点） |
 | 契约 | `docs/adr/0014-dispute-resolved-group-scope.md`（Proposed；人类批准后 Accepted） |
-| 阶段 | 契约 round 3 待审；实现待契约批准 |
+| 阶段 | 契约 Accepted（2026-11-30）；实现完成待 R3 |
 
 ## 目标（按 ADR-0014）
 

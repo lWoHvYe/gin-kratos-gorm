@@ -736,9 +736,10 @@ func (s *Service) ResolveReceiptDispute(ctx context.Context, req *pb.ResolveRece
 		return nil, apperr.Internal("begin dispute resolution", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	var shipmentNo, orderNo, status string
-	err = tx.QueryRowContext(ctx, `SELECT shipment_no, order_no, status FROM delivery_disputes WHERE id = ? FOR UPDATE`,
-		req.GetDisputeId()).Scan(&shipmentNo, &orderNo, &status)
+	var shipmentNo, orderNo, status, groupNo string
+	err = tx.QueryRowContext(ctx, `SELECT d.shipment_no, d.order_no, d.status, COALESCE(s.fulfillment_group_no, 'G1')
+		FROM delivery_disputes d LEFT JOIN shipments s ON s.shipment_no = d.shipment_no
+		WHERE d.id = ? FOR UPDATE`, req.GetDisputeId()).Scan(&shipmentNo, &orderNo, &status, &groupNo)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("dispute not found")
 	}
@@ -774,7 +775,7 @@ func (s *Service) ResolveReceiptDispute(ctx context.Context, req *pb.ResolveRece
 	}
 	resolvedAt := s.now().Unix()
 	payload, _ := json.Marshal(trackingEventPayload{
-		ShipmentNo: shipmentNo, OrderNo: orderNo, Source: resolution,
+		ShipmentNo: shipmentNo, OrderNo: orderNo, GroupNo: groupNo, Source: resolution,
 		Status: resolution, DisputeID: req.GetDisputeId(), ResolvedAtUnix: resolvedAt,
 		OccurredAt: resolvedAt,
 	})

@@ -32,6 +32,7 @@ type disputeResolvedEvent struct {
 	Status         string `json:"status"`
 	DisputeID      int64  `json:"dispute_id"`
 	ResolvedAtUnix int64  `json:"resolved_at_unix"`
+	GroupNo        string `json:"fulfillment_group_no"`
 }
 
 // RunDisputeConsumer subscribes the shipment dispute resolution fact. Only an
@@ -93,11 +94,32 @@ func (s *Service) createDisputeAfterSale(ctx context.Context, event disputeResol
 		// Zero-amount settlements do not enter this flow (AC-67 owns them).
 		return nil
 	}
+	groupNo, gerr := disputeGroup(order, event)
+	if gerr != nil {
+		return gerr
+	}
+	items, ierr := s.disputeItems(ctx, order, event.OrderNo, groupNo)
+	if ierr != nil {
+		return ierr
+	}
+	if len(items) == 0 {
+		s.log.Warn("dispute after-sale skipped: no remaining refundable quantity",
+			"order_no", event.OrderNo, "shipment_no", event.ShipmentNo, "group_no", groupNo)
+		return nil
+	}
+	refunds, _, _, _, rerr := s.computeLineRefunds(ctx, s.db, order, items, typeRefundOnly, false)
+	if rerr != nil {
+		return rerr
+	}
+	var expected int64
+	for _, refund := range refunds {
+		expected += refund.AmountCent
+	}
 	key := disputeAfterSaleKey(event)
 	mdCtx := metadata.NewIncomingContext(ctx, metadata.Pairs(clientRequestIDMetadata, key))
 	_, err = s.CreateAfterSale(mdCtx, &pb.CreateAfterSaleRequest{
 		OrderNo: event.OrderNo, UserId: order.GetUserId(), Type: typeRefundOnly,
-		Reason: "DISPUTE_UPHELD: " + event.ShipmentNo, ExpectedAmountCent: order.GetPaidCent(),
+		Reason: "DISPUTE_UPHELD: " + event.ShipmentNo, Items: items, ExpectedAmountCent: expected,
 	})
 	return err
 }
@@ -107,7 +129,7 @@ func (s *Service) createDisputeAfterSale(ctx context.Context, event disputeResol
 // keeps older events usable. The column is VARCHAR(64), so an over-long key is
 // hashed instead of truncated (truncation used to collide across shipments).
 func disputeAfterSaleKey(event disputeResolvedEvent) string {
-	key := "DISPUTE:" + event.OrderNo + ":" + event.ShipmentNo
+	key := "DISPUTE:S:" + event.ShipmentNo
 	if event.DisputeID > 0 {
 		key = fmt.Sprintf("DISPUTE:%d", event.DisputeID)
 	}
@@ -116,4 +138,59 @@ func disputeAfterSaleKey(event disputeResolvedEvent) string {
 		key = "DISPUTE:" + hex.EncodeToString(sum[:16])
 	}
 	return key
+}
+
+// disputeGroup resolves the event's group. A multi-group order without a group
+// is ambiguous and fails closed (ADR-0014 §3.4); a single-group order falls back
+// to its only group.
+func disputeGroup(order *pb.Order, event disputeResolvedEvent) (string, error) {
+	groupNo := strings.TrimSpace(event.GroupNo)
+	groups := order.GetFulfillmentGroups()
+	if groupNo != "" {
+		return groupNo, nil
+	}
+	if len(groups) > 1 {
+		return "", apperr.Failed("dispute event missing fulfillment_group_no for a multi-group order").
+			WithDetails(map[string]any{"order_no": event.OrderNo, "shipment_no": event.ShipmentNo})
+	}
+	if len(groups) == 1 {
+		return groups[0].GetGroupNo(), nil
+	}
+	return "G1", nil
+}
+
+// disputeItems builds the after-sale lines from the group's order lines, using
+// the remaining refundable quantity (INV-47/AC-64) — the same ledger predicate
+// validateAgainstOrder applies. Lines with no remaining quantity are skipped.
+func (s *Service) disputeItems(ctx context.Context, order *pb.Order, orderNo, groupNo string) ([]*pb.AfterSaleItem, error) {
+	items := make([]*pb.AfterSaleItem, 0, len(order.GetItems()))
+	for _, line := range order.GetItems() {
+		lineGroup := line.GetGroupNo()
+		if lineGroup == "" {
+			lineGroup = "G1"
+		}
+		if lineGroup != groupNo {
+			continue
+		}
+		var used int64
+		if err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(i.quantity), 0)
+			FROM after_sale_items i JOIN after_sales a ON a.id = i.after_sale_id
+			WHERE a.order_no = ? AND a.status <> 'REJECTED' AND i.line_no = ?`,
+			orderNo, line.GetLineNo()).Scan(&used); err != nil {
+			return nil, apperr.Internal("sum dispute line quantity", err)
+		}
+		remaining := int64(line.GetQuantity()) - used
+		if remaining <= 0 {
+			continue
+		}
+		warehouseID := line.GetWarehouseId()
+		if warehouseID <= 0 {
+			warehouseID = 1
+		}
+		items = append(items, &pb.AfterSaleItem{
+			LineNo: line.GetLineNo(), SkuId: line.GetSkuId(), WarehouseId: warehouseID,
+			Quantity: int32(remaining), GroupNo: groupNo,
+		})
+	}
+	return items, nil
 }

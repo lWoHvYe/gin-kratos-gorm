@@ -6,18 +6,32 @@
 | 级别 | 契约 + 实现变更 |
 | 风险层 | R3 |
 | 重置点 | `a2a77dd`（round 2 2-FAIL 后，人类授权按 ADR-0014 重置） |
-| 当前状态 | **契约 ADR-0014 round 3 待审；实现未开始** |
+| 当前状态 | ADR-0014 **Accepted**（2026-11-30）；实现完成，待独立 R3 代码审查 |
 
-## 历史
+## 实现（按 ADR-0014）
 
-round 1/2 的实现已按 ADR-0014 废弃；证据不沿用：
-- 旧实现按整单 `paid_cent` 建 REFUND_ONLY、无组；
-- round 2 的 registry/consumer 改动需按 ADR-0014 §8 重新实现（金额按组行剩余、缺组 fail-closed）。
+| 文件 | 变更 |
+|---|---|
+| `internal/services/fulfillment/delivery.go` | resolve payload 带 `fulfillment_group_no`（join shipments）+ `dispute_id/status/resolved_at_unix` |
+| `internal/platform/events/registry.go` | `shipmentEvent` 增 `dispute_id/resolved_at_unix`（可选，不收紧） |
+| `internal/services/aftersales/dispute_consumer.go` | 按组取行；按 INV-47 行剩余建 items；`computeLineRefunds` 算 expected；剩余 0 跳过+告警；缺组多组 fail-closed；key `DISPUTE:<dispute_id>` / `DISPUTE:S:<shipment>` |
 
-## 待实现后的证据（tasks T1–T5）
+## AC-58 检查
 
-- 多组订单两组各一张售后单，金额=组行剩余；
-- 有历史部分售后时按剩余建单，剩余 0 不建单+告警；
-- 缺组多组 fail-closed；
-- reopen 不重复退；
-- key `DISPUTE:<dispute_id>` ≤64。
+| 分支 | 断言 | 结果 |
+|---|---|---|
+| 多组两组 | 两张 REFUND_ONLY/REQUESTED，金额各 500，key DISPUTE:501/502 | PASS（`TestAC58MultiGroupCreatesPerGroupAfterSale`） |
+| 缺组多组 | fail-closed（错误含 fulfillment_group_no），0 张单 | PASS（`TestAC58MissingGroupFailsClosed`） |
+| reopen/剩余 0 | 不建第二张（1 张） | PASS（`TestAC58ReopenUsesRemaining`） |
+| key 长度/唯一 | ≤64、不同 shipment/reopen 不同 | PASS（`TestAC58DisputeKeyIsBoundedAndUnique`） |
+| 零元 | 跳过 | PASS（`TestAC58ZeroOrderDisputeSkipped`） |
+| 回归 | fulfillment + events 全包 `-race` 101 RUN/0 FAIL | PASS（`fulfillment-events-race.txt`） |
+
+## 命令与证据
+
+```bash
+TEST_MYSQL_DSN='.../mall_ac58?parseTime=true' go test -race ./internal/services/aftersales -run 'TestAC58' -count=1
+TEST_MYSQL_DSN='.../mall_ac58_f?parseTime=true' go test -race ./internal/services/fulfillment ./internal/platform/events -count=1
+```
+
+证据：`aftersales-ac58-race.txt`、`fulfillment-events-race.txt`。

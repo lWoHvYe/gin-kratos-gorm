@@ -19,7 +19,7 @@
 - 未决: 4（R2-B1–R2-B4；其中 B2 是 wire 键设计、B1 是映射模型，均需人类裁决方向）
 - 背景: AC 点名的业务码全仓不存在，导致 T5 审计在 F/T 间反复；见 `PAY-T5-01` audit
 - AC 位移: 无（未批准前不实现；不改 SPEC-0001/0002 正文）
-- 待办: B4 round 2 复审中（AC-62 零状态断言 + AC-58 范围收缩）；通过后 T5 的 E/T 全部有证据（AC-58 声明半覆盖）、F/B 有清单；AC-58 因果链/AC-43 CANCELLED 各自独立 change；人类合入
+- 待办: **B4 2/2 FAIL → 按宪法 20 / AGENTS §2.4 停止**，交人类决定（分类：实现错误——作者在 `TestReleaseCommitmentTrigger` 第二次拒绝漏调 helper，同一问题二次）；不自行做第三版补丁；其余 B1–B3 已 PASS
 - 风险层/模型/轮次: R2（契约）; 模型: 错误呈现契约; 轮次: 2/2（FAIL；round 1 FAIL → round 2 FAIL）; 升级: 无; 未决: 0（作者声明）
 
 ### 2026-11-29 实现变更: PAY-T5-01 - T5 证据矩阵 B0/B1（test-only）

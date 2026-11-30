@@ -5,7 +5,7 @@
 | change_id | LINT-BASELINE-01 |
 | 级别 / 风险层 | 实现变更 / R2 |
 | 依据 | live AGENTS v4.4.0 §2.2；live 宪法 v5.0.0 附录 C5；人类 2026-11-30 书面工具变更决定（`docs/lead/GOV-AB-BALANCE-01/HUMAN-DECISION.md §4`）；C5-LINT-PLAN |
-| base / head | `01b2db13230620c6698dc9e7bf1c943412f8ff25` / `221ec806980519f018582a02a77a78f27dc77436`（C5 工具提交） |
+| base / code head | `01b2db13230620c6698dc9e7bf1c943412f8ff25` / `221ec806980519f018582a02a77a78f27dc77436`（C5 工具提交）；evidence/docs commit `85a4e9e` |
 | 结论 | 待审 / 未验证（工具接入完成；代码审查未做） |
 
 ## 变更
@@ -62,4 +62,4 @@
 | plan round 1 | B-B1…B-B4 | FAIL；B-B1 无 Spec/工具决定 |
 | plan round 2 | 人类批准工具变更 + plan 修正 | SCOPED-PASS；B-B2 两处实施前修正 |
 | code round 1 | 本证据/工具接入 | FAIL（P2/P3/P1）；已补 exclusions/版本/提交绑定 |
-| code round 2 | 本证据/工具接入 | 待审 |
+| code round 2 | 本证据/工具接入 | SCOPED-PASS；P2/P3 关闭，P1 标签已改为“code head 221ec80 / evidence head 85a4e9e”；CI 未实跑 |

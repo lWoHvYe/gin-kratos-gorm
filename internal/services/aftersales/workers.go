@@ -735,6 +735,10 @@ func (s *Service) loadRefundLines(ctx context.Context, afterSaleNo string) ([]*p
 // working. UNDETERMINED responsibility may not release freight.
 func buildRefundAdmissionRequest(refundID, orderNo, groupNo, source string, amount int64,
 	responsibility, reason string, lines []*pb.RefundLine) (*pb.AdmitRefundRequest, error) {
+	if amount < 0 {
+		return nil, apperr.Failed("after-sale refund amount is negative").
+			WithDetails(map[string]any{"refund_id": refundID, "amount_cent": amount})
+	}
 	responsibility = refundpolicy.Normalize(responsibility)
 	reason = refundpolicy.Normalize(reason)
 	req := &pb.AdmitRefundRequest{
@@ -751,6 +755,10 @@ func buildRefundAdmissionRequest(refundID, orderNo, groupNo, source string, amou
 				WithDetails(map[string]any{"refund_id": refundID, "line_no": line.GetLineNo()})
 		}
 		goods += line.GetGoodsCent()
+	}
+	if amount == 0 && goods > 0 {
+		return nil, apperr.Failed("after-sale refund lines require a positive amount").
+			WithDetails(map[string]any{"refund_id": refundID, "goods_cent": goods, "amount_cent": amount})
 	}
 	// AC-12: the order-level captured remainder caps the computed line amount.
 	// Cap the line composition in line order (the same order the refund worker

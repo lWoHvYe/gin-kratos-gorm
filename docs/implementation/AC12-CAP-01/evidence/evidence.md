@@ -26,14 +26,23 @@
 | 命令 | 结果 | 日志 |
 |---|---|---|
 | `go test -p 1 ./internal/services/aftersales -count=1` | **PASS（33.807s）**，含 AC12 | `checks.txt` |
-| 聚焦 `TestAC10/11/12/13` + `TestBuildRefundAdmissionRequestCapsLines` | PASS | 会话日志（见下） |
+| 聚焦 `TestAC10/11/12/13` + `TestBuildRefundAdmissionRequest*`（恢复 base 5 个 + CapsLines 4 子例 + 3 负例）+ `TestRemainingLineFacts` | PASS | 会话日志（见下） |
 | `make lint` | 0 issues | `checks.txt` |
 | `go vet ./...` / `go build ./...` | PASS | `checks.txt` |
 
 聚焦结果：
 
 ```text
---- PASS: TestBuildRefundAdmissionRequestCapsLines (0.00s)
+--- PASS: TestBuildRefundAdmissionRequest (0.00s)            # 未封顶 freight=200
+--- PASS: TestBuildRefundAdmissionRequestLegacyAmountOnly
+--- PASS: TestBuildRefundAdmissionRequestCapsOverAmount
+--- PASS: TestBuildRefundAdmissionRequestHoldsUndeterminedFreight
+--- PASS: TestBuildRefundAdmissionRequestNormalizesResponsibility
+--- PASS: TestBuildRefundAdmissionRequestCapsLines (4 subtests)
+--- PASS: TestBuildRefundAdmissionRequestRejectsZeroAmountWithLines
+--- PASS: TestBuildRefundAdmissionRequestRejectsNegativeAmount
+--- PASS: TestBuildRefundAdmissionRequestRejectsNegativeLine
+--- PASS: TestRemainingLineFacts (0.00s)
 --- PASS: TestAC10LineRefundCalculation (1.11s)
 --- PASS: TestAC12RefundCappedByCapturedRemaining (0.84s)
 --- PASS: TestAC11ExpectedAmountDoesNotAffectRefund (0.61s)
@@ -43,6 +52,7 @@
 ## 4. 未覆盖范围
 
 - 未做 Order 侧真实集成（测试用 fake Order client）；Order 对 Σ+freight 的校验由既有 `validateRefundComposition` 保证。
+- 读模型 `remainingLineFacts` 已修并有单测；未新增订单详情页/BFF 展示断言。
 - 多组/多行部分 captured 上限的组合未新增端到端；纯函数测试覆盖单/多行封顶。
 - 比例分摊不做（行序封顶，与既有 ledger 一致）。
 - 运费 hold/补退语义未改。
@@ -62,3 +72,5 @@
 ## 7. 已知限制（owner/expiry）
 
 - 行序封顶不按比例；超封顶行的剩余 goods 不在本次退款（与既有 ledger 封顶一致）。owner `lead`；2026-12-31。
+- 读模型已修：quantity 耗尽时 `remaining_amount=0`（未捕获部分不可退）；不再作为 known limitation。
+- 纯函数会原地修改传入的 `lines`（调用方 `loadRefundLines` 每次新建，未复用）。

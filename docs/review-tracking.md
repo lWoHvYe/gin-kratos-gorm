@@ -1,3 +1,17 @@
+### 2026-12-01 审查: SEC-DEPS-01 - R3 2/2 最终 PASS（B1 关闭；0 blocker）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-sec-deps-01`（独立；未参与写作；见 `docs/implementation/SEC-DEPS-01/evidence/review.md` 的“R3 2/2 修复验证”节）
+- 级别: 实现变更（依赖安全 + AI provider 适配）; 阶段: 代码; base..head: `9815e3f..f62d0ef`（code `a871211`；`f62d0ef` 仅 evidence/docs；`a871211..f62d0ef` 无 `internal/`/go.mod/go.sum delta）
+- Spec 和 ADR: 无（依赖安全；AI provider 适配不改 AC）
+- 结论: **PASS（R3 2/2；0 blocker；B1 关闭）**——B1 根因消除：实际 `go list -m` = `x/net v0.61.0`/`compress v1.20.2`/`quic-go v0.59.1`，与 plan/evidence 一致；19 个额外升级（sonic/gin JSON/validator/mimetype/sse/goccy-json/mongo-driver/toml/ugorji/cpuid/go-urn/isatty/x-arch/x-mod 等）已移除并保持 base；provider 所需 `eino-ext/openai v0.1.13`、`eino-ext/libs/acl/openai v0.1.17`、`evanphx/json-patch v0.5.2`、`meguminnnnnnnnn/go-openai v0.1.2` 齐全；MVS 强制 `x/crypto v0.58.0`/`x/sync v0.24.0`/`x/sys v0.49.0`/`x/text v0.43.0`/`x/tools v0.51.0` 由 `go mod graph` 证实（x/net→x/crypto·x/sys·x/text；x/text→x/sync·x/tools）；`deepseek-go`/`ollama`/`godotenv` 移除（`go mod why` 均“不需要”，`go.sum` 0）；`genproto/rpc` 仅 direct/indirect 分类，版本不变；`go mod tidy -diff` 0；新 `go.mod` 与审查者 round 1 独立最小化仿真逐字节一致。HEAD `f62d0ef`（code `a871211`）Go 1.27.4 `govulncheck ./...` **0 可达**、`go test ./...` **0 FAIL**、`-race ai` **PASS（1.154s）**、`make lint`/`go vet`/`go build` **0**；provider 语义/契约测试仍成立，CI 安全门禁无抑制/`continue-on-error`。`release_status: NOT RELEASE`
+- 内容: 从 base `9815e3f` 重建最小依赖集；只保留 provider 切换、三个修复版、五个 MVS 强制项与 `genproto/rpc` 分类；移除初版 19 个额外升级；evidence §0 记录 B1 更正与实测版本
+- 验证: 审查者 HEAD `f62d0ef`（code `a871211`）独立复跑：`govulncheck ./...` **0/EXIT 0**；`go test ./... -count=1 -p 1` **EXIT 0（0 FAIL）**；`go test -race ./internal/services/ai -count=1` **EXIT 0（1.154s）**；`go test -run TestDeepSeekAdapter -v` **PASS**；`make lint` **0 issues**、`go vet ./...` **0**、`go build ./...` **0**、`go mod tidy -diff` **0**；`git diff a871211..f62d0ef -- internal/ go.mod go.sum` 空；`checks.txt:1` 绑 `a871211`
+- 阻断项: 总 0；非缺陷 0
+- 已知限制（owner/expiry）: 真实 DeepSeek live/流式/工具调用差异未验证（范围：真实 DeepSeek OpenAI 兼容 endpoint；受影响不变量：AI provider 契约与 `AI_PROVIDER=deepseek` 配置语义；owner `lead`/2026-12-31；人类接受待定）；N1 `TestDeepSeekAdapterContract` 未断言 request model、未覆盖 `BaseURL` 空回退/`MaxTokens=0`（hardening，owner lead/2026-12-31）；N3 `static.txt:1` 仍绑 `9009505` 而 `evidence.md:31-32` 仍引用它、`evidence.md:38` race 耗时仍为 round-1 的 1.994s（round-2 `checks.txt` 为 1.159s），但 `checks.txt` 已绑 `a871211` 且含 lint/vet/build，审查者独立复跑 tidy/lint/vet/build 均 0（证据 hygiene，非行为缺口；作者下次 docs 提交重绑或改指针）；N4 `docs/ai-design.md:32` 措辞（未改文本，非阻断）；N5 CI `govulncheck@latest` 未 pin/`Dockerfile:11` 浮动 tag/`go.mod:7` toolchain `1.27.1`（hardening/backlog，owner lead/2026-12-31）
+- 待办: 人类合入/Release（PASS 不是 Release）；N3 的 `static.txt` 重绑/表指针修正随下次 docs 提交；N1 hardening、N2 人类接受、N5 backlog 按 owner/expiry 跟踪
+- AC 位移: 无（无 Spec/AC；不改 AI 对外 `AI_PROVIDER` 语义）
+- 风险层/模型/轮次: R3; 模型: D1 依赖图（满足）/ D2 CI Go / D3 AI provider / D4 安全门禁 / D5 配置部署 / D6 回滚 / D7 live AI；轮次: **R3 2/2（最终 PASS）**; 升级: 无（作者 R3）；未决: 0 blocker（N1–N5 非阻断）
+
 ### 2026-12-01 审查: SEC-DEPS-01 - 依赖漏洞清零 + AI provider 适配（R3 1/2 FAIL；1 blocker）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-sec-deps-01`（独立；未参与写作；见 `docs/implementation/SEC-DEPS-01/evidence/review.md`）

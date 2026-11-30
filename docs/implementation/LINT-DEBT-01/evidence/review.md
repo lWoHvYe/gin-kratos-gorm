@@ -196,3 +196,66 @@
 ## R3-5 结论
 
 **FAIL（R3 1/2；B2/B3/B4；B1 关闭）**。B1 已按 210 更正并复核；HEAD `4f5c6ac` 的 lint/vet/build/depth-1 gate 全 0，`go test -p 1` 仅 base 既有 AC12 失败；预审未发现 happy path 的资金/库存/退款结果变化、双关闭、rows 未关复用连接或租约/重试计数器变化。剩余是 R3 证据与模型：serial 绑定（B2）、错误分支负例/豁免（B3）、M7 写路径与模型矛盾（B4）。未覆盖：Redis 依赖测试、真实 CI、`-race`/故障注入、M7 人类接受。`release_status: NOT RELEASE`；AC 位移：无。
+
+---
+
+# R3 第 2 轮 — LINT-DEBT-01（`6cd48c8`；R3 2/2）
+
+| 项 | 值 |
+|---|---|
+| 风险层 | R3 |
+| base / head | `ae5e330` / `6cd48c8`（代码/模型 `4e29bfd`；`6cd48c8` 为豁免/证据 docs） |
+| 裁决 | **FAIL（R3 2/2；1 residual blocker B2；B3/B4 关闭）** |
+| 轮次 | R3 2/2 |
+| release_status | NOT RELEASE |
+
+## R3-2-0 本轮核对范围
+
+- 本轮代码只看 `4f5c6ac..4e29bfd`（3 个 aftersales 文件 + plan）；`4e29bfd..6cd48c8` 为 evidence/waiver docs。
+- 复跑：`make lint`、`go vet`、`go build`、depth-1 `make lint-new`；`go test -p 1` platform + order/aftersales/inventory/payment/catalog/identity/fulfillment/pricing；base 210/AC12 对照；Redis `NOAUTH`。
+
+## R3-2-1 B2（HEAD 绑定）：部分关闭（serial/base 已修；static/shallow 仍 stale）
+
+- **已修**：`evidence/serial.txt:1` 现为 `HEAD: 4e29bfd...`，date `2026-12-01T00:01:20`，cmd 含 platform/order/.../cmd；order 211.388s，aftersales 仅 AC12，其余 PASS；与本次 `6cd48c8` 复跑一致（order 334.611s，同一 PASS/FAIL 集合）。`base-210.txt:1-4` 已有 `# base/# worktree/# command/# result`（210，181/20/9）。
+- **未修（residual B2）**：`static.txt:1` 与 `shallow.txt:1` 仍是 `HEAD: d6b9264`（round-2 code `4e29bfd` 之前）；`evidence.md:32` 的节标题仍写“绑定 `d6b9264`”，而 `evidence.md:8` 与本轮 table 行写 code HEAD `4e29bfd`。即 lint/vet/build/depth-1 gate 的**作者证据**没有覆盖 round-2 代码。
+- 本审查者在 `6cd48c8` 独立复跑 static 全 **0**、depth-1 gate **0**（见下），事实层面成立；但 `static.txt`/`shallow.txt` 未按“证据绑定当前 HEAD”重绑，属 §5/§8 证据绑定缺口。
+- 关闭判据：在 code HEAD `4e29bfd`（或 `6cd48c8`）重跑 `make lint`/`go vet ./...`/`go build ./...`/depth-1 `make lint-new`，更新 `static.txt`/`shallow.txt` 的 HEAD/command/date，并把 `evidence.md:32` 的“绑定 d6b9264”改为 code HEAD；若人类明确接受本审查者 `6cd48c8` 的独立复跑替代作者 static 绑定，可把该 residual 降为注记（N9）。
+
+## R3-2-2 B3（人类的错误分支豁免）：关闭
+
+- `plan.md` §已知限制与 `evidence.md` §6 记录了 **2026-12-01 人类书面豁免**：M2–M7 `rows.Err`/`Close` 错误分支不做故障注入负例；范围=错误分支（不覆盖 happy path）；owner `lead`/expiry 2026-12-31；替代证据 static/shallow/serial/独立 R3；受影响不变量=无（错误路径 only）。按宪法 12，这是人类书面豁免，本审查接受。
+- M1（`platform/outbox` claim）不在豁免文字内，但 `serial.txt` 的 `internal/platform/outbox` PASS 含 `TestClaimLeasesRowsAndSkipsLeased` / `TestClaimBatchLeasesBeyondWorstCaseBatch`：两者调用 `claimBatch`，覆盖“rows 读完/关闭后再 UPDATE lease”的并发/租约路径；M1 的 `rows.Err` 分支为 tx rollback 的普通错误返回。按“并发/故障注入或等价负例”的“并发”分支，M1 由既有 outbox 并发测试覆盖，不需要 waiver 扩展。
+- 注意：豁免的“替代证据=static.txt/shallow.txt”目前仍是 d6b9264（residual B2）；本审查者 `6cd48c8` 独立复跑 0 可作替代 oracle，但作者证据仍需重绑。
+
+## R3-2-3 B4（模型/后置条件）：关闭
+
+- `4e29bfd` 的 M7 修复与 base 等价：
+  - `disputeItems`（`dispute_consumer.go:181-218`）：named return + defer；`rows.Err` 在构建 items 前返回；Close 错误时 `items=nil, err=cerr`（base 返回 `nil, err`）。
+  - `ListLineRefunds`（`refund_lines.go:180-235`）：Close 错误时 `reply=nil, err=apperr.Internal("close line refund ledger rows")`（base 同）。
+  - `releasePendingForAfterSaleTx`（`shortage_consumer.go:278-317`）：tx 写路径；`rows.Err` 在任何 UPDATE 前 return；Close 错误经 defer 返回；所有调用方（`service.go:458`、`workers.go:548,840,961`）检查错误并 rollback/不 commit——`releaseRefundTask` 为 void，但 defer `tx.Rollback()` 覆盖，未发现 partial commit。
+- M6 已改为“`enabledCarrierCodes` 返回 nil 列表；`runAutoConfirmBatch` 返回 error（base 已有）”；M2–M5 已逐条写出 `rows.Err` 的 log/skip/return/rollback；删除“唯一行为差异”，改为 ① rows.Err 新增检查 ② seckill releaseQualification log ③ M7 Close 与 base 等价 ④ happy path 不变。与 `4e29bfd` 代码一致。
+- 备注（N10）：若 `rows.Err` 与 `Close` 同时非 nil，新代码返回 `rows.Err` 错误（defer 只在 `err==nil` 时覆盖），base 先检查 Close 会返回 Close 错误；两者都是错误返回、调用方行为（不 commit/rollback）相同，不构成业务差异。
+
+## R3-2-4 复跑（`6cd48c8`）
+
+| 检查 | 结果 |
+|---|---|
+| `golangci-lint run --max-issues-per-linter=0 --max-same-issues=0` / `make lint` | **0 / 0** |
+| `go vet ./...` / `go build ./...` | **0 / 0** |
+| depth-1 克隆 `6cd48c8`（base `ae5e330` 缺失）`make lint-new` | **0 / EXIT 0** |
+| `go test -p 1` platform + order/aftersales/inventory/payment/catalog/identity/fulfillment/pricing | order **334.611s ok**；aftersales **仅 AC12 FAIL**；inventory 8.393s / payment 12.895s / catalog 0.372s / identity 0.080s / fulfillment 7.685s / pricing 0.166s 全 ok |
+| base `ae5e330` + caps 0 / AC12 | **210（181/20/9）**；AC12 **FAIL**（既有） |
+| Redis `PING` | `-NOAUTH`（依赖测试未跑，披露成立） |
+
+M7 恢复后未发现回归：order/aftersales 全包仅 base 既有 AC12；读路径 Close 错误返回的调用方（dispute consumer/BFF）在错误时不再使用部分结果；tx 写路径的 Close 错误在 commit 前被调用方捕获并 rollback。
+
+## R3-2-5 注记与未覆盖
+
+- **N8（说明）**：`plan.md:16`/`evidence.md:15` 的“152 首批剩余”仍无日志/ref；仅说明，不作基数/证据。
+- **N9（本 change 修，证据绑定）**：`static.txt`/`shallow.txt` 仍 d6b9264；`evidence.md:32` 标题 stale（同 B2 residual）。
+- **N10（说明）**：M7 双错误 precedence；非业务差异。
+- **未覆盖**：Redis 依赖（seckill/ai，NOAUTH）、真实 GitHub Actions、`-race`、人类豁免明确的错误分支故障注入（已书面豁免）、M1 rows.Err 注入（由并发测试覆盖）。AC12 属 `AC12-CAP-01`。
+
+## R3-2-6 结论
+
+**FAIL（R3 2/2；1 residual B2）**：B3、B4 关闭；B2 的 serial/base 部分已修，`static.txt`/`shallow.txt` 未随 round-2 code `4e29bfd` 重绑（审查者 `6cd48c8` 独立复跑均 0，事实成立但作者证据未绑 HEAD）。若人类接受审查者独立复跑替代作者 static 绑定，可将 B2 降为 N9 并转 PASS/SCOPED-PASS；否则需重绑静态证据后由人类按 §2.4/§6 处理（同一 HEAD-binding 根因第 2 次未关闭，不宜第三轮局部补丁）。`release_status: NOT RELEASE`；AC 位移：无。

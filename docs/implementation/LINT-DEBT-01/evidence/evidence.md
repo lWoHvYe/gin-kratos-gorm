@@ -29,14 +29,14 @@ out : 210 issues: errcheck 181, rowserrcheck 20, sqlclosecheck 9
 - `.golangci.yml` 关闭输出上限，避免基线再被截断。
 - 无业务状态/迁移/AC 变更；`outbox` 的 rows 在闭包内关闭后才继续事务更新。
 
-## 2. 测试范围（绑定 `d6b9264`；`dc45a29` 仅 baseline/docs）
+## 2. 测试范围（绑定 `6cd48c8`；代码 `4e29bfd`；round-2 code 之后的 static/shallow 已重绑）
 
 | 命令 | 结果 | 日志 |
 |---|---|---|
-| `make lint` | **0 issues** | `static.txt` |
+| `make lint`（HEAD `6cd48c8` 重绑） | **0 issues** | `static.txt` |
 | `go vet ./...` | PASS | `static.txt` |
 | `go build ./...` | PASS | `static.txt` |
-| depth-1 克隆 + `make lint-new BASE_SHA=ae5e330` | **0 / EXIT 0** | `shallow.txt` |
+| depth-1 克隆 + `make lint-new BASE_SHA=ae5e330`（HEAD `6cd48c8` 重绑） | **0 / EXIT 0** | `shallow.txt` |
 | `go test -p 1` platform 全部 + order/aftersales/inventory/payment/catalog/identity/fulfillment/pricing + cmd | 除 AC12 外 **PASS**（order 211.388s；HEAD `4e29bfd`） | `serial.txt` |
 | base `ae5e330` 单跑 `TestAC12...` | FAIL（既有） | 见 reviewer 复跑/本文件 §4 |
 

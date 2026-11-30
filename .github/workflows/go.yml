@@ -44,7 +44,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.27.1"
+          go-version: "1.27.4"
           cache: true
 
       # Committed api/gen must match api/proto; the plugins are pinned to the

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cloudwego/eino-ext/components/model/deepseek"
+	"github.com/cloudwego/eino-ext/components/model/openai"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 )
@@ -30,12 +30,21 @@ func newChatModel(ctx context.Context, cfg ProviderConfig) (model.ToolCallingCha
 		if strings.TrimSpace(cfg.APIKey) == "" {
 			return nil, fmt.Errorf("deepseek api key is required")
 		}
-		return deepseek.NewChatModel(ctx, &deepseek.ChatModelConfig{
+		baseURL := strings.TrimSpace(cfg.BaseURL)
+		if baseURL == "" {
+			baseURL = "https://api.deepseek.com"
+		}
+		var maxTokens *int
+		if cfg.MaxTokens > 0 {
+			maxTokens = &cfg.MaxTokens
+		}
+		temperature := float32(0.2)
+		return openai.NewChatModel(ctx, &openai.ChatModelConfig{
 			APIKey:      cfg.APIKey,
-			BaseURL:     cfg.BaseURL,
+			BaseURL:     baseURL,
 			Model:       cfg.Model,
-			MaxTokens:   cfg.MaxTokens,
-			Temperature: 0.2,
+			MaxTokens:   maxTokens,
+			Temperature: &temperature,
 			Timeout:     time.Duration(cfg.TimeoutSec) * time.Second,
 		})
 	default:

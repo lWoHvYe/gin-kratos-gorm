@@ -1,3 +1,17 @@
+### 2026-11-30 审查 FAIL: PAY-AC58-LEDGER-02 - 空 source 拒绝与退款金额判定（R3）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ledger-02`（独立；R3 **FAIL**；2 blocker；见 `docs/implementation/PAY-AC58-LEDGER-02/evidence/review.md`）
+- 级别: 实现变更; 阶段: 代码; base..head: `faf827b..07b3725`（代码 `c819573`；`c819573..07b3725` docs）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` AC-50/55/58；`docs/adr/0007-payment-settlement-admission.md` §5.1/§5.2；被变更设计文本：`docs/lead/PAY-SETTLE-01/t1.4b2-design.md` Rev 1.3 §4.1
+- 结论: **FAIL（2 blocker；6 非阻断注记）**——B1 低准入额路径不可达：`refund_consumer.go:180-187` 的 commitment 等额校验先于 `markRefundApplicationDoneTx`，真实首笔低额 Payment 事实失败回滚，application 仍 PENDING、order `refunded_cent=0`；新增 under 测试以 `SETTLED + PENDING + refunded=0` 的不可达前态制造绿灯。B2 空 source 拒绝与已接受 design §4.1“空串兼容”冲突，plan/evidence 称兼容“仅存在于 withdrawn addendum”与事实不符。release_status: NOT RELEASE
+- 内容: `AdmitRefund` 入口拒绝空 source；helper/release 去默认；`markRefundApplicationDoneTx` 比对 application amount（超→Failed、低→DONE+log、等→DONE）；order 准入/消费者测试
+- 验证: 审查者独立复跑 `go test -race -p 1 ./internal/services/order` **PASS 214.563s**；`go test -p 1 ./internal/integration ./internal/services/aftersales -run 'TestAC58|TestZero'` **PASS**（integration 2/2 7.878s；aftersales AC58 6/6 + zero 9/9 6.449s）；聚焦 6/6 PASS；`go build ./...`/`go vet`/`gofmt`/`git diff --check` PASS；独立低额首笔探针（RESERVED 10000/事件 9000）返回 `payment refunded amount does not match the reserved commitment`，application PENDING/commitment RESERVED/order 0；日志绑定 `c819573`
+- 阻断项: 2（B1 低额不可达/假绿；B2 空 source 与已接受 design 冲突/证据事实错误）；非缺陷 0（另有 6 非阻断注记）
+- 已知限制（owner/expiry）: 历史空 source PENDING 不可 resume（UAT 无行，未迁移）；低额仅 log 无 metric；payment-level application 不 DONE；POST 无 commitment 的 ADR 偏差为既有；owner `lead`/expiry 2026-12-31
+- 待办: 作者修 B1（reachable 低额前态 + commitment/application 金额对齐 + 真实负例/正例）；处理 B2（引用人类决定并更新 design/plan 引用，或按契约变更）；后重跑 order 全包/integration/aftersales；AC-55/58 仍 `有引用`；§15.1 本轮未追加证据
+- AC 位移: 无（AC-55/58 仍 **有引用**；本轮不升级）
+- 风险层/模型/轮次: R3; 模型: 变更+相邻（R1–R4 + A1–A5）; 轮次: 1/2; 升级: 无; 未决: 2 blocker
+
 ### 2026-11-30 实现变更: PAY-AC58-LEDGER-01 - A1 统一退款执行账本（R3）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-ac41-01`（同域复用；R3 **SCOPED-PASS**；0 blocker；3 非阻断注记；见 `docs/implementation/PAY-AC58-LEDGER-01/evidence/review.md`）

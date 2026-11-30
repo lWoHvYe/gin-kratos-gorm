@@ -1,3 +1,19 @@
+### 2026-12-01 审查: PAY-FB-01 - AC-44/45 回调去重与第二支付零副作用证据（R2 SCOPED-PASS）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-fb-01`（独立；未参与写作；见 `docs/implementation/PAY-FB-01/evidence/review.md`）
+- 级别: 实现变更（test-only）; 阶段: 代码; base..head: `c63666a..d4c4a46`（code `84cfba1`；`84cfba1..d4c4a46` 仅 evidence/docs）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` AC-44/45（AC-41 既有证据不改）；无 ADR 变更
+- 结论: **SCOPED-PASS（R2 1/2；0 blocker）**——AC-44 新增 `payment_callbacks=2`/`MarkPaid=3` 断言（`internal/services/payment/ac44_test.go:56-65`），与 `Callback` post-tx 重放语义一致（3 次回调各一次 `MarkPaid`，无额外扇出）；AC-45 第二支付 `DUPLICATE_PAYMENT` + 订单 `status/paid_cent/settlement_payment_no` 与 status logs/outbox/refund admissions/refund applications 前后快照不变、同支付重试零新增（`internal/services/order/duplicate_payment_integration_test.go:31-65`）；diff 仅 2 测试 + docs，无生产/schema/AC，无删除既有测试；`release_status: NOT RELEASE`
+- 内容: 补强 AC-44/45 证据断言；不改生产/迁移/AC
+- 验证: 审查者 HEAD `d4c4a46`（code `84cfba1`）独立复跑：`go test -p 1 ./internal/services/payment ./internal/services/order -count=1` **PASS**（payment 23.270s / order 396.614s；作者 16.016s/300.609s）；聚焦 AC-44 **0.478s**、AC-45 **1.643s** PASS；focused `-race` AC-44 **2.005s**、AC-45 **2.430s** PASS；`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**；`git diff 84cfba1..d4c4a46 -- internal/` 空；MySQL 127.0.0.1:3306，Redis 不适用；NATS 未设置，order 包 NATS 依赖测试 SKIP（SKIP≠PASS；AC-44/45 不依赖）
+- 阻断项: 总 0；非缺陷 0
+- 已知限制（owner/expiry）: AC-44 持久化失败不 ack（范围 AC-44 失败路径；受影响 INV: fail-closed/ack-after-commit；lead/2026-12-31，人类接受待定）；AC-45 TCC CAS 落败/post-read、DTM e2e（范围 AC-45 TCC 裁决/恢复；受影响 INV: 结算状态迁移；lead/2026-12-31，人类接受待定）；AC-45 退款执行由 AC-41 引用（AC-41 仍 `未验证`，§15.3 Developer/2026-12-31）
+- 待办: 人类合入/Release（PASS 不是 Release）；AC-44/45 保持 `有引用`，不声称已验证；hardening: AC-45 库存/优惠/发货断言、AC-44 per-event/per-callback 计数、AC-45 快照内容、AC-44/45 focused `-race`（owner lead/expiry 2026-12-31）；作者下次 test/docs 提交可修正测试注释 N7 与 `checks.txt` N8（非阻断）
+- 取代: 无
+- AC 位移: 无（AC-44 `有引用 -> 有引用`、AC-45 `有引用 -> 有引用`；§15.1 证据列更新，不升级）
+- 风险层/模型/轮次: R2; 模型: 变更切片（M1 AC-44 回调幂等/去重；M2 AC-45 结算冲突；M3 副作用面未覆盖）; 轮次: **R2 1/2**; 升级: 无（作者 R2；审查者不升级）; 未决: 0 blocker；AC-44/45 升级未决（关键分支未覆盖）
+- v5 baseline #1（只记录）: 轮次 R2 1/2；blocker 总数 0；非缺陷阻断 0；按 blocker 计 B 轮次 0；退回 0；注记去向 hardening 4（N1/N5/N6/N9）/ known limitation 3（N2/N3/N4）/ 不适用 2（N7/N8）/ 新 change 0 / 无去向 0；硬化 是
+
 ### 2026-12-01 审查: PROTO-GEN-01 - generated mall.pb.go 与 pinned 生成器同步（R2 PASS）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；见 `docs/implementation/PROTO-GEN-01/evidence/review.md`）

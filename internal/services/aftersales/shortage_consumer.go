@@ -275,14 +275,18 @@ func (s *Service) reservePendingLineTx(ctx context.Context, tx *sql.Tx, orderNo 
 	return nil
 }
 
-func (s *Service) releasePendingForAfterSaleTx(ctx context.Context, tx *sql.Tx, afterSaleNo string) error {
+func (s *Service) releasePendingForAfterSaleTx(ctx context.Context, tx *sql.Tx, afterSaleNo string) (err error) {
 	rows, err := tx.QueryContext(ctx, `SELECT i.line_no, i.quantity, i.pending_amount_cent
 		FROM after_sale_items i JOIN after_sales a ON a.id = i.after_sale_id
 		WHERE a.after_sale_no = ? AND i.line_no > 0`, afterSaleNo)
 	if err != nil {
 		return apperr.Internal("load pending after-sale lines", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() {
+		if cerr := rows.Close(); cerr != nil && err == nil {
+			err = apperr.Internal("close pending after-sale lines", cerr)
+		}
+	}()
 	type pendingLine struct {
 		lineNo   int32
 		quantity int64

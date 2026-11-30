@@ -18,18 +18,18 @@
 
 ## 变更模型（错误处理/静态检查；无业务状态迁移）
 
-| # | 路径 | 所有者 | 触发 | 后置条件（与 base 对比） | 权威 | AC |
+| # | 路径 | 所有者 | 触发 | 后置条件（vs base） | 权威 | AC |
 |---|---|---|---|---|---|---|
-| M1 | `platform/outbox` claim | Outbox | relay claim | rows 在闭包内关闭后再执行 UPDATE/lease；claim 结果/lease 不变 | outbox lease | — |
-| M2 | `inventory` archive/worker | Inventory | 定时/归档 | `rows.Err` 记录/跳过本轮；成功路径状态不变 | inventory worker | — |
-| M3 | `order` expiry/shortage/legacy/tcc | Order | 定时/补偿 | `rows.Err` 返回/记录；准入/退款终态不变 | order worker | — |
-| M4 | `pricing` promotion/quote | Pricing | 结算/清理 | rows 在闭包或 defer 内关闭；`rows.Err` 返回；优惠/报价结果不变 | pricing | — |
-| M5 | `seckill` reserve/reconcile/expiry/publish | Seckill | 准入/对账 | releaseQualification 失败改为 log；rows 关闭/错误处理；成功路径不变 | seckill | — |
-| M6 | `fulfillment` delivery | Fulfillment | 自动确认 | rows.Err 返回；批次结果不变 | fulfillment | — |
-| M7 | `aftersales` refund/read/restock | AfterSales | worker/读路径 | rows 改 defer；**三条读路径不再返回 Close 错误**（改由 `rows.Err` 覆盖迭代错误）；退款/任务结果不变 | after-sales | — |
-| M8 | tests/vet | — | 测试/静态 | `ac44_test` 用新构造 proto 代替复制锁值；`go vet` 0 | — | — |
+| M1 | `platform/outbox` claim | Outbox | relay claim | rows 在闭包内关闭后再执行 UPDATE/lease；claim 查询与 lease 结果不变 | outbox lease | — |
+| M2 | `inventory` archive / expiry worker | Inventory | 定时/归档 | `rows.Err` 由“未检查”改为：archive **rollback+return**；worker **log+跳过本轮**；成功路径不变 | inventory worker | — |
+| M3 | `order` expiry / shortage / legacy / tcc | Order | 定时/补偿 | expiry worker `rows.Err` **log+跳过本轮**；shortage/legacy **return error**；tcc 仅 defer 关闭（scan 错误仍直接返回）；成功路径状态不变 | order worker | — |
+| M4 | `pricing` promotion / quote | Pricing | 结算/清理 | settlePromotions `rows.Err` **return 并回滚 tx**；quote 每轮闭包关闭 rows，`rows.Err` **return**；优惠/报价结果不变 | pricing | — |
+| M5 | `seckill` reserve / reconcile / expiry / publish | Seckill | 准入/对账 | `releaseQualification` 错误由“忽略”改为 **log**；reconcile/expiry `rows.Err` **log+return**；publish `rows.Err` **log**；成功路径不变 | seckill | — |
+| M6 | `fulfillment` delivery | Fulfillment | 自动确认 | `enabledCarrierCodes` 的 `rows.Err` **返回 nil 列表**（函数无 error 返回）；`runAutoConfirmBatch` `rows.Err` **return error**（base 已有）；结果不变 | fulfillment | — |
+| M7 | `aftersales` read + tx write | AfterSales | worker/读路径 | `ListLineRefunds`/`disputeItems`（读）与 `releasePendingForAfterSaleTx`（**tx 写路径**）用 named return + defer 传播 **Close 错误**（与 base 等价），`rows.Err` 在写之前检查并 return；worker `rows.Err` **log+跳过本轮**；成功路径/任务状态不变 | after-sales | — |
+| M8 | tests / vet | — | 测试/静态 | `ac44_test` 用新构造 proto 代替复制锁值；`go vet` 0 | — | — |
 
-**矛盾/可达性**：无新增/删除业务状态、事件、迁移；所有错误分支可达；happy path 不变。唯一行为差异是 M7 的三条读路径不把 `rows.Close()` 错误返回给调用方（`rows.Err` 仍返回迭代错误），见 §已知限制。
+**行为差异（相对 base，仅错误路径）**：①若干路径新增 `rows.Err` 检查（之前未检查/未处理）：按 M2–M7 的 log/skip/return/rollback；②`seckill` 的 `releaseQualification` 失败由静默改为 log；③Close 错误在 M7 三个路径保持返回（不是行为差异）；④happy path 的退款/库存/价格/任务结果与事件/状态不变。无新增/删除状态、事件、迁移；错误分支可达；无死代码。
 
 ## 非目标
 
@@ -55,7 +55,7 @@
 
 ## 已知限制（owner/expiry）
 
-- `Close` 错误在三条读路径（`aftersales/refund_lines.go`、`dispute_consumer.go`、`shortage_consumer.go`）不再返回；`rows.Err` 仍覆盖迭代错误。owner `lead`；2026-12-31。
+- `rows.Err` 的新检查在部分 worker 中只 log+跳过本轮（不回传），保持既有重试/租约语义；owner `lead`；2026-12-31。
 - 已完成的短查询 rows 在少数函数里 defer 到 return 才关闭；无长事务持有。owner `lead`；2026-12-31。
 - 本地 Redis 有 auth，Redis 依赖测试未跑；由 CI 覆盖。owner `lead`；2026-12-31。
-- 210 条是 base 真实数；`LINT-BASELINE-01` 的 56 为截断值。
+- 210 条是 base 真实数；`LINT-BASELINE-01` 的 56 为截断值；152 是首批修复后的剩余数（仅说明，不作基数）。

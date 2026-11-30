@@ -178,7 +178,7 @@ func disputeGroup(order *pb.Order, event disputeResolvedEvent) (string, error) {
 // disputeItems builds the after-sale lines from the group's order lines, using
 // the remaining refundable quantity (INV-47/AC-64) — the same ledger predicate
 // validateAgainstOrder applies. Lines with no remaining quantity are skipped.
-func (s *Service) disputeItems(ctx context.Context, order *pb.Order, orderNo, groupNo string) ([]*pb.AfterSaleItem, error) {
+func (s *Service) disputeItems(ctx context.Context, order *pb.Order, orderNo, groupNo string) (items []*pb.AfterSaleItem, err error) {
 	usedByLine := map[int32]int64{}
 	rows, err := s.db.QueryContext(ctx, `SELECT i.line_no, COALESCE(SUM(i.quantity), 0)
 		FROM after_sale_items i JOIN after_sales a ON a.id = i.after_sale_id
@@ -187,7 +187,12 @@ func (s *Service) disputeItems(ctx context.Context, order *pb.Order, orderNo, gr
 	if err != nil {
 		return nil, apperr.Internal("sum dispute line quantity", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() {
+		if cerr := rows.Close(); cerr != nil && err == nil {
+			items = nil
+			err = cerr
+		}
+	}()
 	for rows.Next() {
 		var lineNo int32
 		var used int64
@@ -199,7 +204,7 @@ func (s *Service) disputeItems(ctx context.Context, order *pb.Order, orderNo, gr
 	if err := rows.Err(); err != nil {
 		return nil, apperr.Internal("iterate dispute line quantity", err)
 	}
-	items := make([]*pb.AfterSaleItem, 0, len(order.GetItems()))
+	items = make([]*pb.AfterSaleItem, 0, len(order.GetItems()))
 	for _, line := range order.GetItems() {
 		lineGroup := line.GetGroupNo()
 		if lineGroup == "" {

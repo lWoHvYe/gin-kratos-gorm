@@ -177,7 +177,7 @@ func (s *Service) PreviewRefundQuote(ctx context.Context, req *pb.PreviewRefundQ
 
 // ListLineRefunds is the read model for the BFF order detail. Order never stores
 // refunded quantity/amount (INV 铁律 4).
-func (s *Service) ListLineRefunds(ctx context.Context, req *pb.ListLineRefundsRequest) (*pb.LineRefundList, error) {
+func (s *Service) ListLineRefunds(ctx context.Context, req *pb.ListLineRefundsRequest) (reply *pb.LineRefundList, err error) {
 	orderNo := req.GetOrderNo()
 	if orderNo == "" {
 		return nil, apperr.Invalid("order_no is required")
@@ -202,7 +202,12 @@ func (s *Service) ListLineRefunds(ctx context.Context, req *pb.ListLineRefundsRe
 	if err != nil {
 		return nil, apperr.Internal("list line refund ledger", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() {
+		if cerr := rows.Close(); cerr != nil && err == nil {
+			reply = nil
+			err = apperr.Internal("close line refund ledger rows", cerr)
+		}
+	}()
 	for rows.Next() {
 		var refund pb.LineRefund
 		if err := rows.Scan(&refund.OrderNo, &refund.LineNo, &refund.RefundedQuantity,
@@ -214,7 +219,7 @@ func (s *Service) ListLineRefunds(ctx context.Context, req *pb.ListLineRefundsRe
 	if err := rows.Err(); err != nil {
 		return nil, apperr.Internal("iterate line refund ledger", err)
 	}
-	reply := &pb.LineRefundList{}
+	reply = &pb.LineRefundList{}
 	for _, item := range order.GetItems() {
 		refund := ledger[item.GetLineNo()]
 		if refund == nil {

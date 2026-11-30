@@ -1,3 +1,18 @@
+### 2026-11-30 状态变化: GOV-AB-BALANCE-01 - 观察 baseline 台账（v5.0.0 已合入；首个 post-landing 审查前补齐）
+
+- Actor / Reviewed-by: `lead`（记录）/ `pending`（记录型；baseline 口径与偏差确认待人类；不构成新的落地批准）
+- 级别: 治理变更; 阶段: Spec; base..head: `01b2db1..ae5e330`（v5 live `01b2db1`；`ae5e330` 于 2026-11-30 22:42:37 合入 `origin/main`）
+- Spec 和 ADR: 无（治理变更）；依据 `docs/lead/GOV-AB-BALANCE-01/proposal.md` §6、`BASELINE.md`、`HUMAN-DECISION.md` §6
+- 结论: **baseline 登记完成（非 PASS/非 Release）**——v5.0.0 已合入 `origin/main`；本条目在首个 post-landing R2/R3 审查前补齐；**偏差记录**：落地时 baseline 台账尚未先写入（`HUMAN-DECISION.md` §6“未写不落地”），以本条目补救，不改 v5 规则；`release_status: NOT RELEASE`
+- 内容: 两阶段固定窗口——baseline = 落地后第 1–2 个 R2/R3 审查裁决，只记录、建立误报率/按 blocker 计轮次/退回数/注记去向数；Evaluation = 第 3–5 个裁决，与 baseline 比较，触发停止条件才停
+- 目标: 观察 C1–C4/C7/C8 是否降低过松（缺陷被注记化、高危未覆盖、无去向注记）、不抬高过严（误报阻断率）、改善效率（按 blocker 计的 B 轮次/触顶重置）
+- 指标/口径（作者记录、人类判定）: ①误报阻断率 = 人类判定非缺陷的阻断 / 总阻断；预落地无可用 baseline（`BASELINE.md` 的 34/28/5 仅方向性），首 2 个 change 首测，期望不上升；②按 blocker 计的 B 轮次、触顶重置数，期望下降；③诊断项：退回数、注记去向数、hardening backlog，只看是否无界增长，不作停止条件；台账固定写法 `阻断项: 总 n；非缺陷 k`，不新增字段
+- 停止条件: **立即生效** #3 高危未覆盖且无人类书面豁免仍 PASS/SCOPED-PASS；#4 无去向注记或 blocker 转新 change_id 绕过；**baseline 后生效** #1 误报阻断率相对 baseline 上升；#2 按 blocker 计的 B 轮次连续 2 个 change 不降；任一触发停止本轮校准
+- 回滚: 回滚到 v4.1.0 对应条款；按依赖图撤句，至少验证：只撤 C1 退回规则、只撤 C2 注记四去向、撤 C3 复审范围、撤 C7 组级冻结、C1+C3 同撤；作者起草、审查者确认、人类批准
+- 阻断项: 总 0；非缺陷 0（记录型，无审查范围）; 待办: 首个 post-landing R2/R3 change 的选择与 baseline 记录（作者记录/人类判定）；`BASELINE.md` 缺口 #1–#4（误报率无非缺陷记录、blocker 数格式不统一、重置次数抽样、非审查条目剔除）；`LINT-BASELINE-01` 的 CI 实跑与既有 56 条清理（另 change）
+- AC 位移: 无（治理变更）
+- 风险层/模型/轮次: R0; 模型: 不适用; 轮次: 1/1; 升级: 无; 未决: baseline 首测
+
 ### 2026-11-30 人类批准: GOV-DEV-READ-01 - development.md 读取层级 PATCH（R0 PASS）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-gov-balance-01`（独立 R0；PASS 1/1，0 blocker；见 `docs/lead/GOV-DEV-READ-01/REVIEW.md`）

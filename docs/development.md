@@ -40,7 +40,7 @@ export GOSUMDB=off GOFLAGS=-mod=readonly GOPROXY=off
 | `.tmp/gopath` | `GOPATH` for `go install` |
 | `.tmp/golangci-cache` | `GOLANGCI_LINT_CACHE` |
 | `.tmp/gotmp` | `GOTMPDIR` |
-| `.gocache` | legacy cache; not used by this block; safe to delete if no process uses it |
+| `.gocache` | legacy cache; removed 2026-11-30; safe to delete if no process uses it |
 
 Go module changes require an explicit decision; `GOFLAGS=-mod=readonly` is
 intentional. `GOPROXY=off` is also intentional: it prevents a build/test from
@@ -72,8 +72,9 @@ rm -rf .gocache                                    # legacy；确认无进程使
 ```
 
 A multi-GB `GOCACHE` is normal for this repo after repeated `go test -race`
-and multi-service builds; it is not source size. At 2026-11-30 the local
-`.tmp` was ~9 GB (`.tmp/gocache` ~6.3 GB) and `.gocache` ~1.4 GB; source
+and multi-service builds; it is not source size. On 2026-11-30 before cleanup
+the local `.tmp` was ~9 GB (`.tmp/gocache` ~6.3 GB) and `.gocache` ~1.4 GB;
+after cleanup `.tmp` is ~2 GB (`.tmp/modcache` + `.tmp/bin`); source
 `api/ cmd/ internal/ migrations/ specs/` is only a few MB. Clean when it grows
 past your disk budget; the next build is slower, not wrong.
 

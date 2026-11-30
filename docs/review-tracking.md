@@ -1,3 +1,17 @@
+### 2026-12-01 审查: PROTO-GEN-01 - generated mall.pb.go 与 pinned 生成器同步（R2 PASS）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；见 `docs/implementation/PROTO-GEN-01/evidence/review.md`）
+- 级别: 实现变更（generated artifact）; 阶段: 代码; base..head: `ba7a37a..8e0d265`（code `e7bd7aa`；`8e0d265` 为 evidence；`922b479` 为无关 GOV docs）
+- Spec 和 ADR: 无（generated `api/gen` 与 pinned 生成器同步；CI run `46495741650` `Generated protobuf is current`）
+- 结论: **PASS（R2 1/2；0 blocker）**——`api/gen/mall/v1/mall.pb.go` 仅 `CancelIfCreatedReply.status` 注释排版（4 insertions / 9 deletions，全部 `//`/空行）；无 `api/proto`/业务/CI 配置改动；本地 pinned 生成器版本与 CI 一致（protoc-gen-go v1.36.12 / protoc-gen-go-grpc 1.5.1 / libprotoc 36.2）；`make proto` 后 `git diff --exit-code -- api/gen` **0**、`make proto-guard` **OK（1002）**、`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**、`go test ./...`（无 DSN）**PASS**；未发现掩盖 proto 字段演进/生成物漂移；`release_status: NOT RELEASE`
+- 内容: 重新生成 `api/gen/mall/v1/mall.pb.go`，仅注释排版与 pinned 生成器输出对齐；无 proto 源/版本/行为变化
+- 验证: 审查者 `922b479`（code `e7bd7aa`）独立复跑：`.tmp/bin/protoc-gen-go v1.36.12`、`protoc-gen-go-grpc 1.5.1`、`libprotoc 36.2`；`make proto` + `git diff --exit-code -- api/gen` **0**；`make proto-guard` **OK 1002**；lint/vet/build **0**；`go test ./...` 无 DSN **PASS**；`api/proto`/CI/Makefile/scripts diff **空**；generated 13 行变更全为注释
+- 阻断项: 0；非缺陷 0
+- 已知限制（owner/expiry）: 真实 GitHub Actions 未实跑（lead/2026-12-15）；带 MySQL/NATS/Redis 的集成测试未跑（lead/2026-12-15）；`make proto-guard` 校验字段演进、generated currency 由 `make proto` + diff 覆盖
+- 待办: 人类合入；push 后由 CI 的 `Generated protobuf is current` 复验；无需代码改动
+- AC 位移: 无（无 Spec/AC）
+- 风险层/模型/轮次: R2; 模型: generated artifact/注释（生产者 pinned、幂等、无状态迁移）; 轮次: **R2 1/2**; 升级: 无; 未决: 真实 CI/集成测试
+
 ### 2026-12-01 审查: AC12-CAP-01 - R3 2/2 最终 PASS（B1 关闭；0 blocker）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac12-cap-01`（独立；未参与写作；见 `docs/implementation/AC12-CAP-01/evidence/review.md` 的“R3 2/2 修复验证”节）

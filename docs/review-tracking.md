@@ -1,3 +1,16 @@
+### 2026-11-30 审查/状态同步: PAY-AC58-STATUS-SYNC-01 - SPEC-0002 §15.1 AC-55/AC-58 状态同步（保持 有引用）
+
+- Actor / Reviewed-by: `reviewer-ac55-ac58-status`（独立；doc-only 状态同步；未参与 LEDGER/CHAIN 写作）; 级别: 实现变更（doc-only 状态同步）; 阶段: 代码（验收状态表写入；无代码 delta）; base..head: `f789174`（写入前 HEAD；行为代码 `b412b8b`；`f789174` 仅注释/台账）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` §15.1；ADR-0007 §5.1/§5.2；ADR-0014（Accepted）
+- 结论: **状态同步完成（0 blocker；AC-55 `有引用 → 有引用`；AC-58 `有引用 → 有引用`；0 升级）**——证据补充 LEDGER-02 严格等额/空 source 兼容与 chain3 的 `refund_applications=DONE`（LEDGER-01 写入 application 行）与订单投影（CHAIN-04 接入）；未升级因关键分支未覆盖（AC-55：运费 hold 低额正例/超时未知/payment-level/补退新 `refund_id`/展示语义；AC-58：adapter stub/Payment 金额状态/NATS-DTM/多组并发跨实例）；release_status: NOT RELEASE
+- 内容: 只改 §15.1 AC-55/AC-58 两行证据/审查者；修正 CHAIN-04 时点“POST 无 `refund_applications` 行”的过时描述；不改 AC/INV/§15.2/§15.3/其他 AC
+- 验证: 本审查者 HEAD `f789174` 独立复跑（包间串行）：order 聚焦 5/5 PASS（6.075s，含金额三分支）；`./internal/integration -run TestAC58` 2/2 PASS（10.327s）；aftersales `TestAC58` 6/6 PASS（2.829s）；MySQL/NATS/Redis 127.0.0.1
+- 阻断项: 0（非缺陷 0）
+- 已知限制（owner/expiry）: AC-55 运费 hold/封顶首笔低额仍 fail-closed（既有缺口；owner `lead`/expiry 2026-12-31）；Payment 金额/状态、adapter 真实接线、NATS/DTM、多组/并发待后续
+- 待办: 人类接受 AC-55 既有 low-gap known limitation；硬化 backlog：金额不一致 metric/告警、Payment 退款金额/状态断言、adapter 真实接线、NATS/DTM、多组/并发；AC-55/58 仍 `有引用`，不声称 AC-VERIFIED
+- AC 位移: SPEC-0002 **AC-55 有引用 -> 有引用**（证据补充）；**AC-58 有引用 -> 有引用**（证据补充/过时描述修正）；无 AC 升 已验证；其他 AC/§15.2/§15.3 无位移
+- 风险层/模型/轮次: R2; 模型: AC-55/58 验收状态（证据→状态映射）; 轮次: 1/1（审查者一次写入）；升级: 无; 未决: 0
+
 ### 2026-11-30 审查 SCOPED-PASS: PAY-AC58-LEDGER-02 - Round 2 严格等额与空 source 兼容（R3 2/2）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ledger-02`（独立；R3 round 2 **SCOPED-PASS**；0 blocker；B1/B2 均关闭；见 `docs/implementation/PAY-AC58-LEDGER-02/evidence/review.md` §9）

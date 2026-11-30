@@ -1,6 +1,8 @@
 # Development environment and test commands
 
 This is the durable entry point for developers running code and tests locally.
+It is **not only a code-stage document**: read §1 before any command that uses
+Go caches/proxies or writes evidence, including review and governance work.
 It is not a session snapshot. For the current state use
 [`review-tracking.md`](review-tracking.md) (the canonical running ledger);
 [`roadmap-status.md`](roadmap-status.md) is a 2026-11-22 roadmap snapshot.

@@ -16,3 +16,5 @@
 | `spec-kit-upgrade.md` | 升级 specify CLI / DSH integration / preset / bundle，或重放模板 delta 时 |
 
 checklists 见 `docs/checklists/README.md`；ADR 模板见 `docs/adr/template.md`。
+
+环境/Go 代理/cache：任何阶段运行命令或写证据前读 [`development.md`](../development.md) §1；不限于代码阶段。

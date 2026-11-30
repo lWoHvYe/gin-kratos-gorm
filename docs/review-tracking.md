@@ -1,3 +1,17 @@
+### 2026-12-01 审查: SEC-DEPS-01 - 依赖漏洞清零 + AI provider 适配（R3 1/2 FAIL；1 blocker）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-sec-deps-01`（独立；未参与写作；见 `docs/implementation/SEC-DEPS-01/evidence/review.md`）
+- 级别: 实现变更（依赖安全 + AI provider 适配）; 阶段: 代码; base..head: `9815e3f..916e1c9`（code `9009505`；`916e1c9` 仅 evidence/docs）
+- Spec 和 ADR: 无（依赖安全；AI provider 适配不改 AC）
+- 结论: **FAIL（R3 1/2；1 blocker B1）**——审查者独立复现：HEAD `916e1c9`（code `9009505`）Go 1.27.4 `govulncheck ./...` **0 可达**；base `9815e3f` 用 Go 1.27.1 复跑 **23 条可达**（摘要：3 modules + Go 标准库；条目含 compress 1/x-net 5/quic-go 1/ollama 8，其中 5 条 x-net 与 stdlib http2 共用受影响面；与 CI run `46528274053` 的 23 一致），base 用 1.27.4 为 15；ollama/deepseek-go 已从 `go.mod`/`go.sum` 移除（`go mod why` 均“不需要”）；`go test ./... -p 1`、`go test -race ./internal/services/ai`、`make lint`、`go vet ./...`、`go build ./...`、`go mod tidy -diff` 全部 0。**B1**：plan `plan.md:14`、evidence `evidence.md:15,40`、commit `9009505` 只声明 `x/net v0.61.0`/`compress v1.20.2`/`quic-go v0.59.1`，实际 `go list -m` 为 `x/net v0.61.0`、**`compress v1.20.3`**、**`quic-go v0.64.1`**；`go.mod` 另含 19 个未声明、非修复必需的升级（sonic/sse/validator/mimetype/goccy-json/mongo-driver/toml/ugorji/x-arch/x-mod 等）。独立最小化仿真（base + 仅 openai 适配器 + 三个修复版本 + x/crypto）经 `go mod tidy` 后 19 个模块保持 base 版本，`govulncheck` 仍 0、AI 测试 PASS，证明额外升级不是 provider 切换/漏洞修复所需；evidence 的 before/after 表因此不完整。`release_status: NOT RELEASE`
+- 内容: CI Go `1.27.1`→`1.27.4`；移除 `ollama v0.6.5`/`deepseek-go`，provider 从 `eino-ext/deepseek` 切到 `eino-ext/openai`（DeepSeek OpenAI 兼容 endpoint）；`MaxTokens` 仅 >0 传指针；`BaseURL` 空回退 `https://api.deepseek.com`；mock 不变
+- 验证: 审查者 HEAD `916e1c9`（code `9009505`）独立复跑：`govulncheck ./...` **0/EXIT 0**；`go test ./... -count=1 -p 1` **EXIT 0（无 FAIL）**；`go test -race ./internal/services/ai` **EXIT 0（2.302s）**；`make lint` **0 issues**、`go vet ./...` **0**、`go build ./...` **0**；`go mod tidy -diff` **0**；`go mod why` 无 ollama/deepseek-go，`go.sum` 无残留。base `9815e3f` Go 1.27.1 `govulncheck` **23/EXIT 3**、Go 1.27.4 **15/EXIT 3**；最小化仿真 `govulncheck` **0**、AI 测试 PASS；审查者 overlay request-body 测试确认 model/`max_tokens`（0 不传）/temperature 行为。CI API 确认 run `46528274053` 唯一失败 step 为 `Vulnerability scan`，其余 18 step success
+- 阻断项: 总 1（B1 依赖版本/范围声明与 `go.mod` 事实不符、含未声明且非必需的额外升级；证据 before/after 不完整）；非缺陷 0
+- 已知限制（owner/expiry）: live DeepSeek/流式/工具调用差异未验证（范围：真实 DeepSeek OpenAI 兼容 endpoint；受影响不变量：AI provider 契约与 `AI_PROVIDER=deepseek` 配置语义；owner `lead`/2026-12-31；人类接受待定）；真实 GitHub Actions/完整集成测试/全仓 `-race`/Docker 构建未跑（owner `lead`/2026-12-31）
+- 待办: 按 B1 关闭判据修正（版本与 `go list -m` 一致；额外升级移除或逐项声明理由/风险/覆盖，R3 模型 D1 与 evidence before/after 完整）；N1 hardening：`TestDeepSeekAdapterContract` 未断言 request model，且未覆盖 `BaseURL` 空回退/`MaxTokens=0`（owner lead/2026-12-31）；N2 known limitation 补范围/受影响不变量并取得人类接受；N3 `static.txt` 缺 vet/build 原始输出、`checks.txt` 未列命令/环境（证据格式注记）；N4 `docs/ai-design.md:32` “DeepSeek ChatModel (eino-ext)” 措辞（未改文本，非阻断）；N5 CI `govulncheck@latest` 未 pin、`Dockerfile:11` 浮动 `golang:1.27-alpine`、`go.mod:7` `toolchain go1.27.1`（hardening/backlog，owner lead/2026-12-31）；人类合入/Release（FAIL 不是 Release）
+- AC 位移: 无（无 Spec/AC；不改 AI 对外 `AI_PROVIDER` 语义）
+- 风险层/模型/轮次: R3; 模型: D1 依赖图 / D2 CI Go / D3 AI provider / D4 安全门禁 / D5 配置部署 / D6 回滚 / D7 live AI; 轮次: **R3 1/2**; 升级: 无（作者 R3）；未决: B1
+
 ### 2026-12-01 审查: PAY-FB-01 - AC-44/45 回调去重与第二支付零副作用证据（R2 SCOPED-PASS）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-pay-fb-01`（独立；未参与写作；见 `docs/implementation/PAY-FB-01/evidence/review.md`）

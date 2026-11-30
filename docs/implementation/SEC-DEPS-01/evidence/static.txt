@@ -1,0 +1,8 @@
+HEAD: 9009505a4360c2a86bc56cbbc6eeb3de64110add
+date: 2026-12-01T07:20:48+08:00
+--- go mod tidy (mod=mod) then diff
+TIDY_DIFF_EXIT=0
+--- lint/vet/build
+golangci-lint run --config .golangci.yml ./...
+0 issues.
+STATIC_EXIT=0

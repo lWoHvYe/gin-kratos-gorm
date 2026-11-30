@@ -1,6 +1,6 @@
 # Modes & Phase Gates（按需读，非规范）
 
-> 配合 `AGENTS.md` v4.2.0 §2.5 使用；非规范操作指南，冲突以宪法/AGENTS/review-task 为准。
+> 配合 `AGENTS.md` v4.4.0 §2.5 使用；非规范操作指南，冲突以宪法 v5.0.0 / AGENTS v4.4.0 / review-task v1.6.0 为准。
 > **Gate/card 都是作者侧工具**：不是批准点、不是证据、不是状态；B 不按它们判 PASS，缺 artifacts/evidence 才按原规则阻断。
 
 ## 1. R0–R3 矩阵
@@ -39,7 +39,7 @@
 - [ ] diff 只含引用/版本/链接/非规范措辞；
 - [ ] 不含 AC/INV/行为/状态/契约变更；
 - [ ] 核对表能证明“无规范变更”；
-- [ ] 触及规范语义 → 停，升级 R3。
+- [ ] 规范措辞 → R2；行为/AC/状态/契约变更 → R3。
 
 ### G2 Plan（R2/R3）
 
@@ -127,7 +127,7 @@
 
 - Goal：只改引用/版本/链接/非规范 Spec/ADR 措辞。
 - Forbidden：AC/INV/行为/状态/契约语义。
-- Stop：diff 触及规范语义 → 升级 R3。
+- Stop：规范措辞 → R2；行为/AC/状态/契约变更 → R3。
 - Output：diff + 核对表。
 
 ### Plan（R2/R3）
@@ -192,7 +192,7 @@
 - R0 文档改个链接却写 mode card/plan → over-process；
 - R2 runbook 改动却启用 PO/Architect → 多一层；
 - R3 code-only 重新写 Spec/ADR → 重复；
-- R3 治理夹带业务变更 → 违反一个 change 一个问题；
+- R3 治理夹带业务变更 → 违反一个 change 一个交付目标或根因；
 - B 检查“有没有用 mode card/gate” → 把非规范工具变成门禁；
 - 同一会话 PO 谈实现、Dev 改契约 → role bleed，停。
 

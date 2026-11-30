@@ -13,18 +13,73 @@ Operations/deployment (compose, Helm, production runbooks) remain owned by
 
 ## 1. Toolchain and local Go environment
 
-Use the repository-local caches; do not rely on the global Go cache:
+Use the repository-local caches; do not rely on the global Go cache. The
+default is **offline** so a build cannot silently change `go.mod`/`go.sum`.
+
+### 1.1 Offline build/test (default)
 
 ```bash
 cd /Users/lWoHvYe/IdeaProjects/gin-kratos-gorm
+mkdir -p "$PWD/.tmp/gotmp" "$PWD/.tmp/gopath" "$PWD/.tmp/gocache"
 export PATH="$PWD/.tmp/bin:$PATH"
-export GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp
-export GOMODCACHE=$PWD/.tmp/modcache GOPATH=$PWD/.tmp/gopath
+export GOCACHE="$PWD/.tmp/gocache"
+export GOTMPDIR="$PWD/.tmp/gotmp"
+export GOMODCACHE="$PWD/.tmp/modcache"   # 与 scripts/drill-ops-replay.sh 一致
+export GOPATH="$PWD/.tmp/gopath"
+export GOLANGCI_LINT_CACHE="$PWD/.tmp/golangci-cache"
 export GOSUMDB=off GOFLAGS=-mod=readonly GOPROXY=off
 ```
 
+| Path | Purpose |
+|---|---|
+| `.tmp/bin` | prebuilt tools on `PATH` (e.g. `golangci-lint`) |
+| `.tmp/gocache` | `GOCACHE`; largest cache (multi-GB after race/builds) |
+| `.tmp/modcache` | `GOMODCACHE` used by the scripts; `.tmp/gomodcache` is an ad-hoc variant, do not fill both |
+| `.tmp/gopath` | `GOPATH` for `go install` |
+| `.tmp/golangci-cache` | `GOLANGCI_LINT_CACHE` |
+| `.tmp/gotmp` | `GOTMPDIR` |
+| `.gocache` | legacy cache; not used by this block; safe to delete if no process uses it |
+
 Go module changes require an explicit decision; `GOFLAGS=-mod=readonly` is
-intentional.
+intentional. `GOPROXY=off` is also intentional: it prevents a build/test from
+fetching a new module. Do not run `go get`/`go mod tidy` in a normal change.
+
+### 1.2 Tool install (needs a proxy)
+
+`GOPROXY=off` blocks `go install`; override it **only** for a tool install, not
+for repository dependencies:
+
+```bash
+GOPROXY=https://goproxy.cn,direct GOSUMDB=off \
+  GOCACHE="$PWD/.tmp/gocache" GOMODCACHE="$PWD/.tmp/modcache" GOPATH="$PWD/.tmp/gopath" \
+  go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+```
+
+CI uses the same `GOPROXY` (`https://goproxy.cn,direct`) in the lint step. If
+you already have the prebuilt binary in `.tmp/bin`, no install is needed.
+
+### 1.3 Cache size and cleanup
+
+Caches are gitignored (`.tmp/`, `.gocache/`) and are not part of the repo:
+
+```bash
+du -sh .tmp/* .gocache 2>/dev/null | sort -h
+GOCACHE="$PWD/.tmp/gocache" go clean -cache       # 清 Go build cache
+rm -rf .tmp/gopath .tmp/modcache .tmp/gomodcache  # 清已装工具/模块（下次重下）
+rm -rf .gocache                                    # legacy；确认无进程使用再删
+```
+
+A multi-GB `GOCACHE` is normal for this repo after repeated `go test -race`
+and multi-service builds; it is not source size. At 2026-11-30 the local
+`.tmp` was ~9 GB (`.tmp/gocache` ~6.3 GB) and `.gocache` ~1.4 GB; source
+`api/ cmd/ internal/ migrations/ specs/` is only a few MB. Clean when it grows
+past your disk budget; the next build is slower, not wrong.
+
+### 1.4 Lint
+
+`make lint` runs the full `golangci-lint` baseline and may report existing
+hits; `make lint-new BASE_SHA=<sha>` gates only new hits. `make verify` does
+not include lint. Keep `GOLANGCI_LINT_CACHE` inside `.tmp`.
 
 ## 2. Build and unit tests
 

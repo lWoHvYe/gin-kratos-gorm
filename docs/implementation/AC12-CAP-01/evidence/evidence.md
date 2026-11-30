@@ -21,7 +21,7 @@
 | R2 | Payment/line ledger | AfterSales | `processRefundTask` | 实际退 300、ledger 记 300（既有封顶循环） | line ledger | AC-12/14 |
 | R3 | Order 准入 | Order | `AdmitRefund` | 合法组成 Σ+freight=amount；无新逻辑 | ADR-0007 §5.2 | AC-50/55 |
 
-## 3. 测试范围（【测试范围】，绑定 `bb7e55c`）
+## 3. 测试范围（【测试范围】，绑定 `d279a44`）
 
 | 命令 | 结果 | 日志 |
 |---|---|---|
@@ -51,6 +51,7 @@
 
 ## 4. 未覆盖范围
 
+- base `5f043ff` 单跑 AC12 为既有失败（`after-sale refund lines exceed the effective amount`），审查者已复现；本 change 后 PASS。
 - 未做 Order 侧真实集成（测试用 fake Order client）；Order 对 Σ+freight 的校验由既有 `validateRefundComposition` 保证。
 - 读模型 `remainingLineFacts` 已修并有单测；未新增订单详情页/BFF 展示断言。
 - 多组/多行部分 captured 上限的组合未新增端到端；纯函数测试覆盖单/多行封顶。
@@ -67,7 +68,7 @@
 
 - 测试读 `payment.refundAmount[0] == 300` 与 `after_sale_line_ledger.refunded_amount_cent == 300`（DB 事实），不依赖实现自述。
 - `TestBuildRefundAdmissionRequestCapsLines` 断言 `Σlines+freight == amount` 与逐行封顶值。
-- base `ae5e330` 单跑 AC12 FAIL（既有失败，非本 change 回归）。
+- base `5f043ff` 单跑 AC12 FAIL（既有失败，非本 change 回归）。
 
 ## 6.1 注记去向（reviewer-ac12-cap-01 N1–N4）
 

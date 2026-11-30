@@ -1,3 +1,17 @@
+### 2026-12-01 审查: AC12-CAP-01 - R3 2/2 最终 PASS（B1 关闭；0 blocker）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac12-cap-01`（独立；未参与写作；见 `docs/implementation/AC12-CAP-01/evidence/review.md` 的“R3 2/2 修复验证”节）
+- 级别: 实现变更; 阶段: 代码; base..head: `5f043ff..55b900c`（本轮代码 `d279a44`；证据 `8516d9d`；`55b900c` 为 round-1 FAIL 台账）
+- Spec 和 ADR: `specs/0001-fulfillment-quantity-split/spec.md` AC-12（historical）；`specs/0002-payment-settlement-admission/spec.md` AC-50/55；`docs/adr/0007-payment-settlement-admission.md` §5.2
+- 结论: **PASS（R3 2/2；0 blocker）——B1 关闭**：恢复 base 5 个测试（`TestBuildRefundAdmissionRequest` freight=200、`LegacyAmountOnly`、`CapsOverAmount` 新语义、`HoldsUndeterminedFreight`、`NormalizesResponsibility`）；`CapsLines` 4 子例（含后行归零）；`RejectsZeroAmountWithLines`/`RejectsNegativeAmount`/`RejectsNegativeLine`；代码新增 `workers.go:738-741` amount<0、`:759-762` amount=0 且有正行拒绝。**N2 关闭**（plan base `5f043ff`）；**N3 关闭**（人类 2026-12-01 选“修读模型”：`remainingLineFacts` qty 耗尽 → 0/0，`refund_lines.go:186-196`；`computeLineRefunds:77-80` 同步归一化；`TestRemainingLineFacts` 5 例）；**N4 关闭**（plan/evidence 声明原地修改入参）；**N1 实质关闭、文字残留**（base `5f043ff` AC12 FAIL round 1 已复现；evidence §6 写 `ae5e330`、§6.1 称“§4”而 §4 未列，无原始日志/ref）；**N5/N6 非阻断**（`evidence.md:24` 标题仍“绑定 bb7e55c”但 `checks.txt:1`/表格行绑 `d279a44`，实际证据未失效；§2 R2 未列读模型；`refund_lines.go:180-185` 注释错位）。`release_status: NOT RELEASE`
+- 内容: 恢复 base 测试 + cap 边界/负例 + amount 守卫 + 读模型归一化；`buildRefundAdmissionRequest` 按 line 顺序封顶（`workers.go:767-781`），未封顶路径不变
+- 验证: 审查者 HEAD `d279a44` 独立复跑 `go test -p 1 ./internal/services/aftersales -count=1` **ok 35.652s**；聚焦 `TestAC1[0-3]|TestBuildRefundAdmissionRequest|TestRemainingLineFacts -v` **PASS 2.535s**（恢复 5 + CapsLines 4 子例 + 3 负例 + RemainingLineFacts 5 子例 + AC10/11/12/13）；同集合 `-race` **ok 3.653s**；`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**；`checks.txt:1` 绑 `d279a44`；`git diff d279a44..HEAD -- internal/` 为空；base `5f043ff` AC12 FAIL 为 round 1 复现
+- 阻断项: 0；非缺陷 0
+- 已知限制（owner/expiry）: Order 侧真实准入未集成（fake Order，未校验 Lines/Freight；作者已披露）；`ListLineRefunds` 端点/BFF 展示断言未新增（仅 `remainingLineFacts` 单测）；3+ 行/多组 partial captured 组合未覆盖；比例分摊不做（行序封顶）；全包 `-race` 未跑，聚焦 `-race` PASS；Redis 本包不需要
+- 待办: 人类合入/Release（PASS 不是 Release）；N1/N5/N6 文字/标签修正（作者下次 docs 提交，非阻断）；N1 建议补 base 失败原始日志/精确 ref
+- AC 位移: 无（AC-12 为 SPEC-0001 historical，不改状态；SPEC-0002 AC-50/55 无位移、未改验收表）
+- 风险层/模型/轮次: R3; 模型: M1 准入行组成 / M2 Payment+line ledger / M3 Order 组成校验（未改）/ M4 零元·缺货·TCC 调用方 / M5 读模型 `remainingLineFacts`; 轮次: **R3 2/2（最终 PASS）**; 升级: 无（作者 R3）; 未决: 0（N1/N5/N6 非阻断记录）
+
 ### 2026-12-01 审查: AC12-CAP-01 - R3 1/2 FAIL（1 blocker B1：封顶负例/边界证据缺口）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac12-cap-01`（独立；未参与写作；见 `docs/implementation/AC12-CAP-01/evidence/review.md`）

@@ -177,8 +177,6 @@ func (s *Service) PreviewRefundQuote(ctx context.Context, req *pb.PreviewRefundQ
 	}, nil
 }
 
-// ListLineRefunds is the read model for the BFF order detail. Order never stores
-// refunded quantity/amount (INV 铁律 4).
 // remainingLineFacts derives the read-model remainder from the line ledger.
 // A line whose quantity is fully refunded has no refundable amount left even
 // when the captured-capped payment was below the line's paid amount (AC-12):
@@ -195,6 +193,8 @@ func remainingLineFacts(linePaid, refundedCent, lineQty, refundedQty int64) (rem
 	return remainingQty, remainingCent
 }
 
+// ListLineRefunds is the read model for the BFF order detail. Order never stores
+// refunded quantity/amount (INV 铁律 4).
 func (s *Service) ListLineRefunds(ctx context.Context, req *pb.ListLineRefundsRequest) (reply *pb.LineRefundList, err error) {
 	orderNo := req.GetOrderNo()
 	if orderNo == "" {

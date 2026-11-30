@@ -1,3 +1,17 @@
+### 2026-11-30 人类批准: GOV-DEV-READ-01 - development.md 读取层级 PATCH（R0 PASS）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-gov-balance-01`（独立 R0；PASS 1/1，0 blocker；见 `docs/lead/GOV-DEV-READ-01/REVIEW.md`）
+- 级别: 治理变更; 阶段: Spec; base..head: `b519ec3..48b33a8`
+- Spec 和 ADR: 无（读取层级 PATCH）；AGENTS v4.4.1、review-task v1.6.1；宪法 v5.0.0 不变
+- 结论: **PASS（R0 1/1；0 blocker）**——任何阶段运行命令/写证据前读 `docs/development.md` §1（Go 代理/cache/工具）；代码阶段另读全文；mode-prompts 公共前缀/版本引用同步；未改审查强度/轮次/角色/批准点/状态
+- 内容: AGENTS §0、review-task §2、mode-prompts 公共前缀与版本、modes 版本；无代码/配置/AC 变更
+- 验证: R0 审查者核对 diff 仅 4 文件 10/9 行；AGENTS 125、review-task 101、宪法 99 不变；`git diff --check` clean
+- 阻断项: 0（非缺陷 0）
+- 已知限制（owner/expiry）: 无；`mode-prompts:156` 已按注记收口为“代码阶段另读全文”
+- 待办: 人类合入；无需 Release
+- AC 位移: 无（治理变更）
+- 风险层/模型/轮次: R0; 模型: 读取指针/版本引用; 轮次: 1/1; 升级: 无; 未决: 0
+
 ### 2026-11-30 状态变化: GOV-AB-SYNC-01 - guides/checklists 同步到 v5.0.0（R0 4/4 closed）
 
 - Actor / Reviewed-by: `lead`（执行）/ `reviewer-gov-balance-01`（C6 4/4 closed，见 `docs/lead/GOV-AB-BALANCE-01/REVIEW-RESET.md`；不请求新 R0 轮次）

@@ -2,6 +2,7 @@ package payment
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -50,4 +51,25 @@ func TestAC44DuplicateCallbackSingleEffect(t *testing.T) {
 		t.Fatalf("effects after replays = intents %d / tasks %d / succeeded %d / refunds %d, want 1/1/1/0",
 			intents, tasks, succeeded, refunds)
 	}
+	// AC-44 event dedup: the duplicate (channel,event_id) is not inserted
+	// again, while the same payment under a new event is a distinct callback.
+	if got := countPaymentRows(t, db, `SELECT COUNT(*) FROM payment_callbacks
+		WHERE payment_no = 'PAY-AC44'`); got != 2 {
+		t.Fatalf("payment_callbacks = %d, want 2 (duplicate event deduped)", got)
+	}
+	// The order reconciliation is replayed for every accepted callback (the
+	// duplicate event is a no-op in the local ledger, but still re-runs the
+	// idempotent MarkPaid); exactly three calls prove no extra fan-out.
+	if port.markPaidCalls != 3 {
+		t.Fatalf("MarkPaid calls = %d, want 3", port.markPaidCalls)
+	}
+}
+
+func countPaymentRows(t *testing.T, db *sql.DB, query string) int {
+	t.Helper()
+	var n int
+	if err := db.QueryRow(query).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

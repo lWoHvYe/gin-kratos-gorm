@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -22,16 +23,44 @@ func TestAC45TccConfirmRejectsSecondPayment(t *testing.T) {
 		 'A','1','R','','',NULL,'',1,1,NOW(3),NOW(3))`); err != nil {
 		t.Fatal(err)
 	}
+	type orderFacts struct {
+		status, paymentNo              string
+		paid                           int64
+		logs, events, admissions, apps int
+	}
+	snapshot := func() orderFacts {
+		t.Helper()
+		var f orderFacts
+		if err := db.QueryRow(`SELECT status, paid_cent, settlement_payment_no
+			FROM orders WHERE order_no = 'ORD-DUP'`).Scan(&f.status, &f.paid, &f.paymentNo); err != nil {
+			t.Fatal(err)
+		}
+		f.logs = countRows(t, db, `SELECT COUNT(*) FROM order_status_logs WHERE order_no = 'ORD-DUP'`)
+		f.events = countRows(t, db, `SELECT COUNT(*) FROM outbox_events WHERE aggregate_id = 'ORD-DUP'`)
+		f.admissions = countRows(t, db, `SELECT COUNT(*) FROM order_refund_admissions WHERE order_no = 'ORD-DUP'`)
+		f.apps = countRows(t, db, `SELECT COUNT(*) FROM refund_applications WHERE order_no = 'ORD-DUP'`)
+		return f
+	}
 	first := &pb.TccPaymentRequest{OrderNo: "ORD-DUP", PaymentNo: "PAY-A", PaidCent: 10000}
 	if _, err := svc.TccConfirmMarkPaid(ctx, first); err != nil {
 		t.Fatalf("first confirm: %v", err)
 	}
+	before := snapshot()
 	second := &pb.TccPaymentRequest{OrderNo: "ORD-DUP", PaymentNo: "PAY-B", PaidCent: 10000}
-	if _, err := svc.TccConfirmMarkPaid(ctx, second); err == nil {
-		t.Fatal("second payment must be rejected, not treated as idempotent")
+	_, err := svc.TccConfirmMarkPaid(ctx, second)
+	if err == nil || !strings.Contains(err.Error(), "DUPLICATE_PAYMENT") {
+		t.Fatalf("second payment error = %v, want DUPLICATE_PAYMENT", err)
 	}
-	// The same payment identity is still idempotent.
+	// AC-45: the rejected second payment must not move the order or write any
+	// inventory/outbox/refund/ledger side effect.
+	if after := snapshot(); after != before {
+		t.Fatalf("second payment side effects: before=%+v after=%+v", before, after)
+	}
+	// The same payment identity is still idempotent, with no extra side effects.
 	if _, err := svc.TccConfirmMarkPaid(ctx, first); err != nil {
 		t.Fatalf("same payment retry: %v", err)
+	}
+	if after := snapshot(); after != before {
+		t.Fatalf("same payment retry side effects: before=%+v after=%+v", before, after)
 	}
 }

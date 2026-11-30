@@ -1,3 +1,17 @@
+### 2026-11-30 审查 SCOPED-PASS: PAY-AC58-LEDGER-02 - Round 2 严格等额与空 source 兼容（R3 2/2）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ledger-02`（独立；R3 round 2 **SCOPED-PASS**；0 blocker；B1/B2 均关闭；见 `docs/implementation/PAY-AC58-LEDGER-02/evidence/review.md` §9）
+- 级别: 实现变更; 阶段: 代码; base..head: `faf827b..699eb11`（round 2 代码 `b412b8b`；`b412b8b..699eb11` evidence）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` AC-50/55/58；`docs/adr/0007-payment-settlement-admission.md` §5.1/§5.2；`docs/lead/PAY-SETTLE-01/t1.4b2-design.md` Rev 1.3 §4.1（accepted）
+- 结论: **SCOPED-PASS（2/2；0 blocker）**——B1 关闭：删除“低额→DONE+log”，`markRefundApplicationDoneTx` 改为 `event.AmountCent != application.amount_cent` 即 `Failed` 回滚；新测试 `TestPaymentRefundedAmountMismatchFailsClosed` 使用合法 `RESERVED/10000 + application PENDING/10000` 前态（无手工 SETTLED），低/高/账本分歧三子例均 fail-closed；独立探针低额事件 9000 返回 commitment 等额错误、application PENDING、commitment RESERVED/10000、order 0。运费 hold/封顶低额仍为既有缺口（base 已有同一 commitment 等额校验，非本 change 回归），plan/evidence 已披露。B2 关闭：入口空 source 显式归一 `aftersale` + `log.Warn`，helper/release 拒绝空值；空 source PRE 成功、application/release source=`aftersale`，独立探针核实；plan/evidence 已改为引用 accepted design §4.1。release_status: NOT RELEASE
+- 内容: `AdmitRefund` 空 source 入口归一；`markRefundApplicationDoneTx` 严格等额；测试改为合法 RESERVED 金额不一致三子例 + 空 source 兼容回归
+- 验证: 审查者独立复跑 `go test -race -p 1 ./internal/services/order` **PASS 241.560s**；`go test -p 1 ./internal/integration ./internal/services/aftersales -run 'TestAC58|TestZero'` **PASS**（integration 2/2 8.369s；aftersales AC58 6/6 + zero 9/9 7.421s）；聚焦 5/5 PASS（4.323s，含 3 子例）；`go build ./...`/`go vet`/`gofmt`/`git diff --check` PASS；作者 evidence 日志绑定 `b412b8b`
+- 阻断项: 0（round 1 B1/B2 均关闭）；非缺陷 0（另有非阻断文档注记：tasks.md 旧描述、helper/release 注释旧措辞、composition 仍有 source 兜底）
+- 已知限制（owner/expiry）: 运费 hold/封顶首笔低额不 DONE/不投影（既有缺口）；金额不一致仅错误回滚/日志无 metric；payment-level application 不 DONE；DONE 重放不同金额未校验；显式 payment/legacy POST 入口封闭不完整；owner `lead`/expiry 2026-12-31
+- 待办: 更新 `tasks.md` T1/T2/T3 与 helper/release 注释；AC-55/58 单独状态同步（保持 `有引用`）；hardening：金额不一致 metric/告警；人类接受既有 low-gap known limitation
+- AC 位移: 无（AC-55/58 仍 **有引用**；本轮不升级）
+- 风险层/模型/轮次: R3; 模型: 变更+相邻（R1–R4 + A1–A5）; 轮次: 2/2; 升级: 无; 未决: 0
+
 ### 2026-11-30 审查 FAIL: PAY-AC58-LEDGER-02 - 空 source 拒绝与退款金额判定（R3）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ledger-02`（独立；R3 **FAIL**；2 blocker；见 `docs/implementation/PAY-AC58-LEDGER-02/evidence/review.md`）

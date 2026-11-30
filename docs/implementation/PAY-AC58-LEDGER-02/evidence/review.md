@@ -1,5 +1,7 @@
 # PAY-AC58-LEDGER-02 — 独立 R3 代码审查
 
+> Round 2 修复验证见 §9（HEAD `699eb11` / code `b412b8b`；**SCOPED-PASS**，B1/B2 均关闭）。
+
 ## 0. 任务书字段（作者填写，未增删）
 
 | 项 | 值 |
@@ -136,3 +138,92 @@ go test ./internal/services/order -run 'TestReviewProbeLowAmountFirstPaymentFact
 **FAIL（2 blocker）。** 不满足 R3 的“模型/证据/未决清零”：B1 是本次变更的核心目标未达成且测试假绿；B2 是行为/权威冲突与事实引用错误。作者修复后需重跑模型表与失败项/受影响状态（至少：低额首笔 RESERVED 路径、等额 DONE 路径、空 source 入口/重放、order 全包与 integration/aftersales），再由下一轮审查复跑。
 
 本轮未修改代码/测试/plan/tasks/evidence 正文，未修改 Spec/ADR 正文/验收状态；AC-55/58 保持 `有引用`；§15.1 未追加本 change 证据（FAIL，避免把失败变更记为证据）。**release_status: NOT RELEASE**；合入/Release 由人类决定。
+
+## 9. Round 2 验证（HEAD `699eb11` / code `b412b8b`；2/2）
+
+### 9.1 任务与裁决
+
+| 项 | 值 |
+|---|---|
+| change_id / 级别 / 阶段 | `PAY-AC58-LEDGER-02` / 实现变更 / 代码 |
+| base..head | `faf827b..699eb11`（round 2 代码 `07b3725..b412b8b`；`b412b8b..699eb11` evidence） |
+| 风险层 / 轮次 | R3 / **2/2**（只验 B1/B2 + diff + 受影响状态） |
+| 裁决 | **SCOPED-PASS（round 2/2；0 blocker；B1/B2 均关闭）** |
+| release_status | **NOT RELEASE**；AC-55/AC-58 仍 `有引用` |
+
+Round 1 的 FAIL 记录（§3–§8）保留；本节只记录 round 2 修复验证，不重开新面。
+
+### 9.2 B1 关闭核实（严格 fail-closed，不再是假绿）
+
+**代码**：`internal/services/order/refund_consumer.go:266-275` 删除“低额 → DONE + log.Error”，改为 `event.AmountCent != application.amount_cent` → `Failed`；事务回滚。`refund_consumer.go:247-255` 的终态非 DONE 不重写、DONE 幂等返回保持不变。
+
+**测试**：`refund_consumer_integration_test.go:334-386` 的 `TestPaymentRefundedAmountMismatchFailsClosed` 使用合法首笔前态（application `PENDING`、commitment `RESERVED/10000`，**无手工 SETTLED**），3 子例：
+
+- `first fact below admission`（事件 9000 / application 10000）：在 `:181` 的 commitment 等额校验处 `Failed`；这是合法 RESERVED 前态的 fail-closed（不是新 application 层分支，但结果正确）。
+- `first fact above admission`（事件 11000 / application 10000）：同上，commitment 校验先拦截。
+- `application row diverges from commitment`（commitment 10000 / application 9000 / 事件 10000）：通过 commitment 校验后在新 application 等额校验处 `Failed`，三表回滚。
+
+**独立 oracle**（临时探针，已删除）：
+
+```text
+low first fact err = FAILED_PRECONDITION: payment refunded amount does not match the reserved commitment
+post-state application=PENDING/10000 commitment=RESERVED/10000 order.refunded_cent=0
+```
+
+这与 round 1 的探针结果一致，但 round 2 已不再声称该路径会 DONE；plan/evidence 也明确改为“低额不 DONE；运费 hold 低首笔仍是既有缺口”。因此 B1 的“不可达低额 DONE + 假绿”关闭。
+
+**边界**：运费 hold/封顶导致的首笔低额仍在 `refund_consumer.go:180-187` 失败；`git show faf827b:internal/services/order/refund_consumer.go` 显示 base 已有同一等额校验，故不是本 change 引入的回归。该既有缺口已列入 plan/evidence 已知限制（owner `lead`/expiry 2026-12-31），AC-55 仍不升级；人类接受 known limitation 后再谈状态同步。
+
+### 9.3 B2 关闭核实（保持 approved 兼容）
+
+**代码**：`refund_admission.go:325-336` 在入口 `strings.TrimSpace(req.GetSource()) == ""` 时显式置 `source = "aftersale"` 并 `log.Warn`；后续 `resumePendingAdmission`/`upsertRefundApplicationTx`/`appendRefundReleaseTx`/REVIEW 日志均使用归一后的 `source`。`upsertRefundApplicationTx:963-969` 与 `refundReleaseSource:35-49` 对空值拒绝（防御），不再各自静默默认。
+
+**测试**：`refund_release_integration_test.go:441-469` 恢复 `TestAdmitRefundEmptySourceDefaultsToAfterSale`：空 source → `PRE_SHIP_REVOKED`；release 事件 source=`aftersale`；`refund_applications.source=aftersale`。
+
+**独立 oracle**（临时探针，已删除）：
+
+```text
+empty-source result="PRE_SHIP_REVOKED" err=<nil>
+application.source=aftersale admission_rows=1 release_events=1 release_source="aftersale"
+```
+
+**文本**：plan/evidence 已改为引用 `docs/lead/PAY-SETTLE-01/t1.4b2-design.md` Rev 1.3 §4.1（accepted），不再声称兼容“仅存在于 withdrawn addendum”；B2 的权威/事实错误关闭。
+
+### 9.4 复跑（审查者本轮独立执行；包间串行）
+
+仓库 HEAD `699eb11`，代码 `b412b8b`：
+
+| 命令 | 结果 |
+|---|---|
+| `go test -race -p 1 ./internal/services/order -count=1` | **PASS**，`ok ... 241.560s`（作者 evidence `266.796s` 同量级） |
+| `go test -p 1 ./internal/integration ./internal/services/aftersales -run 'TestAC58\|TestZero' -count=1 -v` | **PASS**：integration 2/2（5.44s/2.82s，包 8.369s）；aftersales AC58 6/6 + zero 9/9（包 7.421s）；无 SKIP |
+| 聚焦 `TestPaymentRefundedAmountMismatchFailsClosed`（3 子例）/`TestAdmitRefundEmptySourceDefaultsToAfterSale`/`TestRefundReleaseSourceMapping`/`TestPaymentRefundedSettlesCommitmentApplicationAndBatch`/`TestAdmitRefundUnsupportedReleaseSourceRejects` | **PASS 5/5**（4.323s；3 子例全 PASS） |
+| `go build ./...` / `go vet ./internal/services/order` / `gofmt -l <改动文件>` / `git diff --check faf827b..699eb11` | 全部 EXIT 0 |
+| 独立探针（见 9.2/9.3） | 低额合法 RESERVED 前态 fail-closed、三表不变；空 source 成功且 application.source=aftersale |
+
+作者 evidence 的 `order-race.txt`/`harness.txt`/`focused.txt`/`static.txt` 均绑定 `b412b8b`；本轮未发现日志伪造或新的不可达前态测试。round 2 的 mismatch 测试全部 `orderTestDB(t)` 独立 schema，未复用共享状态。
+
+### 9.5 plan/evidence 与 HEAD 一致性
+
+- plan R2：严格等额（`plan.md:31`）与 HEAD `refund_consumer.go:266-275` 一致；plan 的目标/非目标、R1/R4、已知限制与 HEAD 一致。
+- evidence §0/§1/§2/§3/§4：低额改为“不 DONE/既有缺口”、空 source 改为 entry 归一 + helper 拒绝，均与 HEAD 一致；不再有“低额 DONE/订单投影”或“仅 withdrawn addendum”的旧陈述。
+- **非阻断注记**：`tasks.md:3-5` 仍是 round 1 的旧描述（T1“入口拒绝空 source”、T2“低→DONE+对账”、T3“超/低准入额测试”），与 HEAD/plan 不一致；tasks 只是执行进度（宪法 5），不阻断，但应由作者更新。
+- **非阻断注记**：`upsertRefundApplicationTx:965-966` 与 `refund_release.go:31` 的注释仍写“AdmitRefund rejects an empty source”，与 round 2 的“入口归一为 aftersale”相反；行为由 helper 拒绝兜底，注释需订正。
+- **非阻断注记**：`refund_composition.go:156-159` 仍对非 TCC/空 source 将 composition source 置 `aftersale`；空 source 结果与入口归一一致，但“默认集中在入口”的表述略有出入（既有代码）。
+
+### 9.6 剩余未覆盖
+
+- 运费 hold/封顶的首笔低额 Payment 事实：仍 fail-closed，不 DONE/不投影；既有缺口（owner `lead`/expiry 2026-12-31），本 change 未修复。
+- 金额不一致仅有错误回滚/日志；无 metric/告警规则（hardening backlog）。
+- payment-level（无 commitment）application 的 DONE（既有非目标）。
+- `state=DONE` 重放的不同金额、损坏/伪造事件未做金额校验（既有边界）。
+- 显式 `payment`/`legacy_expired` 在 POST 路径的入口封闭（既有相邻缺口）。
+- 历史空 source PENDING admission 的迁移/审计（入口归一后行为与 base 兼容）。
+- 多组并发退款、NATS 重放/乱序、TCC batch 低额端到端、全量 `make test-integration` 未跑。
+- 低额/不一致 metric、告警规则未实现。
+
+### 9.7 Round 2 结论
+
+**SCOPED-PASS（round 2/2；0 blocker；B1/B2 均关闭）。** 变更切片模型（R1 source 归一、R2 严格等额、R3 终态、R4 release 映射）与 HEAD 代码一致；新测试使用合法 `RESERVED` 前态，未再以不可达 `SETTLED+PENDING` 制造假绿；空 source 兼容经入口归一 + helper 防御 + 独立探针核实；order 全包、integration/aftersales、聚焦用例均独立复跑通过。
+
+剩余为已披露的既有缺口/未覆盖路径，AC-55/58 仍 `有引用`，不声称 AC-VERIFIED。**release_status: NOT RELEASE**；AC 状态同步、known limitation 的人类接受与合入/Release 由人类另行决定。本轮未改代码/测试/plan/evidence 正文，未改 Spec/ADR 验收状态；临时探针已删除。

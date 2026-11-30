@@ -28,8 +28,8 @@ const releaseGroupCountSingle = 1
 
 // refundReleaseSource maps the AdmitRefund request source onto the closed
 // event enum. T1.4b2 accepts exactly tcc|system_zero|system_shortage|aftersale;
-// an empty source is rejected by AdmitRefund before this point, and any other
-// explicit value (payment, legacy_expired, unknown) is rejected with
+// AdmitRefund normalises an empty source to aftersale before this point, and
+// any other explicit value (payment, legacy_expired, unknown) is rejected with
 // REFUND_RELEASE_SOURCE_UNSUPPORTED so the admission rolls back with zero
 // writes instead of mislabelling the release.
 func refundReleaseSource(raw string) (string, string, error) {

@@ -962,8 +962,9 @@ func zeroRefundableStatus(status string) bool {
 func (s *Service) upsertRefundApplicationTx(ctx context.Context, tx *sql.Tx, refundID, orderNo, groupNo, source, batchID string, amount int64, admissionResult string) error {
 	source = strings.TrimSpace(source)
 	if source == "" {
-		// Defence in depth: AdmitRefund rejects an empty source at the RPC
-		// boundary; a direct caller must never write a mislabelled ledger row.
+		// Defence in depth: AdmitRefund normalises an empty source to aftersale
+		// (T1.4b2 design Rev 1.3 §4.1 compatibility); a direct caller must
+		// never write a mislabelled ledger row.
 		return apperr.Invalid("source is required for the refund execution application").
 			WithDetails(map[string]any{"refund_id": refundID, "order_no": orderNo})
 	}

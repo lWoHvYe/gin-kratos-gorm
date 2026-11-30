@@ -217,7 +217,7 @@ func applyOrderTestMigration(t *testing.T, db *sql.DB, name string) {
 	if err != nil {
 		t.Fatalf("open migration connection: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	delimiter := ";"
 	var buffer strings.Builder

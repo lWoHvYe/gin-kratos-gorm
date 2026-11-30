@@ -15,7 +15,7 @@ func TestRenewRAGLockExtendsOwnedLease(t *testing.T) {
 		t.Skip("set TEST_REDIS_ADDR")
 	}
 	client := redis.NewClient(&redis.Options{Addr: addr})
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	key, owner := "rag-lease-test", "owner"

@@ -41,7 +41,7 @@ func (s *Service) ListStocks(ctx context.Context, req *pb.ListStocksRequest) (*p
 	if err != nil {
 		return nil, apperr.Internal("list stocks", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.StockList{Total: total}
 	for rows.Next() {
 		var st stock

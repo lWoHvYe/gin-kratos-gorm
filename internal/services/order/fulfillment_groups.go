@@ -113,7 +113,7 @@ func loadFulfillmentGroups(ctx context.Context, q querier, orderNo string) ([]*f
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	groups := make([]*fulfillmentGroup, 0, 1)
 	for rows.Next() {
 		var g fulfillmentGroup

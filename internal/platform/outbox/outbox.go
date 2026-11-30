@@ -198,27 +198,32 @@ func claimBatch(ctx context.Context, db *sql.DB) ([]claimedEvent, error) {
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	rows, err := tx.QueryContext(ctx, `SELECT id, topic, payload, attempts, traceparent FROM outbox_events
-		WHERE published_at IS NULL AND dead_lettered_at IS NULL
-		  AND (next_attempt_at IS NULL OR next_attempt_at <= NOW(3))
-		  AND (lease_until IS NULL OR lease_until < NOW(3))
-		ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED`, claimLimit)
-	if err != nil {
-		return nil, err
-	}
-	var events []claimedEvent
-	for rows.Next() {
-		var event claimedEvent
-		var traceparent sql.NullString
-		if err := rows.Scan(&event.id, &event.topic, &event.payload, &event.attempts, &traceparent); err != nil {
-			rows.Close()
+	events, err := func() ([]claimedEvent, error) {
+		rows, err := tx.QueryContext(ctx, `SELECT id, topic, payload, attempts, traceparent FROM outbox_events
+			WHERE published_at IS NULL AND dead_lettered_at IS NULL
+			  AND (next_attempt_at IS NULL OR next_attempt_at <= NOW(3))
+			  AND (lease_until IS NULL OR lease_until < NOW(3))
+			ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED`, claimLimit)
+		if err != nil {
 			return nil, err
 		}
-		event.traceparent = traceparent.String
-		events = append(events, event)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+		defer func() { _ = rows.Close() }()
+		var events []claimedEvent
+		for rows.Next() {
+			var event claimedEvent
+			var traceparent sql.NullString
+			if err := rows.Scan(&event.id, &event.topic, &event.payload, &event.attempts, &traceparent); err != nil {
+				return nil, err
+			}
+			event.traceparent = traceparent.String
+			events = append(events, event)
+		}
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		return events, nil
+	}()
+	if err != nil {
 		return nil, err
 	}
 	if len(events) == 0 {
@@ -379,7 +384,7 @@ func selectIDs(ctx context.Context, tx *sql.Tx, query string) ([]int64, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var ids []int64
 	for rows.Next() {
 		var id int64

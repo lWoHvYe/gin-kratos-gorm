@@ -38,11 +38,15 @@ func TestOrderCancelledConsumerNATS(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	svc := &Service{db: db, log: logger}
-	go consumer.Subscribe(ctx, client, logger, consumer.Config{
-		Subject: "shop.order.cancelled.v1", Durable: "inventory-order-cancelled-test",
-	}, func(hctx context.Context, msg *nats.Msg) error {
-		return handleOrderCancelled(hctx, svc, msg.Data)
-	})
+	go func() {
+		if err := consumer.Subscribe(ctx, client, logger, consumer.Config{
+			Subject: "shop.order.cancelled.v1", Durable: "inventory-order-cancelled-test",
+		}, func(hctx context.Context, msg *nats.Msg) error {
+			return handleOrderCancelled(hctx, svc, msg.Data)
+		}); err != nil {
+			logger.Error("subscribe order.cancelled", "error", err)
+		}
+	}()
 	time.Sleep(500 * time.Millisecond)
 	if err := client.Publish(context.Background(), "shop.order.cancelled.v1",
 		[]byte(`{"order_no":"ORD-CANCEL-NATS","items":[{"sku_id":1,"warehouse_id":1,"quantity":1}]}`)); err != nil {

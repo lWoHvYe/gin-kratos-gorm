@@ -138,7 +138,7 @@ func TestAC50ReviewCrashReplayConverges(t *testing.T) {
 	if _, replayErr := svc.AdmitRefund(ctx, req); replayErr == nil {
 		t.Fatal("replay: expected REVIEW conflict")
 	} else {
-		ac50RequireReviewConflict(t, replayErr, "R-CRASH")
+		_ = ac50RequireReviewConflict(t, replayErr, "R-CRASH")
 	}
 	if got := countRows(t, db, `SELECT COUNT(*) FROM order_refund_commitments WHERE refund_id = 'R-CRASH' AND state = 'RESERVED'`); got != 1 {
 		t.Fatalf("commitments = %d, want 1", got)

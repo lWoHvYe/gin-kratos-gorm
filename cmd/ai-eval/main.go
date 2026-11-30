@@ -103,7 +103,7 @@ func main() {
 			fatal(fmt.Errorf("-reset-rate-limit requires -redis-addr"))
 		}
 		redisClient = redis.NewClient(&redis.Options{Addr: *redisAddr})
-		defer redisClient.Close()
+		defer func() { _ = redisClient.Close() }()
 	}
 	results := make([]result, 0, len(s.Cases)*max(1, *repeat))
 	runCases := *repeat
@@ -290,7 +290,7 @@ func stream(url, token, prompt, session string) (string, string, []string, error
 	if err != nil {
 		return "", "", nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		return "", "", nil, fmt.Errorf("http %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
@@ -331,7 +331,7 @@ func login(base, user, password string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
 		return "", fmt.Errorf("http %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))

@@ -172,7 +172,7 @@ func (s *Service) legacyBackfillCandidates(ctx context.Context, opts LegacyBackf
 	if err != nil {
 		return nil, apperr.Internal("scan legacy PAID candidates", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	orders := make([]string, 0, opts.Limit)
 	for rows.Next() {
 		var orderNo string

@@ -28,7 +28,7 @@ func (s *Service) CheckOrderReady(ctx context.Context, req *pb.CheckOrderReadyRe
 	if err != nil {
 		return nil, apperr.Internal("query order reservations", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var id, skuID, warehouseID int64
 		var quantity int32

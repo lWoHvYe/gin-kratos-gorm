@@ -114,7 +114,7 @@ func TestTCCReviewManualHold(t *testing.T) {
 	if _, replayErr := svc.AdmitRefund(ctx, req); replayErr == nil {
 		t.Fatal("review replay: expected REFUND_ADMISSION_CONFLICT")
 	} else {
-		ac50RequireReviewConflict(t, replayErr, refundID)
+		_ = ac50RequireReviewConflict(t, replayErr, refundID)
 	}
 	if ff.cancelCalls.Load() != cancelCalls || payments.getCalls != getCalls {
 		t.Fatalf("review replay probed: cancel %d->%d get %d->%d",
@@ -126,7 +126,7 @@ func TestTCCReviewManualHold(t *testing.T) {
 	if _, err := downSvc.AdmitRefund(ctx, req); err == nil {
 		t.Fatal("review replay with Payment down: expected the same conflict")
 	} else {
-		ac50RequireReviewConflict(t, err, refundID)
+		_ = ac50RequireReviewConflict(t, err, refundID)
 	}
 	if downPayments.getCalls != 0 || downFF.cancelCalls.Load() != 0 {
 		t.Fatalf("review replay with Payment down probed: get=%d cancel=%d",
@@ -290,7 +290,7 @@ func TestTCCReviewFreshSourceGate(t *testing.T) {
 		RefundId: legacyID, OrderNo: "ORD-TCC-FL", GroupNo: "G1",
 		AmountCent: 10000, Source: refundApplicationSourceTCC, BatchId: "B-TCC-FL",
 	})
-	requireReviewDetails(t, err, legacyID, refundReasonLegacyShipmentUnknown)
+	_ = requireReviewDetails(t, err, legacyID, refundReasonLegacyShipmentUnknown)
 	if err := db.QueryRow(`SELECT state FROM refund_batches WHERE batch_id = 'B-TCC-FL'`).Scan(&batchState); err != nil {
 		t.Fatal(err)
 	}

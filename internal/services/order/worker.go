@@ -27,28 +27,34 @@ func RunExpiry(ctx context.Context, db *sql.DB, svc *Service, logger *slog.Logge
 			if err := refreshRefundReviewGauges(ctx, db); err != nil {
 				logger.Warn("refresh refund review gauges", "error", err)
 			}
-			rows, err := db.QueryContext(ctx, `SELECT order_no FROM orders
-				WHERE status = ? AND expire_at <= NOW(3) ORDER BY expire_at LIMIT 100`, statusPendingPayment)
-			if err != nil {
-				logger.Error("scan expired orders", "error", err)
-				continue
-			}
-			var orderNos []string
-			for rows.Next() {
-				var no string
-				if err := rows.Scan(&no); err == nil {
-					orderNos = append(orderNos, no)
+			func() {
+				rows, err := db.QueryContext(ctx, `SELECT order_no FROM orders
+					WHERE status = ? AND expire_at <= NOW(3) ORDER BY expire_at LIMIT 100`, statusPendingPayment)
+				if err != nil {
+					logger.Error("scan expired orders", "error", err)
+					return
 				}
-			}
-			rows.Close()
-			for _, no := range orderNos {
-				if _, err := svc.CancelOrder(ctx, &pb.CancelOrderRequest{OrderNo: no, Admin: true, Reason: "payment timeout"}); err != nil {
-					logger.Warn("cancel expired order", "order_no", no, "error", err)
+				defer func() { _ = rows.Close() }()
+				var orderNos []string
+				for rows.Next() {
+					var no string
+					if err := rows.Scan(&no); err == nil {
+						orderNos = append(orderNos, no)
+					}
 				}
-			}
-			if len(orderNos) > 0 {
-				logger.Info("expired order scan", "cancelled", len(orderNos))
-			}
+				if err := rows.Err(); err != nil {
+					logger.Error("iterate expired orders", "error", err)
+					return
+				}
+				for _, no := range orderNos {
+					if _, err := svc.CancelOrder(ctx, &pb.CancelOrderRequest{OrderNo: no, Admin: true, Reason: "payment timeout"}); err != nil {
+						logger.Warn("cancel expired order", "order_no", no, "error", err)
+					}
+				}
+				if len(orderNos) > 0 {
+					logger.Info("expired order scan", "cancelled", len(orderNos))
+				}
+			}()
 		}
 	}
 }

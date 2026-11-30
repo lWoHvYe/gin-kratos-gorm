@@ -43,7 +43,7 @@ func TestAC58MultiGroupCreatesPerGroupAfterSale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var amounts []int64
 	var keys []string
 	for rows.Next() {
@@ -57,6 +57,9 @@ func TestAC58MultiGroupCreatesPerGroupAfterSale(t *testing.T) {
 		}
 		amounts = append(amounts, amount)
 		keys = append(keys, key)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
 	}
 	if len(amounts) != 2 || amounts[0] != 500 || amounts[1] != 500 {
 		t.Fatalf("amounts = %v, want [500 500] (one per group line)", amounts)

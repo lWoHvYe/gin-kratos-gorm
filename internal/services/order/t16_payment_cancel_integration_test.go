@@ -79,7 +79,7 @@ func t16OutboxPayloads(t *testing.T, db *sql.DB, orderNo, eventType string) []ma
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []map[string]any
 	for rows.Next() {
 		var raw []byte

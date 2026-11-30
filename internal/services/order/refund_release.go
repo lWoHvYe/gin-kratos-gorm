@@ -59,7 +59,7 @@ func orderGroupCount(ctx context.Context, q querier, orderNo string) (int, error
 	if err != nil {
 		return 0, apperr.Internal("count fulfillment groups for refund release", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	groups := make(map[string]struct{})
 	for rows.Next() {
 		var groupNo string
@@ -93,7 +93,7 @@ func loadOrderReleaseItems(ctx context.Context, q querier, orderNo string) ([]ev
 	if err != nil {
 		return nil, apperr.Internal("load order items for refund release", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	quantities := make(map[[2]int64]int64)
 	for rows.Next() {
 		var skuID, quantity, warehouseID int64

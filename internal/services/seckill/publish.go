@@ -118,7 +118,7 @@ func (s *Service) republishPending(ctx context.Context) {
 		s.log.Warn("query pending seckill commands", "error", err)
 		return
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var (
 			q         qualification
@@ -134,5 +134,8 @@ func (s *Service) republishPending(ctx context.Context) {
 			s.log.Warn("republish seckill command", "activity_id", q.activityID, "error", err)
 			continue
 		}
+	}
+	if err := rows.Err(); err != nil {
+		s.log.Warn("iterate pending seckill commands", "error", err)
 	}
 }

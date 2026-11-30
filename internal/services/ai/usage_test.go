@@ -13,7 +13,7 @@ func TestRedisUsageStore(t *testing.T) {
 		t.Skip("set TEST_REDIS_ADDR to run the usage store test")
 	}
 	client := newTestRedisClient(addr)
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	store := newUsageStore(client)
 	userID := time.Now().UnixNano()
 

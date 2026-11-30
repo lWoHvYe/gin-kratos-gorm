@@ -41,7 +41,7 @@ func main() {
 		logger.Error("open db", "error", err)
 		os.Exit(1)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	client, err := mq.Connect(cfg.NATSURL)
 	if err != nil {
 		logger.Error("connect nats", "error", err)

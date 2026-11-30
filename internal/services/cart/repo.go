@@ -50,7 +50,7 @@ func (r *repo) items(ctx context.Context, q querier, cartID int64) ([]*pb.CartIt
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var items []*pb.CartItem
 	for rows.Next() {

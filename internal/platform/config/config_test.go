@@ -21,13 +21,13 @@ func TestLoadEtcdOverlay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	key := "/mall/config/test/config.yaml"
 	value := []byte("grpc_addr: \":19000\"\nhttp_addr: \":19100\"\njwt_issuer: \"etcd-test\"\njwt_access_ttl: \"5m\"\n")
 	if _, err := client.Put(context.Background(), key, string(value)); err != nil {
 		t.Fatal(err)
 	}
-	defer client.Delete(context.Background(), key)
+	defer func() { _, _ = client.Delete(context.Background(), key) }()
 
 	t.Setenv("ETCD_ENDPOINTS", endpoint)
 	t.Setenv("CONFIG_ETCD_PATH", key)

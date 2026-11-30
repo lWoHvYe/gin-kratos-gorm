@@ -12,7 +12,7 @@ func TestPoolCollectorExposesStats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	configurePool(conn, 12, 4)
 
 	registry := prometheus.NewRegistry()

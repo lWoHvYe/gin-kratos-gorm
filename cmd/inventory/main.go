@@ -46,7 +46,7 @@ func main() {
 		logger.Error("open db", "error", err)
 		os.Exit(1)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	client, err := mq.Connect(cfg.NATSURL)
 	if err != nil {
 		logger.Error("connect nats", "error", err)
@@ -70,7 +70,7 @@ func main() {
 	if aftersalesConn, derr := grpcx.Dial(context.Background(), aftersalesAddr); derr != nil {
 		logger.Warn("dial aftersales for restock auth; cross-warehouse restock will fail closed", "error", derr)
 	} else {
-		defer aftersalesConn.Close()
+		defer func() { _ = aftersalesConn.Close() }()
 		svc.SetAfterSalesClient(pb.NewAfterSalesServiceClient(aftersalesConn))
 	}
 	workers.Go(func(ctx context.Context) { inventory.RunExpiry(ctx, database, svc, logger, time.Minute) })
@@ -123,7 +123,7 @@ func runOperationReplay(cfg *config.Config, logger *slog.Logger) {
 		logger.Error("open db", "error", err)
 		os.Exit(1)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	svc := inventory.NewWithOptions(database, logger, inventory.Options{
 		QuantitySplitEnabled: cfg.QuantitySplitEnabled,
 		WarehousePriority:    cfg.InventoryWarehousePriority,
@@ -135,7 +135,7 @@ func runOperationReplay(cfg *config.Config, logger *slog.Logger) {
 	if aftersalesConn, derr := grpcx.Dial(context.Background(), aftersalesAddr); derr != nil {
 		logger.Warn("dial aftersales for restock auth; cross-warehouse restock will fail closed", "error", derr)
 	} else {
-		defer aftersalesConn.Close()
+		defer func() { _ = aftersalesConn.Close() }()
 		svc.SetAfterSalesClient(pb.NewAfterSalesServiceClient(aftersalesConn))
 	}
 	if err := svc.ReplayInventoryOperationForCLI(ctx, *operationID, skus); err != nil {

@@ -99,13 +99,16 @@ func (s *Service) enabledCarrierCodes(ctx context.Context) []string {
 	if err != nil {
 		return nil
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	codes := make([]string, 0, 4)
 	for rows.Next() {
 		var code string
 		if rows.Scan(&code) == nil {
 			codes = append(codes, code)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil
 	}
 	return codes
 }
@@ -478,16 +481,15 @@ func (s *Service) runAutoConfirmBatch(ctx context.Context, logger *slog.Logger) 
 	if err != nil {
 		return err
 	}
+	defer func() { _ = rows.Close() }()
 	var shipmentNos []string
 	for rows.Next() {
 		var shipmentNo string
 		if err := rows.Scan(&shipmentNo); err != nil {
-			rows.Close()
 			return err
 		}
 		shipmentNos = append(shipmentNos, shipmentNo)
 	}
-	rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
@@ -828,7 +830,7 @@ func (s *Service) ListTrackingEvents(ctx context.Context, req *pb.ListTrackingEv
 	if err != nil {
 		return nil, apperr.Internal("list tracking events", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.TrackingEventList{}
 	for rows.Next() {
 		var event pb.TrackingEvent
@@ -910,7 +912,7 @@ func (s *Service) ListCarriers(ctx context.Context, _ *pb.Empty) (*pb.CarrierLis
 	if err != nil {
 		return nil, apperr.Internal("list carriers", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.CarrierList{}
 	for rows.Next() {
 		var carrier pb.Carrier

@@ -108,7 +108,7 @@ func outboxPayloads(t *testing.T, db *sql.DB, topic string) []map[string]any {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []map[string]any
 	for rows.Next() {
 		var raw []byte

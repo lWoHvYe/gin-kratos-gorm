@@ -37,7 +37,7 @@ func (s *Service) BatchGetStock(ctx context.Context, req *pb.BatchGetStockReques
 	if err != nil {
 		return nil, apperr.Internal("batch get stock", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := &pb.StockList{}
 	for rows.Next() {
 		var st stock

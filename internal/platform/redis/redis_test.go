@@ -12,7 +12,7 @@ func TestNewClientStandalone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if _, ok := c.(*goredis.Client); !ok {
 		t.Fatalf("client type = %T, want *redis.Client", c)
 	}
@@ -36,7 +36,7 @@ func TestNewClientSentinelRequiresMasterName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	// go-redis implements failover on top of *Client.
 	if _, ok := c.(*goredis.Client); !ok {
 		t.Fatalf("client type = %T, want *redis.Client", c)
@@ -48,7 +48,7 @@ func TestNewClientCluster(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if _, ok := c.(*goredis.ClusterClient); !ok {
 		t.Fatalf("client type = %T, want *redis.ClusterClient", c)
 	}

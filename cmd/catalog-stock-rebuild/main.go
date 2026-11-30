@@ -30,12 +30,12 @@ func main() {
 	if err != nil {
 		fatal(err.Error())
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	conn, err := grpc.NewClient(*inventory, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		fatal(err.Error())
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	client := pb.NewInventoryServiceClient(conn)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()

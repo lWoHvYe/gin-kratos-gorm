@@ -27,9 +27,11 @@ func TestAC44DuplicateCallbackSingleEffect(t *testing.T) {
 	if _, err := svc.Callback(ctx, cb); err != nil {
 		t.Fatalf("duplicate event must be idempotent: %v", err)
 	}
-	replay := *cb
-	replay.EventId = "EV-AC44-2"
-	if _, err := svc.Callback(ctx, &replay); err != nil {
+	replay := &pb.CallbackRequest{
+		PaymentNo: cb.GetPaymentNo(), Channel: cb.GetChannel(), EventId: "EV-AC44-2",
+		AmountCent: cb.GetAmountCent(), Status: cb.GetStatus(),
+	}
+	if _, err := svc.Callback(ctx, replay); err != nil {
 		t.Fatalf("same payment under a new event must be idempotent: %v", err)
 	}
 

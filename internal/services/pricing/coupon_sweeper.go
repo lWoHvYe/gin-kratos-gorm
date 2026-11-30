@@ -41,7 +41,7 @@ func sweepCouponLocks(ctx context.Context, database *sql.DB, logger *slog.Logger
 		logger.Warn("coupon lock sweep query failed", "error", err)
 		return
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	type stale struct {
 		id      int64
 		code    string

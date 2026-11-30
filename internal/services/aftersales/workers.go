@@ -101,6 +101,7 @@ func runRestockBatch(ctx context.Context, database *sql.DB, svc *Service, logger
 		logger.Warn("scan restock tasks", "error", err)
 		return
 	}
+	defer func() { _ = rows.Close() }()
 	var tasks []restockTask
 	for rows.Next() {
 		var t restockTask
@@ -108,7 +109,10 @@ func runRestockBatch(ctx context.Context, database *sql.DB, svc *Service, logger
 			tasks = append(tasks, t)
 		}
 	}
-	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		logger.Warn("iterate restock tasks", "error", err)
+		return
+	}
 	for _, task := range tasks {
 		if err := svc.processRestockTaskForGroup(ctx, task.afterSaleNo, task.skuID, task.warehouseID, task.groupNo); err != nil {
 			logger.Warn("restock task failed", "after_sale_no", task.afterSaleNo, "sku_id", task.skuID,
@@ -328,6 +332,7 @@ func runRefundBatch(ctx context.Context, database *sql.DB, svc *Service, logger 
 		logger.Warn("scan refund tasks", "error", err)
 		return
 	}
+	defer func() { _ = rows.Close() }()
 	var numbers []string
 	for rows.Next() {
 		var no string
@@ -335,7 +340,10 @@ func runRefundBatch(ctx context.Context, database *sql.DB, svc *Service, logger 
 			numbers = append(numbers, no)
 		}
 	}
-	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		logger.Warn("iterate refund tasks", "error", err)
+		return
+	}
 	for _, no := range numbers {
 		if err := svc.processRefundTask(ctx, no); err != nil {
 			logger.Warn("refund task failed", "after_sale_no", no, "error", err)
@@ -698,7 +706,7 @@ func (s *Service) loadRefundLines(ctx context.Context, afterSaleNo string) ([]*p
 	if err != nil {
 		return nil, apperr.Internal("load after sale refund lines", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var lines []*pb.RefundLine
 	for rows.Next() {
 		var lineNo, quantity int32

@@ -137,7 +137,7 @@ func (s *Service) listActivities(ctx context.Context, req *pb.ListSeckillActivit
 	if err != nil {
 		return nil, 0, apperr.Internal("list seckill activities", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*activity
 	for rows.Next() {
 		a, err := scanActivity(rows)
@@ -170,7 +170,7 @@ func (s *Service) dueActivities(ctx context.Context) ([]*activity, error) {
 	if err != nil {
 		return nil, apperr.Internal("query due seckill activities", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*activity
 	for rows.Next() {
 		a, err := scanActivity(rows)
@@ -188,7 +188,7 @@ func (s *Service) expiredActivities(ctx context.Context) ([]*activity, error) {
 	if err != nil {
 		return nil, apperr.Internal("query expired seckill activities", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*activity
 	for rows.Next() {
 		a, err := scanActivity(rows)
@@ -234,7 +234,7 @@ func (s *Service) listPublicActivities(ctx context.Context, req *pb.ListSeckillA
 	if err != nil {
 		return nil, 0, apperr.Internal("list public seckill activities", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*activity
 	for rows.Next() {
 		a, err := scanActivity(rows)

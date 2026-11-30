@@ -89,7 +89,7 @@ func TestRAGRedisIndexAndSearch(t *testing.T) {
 	}
 	client := newTestRedisClient(addr)
 	ctx := context.Background()
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	index := "ai_kb_test_" + time.Now().Format("150405.000")
 	rag, err := OpenRAG(ctx, RAGConfig{Provider: "hash", Dim: 64, Index: index}, &fakeCatalog{}, client, testLogger())

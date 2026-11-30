@@ -90,7 +90,7 @@ func chat(base, token, session string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("chat http %d", resp.StatusCode)
 	}
@@ -129,7 +129,7 @@ func setPrefs(base, token string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("set prefs http %d", resp.StatusCode)
 	}
@@ -143,7 +143,7 @@ func clearPrefs(base, token string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("clear prefs http %d", resp.StatusCode)
 	}
@@ -156,7 +156,7 @@ func login(base string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("login http %d", resp.StatusCode)
 	}

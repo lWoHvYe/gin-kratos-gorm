@@ -32,7 +32,7 @@ func (s *Service) ListLowStock(ctx context.Context, req *pb.ListLowStockRequest)
 	if err != nil {
 		return nil, apperr.Internal("list low stock", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.StockList{Total: total}
 	for rows.Next() {
 		var st stock

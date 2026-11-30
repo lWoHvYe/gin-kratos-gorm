@@ -34,6 +34,7 @@ func (s *Service) reconcileOnce(ctx context.Context) {
 		s.log.Warn("query seckill reconciliation activities", "error", err)
 		return
 	}
+	defer func() { _ = rows.Close() }()
 	var ids []int64
 	for rows.Next() {
 		var id int64
@@ -41,7 +42,10 @@ func (s *Service) reconcileOnce(ctx context.Context) {
 			ids = append(ids, id)
 		}
 	}
-	rows.Close()
+	if err := rows.Err(); err != nil {
+		s.log.Warn("iterate seckill reconciliation activities", "error", err)
+		return
+	}
 	for _, id := range ids {
 		stock, err := s.inventory.GetSeckillStock(ctx, &pb.GetSeckillStockRequest{ActivityId: id})
 		if err != nil {

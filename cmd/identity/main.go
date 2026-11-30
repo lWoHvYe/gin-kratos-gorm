@@ -35,7 +35,7 @@ func main() {
 		logger.Error("open db", "error", err)
 		os.Exit(1)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	// The login limiter is optional: identity must still start if Redis is
 	// unavailable (the limiter then fails open with a warning).
 	cache, cacheErr := redis.Open(redis.Config{
@@ -45,7 +45,7 @@ func main() {
 		logger.Warn("redis unavailable; login rate limiting disabled", "error", cacheErr)
 	}
 	if cache != nil {
-		defer cache.Close()
+		defer func() { _ = cache.Close() }()
 	}
 	gs := grpcx.NewServer(cfg, logger)
 	svc := identity.New(database, auth.NewManager(cfg), logger, identity.NewLoginLimiter(cache))

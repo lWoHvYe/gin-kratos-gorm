@@ -21,7 +21,7 @@ func TestReserveScriptIdempotencyAndCompensation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("connect redis: %v", err)
 	}
-	defer cache.Close()
+	defer func() { _ = cache.Close() }()
 
 	ctx := context.Background()
 	activity := time.Now().UnixNano()

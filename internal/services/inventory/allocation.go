@@ -180,7 +180,7 @@ func (s *Service) loadStockSnapshot(ctx context.Context, skuID int64) (stockSnap
 	if err != nil {
 		return stockSnapshot{}, apperr.Internal("load allocation stock", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	all := make([]warehouseStock, 0, 4)
 	for rows.Next() {
 		var warehouseID, available int64

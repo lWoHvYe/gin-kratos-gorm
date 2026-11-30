@@ -282,6 +282,7 @@ func (s *Service) releasePendingForAfterSaleTx(ctx context.Context, tx *sql.Tx, 
 	if err != nil {
 		return apperr.Internal("load pending after-sale lines", err)
 	}
+	defer func() { _ = rows.Close() }()
 	type pendingLine struct {
 		lineNo   int32
 		quantity int64
@@ -291,13 +292,12 @@ func (s *Service) releasePendingForAfterSaleTx(ctx context.Context, tx *sql.Tx, 
 	for rows.Next() {
 		var line pendingLine
 		if err := rows.Scan(&line.lineNo, &line.quantity, &line.amount); err != nil {
-			rows.Close()
 			return apperr.Internal("scan pending after-sale line", err)
 		}
 		lines = append(lines, line)
 	}
-	if err := rows.Close(); err != nil {
-		return apperr.Internal("close pending after-sale lines", err)
+	if err := rows.Err(); err != nil {
+		return apperr.Internal("iterate pending after-sale lines", err)
 	}
 	for _, line := range lines {
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_line_ledger

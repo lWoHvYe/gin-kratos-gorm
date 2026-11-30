@@ -36,20 +36,29 @@ func cleanupQuotes(ctx context.Context, database *sql.DB, logger *slog.Logger) {
 	for i := 0; i < 20; i++ {
 		// MySQL rejects LIMIT inside IN subqueries and multi-table DELETE; load
 		// a bounded id batch, then delete children and parents by those ids.
-		rows, err := database.QueryContext(ctx, `SELECT quote_id FROM quotes
-			WHERE expires_at < ? LIMIT 500`, cutoff)
+		ids, err := func() ([]string, error) {
+			rows, err := database.QueryContext(ctx, `SELECT quote_id FROM quotes
+				WHERE expires_at < ? LIMIT 500`, cutoff)
+			if err != nil {
+				return nil, err
+			}
+			defer func() { _ = rows.Close() }()
+			var ids []string
+			for rows.Next() {
+				var id string
+				if err := rows.Scan(&id); err == nil {
+					ids = append(ids, id)
+				}
+			}
+			if err := rows.Err(); err != nil {
+				return nil, err
+			}
+			return ids, nil
+		}()
 		if err != nil {
 			logger.Warn("quote cleanup query failed", "error", err)
 			return
 		}
-		var ids []string
-		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err == nil {
-				ids = append(ids, id)
-			}
-		}
-		rows.Close()
 		if len(ids) == 0 {
 			break
 		}

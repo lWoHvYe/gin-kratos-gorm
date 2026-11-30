@@ -18,7 +18,7 @@ func TestPreferencesAreUserScoped(t *testing.T) {
 		t.Skip("set TEST_REDIS_ADDR")
 	}
 	cache := redis.NewClient(&redis.Options{Addr: addr})
-	defer cache.Close()
+	defer func() { _ = cache.Close() }()
 	svc := &Service{cache: cache}
 	ctx := context.Background()
 	if _, err := svc.SetPreferences(ctx, &pb.SetAIPreferencesRequest{
@@ -43,13 +43,13 @@ func TestChatEmitsOwnerScopedPreferenceAttribution(t *testing.T) {
 		t.Skip("set TEST_REDIS_ADDR")
 	}
 	cache := redis.NewClient(&redis.Options{Addr: addr})
-	defer cache.Close()
+	defer func() { _ = cache.Close() }()
 	ctx := context.Background()
 	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{
 		{Role: schema.Assistant, Content: "为你推荐云舟 M3"},
 	}}, &fakeSessions{}, fakeLimiter{allowed: true})
 	svc.cache = cache
-	defer cache.Del(ctx, preferenceKey(101), "ai:prefs:applied:101:s-attribution").Err()
+	defer func() { _ = cache.Del(ctx, preferenceKey(101), "ai:prefs:applied:101:s-attribution").Err() }()
 	if _, err := svc.SetPreferences(ctx, &pb.SetAIPreferencesRequest{
 		UserId: 101, Preferences: &pb.AIPreferences{
 			PreferredBrands: []string{"云舟"}, PreferredCategories: []string{"手机"},

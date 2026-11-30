@@ -49,7 +49,7 @@ func (s *Service) ListUsers(ctx context.Context, req *pb.ListUsersRequest) (*pb.
 	if err != nil {
 		return nil, apperr.Internal("list users", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	users := make([]*pb.User, 0, size)
 	var ids []int64
 	for rows.Next() {
@@ -78,6 +78,7 @@ func (s *Service) ListUsers(ctx context.Context, req *pb.ListUsersRequest) (*pb.
 		if err != nil {
 			return nil, apperr.Internal("list user roles", err)
 		}
+		defer func() { _ = roleRows.Close() }()
 		byID := make(map[int64]*pb.User, len(users))
 		for _, user := range users {
 			byID[user.Id] = user
@@ -86,14 +87,12 @@ func (s *Service) ListUsers(ctx context.Context, req *pb.ListUsersRequest) (*pb.
 			var userID int64
 			var code string
 			if err := roleRows.Scan(&userID, &code); err != nil {
-				roleRows.Close()
 				return nil, apperr.Internal("scan user role", err)
 			}
 			if user := byID[userID]; user != nil {
 				user.Roles = append(user.Roles, code)
 			}
 		}
-		roleRows.Close()
 		if err := roleRows.Err(); err != nil {
 			return nil, apperr.Internal("iterate user roles", err)
 		}

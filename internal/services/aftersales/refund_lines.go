@@ -202,17 +202,17 @@ func (s *Service) ListLineRefunds(ctx context.Context, req *pb.ListLineRefundsRe
 	if err != nil {
 		return nil, apperr.Internal("list line refund ledger", err)
 	}
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var refund pb.LineRefund
 		if err := rows.Scan(&refund.OrderNo, &refund.LineNo, &refund.RefundedQuantity,
 			&refund.RefundedAmountCent, &refund.Version); err != nil {
-			rows.Close()
 			return nil, apperr.Internal("scan line refund ledger", err)
 		}
 		ledger[refund.LineNo] = &refund
 	}
-	if err := rows.Close(); err != nil {
-		return nil, apperr.Internal("close line refund ledger rows", err)
+	if err := rows.Err(); err != nil {
+		return nil, apperr.Internal("iterate line refund ledger", err)
 	}
 	reply := &pb.LineRefundList{}
 	for _, item := range order.GetItems() {

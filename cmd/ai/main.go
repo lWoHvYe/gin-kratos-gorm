@@ -48,7 +48,7 @@ func runRAGBuild(cfg *config.Config, logger *slog.Logger) {
 		logger.Error("connect redis", "error", err)
 		os.Exit(1)
 	}
-	defer cache.Close()
+	defer func() { _ = cache.Close() }()
 
 	catalogAddr := strings.TrimSpace(os.Getenv("CATALOG_ADDR"))
 	if catalogAddr == "" {
@@ -59,7 +59,7 @@ func runRAGBuild(cfg *config.Config, logger *slog.Logger) {
 		logger.Error("dial catalog", "error", err)
 		os.Exit(1)
 	}
-	defer catalogConn.Close()
+	defer func() { _ = catalogConn.Close() }()
 
 	maxAge := 24 * time.Hour
 	if raw := strings.TrimSpace(os.Getenv("RAG_BUILD_MAX_AGE")); raw != "" {
@@ -120,7 +120,7 @@ func runService(cfg *config.Config, logger *slog.Logger) {
 		logger.Error("connect redis", "error", err)
 		os.Exit(1)
 	}
-	defer cache.Close()
+	defer func() { _ = cache.Close() }()
 
 	dial := func(env, fallback string) (*grpc.ClientConn, error) {
 		addr := strings.TrimSpace(os.Getenv(env))
@@ -134,32 +134,32 @@ func runService(cfg *config.Config, logger *slog.Logger) {
 		logger.Error("dial catalog", "error", err)
 		os.Exit(1)
 	}
-	defer catalogConn.Close()
+	defer func() { _ = catalogConn.Close() }()
 	catalog := pb.NewCatalogServiceClient(catalogConn)
 	orderConn, err := dial("ORDER_ADDR", "order:9006")
 	if err != nil {
 		logger.Error("dial order", "error", err)
 		os.Exit(1)
 	}
-	defer orderConn.Close()
+	defer func() { _ = orderConn.Close() }()
 	afterSalesConn, err := dial("AFTERSALES_ADDR", "aftersales:9009")
 	if err != nil {
 		logger.Error("dial aftersales", "error", err)
 		os.Exit(1)
 	}
-	defer afterSalesConn.Close()
+	defer func() { _ = afterSalesConn.Close() }()
 	inventoryConn, err := dial("INVENTORY_ADDR", "inventory:9003")
 	if err != nil {
 		logger.Error("dial inventory", "error", err)
 		os.Exit(1)
 	}
-	defer inventoryConn.Close()
+	defer func() { _ = inventoryConn.Close() }()
 	pricingConn, err := dial("PRICING_ADDR", "pricing:9005")
 	if err != nil {
 		logger.Error("dial pricing", "error", err)
 		os.Exit(1)
 	}
-	defer pricingConn.Close()
+	defer func() { _ = pricingConn.Close() }()
 
 	rag := ai.NewLazyRAG()
 	workers := runtime.NewWorkers()

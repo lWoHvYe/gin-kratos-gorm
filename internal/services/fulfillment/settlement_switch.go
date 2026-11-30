@@ -212,7 +212,7 @@ func verifyShadowApproval(ctx context.Context, db *sql.DB, releaseRange string) 
 		return SettlementApproval{}, switchError(SettlementModeShadow, "", ReasonApprovalDBUnavailable,
 			"cannot read settlement_switch_approvals", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var (
 		seen      int

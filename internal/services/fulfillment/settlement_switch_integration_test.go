@@ -78,7 +78,7 @@ func applyFulfillmentTestMigration(t *testing.T, db *sql.DB, name string) {
 	if err != nil {
 		t.Fatalf("open migration connection: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	for _, statement := range strings.Split(cleaned.String(), ";") {
 		statement = strings.TrimSpace(statement)
 		if statement == "" {

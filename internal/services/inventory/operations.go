@@ -806,7 +806,7 @@ func (s *Service) loadOperation(ctx context.Context, operationID string) (*opera
 	if err != nil {
 		return nil, apperr.Internal("load inventory operation items", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var item operationItem
 		if err := rows.Scan(&item.skuID, &item.warehouseID, &item.quantity, &item.status, &item.attempts, &item.lastError); err != nil {
@@ -853,7 +853,7 @@ func (s *Service) loadOperationTx(ctx context.Context, tx *sql.Tx, operationID s
 	if err != nil {
 		return nil, apperr.Internal("load inventory operation items", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var item operationItem
 		if err := rows.Scan(&item.skuID, &item.warehouseID, &item.quantity, &item.status, &item.attempts, &item.lastError); err != nil {

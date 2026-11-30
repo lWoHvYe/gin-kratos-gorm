@@ -180,7 +180,9 @@ func (s *Service) Reserve(ctx context.Context, req *pb.ReserveSeckillRequest) (*
 		}
 		q, err := s.saveQualification(ctx, a.id, req.GetUserId(), tokenHash, expiresAt, req)
 		if err != nil {
-			s.releaseQualification(ctx, a.id, tokenHash)
+			if relErr := s.releaseQualification(ctx, a.id, tokenHash); relErr != nil {
+				s.log.Warn("release qualification after save failure", "activity_id", a.id, "error", relErr)
+			}
 			s.compensate(ctx, a.id, req.GetUserId(), tokenHash)
 			return nil, err
 		}
@@ -218,7 +220,9 @@ func (s *Service) Reserve(ctx context.Context, req *pb.ReserveSeckillRequest) (*
 		}
 		q, err = s.saveQualification(ctx, a.id, req.GetUserId(), tokenHash, expiresAt, req)
 		if err != nil {
-			s.releaseQualification(ctx, a.id, tokenHash)
+			if relErr := s.releaseQualification(ctx, a.id, tokenHash); relErr != nil {
+				s.log.Warn("release qualification after save failure", "activity_id", a.id, "error", relErr)
+			}
 			return nil, err
 		}
 		return q.toPB(rawToken), nil

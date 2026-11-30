@@ -772,7 +772,7 @@ func parseRAGReply(raw interface{}, prefix string) []ragDoc {
 			case "content":
 				doc.Content = value
 			case "product_id":
-				fmt.Sscan(value, &doc.ProductID)
+				_, _ = fmt.Sscan(value, &doc.ProductID)
 			}
 		}
 		out = append(out, doc)
@@ -952,7 +952,7 @@ func (o *openAIEmbedder) Embed(ctx context.Context, texts []string) ([][]float32
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("embedding endpoint returned %s", resp.Status)
 	}

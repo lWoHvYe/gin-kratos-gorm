@@ -225,7 +225,7 @@ func loadOrderItems(ctx context.Context, q querier, orderNo string) ([]*pb.Order
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	items := make([]*pb.OrderItem, 0, 4)
 	for rows.Next() {
 		var item pb.OrderItem
@@ -255,7 +255,7 @@ func loadOrderItemsByOrder(ctx context.Context, q querier, orderNos []string) (m
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var (
 			orderNo string
@@ -297,7 +297,7 @@ func listOrders(ctx context.Context, q querier, where string, args []any, orderB
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var records []*orderRecord
 	for rows.Next() {
 		var o orderRecord

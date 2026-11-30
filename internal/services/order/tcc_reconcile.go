@@ -108,7 +108,7 @@ func (s *Service) scanActiveTccBatches(ctx context.Context) ([]*tccRefundBatch, 
 	if err != nil {
 		return nil, apperr.Internal("scan active tcc refund batches", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	batches := make([]*tccRefundBatch, 0, 8)
 	for rows.Next() {
 		batch := &tccRefundBatch{}

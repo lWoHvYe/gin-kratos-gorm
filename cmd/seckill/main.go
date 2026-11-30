@@ -36,13 +36,13 @@ func main() {
 		logger.Error("open db", "error", err)
 		os.Exit(1)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	cache, err := redis.Open(redis.Config{Mode: cfg.RedisMode, Addrs: cfg.RedisAddrs, Password: cfg.RedisPassword, MasterName: cfg.RedisMasterName})
 	if err != nil {
 		logger.Error("open redis", "error", err)
 		os.Exit(1)
 	}
-	defer cache.Close()
+	defer func() { _ = cache.Close() }()
 	inventoryAddr := os.Getenv("INVENTORY_ADDR")
 	if inventoryAddr == "" {
 		inventoryAddr = "inventory:9003"
@@ -52,7 +52,7 @@ func main() {
 		logger.Error("dial inventory", "addr", inventoryAddr, "error", err)
 		os.Exit(1)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	inventory := pb.NewInventoryServiceClient(conn)
 	orderAddr := os.Getenv("ORDER_ADDR")
 	if orderAddr == "" {
@@ -63,7 +63,7 @@ func main() {
 		logger.Error("dial order", "addr", orderAddr, "error", err)
 		os.Exit(1)
 	}
-	defer orderConn.Close()
+	defer func() { _ = orderConn.Close() }()
 	orders := pb.NewOrderServiceClient(orderConn)
 	paymentAddr := os.Getenv("PAYMENT_ADDR")
 	if paymentAddr == "" {
@@ -74,7 +74,7 @@ func main() {
 		logger.Error("dial payment", "addr", paymentAddr, "error", err)
 		os.Exit(1)
 	}
-	defer paymentConn.Close()
+	defer func() { _ = paymentConn.Close() }()
 	payment := pb.NewPaymentServiceClient(paymentConn)
 	client, err := mq.Connect(cfg.NATSURL)
 	if err != nil {

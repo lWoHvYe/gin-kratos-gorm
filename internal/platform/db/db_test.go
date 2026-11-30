@@ -28,7 +28,7 @@ func TestConfigurePoolAppliesLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	configurePool(conn, 42, 7)
 	if got := conn.Stats().MaxOpenConnections; got != 42 {
 		t.Fatalf("MaxOpenConnections = %d", got)

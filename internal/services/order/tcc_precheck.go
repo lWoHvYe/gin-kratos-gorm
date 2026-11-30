@@ -436,7 +436,7 @@ func loadGroupPaidCent(ctx context.Context, q querier, orderNo string) (map[stri
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make(map[string]int64, 2)
 	for rows.Next() {
 		var groupNo string
@@ -475,7 +475,7 @@ func loadGroupCommittedCentFiltered(ctx context.Context, q querier, orderNo, exc
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make(map[string]int64, 2)
 	for rows.Next() {
 		var groupNo, refundID, state string

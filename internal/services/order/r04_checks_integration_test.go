@@ -88,7 +88,7 @@ func execMigrationSQL(db *sql.DB, name, body string) error {
 	if err != nil {
 		return fmt.Errorf("open migration connection: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	for _, statement := range strings.Split(cleaned.String(), ";") {
 		statement = strings.TrimSpace(statement)
 		if statement == "" {

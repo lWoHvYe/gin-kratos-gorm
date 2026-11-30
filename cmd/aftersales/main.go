@@ -36,7 +36,7 @@ func main() {
 		logger.Error("open db", "error", err)
 		os.Exit(1)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	client, err := mq.Connect(cfg.NATSURL)
 	if err != nil {
 		logger.Error("connect nats", "error", err)
@@ -55,7 +55,7 @@ func main() {
 		logger.Error("dial payment", "addr", paymentAddr, "error", err)
 		os.Exit(1)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	payments := pb.NewPaymentServiceClient(conn)
 	inventoryAddr := os.Getenv("INVENTORY_ADDR")
 	if inventoryAddr == "" {
@@ -66,7 +66,7 @@ func main() {
 		logger.Error("dial inventory", "addr", inventoryAddr, "error", err)
 		os.Exit(1)
 	}
-	defer inventoryConn.Close()
+	defer func() { _ = inventoryConn.Close() }()
 	inventory := pb.NewInventoryServiceClient(inventoryConn)
 	orderAddr := os.Getenv("ORDER_ADDR")
 	if orderAddr == "" {
@@ -77,7 +77,7 @@ func main() {
 		logger.Error("dial order", "addr", orderAddr, "error", err)
 		os.Exit(1)
 	}
-	defer orderConn.Close()
+	defer func() { _ = orderConn.Close() }()
 	orders := pb.NewOrderServiceClient(orderConn)
 	svc := aftersales.NewWithOptions(database, client, payments, inventory, orders, logger, aftersales.Options{
 		FreightResponsibilityEnabled: cfg.FreightResponsibilityEnabled,

@@ -98,7 +98,7 @@ func loadRefundReleaseEvents(t *testing.T, db *sql.DB, orderNo string) []events.
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []events.RefundReleaseRequested
 	for rows.Next() {
 		var raw []byte

@@ -44,23 +44,30 @@ func archiveLedgerOnce(ctx context.Context, db *sql.DB) (int64, error) {
 		if err != nil {
 			return total, err
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT id FROM inventory_ledger
-			WHERE created_at < ? ORDER BY id LIMIT 1000`, cutoff)
+		ids, err := func() ([]int64, error) {
+			rows, err := tx.QueryContext(ctx, `SELECT id FROM inventory_ledger
+				WHERE created_at < ? ORDER BY id LIMIT 1000`, cutoff)
+			if err != nil {
+				return nil, err
+			}
+			defer func() { _ = rows.Close() }()
+			var ids []int64
+			for rows.Next() {
+				var id int64
+				if err := rows.Scan(&id); err != nil {
+					return nil, err
+				}
+				ids = append(ids, id)
+			}
+			if err := rows.Err(); err != nil {
+				return nil, err
+			}
+			return ids, nil
+		}()
 		if err != nil {
 			_ = tx.Rollback()
 			return total, err
 		}
-		var ids []int64
-		for rows.Next() {
-			var id int64
-			if err := rows.Scan(&id); err != nil {
-				rows.Close()
-				_ = tx.Rollback()
-				return total, err
-			}
-			ids = append(ids, id)
-		}
-		rows.Close()
 		if len(ids) == 0 {
 			_ = tx.Rollback()
 			break

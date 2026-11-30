@@ -217,7 +217,7 @@ func loadQuoteLines(ctx context.Context, q querier, quoteID string) ([]quoteLine
 	if err != nil {
 		return nil, apperr.Internal("load quote lines", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var lines []quoteLine
 	for rows.Next() {
 		var line quoteLine
@@ -343,7 +343,7 @@ func loadQuoteGroups(ctx context.Context, q querier, quoteID string) ([]quoteGro
 	if err != nil {
 		return nil, apperr.Internal("load quote groups", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	groups := make([]quoteGroup, 0, 1)
 	for rows.Next() {
 		var group quoteGroup

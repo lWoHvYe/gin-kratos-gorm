@@ -296,6 +296,7 @@ func (s *Service) processExpiredFreightHolds(ctx context.Context, logger *slog.L
 		}
 		return
 	}
+	defer func() { _ = rows.Close() }()
 	var numbers []string
 	for rows.Next() {
 		var no string
@@ -303,7 +304,12 @@ func (s *Service) processExpiredFreightHolds(ctx context.Context, logger *slog.L
 			numbers = append(numbers, no)
 		}
 	}
-	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		if logger != nil {
+			logger.Error("iterate expired freight holds", "error", err)
+		}
+		return
+	}
 	for _, afterSaleNo := range numbers {
 		if err := s.refundFreightHold(ctx, afterSaleNo, partyMerchant, "TIMEOUT"); err != nil && logger != nil {
 			logger.Warn("freight hold refund failed", "after_sale_no", afterSaleNo, "error", err)

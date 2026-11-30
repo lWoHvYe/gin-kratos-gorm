@@ -236,7 +236,7 @@ func TestOpsReplayNowbRearmConvergesToPre(t *testing.T) {
 	_, reviewErr := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
 		RefundId: refundID, OrderNo: orderNo, GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
 	})
-	ac50RequireReviewConflict(t, reviewErr, refundID)
+	_ = ac50RequireReviewConflict(t, reviewErr, refundID)
 	if result, state, _ := ac50Admission(t, db, refundID); result != refundReviewRequired || state != refundPending {
 		t.Fatalf("admission = %s/%s, want REVIEW_REQUIRED/PENDING_REMOTE", result, state)
 	}

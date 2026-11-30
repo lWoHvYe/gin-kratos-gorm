@@ -187,17 +187,17 @@ func (s *Service) disputeItems(ctx context.Context, order *pb.Order, orderNo, gr
 	if err != nil {
 		return nil, apperr.Internal("sum dispute line quantity", err)
 	}
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var lineNo int32
 		var used int64
 		if err := rows.Scan(&lineNo, &used); err != nil {
-			_ = rows.Close()
 			return nil, err
 		}
 		usedByLine[lineNo] = used
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
+	if err := rows.Err(); err != nil {
+		return nil, apperr.Internal("iterate dispute line quantity", err)
 	}
 	items := make([]*pb.AfterSaleItem, 0, len(order.GetItems()))
 	for _, line := range order.GetItems() {

@@ -237,7 +237,7 @@ func TestAC50ReviewLegacy(t *testing.T) {
 	}); err == nil {
 		t.Fatal("legacy consumed no-waybill: expected REFUND_ADMISSION_CONFLICT")
 	} else {
-		ac50RequireReviewConflict(t, err, "R-RL51")
+		_ = ac50RequireReviewConflict(t, err, "R-RL51")
 	}
 
 	// Legacy CONSUMED permit + already-shipped parcel => POST.
@@ -279,7 +279,7 @@ func TestAC50ReviewReplay(t *testing.T) {
 	if _, err := svc.AdmitRefund(ctx, req); err == nil {
 		t.Fatal("replay: expected the same conflict")
 	} else {
-		ac50RequireReviewConflict(t, err, "R-RR50")
+		_ = ac50RequireReviewConflict(t, err, "R-RR50")
 	}
 	if ff.cancelCalls.Load() != cancelBefore {
 		t.Fatalf("replay re-probed: cancel calls %d -> %d", cancelBefore, ff.cancelCalls.Load())
@@ -308,7 +308,7 @@ func TestAC50ReviewReplay(t *testing.T) {
 	}); err == nil {
 		t.Fatal("preseeded review: expected conflict")
 	} else {
-		ac50RequireReviewConflict(t, err, "R-RR51")
+		_ = ac50RequireReviewConflict(t, err, "R-RR51")
 	}
 	if downPayments.getCalls != 0 || downFF.cancelCalls.Load() != 0 {
 		t.Fatalf("preseeded review probed: get=%d cancel=%d", downPayments.getCalls, downFF.cancelCalls.Load())
@@ -758,7 +758,7 @@ func TestAC50ReviewOrdinaryAfterSaleNoApplicationRow(t *testing.T) {
 	_, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
 		RefundId: "R-NOAPP", OrderNo: "ORD-NOAPP", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
 	})
-	ac50RequireReviewConflict(t, err, "R-NOAPP")
+	_ = ac50RequireReviewConflict(t, err, "R-NOAPP")
 	if got := countRows(t, db, `SELECT COUNT(*) FROM refund_applications WHERE refund_id = 'R-NOAPP'`); got != 0 {
 		t.Fatalf("ordinary after-sale REVIEW wrote %d refund_applications rows", got)
 	}

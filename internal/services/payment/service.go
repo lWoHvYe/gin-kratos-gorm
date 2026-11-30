@@ -707,7 +707,7 @@ func (s *Service) ListRefunds(ctx context.Context, req *pb.ListRefundsRequest) (
 	if err != nil {
 		return nil, apperr.Internal("list refunds", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.RefundList{Total: total}
 	for rows.Next() {
 		var r pb.Refund

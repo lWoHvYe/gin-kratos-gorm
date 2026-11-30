@@ -314,7 +314,7 @@ func (s *Service) ListAddresses(ctx context.Context, req *pb.GetUserRequest) (*p
 	if err != nil {
 		return nil, apperr.Internal("list addresses", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.AddressList{}
 	for rows.Next() {
 		var a pb.Address
@@ -331,7 +331,7 @@ func (s *Service) roles(ctx context.Context, userID int64) ([]string, error) {
 	if err != nil {
 		return nil, apperr.Internal("query roles", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var roles []string
 	for rows.Next() {
 		var r string

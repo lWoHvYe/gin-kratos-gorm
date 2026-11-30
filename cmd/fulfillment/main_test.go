@@ -91,7 +91,7 @@ func applyFulfillmentMigration(db *sql.DB, name string) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	for _, statement := range strings.Split(cleaned.String(), ";") {
 		statement = strings.TrimSpace(statement)
 		if statement == "" {
@@ -157,7 +157,7 @@ func seedFulfillmentApproval(t *testing.T, dsn, id, target, status, releaseRange
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	retired, removal := "NULL", "NULL"
 	if target == "settled" {
 		retired, removal = "NOW(3)", "'2026-12-25'"

@@ -46,7 +46,7 @@ func loadRefundedEvents(t *testing.T, db *sql.DB) []persistedRefundedEvent {
 	if err != nil {
 		t.Fatalf("load refund events: %v", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []persistedRefundedEvent
 	for rows.Next() {
 		var raw []byte
@@ -150,7 +150,7 @@ func TestRefundBatchAtomicSameAmountReason(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	count := 0
 	for rows.Next() {
 		var amount int64
@@ -165,6 +165,9 @@ func TestRefundBatchAtomicSameAmountReason(t *testing.T) {
 		if key != "tcc:PAY-RB-SAME:G1" && key != "tcc:PAY-RB-SAME:G2" {
 			t.Fatalf("idempotency_key = %q, want refund_id", key)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
 	}
 	if count != 2 {
 		t.Fatalf("refund rows = %d, want 2", count)

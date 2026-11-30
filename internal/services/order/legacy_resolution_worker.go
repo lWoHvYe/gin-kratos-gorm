@@ -47,6 +47,7 @@ func (s *Service) expireLegacyResolutions(ctx context.Context) error {
 	if err != nil {
 		return apperr.Internal("scan expired legacy resolutions", err)
 	}
+	defer func() { _ = rows.Close() }()
 	var orders []string
 	for rows.Next() {
 		var orderNo string
@@ -54,7 +55,9 @@ func (s *Service) expireLegacyResolutions(ctx context.Context) error {
 			orders = append(orders, orderNo)
 		}
 	}
-	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		return apperr.Internal("iterate expired legacy resolutions", err)
+	}
 	for _, orderNo := range orders {
 		if !s.claimLegacyResolution(ctx, orderNo) {
 			continue
@@ -100,7 +103,7 @@ func (s *Service) refreshLegacyResolutionGauges(ctx context.Context) error {
 	if err != nil {
 		return apperr.Internal("refresh legacy resolution gauges", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var state string
 		var backlog, oldest int64
@@ -229,6 +232,7 @@ func (s *Service) compensateLegacyResolution(ctx context.Context, record *orderR
 	if err != nil {
 		return apperr.Internal("load legacy compensation groups", err)
 	}
+	defer func() { _ = rows.Close() }()
 	var groups []string
 	for rows.Next() {
 		var groupNo, status string
@@ -239,7 +243,9 @@ func (s *Service) compensateLegacyResolution(ctx context.Context, record *orderR
 			groups = append(groups, groupNo)
 		}
 	}
-	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		return apperr.Internal("iterate legacy compensation groups", err)
+	}
 	for _, groupNo := range groups {
 		var permit string
 		err := s.db.QueryRowContext(ctx, `SELECT state FROM order_shipping_permits

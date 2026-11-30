@@ -307,7 +307,7 @@ func (s *Service) ListCategories(ctx context.Context, _ *pb.Empty) (*pb.Category
 	if err != nil {
 		return nil, apperr.Internal("list categories", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.CategoryList{}
 	for rows.Next() {
 		var c pb.Category
@@ -391,7 +391,7 @@ func (s *Service) ListBrands(ctx context.Context, _ *pb.Empty) (*pb.BrandList, e
 	if err != nil {
 		return nil, apperr.Internal("list brands", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.BrandList{}
 	for rows.Next() {
 		var b pb.Brand
@@ -898,7 +898,7 @@ func (s *Service) categoryIDs(ctx context.Context, root int64) ([]int64, error) 
 	if err != nil {
 		return nil, apperr.Internal("load category tree", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var ids []int64
 	for rows.Next() {
 		var id int64
@@ -935,10 +935,10 @@ func (s *Service) loadProduct(ctx context.Context, id int64, activeOnly bool) (*
 	if err != nil {
 		return nil, apperr.Internal("get skus", err)
 	}
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var sku pb.Sku
 		if err := rows.Scan(&sku.Id, &sku.SpuId, &sku.SkuCode, &sku.SpecsJson, &sku.PriceCent, &sku.Stock, &sku.Status, &sku.ImageUrl); err != nil {
-			rows.Close()
 			return nil, apperr.Internal("scan sku", err)
 		}
 		if sku.Status == "ENABLED" && sku.PriceCent > 0 && (p.MinPriceCent == 0 || sku.PriceCent < p.MinPriceCent) {
@@ -946,7 +946,6 @@ func (s *Service) loadProduct(ctx context.Context, id int64, activeOnly bool) (*
 		}
 		p.Skus = append(p.Skus, &sku)
 	}
-	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -954,28 +953,29 @@ func (s *Service) loadProduct(ctx context.Context, id int64, activeOnly bool) (*
 	if err != nil {
 		return nil, apperr.Internal("get product images", err)
 	}
+	defer func() { _ = imgRows.Close() }()
 	for imgRows.Next() {
 		var img pb.ProductImage
 		if err := imgRows.Scan(&img.Id, &img.Url, &img.Sort); err != nil {
-			imgRows.Close()
 			return nil, apperr.Internal("scan product image", err)
 		}
 		p.Images = append(p.Images, &img)
 	}
-	imgRows.Close()
+	if err := imgRows.Err(); err != nil {
+		return nil, err
+	}
 	attrRows, err := s.db.QueryContext(ctx, `SELECT id, name, value, sort FROM spu_attributes WHERE spu_id = ? ORDER BY sort, id`, id)
 	if err != nil {
 		return nil, apperr.Internal("get product attributes", err)
 	}
+	defer func() { _ = attrRows.Close() }()
 	for attrRows.Next() {
 		var attr pb.ProductAttribute
 		if err := attrRows.Scan(&attr.Id, &attr.Name, &attr.Value, &attr.Sort); err != nil {
-			attrRows.Close()
 			return nil, apperr.Internal("scan product attribute", err)
 		}
 		p.Attributes = append(p.Attributes, &attr)
 	}
-	attrRows.Close()
 	return &p, attrRows.Err()
 }
 
@@ -1057,7 +1057,7 @@ func (s *Service) listProductsSQL(ctx context.Context, req *pb.ListProductsReque
 	if err != nil {
 		return nil, apperr.Internal("list products", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var ids []int64
 	var lastPrice int64
 	for rows.Next() {
@@ -1070,7 +1070,9 @@ func (s *Service) listProductsSQL(ctx context.Context, req *pb.ListProductsReque
 		}
 		ids = append(ids, id)
 	}
-	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	hasMore := int32(len(ids)) > req.GetPageSize()
 	if hasMore {
 		ids = ids[:req.GetPageSize()]
@@ -1119,7 +1121,7 @@ func (s *Service) listAdminProductsSQL(ctx context.Context, req *pb.ListAdminPro
 	if err != nil {
 		return nil, apperr.Internal("list admin products", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var ids []int64
 	for rows.Next() {
 		var id int64
@@ -1172,16 +1174,15 @@ func (s *Service) loadProductsSQL(ctx context.Context, ids []int64, activeOnly b
 	if err != nil {
 		return nil, apperr.Internal("batch load products", err)
 	}
+	defer func() { _ = rows.Close() }()
 	byID := make(map[int64]*pb.Product, len(ids))
 	for rows.Next() {
 		var p pb.Product
 		if err := rows.Scan(&p.Id, &p.CategoryId, &p.BrandId, &p.Name, &p.Subtitle, &p.Description, &p.MainImage, &p.Status, &p.MinPriceCent); err != nil {
-			rows.Close()
 			return nil, apperr.Internal("scan batch product", err)
 		}
 		byID[p.Id] = &p
 	}
-	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -1196,10 +1197,10 @@ func (s *Service) loadProductsSQL(ctx context.Context, ids []int64, activeOnly b
 	if err != nil {
 		return nil, apperr.Internal("batch load skus", err)
 	}
+	defer func() { _ = skuRows.Close() }()
 	for skuRows.Next() {
 		var sku pb.Sku
 		if err := skuRows.Scan(&sku.Id, &sku.SpuId, &sku.SkuCode, &sku.SpecsJson, &sku.PriceCent, &sku.Stock, &sku.Status, &sku.ImageUrl); err != nil {
-			skuRows.Close()
 			return nil, apperr.Internal("scan batch sku", err)
 		}
 		if p := byID[sku.SpuId]; p != nil {
@@ -1209,7 +1210,6 @@ func (s *Service) loadProductsSQL(ctx context.Context, ids []int64, activeOnly b
 			p.Skus = append(p.Skus, &sku)
 		}
 	}
-	skuRows.Close()
 	if err := skuRows.Err(); err != nil {
 		return nil, err
 	}
@@ -1219,18 +1219,17 @@ func (s *Service) loadProductsSQL(ctx context.Context, ids []int64, activeOnly b
 	if err != nil {
 		return nil, apperr.Internal("batch load images", err)
 	}
+	defer func() { _ = imgRows.Close() }()
 	for imgRows.Next() {
 		var img pb.ProductImage
 		var spuID int64
 		if err := imgRows.Scan(&img.Id, &spuID, &img.Url, &img.Sort); err != nil {
-			imgRows.Close()
 			return nil, apperr.Internal("scan batch image", err)
 		}
 		if p := byID[spuID]; p != nil {
 			p.Images = append(p.Images, &img)
 		}
 	}
-	imgRows.Close()
 	if err := imgRows.Err(); err != nil {
 		return nil, err
 	}
@@ -1240,18 +1239,17 @@ func (s *Service) loadProductsSQL(ctx context.Context, ids []int64, activeOnly b
 	if err != nil {
 		return nil, apperr.Internal("batch load attributes", err)
 	}
+	defer func() { _ = attrRows.Close() }()
 	for attrRows.Next() {
 		var attr pb.ProductAttribute
 		var spuID int64
 		if err := attrRows.Scan(&attr.Id, &spuID, &attr.Name, &attr.Value, &attr.Sort); err != nil {
-			attrRows.Close()
 			return nil, apperr.Internal("scan batch attribute", err)
 		}
 		if p := byID[spuID]; p != nil {
 			p.Attributes = append(p.Attributes, &attr)
 		}
 	}
-	attrRows.Close()
 	if err := attrRows.Err(); err != nil {
 		return nil, err
 	}

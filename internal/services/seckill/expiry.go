@@ -39,6 +39,7 @@ func (s *Service) expireQualifications(ctx context.Context) {
 		s.log.Warn("query expired seckill qualifications", "error", err)
 		return
 	}
+	defer func() { _ = rows.Close() }()
 	var expired []expiredQualification
 	for rows.Next() {
 		var q expiredQualification
@@ -46,7 +47,10 @@ func (s *Service) expireQualifications(ctx context.Context) {
 			expired = append(expired, q)
 		}
 	}
-	rows.Close()
+	if err := rows.Err(); err != nil {
+		s.log.Warn("iterate expired seckill qualifications", "error", err)
+		return
+	}
 	for _, q := range expired {
 		// The order path owns the hold once qualification conversion started;
 		// releasing it here as well would double-credit the bucket.

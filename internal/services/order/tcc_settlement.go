@@ -544,6 +544,7 @@ func findTccBatchForResume(ctx context.Context, tx *sql.Tx, orderNo, paymentNo s
 	if err != nil {
 		return nil, false, apperr.Internal("load tcc refund batches", err)
 	}
+	defer func() { _ = rows.Close() }()
 	var resumable []*tccRefundBatch
 	completed := false
 	for rows.Next() {
@@ -551,7 +552,6 @@ func findTccBatchForResume(ctx context.Context, tx *sql.Tx, orderNo, paymentNo s
 		if err := rows.Scan(&batch.BatchID, &batch.OrderNo, &batch.PaymentNo, &batch.AttemptSeq,
 			&batch.State, &batch.CapturedSnapshotCent, &batch.RefundedSnapshotCent,
 			&batch.SumGroupCapCent, &batch.RemainingCapturedCent, &batch.Version); err != nil {
-			_ = rows.Close()
 			return nil, false, apperr.Internal("scan tcc refund batch", err)
 		}
 		switch batch.State {
@@ -1030,7 +1030,7 @@ func loadTccCommitmentLines(ctx context.Context, q querier, refundID string) ([]
 	if err != nil {
 		return nil, apperr.Internal("load tcc commitment lines", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	lines := make([]tccCommitmentLine, 0, 4)
 	for rows.Next() {
 		var line tccCommitmentLine
@@ -1096,12 +1096,12 @@ func loadTccGroupComposition(ctx context.Context, q querier, orderNo, excludeRef
 	if err != nil {
 		return nil, apperr.Internal("load refund commitment composition", err)
 	}
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var groupNo, refundID, state string
 		var amount, goods, freight int64
 		var compositionKnown int
 		if err := rows.Scan(&groupNo, &refundID, &state, &amount, &goods, &freight, &compositionKnown); err != nil {
-			_ = rows.Close()
 			return nil, apperr.Internal("scan refund commitment composition", err)
 		}
 		if excludeRefundPrefix != "" && state == commitmentReserved &&
@@ -1159,12 +1159,12 @@ func loadTccGroupComposition(ctx context.Context, q querier, orderNo, excludeRef
 	if err != nil {
 		return nil, apperr.Internal("load refund commitment lines", err)
 	}
+	defer func() { _ = lineRows.Close() }()
 	for lineRows.Next() {
 		var groupNo, refundID, state string
 		var lineNo int
 		var goods, freight, quantity int64
 		if err := lineRows.Scan(&groupNo, &refundID, &state, &lineNo, &goods, &freight, &quantity); err != nil {
-			_ = lineRows.Close()
 			return nil, apperr.Internal("scan refund commitment lines", err)
 		}
 		if excludeRefundPrefix != "" && state == commitmentReserved &&
@@ -1231,7 +1231,7 @@ func loadTccLinesByGroup(ctx context.Context, q querier, orderNo string) (map[st
 	if err != nil {
 		return nil, apperr.Internal("load order lines for tcc composition", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make(map[string][]tccOrderLine, 2)
 	for rows.Next() {
 		var line tccOrderLine

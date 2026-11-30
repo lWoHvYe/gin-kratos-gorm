@@ -303,7 +303,7 @@ func (r *repo) allIntentsByOrder(ctx context.Context, q querier, orderNo string)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make([]*intent, 0, 2)
 	for rows.Next() {
 		in, err := scanIntent(rows)
@@ -325,7 +325,7 @@ func (r *repo) intentsByOrder(ctx context.Context, q querier, orderNo string) ([
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make([]*intent, 0, 2)
 	for rows.Next() {
 		in, err := scanIntent(rows)
@@ -348,7 +348,7 @@ func (r *repo) nonEffectivePaymentNos(ctx context.Context, q querier, orderNo st
 	if err != nil {
 		return nil, apperr.Internal("load non-effective captures", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := map[string]bool{}
 	for rows.Next() {
 		var paymentNo string

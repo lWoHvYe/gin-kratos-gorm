@@ -38,7 +38,7 @@ func TestOpenRAGFollowerLoadsPublishedVersion(t *testing.T) {
 		t.Skip("set TEST_REDIS_ADDR to run the RAG follower test")
 	}
 	client := newTestRedisClient(addr)
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	ctx := context.Background()
 	base := "ai_kb_follower_" + time.Now().Format("150405.000000000")
 	key := ragCurrentKey(base)
@@ -72,7 +72,7 @@ func TestRunRAGFollowerFollowsPublishedPointer(t *testing.T) {
 		t.Skip("set TEST_REDIS_ADDR to run the RAG follower test")
 	}
 	client := newTestRedisClient(addr)
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	base := "ai_kb_follow_" + time.Now().Format("150405.000000000")
@@ -138,7 +138,7 @@ func TestRAGBuildDueFreshness(t *testing.T) {
 		t.Skip("set TEST_REDIS_ADDR to run the RAG build-due test")
 	}
 	client := newTestRedisClient(addr)
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	ctx := context.Background()
 	base := "ai_kb_due_" + time.Now().Format("150405.000000000")
 	key := ragCurrentKey(base)

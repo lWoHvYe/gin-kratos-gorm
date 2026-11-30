@@ -222,7 +222,7 @@ func shortageEventItems(ctx context.Context, q interface {
 	if err != nil {
 		return nil, apperr.Internal("load shortage event items", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	items := make([]map[string]any, 0, 2)
 	for rows.Next() {
 		var lineNo, skuID int64
@@ -265,17 +265,19 @@ func (s *Service) resolveExpiredShortages(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	defer func() { _ = rows.Close() }()
 	type key struct{ orderNo, groupNo string }
 	var keys []key
 	for rows.Next() {
 		var k key
 		if err := rows.Scan(&k.orderNo, &k.groupNo); err != nil {
-			rows.Close()
 			return err
 		}
 		keys = append(keys, k)
 	}
-	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	for _, k := range keys {
 		err := db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
 			res, err := tx.ExecContext(ctx, `UPDATE order_shortage_cases

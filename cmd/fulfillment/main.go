@@ -37,7 +37,7 @@ func main() {
 		logger.Error("open db", "error", err)
 		os.Exit(1)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	// R0.4b: validate the settlement switch before any worker/consumer is
 	// registered. Failure is fatal and must never fall back to paid. Exit code
 	// 3 is the stable "approval-row gate rejected" contract (Addendum §2.1.4);
@@ -100,7 +100,7 @@ func main() {
 		logger.Error("dial order", "error", err)
 		os.Exit(1)
 	}
-	defer orderConn.Close()
+	defer func() { _ = orderConn.Close() }()
 	gs := grpcx.NewServer(cfg, logger)
 	svc := fulfillment.NewWithOptions(database, client, logger, pb.NewOrderServiceClient(orderConn), fulfillment.Options{
 		CarrierRegistryEnabled:     cfg.CarrierRegistryEnabled,

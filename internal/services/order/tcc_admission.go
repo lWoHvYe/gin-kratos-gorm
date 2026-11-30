@@ -362,7 +362,7 @@ func loadTccApplications(ctx context.Context, q querier, batchID string) ([]*tcc
 	if err != nil {
 		return nil, apperr.Internal("load tcc refund applications", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	applications := make([]*tccApplicationRef, 0, 2)
 	for rows.Next() {
 		var application tccApplicationRef
@@ -390,7 +390,7 @@ func findActiveTccBatch(ctx context.Context, q querier, orderNo, paymentNo strin
 	if err != nil {
 		return nil, apperr.Internal("load tcc refund batches for admission", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var active *tccRefundBatch
 	var manual *tccRefundBatch
 	for rows.Next() {

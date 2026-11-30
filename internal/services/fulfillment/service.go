@@ -458,7 +458,7 @@ func (s *Service) loadShipment(ctx context.Context, shipmentNo string) (*pb.Ship
 	if err != nil {
 		return nil, apperr.Internal("list shipment items", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var it pb.ShipmentItem
 		if err := rows.Scan(&it.SkuId, &it.Quantity); err != nil {
@@ -477,7 +477,7 @@ func shipmentItemsTx(ctx context.Context, tx *sql.Tx, shipmentID int64) ([]shipm
 	if err != nil {
 		return nil, apperr.Internal("load shipment items", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	items := make([]shipmentItem, 0, 4)
 	for rows.Next() {
 		var it shipmentItem
@@ -605,7 +605,7 @@ func (s *Service) ListShipments(ctx context.Context, req *pb.ListShipmentsReques
 	if err != nil {
 		return nil, apperr.Internal("list shipments", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.ShipmentList{Total: total}
 	for rows.Next() {
 		var no string

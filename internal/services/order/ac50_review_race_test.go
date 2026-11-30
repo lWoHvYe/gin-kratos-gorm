@@ -70,7 +70,7 @@ func TestAC50ReviewConcurrent(t *testing.T) {
 		if err == nil {
 			t.Fatalf("goroutine %d: expected REFUND_ADMISSION_CONFLICT", i)
 		}
-		ac50RequireReviewConflict(t, err, "R-RC50")
+		_ = ac50RequireReviewConflict(t, err, "R-RC50")
 	}
 	result, state, _ := ac50Admission(t, db, "R-RC50")
 	if result != refundReviewRequired || state != refundPending {
@@ -195,7 +195,7 @@ func TestAC50ReviewLateCancelDoesNotWash(t *testing.T) {
 	if _, err := svc.finishRemoteAdmission(ctx, row, "aftersale", ""); err == nil {
 		t.Fatal("late CANCELLED: expected the persisted REVIEW conflict")
 	} else {
-		ac50RequireReviewConflict(t, err, "R-RC53")
+		_ = ac50RequireReviewConflict(t, err, "R-RC53")
 	}
 	result, state, version := ac50Admission(t, db, "R-RC53")
 	if result != refundReviewRequired || state != refundPending || version != 1 {

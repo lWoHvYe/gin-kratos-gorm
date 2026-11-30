@@ -887,7 +887,7 @@ func (s *Service) ListAfterSales(ctx context.Context, req *pb.ListAfterSalesRequ
 	if err != nil {
 		return nil, apperr.Internal("list after sales", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	reply := &pb.AfterSaleList{Total: total}
 	for rows.Next() {
 		var no string
@@ -982,7 +982,7 @@ func (s *Service) loadItems(ctx context.Context, afterSaleNo string) ([]*pb.Afte
 	if err != nil {
 		return nil, apperr.Internal("load after sale items", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var items []*pb.AfterSaleItem
 	for rows.Next() {
 		var item pb.AfterSaleItem

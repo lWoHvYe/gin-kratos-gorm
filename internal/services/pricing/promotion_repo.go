@@ -30,7 +30,7 @@ func (s *PromotionService) loadActiveRules(ctx context.Context, now time.Time) (
 	if err != nil {
 		return nil, apperr.Internal("load active promotions", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var rules []*promotionRule
 	for rows.Next() {
 		r := &promotionRule{}
@@ -201,7 +201,7 @@ func (s *PromotionService) ListCampaigns(ctx context.Context, _ *pb.Empty) (*pb.
 	if err != nil {
 		return nil, apperr.Internal("list campaigns", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := &pb.CampaignList{}
 	for rows.Next() {
 		c := &pb.Campaign{}
@@ -325,7 +325,7 @@ func (s *PromotionService) ListPromotions(ctx context.Context, req *pb.Promotion
 	if err != nil {
 		return nil, apperr.Internal("list promotions", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := &pb.PromotionRuleList{Total: total}
 	for rows.Next() {
 		r := &pb.PromotionRule{}
@@ -497,6 +497,7 @@ func (s *PromotionService) settlePromotions(ctx context.Context, orderNo, target
 		if err != nil {
 			return apperr.Internal("lock promotions", err)
 		}
+		defer func() { _ = rows.Close() }()
 		type row struct {
 			id, ruleID, campaignID, amount int64
 			no, status                     string
@@ -505,12 +506,13 @@ func (s *PromotionService) settlePromotions(ctx context.Context, orderNo, target
 		for rows.Next() {
 			var r row
 			if err := rows.Scan(&r.id, &r.no, &r.ruleID, &r.campaignID, &r.amount, &r.status); err != nil {
-				rows.Close()
 				return apperr.Internal("scan promotion reservation", err)
 			}
 			list = append(list, r)
 		}
-		rows.Close()
+		if err := rows.Err(); err != nil {
+			return apperr.Internal("iterate promotion reservations", err)
+		}
 		for _, r := range list {
 			if r.status != "HELD" {
 				continue
@@ -585,7 +587,7 @@ func (s *PromotionService) ListPromotionReservations(ctx context.Context, req *p
 	if err != nil {
 		return nil, apperr.Internal("list reservations", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := &pb.PromotionReservationList{Total: total}
 	for rows.Next() {
 		r := &pb.PromotionReservation{}
@@ -638,6 +640,7 @@ func (s *PromotionService) ReleaseExpired(ctx context.Context, limit int) (int, 
 	if err != nil {
 		return 0, apperr.Internal("scan expired promotions", err)
 	}
+	defer func() { _ = rows.Close() }()
 	var orders []string
 	for rows.Next() {
 		var orderNo string
@@ -645,7 +648,9 @@ func (s *PromotionService) ReleaseExpired(ctx context.Context, limit int) (int, 
 			orders = append(orders, orderNo)
 		}
 	}
-	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, apperr.Internal("iterate expired promotions", err)
+	}
 	released := 0
 	for _, orderNo := range orders {
 		if err := s.settlePromotions(ctx, orderNo, "RELEASED"); err != nil {

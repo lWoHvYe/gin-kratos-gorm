@@ -232,7 +232,7 @@ func Load(service string) (*Config, error) {
 		if err != nil {
 			return nil, err
 		}
-		defer provider.Close()
+		defer func() { _ = provider.Close() }()
 		var file etcdFile
 		if err := provider.Scan(&file); err != nil {
 			return nil, fmt.Errorf("scan etcd config: %w", err)

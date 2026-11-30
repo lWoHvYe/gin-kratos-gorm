@@ -1,3 +1,31 @@
+### 2026-12-01 审查: LINT-DEBT-01 - R3 2/2（FAIL 1 residual B2；B3/B4 关闭）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；见 `docs/implementation/LINT-DEBT-01/evidence/review.md` 的 R3 第 2 轮节）
+- 级别: 实现变更; 阶段: 代码; base..head: `ae5e330..6cd48c8`（代码/模型 `4e29bfd`；`6cd48c8` 为人类豁免/证据 docs）
+- Spec 和 ADR: 无（静态检查；R3 由审查者从 R2 升级，作者接受；依据 `C5-LINT-PLAN`）
+- 结论: **FAIL（R3 2/2，1 residual B2）**——**B3 关闭**：2026-12-01 人类书面豁免 M2–M7 `rows.Err`/`Close` 错误分支不做故障注入负例（范围/owner/expiry/替代证据/受影响不变量齐全），M1 outbox claim 由 `TestClaimLeasesRowsAndSkipsLeased`/`TestClaimBatchLeasesBeyondWorstCaseBatch` 并发/租约测试覆盖。**B4 关闭**：`4e29bfd` 恢复 M7 两条读路径 + `releasePendingForAfterSaleTx` tx 写路径的 Close 错误返回（named return + defer），`rows.Err` 在写前 return，调用方检查错误并 rollback/不 commit，未发现 partial commit；M6 `enabledCarrierCodes` 返回 nil、M2–M5 后置条件已写全、删除“唯一行为差异”。**B2 部分关闭**：`serial.txt:1` 已绑 `4e29bfd`（order 211.388s；aftersales 仅 AC12；其余 PASS），`base-210.txt` 已补 `# base/# worktree/# command/# result`（210，181/20/9）；但 `static.txt:1`/`shallow.txt:1` 仍为 `HEAD: d6b9264`，`evidence.md:32` 节标题仍写“绑定 d6b9264”，round-2 code `4e29bfd` 的作者 static/shallow 证据未重绑；本审查者 `6cd48c8` 独立复跑 static 全 0、depth-1 gate 0，事实成立但作者证据未绑 HEAD。`release_status: NOT RELEASE`
+- 内容: 清 static 债（base 210→HEAD 0）；`.golangci.yml` caps 0；baseline/counts 0；M1–M8 模型/豁免；M7 Close 语义恢复
+- 验证: 审查者 `6cd48c8` 独立复跑 lint caps0 **0**、`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**；depth-1 克隆（base 缺失）`make lint-new` **0/EXIT 0**；`go test -p 1`：order **334.611s ok**，aftersales 仅 `TestAC12RefundCappedByCapturedRemaining` FAIL，inventory 8.393s/payment 12.895s/catalog 0.372s/identity 0.080s/fulfillment 7.685s/pricing 0.166s 全 ok；base `ae5e330` + caps 0 **210（181/20/9）**；base 单跑 AC12 FAIL；Redis `NOAUTH`；作者 serial 4e29bfd 与本复跑 PASS/FAIL 集合一致
+- 阻断项: 总 1（B2 residual: static/shallow 未随 `4e29bfd` 重绑；serial/base 已修）；非缺陷 0
+- 已知限制（owner/expiry）: 人类豁免 M2–M7 错误分支故障注入（lead/2026-12-31）；Redis 依赖测试未跑、真实 CI/`-race` 未跑（lead/2026-12-15）；M7 双错误 precedence 为说明（N10）
+- 待办: 在 code HEAD `4e29bfd`/`6cd48c8` 重跑并重绑 `static.txt`/`shallow.txt`，修正 `evidence.md:32` 的“绑定 d6b9264”；若人类接受审查者 `6cd48c8` 独立复跑替代作者 static 绑定，则 B2 降为 N9 并转 PASS/SCOPED-PASS；否则由人类按 §2.4/§6 处理（同一 HEAD-binding 根因第 2 次未关闭，不第三轮局部补丁）；N8“152 首批剩余”仍无日志/ref，不作证据
+- AC 位移: 无（无 Spec/AC）
+- 风险层/模型/轮次: R3; 模型: M1–M8 + 人类豁免; 轮次: **R3 2/2**; 升级: R2→R3（已接受）; 未决: B2 residual（static/shallow 重绑或人类接受独立复跑）
+
+### 2026-11-30 审查: LINT-DEBT-01 - R3 重审（FAIL 3 blockers；B1 关闭）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；见 `docs/implementation/LINT-DEBT-01/evidence/review.md` 的 R3 节）
+- 级别: 实现变更; 阶段: 代码; base..head: `ae5e330..4f5c6ac`（代码 `d6b9264`；`4f5c6ac` 为 R2 记录/证据文件）
+- Spec 和 ADR: 无（静态检查；R3 由审查者从 R2 升级，作者接受；依据 `C5-LINT-PLAN`）
+- 结论: **FAIL（R3 1/2，3 blockers）**——B2 `serial.txt:1` HEAD 为 `450b99b`（`d6b9264` 的父提交），`evidence.md:8,32` 却称绑定 `d6b9264`；B3 缺改动错误分支（worker `rows.Err`、M7 Close 错误读/写、pricing `rows.Err`、outbox claim）的并发/故障注入或等价负例，且无人类书面豁免；B4 `plan.md:32`“唯一行为差异”不实、`plan.md:29,58` 把 `shortage_consumer.go:277-303` 的 tx 写路径称为“读路径”、`plan.md:28` M6 实际 `return nil` 而非“rows.Err 返回”，M2–M5 错误路径后置条件未写全。**B1 关闭**：base 210（181/20/9）已由 `base-210.txt` + 审查者复跑确认，HEAD 0；`release_status: NOT RELEASE`
+- 内容: 清 static 债（base 210→HEAD 0）；`.golangci.yml` caps 0；baseline/counts 0；不改 checkout 深度；R3 模型 M1–M8
+- 验证: 审查者 `4f5c6ac` 独立复跑 `golangci-lint run --max-issues-per-linter=0 --max-same-issues=0` **0**、`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**；depth-1 克隆 `4f5c6ac`（base 缺失）`make lint-new` **0/EXIT 0**；base `ae5e330` + caps 0 **210（181/20/9）**；`go test -p 1`：order **213.240s ok**，aftersales 仅 `TestAC12RefundCappedByCapturedRemaining` FAIL，inventory/payment/catalog/identity/fulfillment/pricing 全 ok；base 单跑 AC12 FAIL；Redis `NOAUTH`
+- 阻断项: 总 3（B2 证据绑定/事实不符；B3 宪法 12 负例/豁免；B4 R3 模型矛盾）；非缺陷 0
+- 已知限制（owner/expiry）: M7 两条读路径忽略 Close 错误技术可接受；`shortage_consumer.go:277-303` tx 写路径需证明/负例 + 人类接受（owner lead/expiry 2026-12-31）；Redis 依赖测试未跑、真实 CI/`-race` 未跑（lead/2026-12-15）
+- 待办: B2 在 code HEAD 重跑 serial 并绑 HEAD（或给出 450b99b 工作树 = d6b9264 的 diff/hash），补 `base-210.txt` 头；B3 补/映射错误分支负例或人类书面豁免；B4 修正 M1–M8（M6 返回 nil、M7 读/写分类、M2–M5 错误路径后置条件、删除“唯一行为差异”），M7 写路径证明/负例 + 人类接受；N8“152 首批剩余”无日志/ref，不得作为证据
+- AC 位移: 无（无 Spec/AC）
+- 风险层/模型/轮次: R3; 模型: M1–M8（outbox/inventory/order/pricing/seckill/fulfillment/aftersales/tests）; 轮次: **R3 1/2**（从 0 起算；R2 不计）; 升级: R2→R3（已接受）; 未决: B2/B3/B4、M7 人类接受
+
 ### 2026-11-30 审查: LINT-DEBT-01 - 清 lint/vet 静态债（R2 FAIL 1 blocker + 风险层升级 R3 停审）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；见 `docs/implementation/LINT-DEBT-01/evidence/review.md`）

@@ -1,7 +1,7 @@
-HEAD: bb7e55caf4329108f5c4dff445e743324dea3335
-date: 2026-12-01T03:25:29+08:00
+HEAD: d279a4413f4f1e9140f03a475d338aea57a0d0af
+date: 2026-12-01T03:43:32+08:00
 --- go test aftersales
-ok  	gin-kratos-gorm/internal/services/aftersales	33.807s
+ok  	gin-kratos-gorm/internal/services/aftersales	31.739s
 TEST_EXIT=0
 --- make lint
 golangci-lint run --config .golangci.yml ./...

@@ -5,7 +5,7 @@
 | change_id | `AC12-CAP-01` |
 | 级别 / 风险层 / 阶段 | 实现变更 / **R3**（退款金额/行组成）/ 代码 |
 | base | `5f043ff`（LINT-DEBT-01 最终记录；代码 base `bb7e55c^`） |
-| code HEAD | `bb7e55c` |
+| code HEAD | `d279a44`（round 2：恢复 base 测试/边界负例/读模型） |
 | 依据 | AC-12（SPEC-0001，captured 余量封顶）；SPEC-0002 AC-50/55；`TestAC12...` 在 base `ae5e330`/`5f043ff` 既有失败 |
 | 裁决 | pending（独立 R3） |
 
@@ -25,9 +25,9 @@
 
 | 命令 | 结果 | 日志 |
 |---|---|---|
-| `go test -p 1 ./internal/services/aftersales -count=1` | **PASS（33.807s）**，含 AC12 | `checks.txt` |
+| `go test -p 1 ./internal/services/aftersales -count=1` | **PASS（31.739s）**，含 AC12；HEAD `d279a44` | `checks.txt` |
 | 聚焦 `TestAC10/11/12/13` + `TestBuildRefundAdmissionRequest*`（恢复 base 5 个 + CapsLines 4 子例 + 3 负例）+ `TestRemainingLineFacts` | PASS | 会话日志（见下） |
-| `make lint` | 0 issues | `checks.txt` |
+| `make lint` | 0 issues（HEAD `d279a44`） | `checks.txt` |
 | `go vet ./...` / `go build ./...` | PASS | `checks.txt` |
 
 聚焦结果：
@@ -68,6 +68,15 @@
 - 测试读 `payment.refundAmount[0] == 300` 与 `after_sale_line_ledger.refunded_amount_cent == 300`（DB 事实），不依赖实现自述。
 - `TestBuildRefundAdmissionRequestCapsLines` 断言 `Σlines+freight == amount` 与逐行封顶值。
 - base `ae5e330` 单跑 AC12 FAIL（既有失败，非本 change 回归）。
+
+## 6.1 注记去向（reviewer-ac12-cap-01 N1–N4）
+
+| # | 去向 |
+|---|---|
+| N1 base 失败日志未入库 | **本 change 修**：§4 记录 base `5f043ff` 单跑 AC12 的既有失败；reviewer 复跑同结果。 |
+| N2 plan base 不一致 | **本 change 修**：plan 已改为 `5f043ff`。 |
+| N3 读模型 remaining_quantity=0/remaining_amount>0 | **本 change 修**（人类 2026-12-01 选择“要求修读模型”）：`remainingLineFacts` 归零 + `TestRemainingLineFacts`；`computeLineRefunds` 同步归一化。 |
+| N4 纯函数改写入参 | **本 change 声明**：`buildRefundAdmissionRequest` 会原地封顶传入 lines；调用方 `loadRefundLines` 每次新建，不复用；plan/evidence 已记。 |
 
 ## 7. 已知限制（owner/expiry）
 

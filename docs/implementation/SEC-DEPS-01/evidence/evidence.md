@@ -5,7 +5,7 @@
 | change_id | `SEC-DEPS-01` |
 | 级别 / 风险层 / 阶段 | 实现变更（依赖安全 + AI provider 适配）/ **R3** / 代码 |
 | base | `9815e3f` |
-| code HEAD | `9009505` |
+| code HEAD | `a871211`（round 2：最小依赖集） |
 | 依据 | CI run `46528274053` 的 `Vulnerability scan` 失败（23 条可达）；人类 2026-12-01 批准 R3 |
 | 裁决 | pending（独立 R3） |
 
@@ -29,11 +29,11 @@ reviewer-sec-deps-01 B1：初版 `go.mod` 实际是 `compress v1.20.3` / `quic-g
   `MaxTokens` 仅 >0 时传指针；base URL 空时回退 `https://api.deepseek.com`。
 - `go mod tidy` 幂等；无 proto/DB/迁移/AC 变更。
 
-## 2. 测试范围（【测试范围】，绑定 `9009505`）
+## 2. 测试范围（【测试范围】，绑定 `a871211`）
 
 | 命令 | 结果 | 日志 |
 |---|---|---|
-| `govulncheck ./...`（Go 1.27.4） | **0 可达漏洞**（“No vulnerabilities found”） | `checks.txt` |
+| `govulncheck ./...`（Go 1.27.4；HEAD `a871211`） | **0 可达漏洞**（“No vulnerabilities found”） | `checks.txt` |
 | `go test ./...`（无 DSN，Go 1.27.4） | **PASS** | `checks.txt` |
 | `go test -race ./internal/services/ai` | **PASS（1.994s）** | `checks.txt` |
 | `TestDeepSeekAdapterContract`（httptest OpenAI 兼容：auth/path/model/usage） | PASS | `checks.txt` |

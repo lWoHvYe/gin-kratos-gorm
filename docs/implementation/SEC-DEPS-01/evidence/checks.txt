@@ -1,5 +1,5 @@
-HEAD: 9009505a4360c2a86bc56cbbc6eeb3de64110add
-date: 2026-12-01T07:15:43+08:00
+HEAD: a871211dfa75f1269381258f6dfc96bebb886e98
+date: 2026-12-01T07:42:36+08:00
 toolchain: go version go1.27.4 darwin/amd64
 --- govulncheck
 === Symbol Results ===
@@ -7,7 +7,7 @@ toolchain: go version go1.27.4 darwin/amd64
 No vulnerabilities found.
 
 Your code is affected by 0 vulnerabilities.
-This scan also found 3 vulnerabilities in packages you import and 3
+This scan also found 4 vulnerabilities in packages you import and 3
 vulnerabilities in modules you require, but your code doesn't appear to call
 these vulnerabilities.
 Use '-show verbose' for more details.
@@ -22,8 +22,8 @@ VULN_EXIT=0
 ?   	gin-kratos-gorm/cmd/ai-rag-eval	[no test files]
 ?   	gin-kratos-gorm/cmd/cart	[no test files]
 ?   	gin-kratos-gorm/cmd/catalog	[no test files]
-ok  	gin-kratos-gorm/cmd/catalog-stock-rebuild	0.139s
-ok  	gin-kratos-gorm/cmd/fulfillment	0.101s
+ok  	gin-kratos-gorm/cmd/catalog-stock-rebuild	0.080s
+ok  	gin-kratos-gorm/cmd/fulfillment	0.092s
 ?   	gin-kratos-gorm/cmd/gateway	[no test files]
 ?   	gin-kratos-gorm/cmd/identity	[no test files]
 ?   	gin-kratos-gorm/cmd/inventory	[no test files]
@@ -33,44 +33,48 @@ ok  	gin-kratos-gorm/cmd/fulfillment	0.101s
 ?   	gin-kratos-gorm/cmd/pricing	[no test files]
 ?   	gin-kratos-gorm/cmd/refund-commitment-release	[no test files]
 ?   	gin-kratos-gorm/cmd/seckill	[no test files]
-ok  	gin-kratos-gorm/internal/integration	0.175s
+ok  	gin-kratos-gorm/internal/integration	0.089s
 ?   	gin-kratos-gorm/internal/platform/activecache	[no test files]
-ok  	gin-kratos-gorm/internal/platform/allocation	0.117s
+ok  	gin-kratos-gorm/internal/platform/allocation	0.067s
 ?   	gin-kratos-gorm/internal/platform/apperr	[no test files]
-ok  	gin-kratos-gorm/internal/platform/auth	0.358s
-ok  	gin-kratos-gorm/internal/platform/bff	0.163s
-ok  	gin-kratos-gorm/internal/platform/config	0.169s
-ok  	gin-kratos-gorm/internal/platform/consumer	0.117s
-ok  	gin-kratos-gorm/internal/platform/db	0.267s
-ok  	gin-kratos-gorm/internal/platform/dtm	0.193s
-ok  	gin-kratos-gorm/internal/platform/events	0.117s
-ok  	gin-kratos-gorm/internal/platform/grpcx	0.140s
-ok  	gin-kratos-gorm/internal/platform/httpx	0.145s
-ok  	gin-kratos-gorm/internal/platform/id	0.106s
+ok  	gin-kratos-gorm/internal/platform/auth	0.294s
+ok  	gin-kratos-gorm/internal/platform/bff	0.126s
+ok  	gin-kratos-gorm/internal/platform/config	0.087s
+ok  	gin-kratos-gorm/internal/platform/consumer	0.079s
+ok  	gin-kratos-gorm/internal/platform/db	0.075s
+ok  	gin-kratos-gorm/internal/platform/dtm	0.140s
+ok  	gin-kratos-gorm/internal/platform/events	0.077s
+ok  	gin-kratos-gorm/internal/platform/grpcx	0.085s
+ok  	gin-kratos-gorm/internal/platform/httpx	0.092s
+ok  	gin-kratos-gorm/internal/platform/id	0.065s
 ?   	gin-kratos-gorm/internal/platform/inventoryfail	[no test files]
 ?   	gin-kratos-gorm/internal/platform/log	[no test files]
-ok  	gin-kratos-gorm/internal/platform/metrics	0.128s
-ok  	gin-kratos-gorm/internal/platform/money	0.123s
-ok  	gin-kratos-gorm/internal/platform/mq	0.136s
-ok  	gin-kratos-gorm/internal/platform/outbox	0.115s
-ok  	gin-kratos-gorm/internal/platform/redis	0.117s
-ok  	gin-kratos-gorm/internal/platform/refundpolicy	0.099s
-ok  	gin-kratos-gorm/internal/platform/runtime	0.202s
-ok  	gin-kratos-gorm/internal/platform/tracing	0.138s
-ok  	gin-kratos-gorm/internal/services/admin	0.187s
-ok  	gin-kratos-gorm/internal/services/aftersales	0.125s
-ok  	gin-kratos-gorm/internal/services/ai	0.257s
-ok  	gin-kratos-gorm/internal/services/cart	0.124s
-ok  	gin-kratos-gorm/internal/services/catalog	0.157s
-ok  	gin-kratos-gorm/internal/services/fulfillment	0.102s
-ok  	gin-kratos-gorm/internal/services/gateway	0.152s
-ok  	gin-kratos-gorm/internal/services/identity	0.148s
-ok  	gin-kratos-gorm/internal/services/inventory	0.153s
-ok  	gin-kratos-gorm/internal/services/order	0.182s
-ok  	gin-kratos-gorm/internal/services/payment	0.140s
-ok  	gin-kratos-gorm/internal/services/pricing	0.151s
+ok  	gin-kratos-gorm/internal/platform/metrics	0.084s
+ok  	gin-kratos-gorm/internal/platform/money	0.067s
+ok  	gin-kratos-gorm/internal/platform/mq	0.073s
+ok  	gin-kratos-gorm/internal/platform/outbox	0.079s
+ok  	gin-kratos-gorm/internal/platform/redis	0.075s
+ok  	gin-kratos-gorm/internal/platform/refundpolicy	0.067s
+ok  	gin-kratos-gorm/internal/platform/runtime	0.136s
+ok  	gin-kratos-gorm/internal/platform/tracing	0.089s
+ok  	gin-kratos-gorm/internal/services/admin	0.102s
+ok  	gin-kratos-gorm/internal/services/aftersales	0.083s
+ok  	gin-kratos-gorm/internal/services/ai	0.098s
+ok  	gin-kratos-gorm/internal/services/cart	0.083s
+ok  	gin-kratos-gorm/internal/services/catalog	0.083s
+ok  	gin-kratos-gorm/internal/services/fulfillment	0.089s
+ok  	gin-kratos-gorm/internal/services/gateway	0.099s
+ok  	gin-kratos-gorm/internal/services/identity	0.083s
+ok  	gin-kratos-gorm/internal/services/inventory	0.107s
+ok  	gin-kratos-gorm/internal/services/order	0.101s
+ok  	gin-kratos-gorm/internal/services/payment	0.144s
+ok  	gin-kratos-gorm/internal/services/pricing	0.089s
 ok  	gin-kratos-gorm/internal/services/seckill	0.082s
 TEST_EXIT=0
 --- race ai
-ok  	gin-kratos-gorm/internal/services/ai	1.994s
+ok  	gin-kratos-gorm/internal/services/ai	1.159s
 RACE_EXIT=0
+--- lint/vet/build
+golangci-lint run --config .golangci.yml ./...
+0 issues.
+STATIC_EXIT=0

@@ -1,0 +1,62 @@
+HEAD: f91d6666e8a1e8fae18838e689dca2e116af27f8
+
+diff --git a/.github/workflows/go.yml b/.github/workflows/go.yml
+index 3e23e07..9a25695 100644
+--- a/.github/workflows/go.yml
++++ b/.github/workflows/go.yml
+@@ -10,6 +10,7 @@ on:
+       - "migrations/**"
+       - "scripts/**"
+       - "Makefile"
++      - ".golangci.yml"
+       - ".github/workflows/go.yml"
+   pull_request:
+     paths:
+@@ -20,6 +21,7 @@ on:
+       - "migrations/**"
+       - "scripts/**"
+       - "Makefile"
++      - ".golangci.yml"
+       - ".github/workflows/go.yml"
+ 
+ jobs:
+@@ -61,6 +63,15 @@ jobs:
+             exit 1
+           fi
+ 
++      - name: Lint (new issues)
++        env:
++          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
++          GOPROXY: https://goproxy.cn,direct
++        run: |
++          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
++          export PATH="$(go env GOPATH)/bin:$PATH"
++          make lint-new
++
+       - name: Vet
+         run: go vet ./...
+ 
+diff --git a/Makefile b/Makefile
+index 3dee20f..8123fac 100644
+--- a/Makefile
++++ b/Makefile
+@@ -156,6 +156,13 @@ proto:
+ 		--go-grpc_out=api/gen --go-grpc_opt=paths=source_relative \
+ 		api/proto/mall/v1/mall.proto
+ 
++lint:
++	golangci-lint run --config .golangci.yml ./...
++
++lint-new:
++	@case "$(BASE_SHA)" in ""|0000000000000000000000000000000000000000) echo "BASE_SHA required"; exit 2;; esac
++	golangci-lint run --new-from-rev="$(BASE_SHA)" --config .golangci.yml ./...
++
+ verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard
+ 	@echo "verify: OK"
+ 
+
+ M .github/workflows/go.yml
+ M Makefile
+?? .golangci-baseline-counts.txt
+?? .golangci-baseline.txt
+?? .golangci.yml

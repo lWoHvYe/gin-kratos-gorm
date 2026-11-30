@@ -156,6 +156,13 @@ proto:
 		--go-grpc_out=api/gen --go-grpc_opt=paths=source_relative \
 		api/proto/mall/v1/mall.proto
 
+lint:
+	golangci-lint run --config .golangci.yml ./...
+
+lint-new:
+	@case "$(BASE_SHA)" in ""|0000000000000000000000000000000000000000) echo "BASE_SHA required"; exit 2;; esac
+	golangci-lint run --new-from-rev="$(BASE_SHA)" --config .golangci.yml ./...
+
 verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard
 	@echo "verify: OK"
 

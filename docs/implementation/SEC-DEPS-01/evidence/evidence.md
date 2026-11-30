@@ -37,8 +37,8 @@ reviewer-sec-deps-01 B1：初版 `go.mod` 实际是 `compress v1.20.3` / `quic-g
 | `go test ./...`（无 DSN，Go 1.27.4） | **PASS** | `checks.txt` |
 | `go test -race ./internal/services/ai` | **PASS（1.994s）** | `checks.txt` |
 | `TestDeepSeekAdapterContract`（httptest OpenAI 兼容：auth/path/model/usage） | PASS | `checks.txt` |
-| `make lint` / `go vet ./...` / `go build ./...` | 0 / PASS / PASS | `static.txt` |
-| `go mod tidy` 后再 `git diff --exit-code go.mod go.sum` | 0 | `static.txt` |
+| `make lint` / `go vet ./...` / `go build ./...`（HEAD `a60ee62` 重绑） | 0 / PASS / PASS | `static.txt` |
+| `go mod tidy` 后再 `git diff --exit-code go.mod go.sum`（HEAD `a60ee62` 重绑） | 0 | `static.txt` |
 
 前/后对比：
 

@@ -1,11 +1,35 @@
+### 2026-11-30 状态变化: GOV-AB-SYNC-01 - guides/checklists 同步到 v5.0.0（R0 4/4 closed）
+
+- Actor / Reviewed-by: `lead`（执行）/ `reviewer-gov-balance-01`（C6 4/4 closed，见 `docs/lead/GOV-AB-BALANCE-01/REVIEW-RESET.md`；不请求新 R0 轮次）
+- 级别: 治理变更（非规范同步）; 阶段: 代码（文档同步；无代码 delta）; base..head: `01b2db1..e1ef577`
+- Spec 和 ADR: 无（非规范同步）；依据 GOV-AB-BALANCE-01 v5.0.0/v4.4.0/v1.6.0
+- 结论: **完成（C6 4/4 关闭；不请求新 R0）**——mode-prompts/modes 版本与复审判据、README 归档指针、metrics 退回/注记/两阶段 baseline、review-protocol 归档；未改 AGENTS §5/evidence 路径/ledger 枚举/字段；release_status: NOT RELEASE
+- 阻断项: 0（C-B1…C-B4 已关闭；非缺陷 0）
+- 已知限制（owner/expiry）: 归档目录已建；`只报题` 等关键词 live 无命中；owner `lead`/expiry 2026-12-15
+- 待办: 人类合入；后续按需清理归档目录的历史引用
+- AC 位移: 无（非规范同步）
+- 风险层/模型/轮次: R0; 模型: guides/checklists 指针与版本; 轮次: 1/1（已用）；升级: 无; 未决: 0
+
+### 2026-11-30 审查 SCOPED-PASS: LINT-BASELINE-01 - golangci-lint v2.15.0 新命中门禁（R2 2/2）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-gov-balance-01`（独立 R2；round 1 FAIL P2/P3/P1；round 2 SCOPED-PASS；见 `docs/implementation/LINT-BASELINE-01/evidence/review.md`、`review-round2.md`）
+- 级别: 实现变更; 阶段: 代码; base..head: `01b2db1..85a4e9e`（code head `221ec80`；evidence/docs head `85a4e9e`；review 提交 `1aedc7d`）
+- Spec 和 ADR: 无（人类 2026-11-30 书面工具变更决定，`docs/lead/GOV-AB-BALANCE-01/HUMAN-DECISION.md §4`）
+- 结论: **SCOPED-PASS（2/2；P2/P3 关闭；P1 code/evidence head 标签已修正）**——v2.15.0、v2 config + exclusions、`make lint` 全量基线、`make lint-new` 新命中 gate、CI 调 lint-new、`verify` 不含 lint；baseline 56（errcheck 50/rowserrcheck 3/sqlclosecheck 3），pre-C5 base 新命中 0；**未覆盖** CI 实跑、本 sandbox 独立 lint 复跑、既有 56 清理；release_status: NOT RELEASE
+- 阻断项: 0（round 1 的 P2/P3/P1 已关闭；非缺陷 0）
+- 已知限制（owner/expiry）: 既有 56 未修（lead/2026-12-31）；CI 未实跑（lead/2026-12-15）；本地 prebuilt go1.27.0 vs CI 1.27.1，linter 版本同 v2.15.0
+- 待办: CI 复跑；既有 56 收敛 backlog；人类合入
+- AC 位移: 无（无 Spec/AC）
+- 风险层/模型/轮次: R2; 模型: lint 接入/基线/新命中/CI; 轮次: 2/2; 升级: 无; 未决: CI 实跑
+
 ### 2026-11-30 人类批准: GOV-AB-BALANCE-01 - 审查平衡校准 v5.0.0/v4.4.0/v1.6.0（R3 PASS，reset 1/2）
 
 - Actor / Reviewed-by: `lead`（作者/记录人类决定）/ `reviewer-gov-balance-01`（独立 R3；round 1 FAIL 10；round 2 FAIL 1（A-B4 同一根因）；人类 2026-11-30 分类“记录同步/实现错误”并 reset；reset 审查 PASS，10/10 关闭）
-- 级别: 治理变更; 阶段: Spec; base..head: `f91d666..工作树`（审查包 `docs/lead/GOV-AB-BALANCE-01/`；最终 live 提交待人类合入）
+- 级别: 治理变更; 阶段: Spec; base..head: `f91d666..01b2db1`（审查包 `docs/lead/GOV-AB-BALANCE-01/`；live 应用提交 `01b2db1`，合入/Release 待人类）
 - Spec 和 ADR: 无（治理变更）；`.specify/memory/constitution.md` v5.0.0、`AGENTS.md` v4.4.0、`.specify/memory/review-task.md` v1.6.0
 - 结论: **PASS（reset 1/2；A-B1…A-B10 关闭；A-B4 经人类分类后 reset 关闭）**——C1 准入/退回不计轮、C2 注记按类型唯一去向、C3 复审保留宪法 9 下限并加“失败项”、C4 高危定义与 C4 下限、C7 交付目标/根因（MAJOR）、C8 锚点；范围: C1–C4、C7、C8；未覆盖: 落地前 baseline 台账、C6 非规范同步执行、C5 实现/CI、Release；release_status: NOT RELEASE
 - 内容: 宪法 v5.0.0（MAJOR：C7 重定义；C1–C4/C8 规则）、AGENTS v4.4.0、review-task v1.6.0；不改业务 AC/代码
-- 验证: 审查者独立核对 `MANIFEST.sha256` 14/14；draft 行数 99/125/101（预算 100/125/105）；live 规范文件在审查期间未改；最终 live 应用为作者按人类“按顺序开始”指示执行，提交/合入仍待人类
+- 验证: 审查者独立核对 `MANIFEST.sha256` 14/14；draft 行数 99/125/101（预算 100/125/105）；live 规范文件在审查期间未改；作者按人类“按顺序开始”指示应用 live 并提交 `01b2db1`，合入/Release 仍待人类
 - 阻断项: 0（历史 A-B4 2-FAIL 已由人类 2026-11-30 分类 reset；非缺陷 0）
 - 已知限制（owner/expiry）: 落地前 baseline 台账（owner lead/expiry 落地前）；C6 执行（owner lead/expiry A 批准后）；C5 实施（owner lead/expiry 2026-12-15）；C7 MAJOR 版本批准（人类/落地前）；owner `lead`/expiry 2026-12-15
 - 待办: 落 live 提交（人类合入）；执行 `C6-SYNC.md`；启动 `LINT-BASELINE-01`（C5 已批准工具变更）；补落地前 baseline 台账

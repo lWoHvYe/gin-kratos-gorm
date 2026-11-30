@@ -84,10 +84,11 @@
 
 ### 2026-11-30 状态变化: GOV-AB-BALANCE-01 - 观察 baseline 台账（v5.0.0 已合入；首个 post-landing 审查前补齐）
 
-- Actor / Reviewed-by: `lead`（记录）/ `pending`（记录型；baseline 口径与偏差确认待人类；不构成新的落地批准）
+- Actor / Reviewed-by: `lead`（记录）/ `human`（2026-12-01 接受 P0-2 baseline 台账与偏差补救；不构成 Release/AC 位移）
 - 级别: 治理变更; 阶段: Spec; base..head: `01b2db1..ae5e330`（v5 live `01b2db1`；`ae5e330` 于 2026-11-30 22:42:37 合入 `origin/main`）
 - Spec 和 ADR: 无（治理变更）；依据 `docs/lead/GOV-AB-BALANCE-01/proposal.md` §6、`BASELINE.md`、`HUMAN-DECISION.md` §6
 - 结论: **baseline 登记完成（非 PASS/非 Release）**——v5.0.0 已合入 `origin/main`；本条目在首个 post-landing R2/R3 审查前补齐；**偏差记录**：落地时 baseline 台账尚未先写入（`HUMAN-DECISION.md` §6“未写不落地”），以本条目补救，不改 v5 规则；`release_status: NOT RELEASE`
+- 人类确认: 2026-12-01 接受 P0-2 baseline 台账（含“落地时未先写入、首个 post-landing 审查前补齐”的偏差记录）；观察窗口按台账执行。
 - 内容: 两阶段固定窗口——baseline = 落地后第 1–2 个 R2/R3 审查裁决，只记录、建立误报率/按 blocker 计轮次/退回数/注记去向数；Evaluation = 第 3–5 个裁决，与 baseline 比较，触发停止条件才停
 - 目标: 观察 C1–C4/C7/C8 是否降低过松（缺陷被注记化、高危未覆盖、无去向注记）、不抬高过严（误报阻断率）、改善效率（按 blocker 计的 B 轮次/触顶重置）
 - 指标/口径（作者记录、人类判定）: ①误报阻断率 = 人类判定非缺陷的阻断 / 总阻断；预落地无可用 baseline（`BASELINE.md` 的 34/28/5 仅方向性），首 2 个 change 首测，期望不上升；②按 blocker 计的 B 轮次、触顶重置数，期望下降；③诊断项：退回数、注记去向数、hardening backlog，只看是否无界增长，不作停止条件；台账固定写法 `阻断项: 总 n；非缺陷 k`，不新增字段

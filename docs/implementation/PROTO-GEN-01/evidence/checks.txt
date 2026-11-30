@@ -1,0 +1,16 @@
+HEAD: e7bd7aa4f2b60818d9b925b618e290d83c9406c1
+date: 2026-12-01T03:59:15+08:00
+--- make proto + diff
+protoc --proto_path=api/proto --proto_path=third_party \
+		--go_out=api/gen --go_opt=paths=source_relative \
+		--go-grpc_out=api/gen --go-grpc_opt=paths=source_relative \
+		api/proto/mall/v1/mall.proto
+PROTO_DIFF_EXIT=0
+--- proto-guard
+python3 scripts/check-proto-evolution.py
+[proto-guard] OK (1002 baseline entries)
+GUARD_EXIT=0
+--- lint/vet/build
+golangci-lint run --config .golangci.yml ./...
+0 issues.
+STATIC_EXIT=0

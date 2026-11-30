@@ -12,6 +12,9 @@
 
 1. **Go 1.27.4**（CI `setup-go`）：修复标准库 13 条（net/http、crypto/tls、x509、html/template 等）。
 2. 模块升级：`golang.org/x/net v0.61.0`、`github.com/klauspost/compress v1.20.2`、`github.com/quic-go/quic-go v0.59.1`（修复对应可达漏洞）。
+   依赖 diff 只保留 provider 切换所需模块与 MVS 强制后果
+   （`x/crypto v0.58.0`、`x/sync v0.24.0`、`x/sys v0.49.0`、`x/text v0.43.0`、`x/tools v0.51.0`）；
+   其余 `go get` 曾带出的 19 个升级已移除（B1）。
 3. **移除 ollama**：`ollama v0.6.5` 的 8 条 `Fixed in: N/A`，来源链
    `ai → eino-ext/deepseek → cohesion-org/deepseek-go → ollama/api`（indirect，无修复版本）。
    将 provider 从 `eino-ext/components/model/deepseek` 切到 **`eino-ext/components/model/openai`**

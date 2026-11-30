@@ -9,6 +9,15 @@
 | 依据 | CI run `46528274053` 的 `Vulnerability scan` 失败（23 条可达）；人类 2026-12-01 批准 R3 |
 | 裁决 | pending（独立 R3） |
 
+## 0. B1 更正（最小依赖集）
+
+reviewer-sec-deps-01 B1：初版 `go.mod` 实际是 `compress v1.20.3` / `quic-go v0.64.1`，并夹带 19 个未声明升级。已从 base `9815e3f` 重建：
+- 实际版本：`x/net v0.61.0`、`compress v1.20.2`、`quic-go v0.59.1`（与 plan 一致）。
+- provider 切换所需：`eino-ext/openai v0.1.13`、`eino-ext/libs/acl/openai v0.1.17`、`evanphx/json-patch v0.5.2`、`meguminnnnnnnnn/go-openai v0.1.2`。
+- MVS 强制：`x/crypto v0.58.0`、`x/sync v0.24.0`、`x/sys v0.49.0`、`x/text v0.43.0`、`x/tools v0.51.0`。
+- 移除：`deepseek-go v1.3.4`、`ollama v0.6.5`、`joho/godotenv`（仅 deepseek-go 需要）。
+- 无 sonic/gin JSON/validator/mongo-driver/toml 等额外升级；`go list -m` 与声明一致。
+
 ## 1. 变更
 
 - CI Go `1.27.1` → **`1.27.4`**（stdlib 13 条可达漏洞）。
@@ -37,7 +46,7 @@
 |---|---|---|
 | 可达漏洞 | 23（3 模块 + stdlib） | **0** |
 | ollama | `v0.6.5`，8 条 N/A | **依赖已移除** |
-| x/net / compress / quic-go | 0.59.0 / 1.18.4 / 0.59.0 | 0.61.0 / 1.20.2 / 0.59.1 |
+| x/net / compress / quic-go | 0.59.0 / 1.18.4 / 0.59.0 | 0.61.0 / **1.20.2** / **0.59.1**（B1 后实测） |
 | Go | 1.27.1 | 1.27.4 |
 
 ## 3. 未覆盖范围

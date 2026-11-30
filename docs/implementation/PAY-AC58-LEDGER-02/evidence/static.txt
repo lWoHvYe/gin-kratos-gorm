@@ -1,0 +1,6 @@
+HEAD: b412b8bb64fd02f1b71130c904efd4b1be10898e
+date: 2026-11-30T20:53:03+08:00
+cmd: go build ./... && go vet ./internal/services/order && gofmt -l <changed> && git diff --check faf827b..HEAD
+gofmt:
+diff-check:
+EXIT=0

@@ -322,13 +322,17 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		return nil, apperr.Invalid("amount_cent must not be negative")
 	}
 	groupNo := permitGroup(req.GetGroupNo())
-	// The execution ledger needs the real refund source: `payment`/
-	// `legacy_expired` must never enter AdmitRefund (ADR-0007 §5.1) and an
-	// omitted source must not be silently mislabelled as an after-sale. Fail
-	// closed at the RPC boundary, before any order/admission/ledger write.
-	if strings.TrimSpace(req.GetSource()) == "" {
-		return nil, apperr.Invalid("source is required for refund admission").
-			WithDetails(map[string]any{"order_no": orderNo})
+	// T1.4b2 design Rev 1.3 §4.1 keeps an empty source compatible with an
+	// ordinary after-sale refund. Make that compatibility explicit here (and
+	// visible) instead of silently defaulting inside the ledger writer; the
+	// ledger and release helpers now require a non-empty source.
+	source := strings.TrimSpace(req.GetSource())
+	if source == "" {
+		source = "aftersale"
+		if s.log != nil {
+			s.log.Warn("empty refund source treated as aftersale (T1.4b2 design Rev 1.3 §4.1 compatibility)",
+				"order_no", orderNo)
+		}
 	}
 
 	record, err := findOrder(ctx, s.db, orderNo)
@@ -352,7 +356,7 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 	// fact. It never consults Payment, quota or commitment; it only performs
 	// the group admission (permit / CancelIfCreated) and writes the DONE ledger
 	// row in the same transaction. The positive-amount path below is unchanged.
-	if strings.TrimSpace(req.GetSource()) == refundSourceSystemZero {
+	if source == refundSourceSystemZero {
 		// T2.4 zero gate (Reviewer MAJOR): a historical zero order whose
 		// settlement identity is still empty must resolve to zero:<order_no>
 		// (or queued) before the zero short-circuit. A captured intent on a
@@ -395,7 +399,7 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		case existingAdmissionTerminal:
 			return admissionReply(existing), nil
 		case existingAdmissionPending:
-			return s.resumePendingAdmission(ctx, existing, req)
+			return s.resumePendingAdmission(ctx, existing, req, source)
 		case existingAdmissionUnknown:
 			return nil, apperr.Conflict("refund admission has an illegal result/state combination").
 				WithDetails(map[string]any{
@@ -475,7 +479,7 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		case existingAdmissionTerminal:
 			return admissionReply(existing), nil
 		case existingAdmissionPending:
-			return s.resumePendingAdmission(ctx, existing, req)
+			return s.resumePendingAdmission(ctx, existing, req, source)
 		default:
 			return nil, apperr.Conflict("refund admission has an illegal result/state combination").
 				WithDetails(map[string]any{
@@ -578,7 +582,7 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		return nil, err
 	}
 	if !needsProbe && (result == refundResultPre || result == refundResultPost) {
-		if err := s.upsertRefundApplicationTx(ctx, tx, refundID, orderNo, groupNo, req.GetSource(), "", req.GetAmountCent(), result); err != nil {
+		if err := s.upsertRefundApplicationTx(ctx, tx, refundID, orderNo, groupNo, source, "", req.GetAmountCent(), result); err != nil {
 			return nil, err
 		}
 	}
@@ -601,11 +605,11 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		}
 	}
 	if result == refundResultPre {
-		if err := s.appendRefundReleaseTx(ctx, tx, refundID, orderNo, groupNo, req.GetSource()); err != nil {
+		if err := s.appendRefundReleaseTx(ctx, tx, refundID, orderNo, groupNo, source); err != nil {
 			return nil, err
 		}
 	}
-	if result == refundReviewRequired && req.GetSource() == refundApplicationSourceTCC {
+	if result == refundReviewRequired && source == refundApplicationSourceTCC {
 		// T1c gate: a fresh Tx1 REVIEW must apply the same human-hold writes as
 		// Tx2. If the batch/application mirror matches 0 rows the whole Tx1
 		// rolls back (no admission/commitment without MANUAL_HOLD).
@@ -624,13 +628,13 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		if s.log != nil {
 			s.log.Error("refund admission review required",
 				"refund_id", refundID, "order_no", orderNo, "group_no", groupNo,
-				"source", req.GetSource(), "result", refundReviewRequired, "state", refundPending,
+				"source", source, "result", refundReviewRequired, "state", refundPending,
 				"reason", reviewReason, "ticket", refundReviewTicket(refundID), "manual_queue", manualQueueNowb)
 		}
 		return nil, refundReviewConflict(row, reviewReason, "")
 	}
 	if needsProbe {
-		return s.finishRemoteAdmission(ctx, row, req.GetSource(), req.GetBatchId())
+		return s.finishRemoteAdmission(ctx, row, source, req.GetBatchId())
 	}
 	return admissionReply(row), nil
 }
@@ -639,7 +643,7 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 // group keeps the two-phase probe; a partial amount is classified by the
 // Order-owned group projection without probing, and the existing placeholder/
 // commitment are never re-created for PARTIAL (AC-70/D-31).
-func (s *Service) resumePendingAdmission(ctx context.Context, row *refundAdmissionRow, req *pb.AdmitRefundRequest) (*pb.AdmitRefundReply, error) {
+func (s *Service) resumePendingAdmission(ctx context.Context, row *refundAdmissionRow, req *pb.AdmitRefundRequest, source string) (*pb.AdmitRefundReply, error) {
 	remaining, err := loadGroupRemainingExcluding(ctx, s.db, row.OrderNo, row.GroupNo, row.RefundID)
 	if err != nil {
 		return nil, err
@@ -655,20 +659,20 @@ func (s *Service) resumePendingAdmission(ctx context.Context, row *refundAdmissi
 	if row.AmountCent >= remaining {
 		if class == exitShipped {
 			// AC-50 §236: the projection already proves the exit; never probe.
-			return s.writeAdmissionTx2(ctx, row, refundResultPost, refundResultPost, req.GetSource(), req.GetBatchId(), "", "")
+			return s.writeAdmissionTx2(ctx, row, refundResultPost, refundResultPost, source, req.GetBatchId(), "", "")
 		}
-		return s.finishRemoteAdmission(ctx, row, req.GetSource(), req.GetBatchId())
+		return s.finishRemoteAdmission(ctx, row, source, req.GetBatchId())
 	}
 	if err != nil {
 		return nil, err
 	}
 	switch class {
 	case exitShipped:
-		return s.writeAdmissionTx2(ctx, row, refundResultPost, refundResultPost, req.GetSource(), req.GetBatchId(), "", "")
+		return s.writeAdmissionTx2(ctx, row, refundResultPost, refundResultPost, source, req.GetBatchId(), "", "")
 	case exitUnshipped:
 		return nil, partialRefundError(remaining, row.AmountCent)
 	default:
-		return s.writeAdmissionTx2(ctx, row, refundReviewRequired, refundPending, req.GetSource(), req.GetBatchId(), refundReasonPartialUnclassifiable, "")
+		return s.writeAdmissionTx2(ctx, row, refundReviewRequired, refundPending, source, req.GetBatchId(), refundReasonPartialUnclassifiable, "")
 	}
 }
 

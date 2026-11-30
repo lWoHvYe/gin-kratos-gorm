@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
-	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/events"
 
 	"google.golang.org/grpc"
@@ -439,7 +438,7 @@ func TestAdmitRefundUnsupportedReleaseSourceRejects(t *testing.T) {
 	}
 }
 
-func TestAdmitRefundEmptySourceRejected(t *testing.T) {
+func TestAdmitRefundEmptySourceDefaultsToAfterSale(t *testing.T) {
 	db := orderTestDB(t)
 	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
 	svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "CANCELLED"})
@@ -447,23 +446,25 @@ func TestAdmitRefundEmptySourceRejected(t *testing.T) {
 	seedReleaseOrder(t, db, "ORD-EMPTY-SRC", 10000, 10000, "PAY-1", []releaseTestItem{
 		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 10000, groupNo: "G1"},
 	}, "")
-	_, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
+	reply, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
 		RefundId: "R-EMPTY-SRC", OrderNo: "ORD-EMPTY-SRC", GroupNo: "G1", AmountCent: 10000, Source: "",
 	})
-	if err == nil || !apperr.IsCode(err, apperr.CodeInvalidArgument) {
-		t.Fatalf("empty source error = %v, want InvalidArgument", err)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if n := releaseAdmissionCount(t, db, "R-EMPTY-SRC"); n != 0 {
-		t.Fatalf("empty source leaked admissions=%d", n)
+	if reply.GetResult() != refundResultPre {
+		t.Fatalf("empty source result=%q, want PRE", reply.GetResult())
 	}
-	if n := countRows(t, db, `SELECT COUNT(*) FROM refund_applications WHERE refund_id = ?`, "R-EMPTY-SRC"); n != 0 {
-		t.Fatalf("empty source wrote refund_applications=%d", n)
-	}
-	if n := countRows(t, db, `SELECT COUNT(*) FROM order_refund_commitments WHERE refund_id = ?`, "R-EMPTY-SRC"); n != 0 {
-		t.Fatalf("empty source wrote commitments=%d", n)
-	}
-	if releases := loadRefundReleaseEvents(t, db, "ORD-EMPTY-SRC"); len(releases) != 0 {
+	releases := loadRefundReleaseEvents(t, db, "ORD-EMPTY-SRC")
+	if len(releases) != 1 || releases[0].Source != events.RefundReleaseSourceAfterSale {
 		t.Fatalf("empty source release=%+v", releases)
+	}
+	var source string
+	if err := db.QueryRow(`SELECT source FROM refund_applications WHERE refund_id = 'R-EMPTY-SRC'`).Scan(&source); err != nil {
+		t.Fatal(err)
+	}
+	if source != "aftersale" {
+		t.Fatalf("empty source application source=%q, want aftersale", source)
 	}
 }
 

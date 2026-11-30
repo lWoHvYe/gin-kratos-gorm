@@ -226,12 +226,11 @@ func (s *Service) settlePaymentRefundLedgerTx(ctx context.Context, tx *sql.Tx, e
 // markRefundApplicationDoneTx closes the execution application of a settled
 // refund. A missing application is legal (Payment-level or directly admitted
 // after-sale commitments); a terminal non-DONE application is never rewritten,
-// it is surfaced for reconciliation. The Payment fact must not overshoot the
-// admitted amount: an over-refund fails the transaction (retry/DLQ), while a
-// lower amount (freight hold or a capped partial execution) is still the
-// Payment-completed fact and closes DONE with a reconciliation log. It returns
-// the TCC batch id (empty for payment-level rows) so the caller can converge
-// the batch.
+// it is surfaced for reconciliation. The Payment fact must equal the admitted
+// amount: any mismatch (above or below) is a ledger/Payment inconsistency that
+// fails the transaction for retry/DLQ reconciliation instead of closing DONE.
+// It returns the TCC batch id (empty for payment-level rows) so the caller can
+// converge the batch.
 func (s *Service) markRefundApplicationDoneTx(ctx context.Context, tx *sql.Tx, refundID string, amountCent int64) (string, error) {
 	var batchID sql.NullString
 	var state, orderNo string
@@ -264,18 +263,15 @@ func (s *Service) markRefundApplicationDoneTx(ctx context.Context, tx *sql.Tx, r
 			WithDetails(map[string]any{"refund_id": refundID, "order_no": orderNo,
 				"event_amount_cent": amountCent, "application_amount_cent": applicationAmount})
 	}
-	if amountCent > applicationAmount {
-		return "", apperr.Failed("payment refunded amount exceeds the admitted refund application").
+	if amountCent != applicationAmount {
+		// AC-55: the Payment fact and the admitted execution must agree for
+		// this refund_id. A lower or higher amount is a ledger/Payment
+		// inconsistency (partial execution under the same refund_id is not a
+		// legal state; it needs its own admission/refund_id), so never close
+		// DONE silently.
+		return "", apperr.Failed("payment refunded amount does not match the refund application").
 			WithDetails(map[string]any{"refund_id": refundID, "order_no": orderNo,
 				"event_amount_cent": amountCent, "application_amount_cent": applicationAmount})
-	}
-	if amountCent < applicationAmount {
-		// AC-55: the Payment fact wins. The admitted amount is a cap; freight
-		// hold / capped partial execution can legitimately pay less under this
-		// refund_id, so close DONE but surface the gap for reconciliation.
-		s.log.Error("payment.refunded is below the admitted application amount; closing DONE with the Payment fact",
-			"refund_id", refundID, "order_no", orderNo,
-			"event_amount_cent", amountCent, "application_amount_cent", applicationAmount)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE refund_applications
 		SET state = ?, last_error = '', version = version + 1, updated_at = NOW(3)

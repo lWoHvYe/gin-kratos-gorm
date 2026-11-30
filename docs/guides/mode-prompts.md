@@ -1,6 +1,6 @@
 # Mode Prompts（按需读，非规范）
 
-> 配合 `docs/guides/modes.md`；非规范，冲突以宪法 v5.0.0 / AGENTS v4.4.0 / review-task v1.6.0 为准。
+> 配合 `docs/guides/modes.md`；非规范，冲突以宪法 v5.0.0 / AGENTS v4.4.1 / review-task v1.6.1 为准。
 > 每个 prompt 只给该 mode 的边界；不复制整份 AGENTS。
 > 模板对齐：Spec 按宪法附录 A；ADR 按 docs/adr/template.md；plan 按 plan-template + 实际 plan 字段；Spec Kit mandatory 章节不省略。
 
@@ -9,6 +9,7 @@
 ```text
 先读：.specify/memory/constitution.md、AGENTS.md、目标 Spec 与链接 ADR、台账顶部。
 不要默认加载整个 docs/；只按本 mode 的 inputs 取用。
+需要运行命令/写证据时，先读 docs/development.md §1（Go 代理/cache/工具）。
 输出写进指定 artifact；聊天只回摘要（≤10 行）。
 遇到契约缺口/无 owner/冲突/需要人类取舍：停，列证据，不自行补契约。
 ```
@@ -145,14 +146,14 @@
 ## B. Reviewer mode（独立上下文）
 
 ```text
-你是独立审查者，不是作者。按 .specify/memory/review-task.md v1.6.0 执行。
+你是独立审查者，不是作者。按 .specify/memory/review-task.md v1.6.1 执行。
 
 change_id: <编号>; 级别: 契约变更 | 实现变更 | 治理变更; Spec/ADR: <路径，治理变更写"无">
 声称受影响的其他 Spec 的 AC: <编号，没有写"无">
 base: <sha>; head: <sha>; 阶段: Spec | 代码
 风险层: R0 | R1 | R2 | R3（作者声明；你可升级）
 
-先读宪法、AGENTS、review-task、目标 Spec/ADR、台账顶部；代码阶段另读 docs/development.md。
+先读宪法、AGENTS、review-task、目标 Spec/ADR、台账顶部；代码阶段另读 docs/development.md 全文（命令/证据前先读 §1）。
 只依据 artifacts/diff/plan/测试日志判断；不给 A 的推理链，不采信作者自述。
 一次给全 blockers；R0/R1 1 轮，R2/R3 2 轮；不给补丁；设计缺口回 Spec/ADR。
 每条 blocker 附关闭判据；实质注记按类型标去向；缺三节/未绑定 HEAD 退回；不替作者补写；复审范围按 review-task §6（不低于宪法 9）。

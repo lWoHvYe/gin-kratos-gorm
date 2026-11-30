@@ -1,6 +1,6 @@
 # Modes & Phase Gates（按需读，非规范）
 
-> 配合 `AGENTS.md` v4.4.0 §2.5 使用；非规范操作指南，冲突以宪法 v5.0.0 / AGENTS v4.4.0 / review-task v1.6.0 为准。
+> 配合 `AGENTS.md` v4.4.1 §2.5 使用；非规范操作指南，冲突以宪法 v5.0.0 / AGENTS v4.4.1 / review-task v1.6.1 为准。
 > **Gate/card 都是作者侧工具**：不是批准点、不是证据、不是状态；B 不按它们判 PASS，缺 artifacts/evidence 才按原规则阻断。
 
 ## 1. R0–R3 矩阵

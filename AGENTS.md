@@ -1,11 +1,11 @@
-# AGENTS.md v4.4.0
+# AGENTS.md v4.4.1
 
-> 2026-11-30 v4.4.0（依赖宪法 v5.0.0；C7 为 MAJOR，C1–C4/C8 为 MINOR）；人类 2026-11-30 批准；独立审查 GOV-AB-BALANCE-01 R3 PASS（reset 1/2）。只写操作细节，冲突以宪法 v5.0.0 为准。
+> 2026-11-30 v4.4.1（PATCH：任何阶段运行命令/写证据前读 `docs/development.md` §1；代码阶段另读全文）；人类 2026-11-30 批准；独立审查 GOV-DEV-READ-01 R0 PASS（1/1）。只写操作细节，冲突以宪法 v5.0.0 为准。
 
 ## 0. 读取层级与上下文预算
 
 - **每次变更必读**：本文件、宪法、目标 Spec、它链接的 ADR。
-- **按阶段读**：plan/tasks、测试日志/证据、台账顶部、目标模块代码；代码阶段另读 `docs/development.md`；**审查者另读 `review-task.md`**（R0–R3 模板/DoD）。
+- **按阶段读**：plan/tasks、测试日志/证据、台账顶部、目标模块代码；**任何阶段运行命令或写证据前先读 `docs/development.md` §1（Go 代理/cache/工具）**；代码阶段另读全文；**审查者另读 `review-task.md`**（R0–R3 模板/DoD）。
 - **按需读**：`docs/checklists/**`、`docs/guides/**`、`docs/adr/template.md`；非规范，不作为验收依据。
 - **历史/参考**：`docs/archive/**`、`docs/specs/README.md`（重定向）、旧台账条目；不作为 current authority。
 - **预算**：常驻上下文 = 宪法 + 本文件；review-task 只给审查者；checklists/guides 按需；不默认加载整个 `docs/`。常驻总量目标 ≤225 行（宪法 ≤100 + 本文件 ≤125）；review-task 仅审查者（≤105），不计常驻；超出时先移细节到引用，不加行。

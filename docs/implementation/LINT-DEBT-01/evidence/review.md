@@ -259,3 +259,51 @@ M7 恢复后未发现回归：order/aftersales 全包仅 base 既有 AC12；读�
 ## R3-2-6 结论
 
 **FAIL（R3 2/2；1 residual B2）**：B3、B4 关闭；B2 的 serial/base 部分已修，`static.txt`/`shallow.txt` 未随 round-2 code `4e29bfd` 重绑（审查者 `6cd48c8` 独立复跑均 0，事实成立但作者证据未绑 HEAD）。若人类接受审查者独立复跑替代作者 static 绑定，可将 B2 降为 N9 并转 PASS/SCOPED-PASS；否则需重绑静态证据后由人类按 §2.4/§6 处理（同一 HEAD-binding 根因第 2 次未关闭，不宜第三轮局部补丁）。`release_status: NOT RELEASE`；AC 位移：无。
+
+---
+
+# R3 2/2 最终裁决 — PASS（`282c2ed`/`31386a1` docs；code `4e29bfd`；B2 以 N9 关闭）
+
+| 项 | 值 |
+|---|---|
+| 风险层 | R3 |
+| base / head | `ae5e330` / `282c2ed`（code `4e29bfd`；`31386a1` 重绑 static/shallow；`282c2ed` 台账 docs） |
+| 裁决 | **PASS（R3 2/2；0 blocker）** |
+| 轮次 | R3 2/2 |
+| release_status | NOT RELEASE |
+| AC 位移 | 无（无 Spec/AC） |
+
+## 最终-0 人类裁决 / B2 关闭（N9）
+
+- 人类 2026-12-01 按 2-FAIL 规则裁决：**接受审查者在 `6cd48c8` 的独立复跑替代作者 static/shallow 绑定**，不新开第三轮；B2 residual 记为 **N9（人类接受独立复跑替代绑定）**，关闭。
+- 作者 `31386a1` 已把 `static.txt`/`shallow.txt` 在 `6cd48c8` 重跑重绑（`static.txt:1`/`shallow.txt:1` = `HEAD: 6cd48c8`；`make lint` 0、vet 0、build 0；depth-1 `lint-new` 0/EXIT 0），并修正 `evidence.md:32` 标题为“绑定 `6cd48c8`；代码 `4e29bfd`；round-2 code 之后的 static/shallow 已重绑”。`6cd48c8..31386a1` 与 `31386a1..282c2ed` 均 **无 Go 代码 delta**（`git diff --name-only ... | grep '\.go$'` 空；282c2ed 仅台账 docs）。
+- N9 保留为说明：原 static/shallow 曾停留 d6b9264；人类接受审查者 `6cd48c8` 独立复跑作为 B2 关闭依据；作者随后重绑，证据链闭合。
+
+## 最终-1 B1/B2/B3/B4 关闭
+
+- **B1 关闭**：base `ae5e330` + caps 0 = **210（181/20/9）**，`base-210.txt` 有 `# base/# worktree/# command/# result`；HEAD 0；152 仅作“首批剩余”说明（N8，不作基数/证据）。
+- **B2 关闭（N9）**：serial `4e29bfd`；base-210 头；static/shallow 重绑 `6cd48c8`；evidence.md:32 修正；审查者独立复跑 0。
+- **B3 关闭**：2026-12-01 人类书面豁免 M2–M7 `rows.Err`/`Close` 错误分支不做故障注入负例（范围/owner/expiry/替代证据/受影响不变量齐全）；M1 outbox claim 由 `TestClaimLeasesRowsAndSkipsLeased`/`TestClaimBatchLeasesBeyondWorstCaseBatch` 并发/租约测试覆盖。
+- **B4 关闭**：`4e29bfd` 恢复 M7 两条读路径 + `releasePendingForAfterSaleTx` tx 写路径 Close 错误返回（named return + defer）；`rows.Err` 在写前 return；调用方 `service.go:458`/`workers.go:548,840,961` 检查错误并 rollback/不 commit（`releaseRefundTask` 的 void 路径由 defer rollback 覆盖），未发现 partial commit；M6 `enabledCarrierCodes` 返回 nil、`runAutoConfirmBatch` 返回 error（base 已有）；M2–M5 后置条件写全；删除“唯一行为差异”。
+
+## 最终-2 模型一致性（R3 DoD）
+
+- M1–M8 的所有者/触发/后置条件/权威与代码一致：M1 outbox claim；M2 inventory archive/worker；M3 order expiry/shortage/legacy/tcc；M4 pricing promotion/quote；M5 seckill reserve/reconcile/expiry/publish；M6 fulfillment；M7 aftersales read + tx write；M8 tests/vet。
+- 无新增/删除状态、事件、迁移；happy path 的退款/库存/价格/任务结果不变；错误路径为 log/skip/return/rollback（M2–M7）且 rows.Err 在写前检查；未发现双重关闭、rows 未关时复用连接、租约/重试计数器改变；M7 Close 与 base 等价（N10 双错误 precedence 仅为错误返回差异，调用方不 commit/rollback）。
+- 高危错误分支的负例由人类书面豁免（B3）+ M1 并发测试覆盖；无未决 blocker。
+
+## 最终-3 复跑 / 证据绑定
+
+- `6cd48c8` 复跑：`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**、depth-1 `make lint-new` **0/EXIT 0**；`go test -p 1` order **334.611s ok**、aftersales 仅 AC12 FAIL、inventory 8.393s/payment 12.895s/catalog 0.372s/identity 0.080s/fulfillment 7.685s/pricing 0.166s 全 ok；base 210/AC12 base FAIL；Redis `-NOAUTH`。
+- 作者 `serial.txt` HEAD `4e29bfd`（order 211.388s；aftersales 仅 AC12；其余 PASS）与本复跑 PASS/FAIL 集合一致；`static.txt`/`shallow.txt` 重绑 `6cd48c8`；`31386a1`/`282c2ed` docs-only，代码 `4e29bfd` 未变。
+
+## 最终-4 未覆盖（列出，非 blocker）
+
+- **Redis 依赖测试**（seckill Lua/reserve、ai HITL/RAG）：本地 `NOAUTH`，未跑；作者披露，任务允许跳过；CI 覆盖。
+- **真实 GitHub Actions**：未实跑；用 depth-1 克隆 + `make lint-new` 等效。
+- **`-race`**：未跑；R3 高危错误分支的故障注入已由人类书面豁免，M1 有 outbox 并发测试；AC12 属 `AC12-CAP-01`。
+- N8：“152 首批剩余”无日志/ref，仅说明；N9：人类接受独立复跑替代作者 static/shallow 绑定；N10：M7 双错误 precedence 说明。
+
+## 最终-5 结论
+
+**PASS（R3 2/2；0 blocker）**：B1/B2/B3/B4 全部关闭；变更/相邻模型自洽（M1–M8），HEAD 绑定证据（serial `4e29bfd`、static/shallow `6cd48c8`、base 210、审查者独立复跑）与人类书面豁免（B3）、人类 2-FAIL 裁决（B2/N9）齐备；未覆盖仅限 Redis/真实 CI/`-race`（已列，非 blocker）。`release_status: NOT RELEASE`（Release 仅人类）；AC 位移：无。

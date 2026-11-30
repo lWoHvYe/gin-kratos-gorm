@@ -1,3 +1,17 @@
+### 2026-12-01 审查: LINT-DEBT-01 - R3 2/2 最终 PASS（B2 以 N9 关闭；0 blocker）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；人类 2026-12-01 按 2-FAIL 裁决；见 `docs/implementation/LINT-DEBT-01/evidence/review.md` 的“R3 2/2 最终裁决”节）
+- 级别: 实现变更; 阶段: 代码; base..head: `ae5e330..282c2ed`（代码 `4e29bfd`；`31386a1` 重绑 static/shallow；`282c2ed` 台账 docs）
+- Spec 和 ADR: 无（静态检查；R3 由审查者从 R2 升级，作者接受；依据 `C5-LINT-PLAN`）
+- 结论: **PASS（R3 2/2；0 blocker）**——**B1 关闭**（base 210 = 181/20/9，`base-210.txt` 有 `# base/# worktree/# command/# result`；HEAD 0）。**B2 关闭（N9）**：人类 2026-12-01 接受审查者 `6cd48c8` 独立复跑替代作者 static/shallow 绑定；作者 `31386a1` 已重绑 `static.txt`/`shallow.txt` 到 `HEAD: 6cd48c8`（make lint 0/vet 0/build 0；depth-1 lint-new 0/EXIT 0）并修正 `evidence.md:32` 标题；`31386a1`/`282c2ed` 无 Go delta。**B3 关闭**：2026-12-01 人类书面豁免 M2–M7 `rows.Err`/`Close` 错误分支不做故障注入负例（范围/owner/expiry/替代证据/受影响不变量齐全）；M1 outbox claim 由 `TestClaimLeasesRowsAndSkipsLeased`/`TestClaimBatchLeasesBeyondWorstCaseBatch` 并发/租约测试覆盖。**B4 关闭**：`4e29bfd` 恢复 M7 两条读路径 + `releasePendingForAfterSaleTx` tx 写路径 Close 错误返回（named return + defer），`rows.Err` 在写前 return，调用方检查错误并 rollback/不 commit，未发现 partial commit；M6 `enabledCarrierCodes` 返回 nil、M2–M5 后置条件写全、删除“唯一行为差异”。`release_status: NOT RELEASE`
+- 内容: 清 static 债（base 210→HEAD 0）；`.golangci.yml` caps 0；baseline/counts 0；M1–M8 模型/人类豁免；M7 Close 语义恢复
+- 验证: 审查者 `6cd48c8` 独立复跑 lint caps0 **0**、`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**；depth-1 克隆（base 缺失）`make lint-new` **0/EXIT 0**；`go test -p 1`：order **334.611s ok**，aftersales 仅 `TestAC12RefundCappedByCapturedRemaining` FAIL，inventory 8.393s/payment 12.895s/catalog 0.372s/identity 0.080s/fulfillment 7.685s/pricing 0.166s 全 ok；base `ae5e330` + caps 0 **210（181/20/9）**；base 单跑 AC12 FAIL；Redis `NOAUTH`；作者 serial `4e29bfd`（order 211.388s；aftersales 仅 AC12；其余 PASS）与本复跑集合一致；static/shallow 已重绑 `6cd48c8`
+- 阻断项: 0；非缺陷 0
+- 已知限制（owner/expiry）: 人类豁免 M2–M7 错误分支故障注入（lead/2026-12-31）；Redis 依赖测试未跑、真实 CI/`-race` 未跑（lead/2026-12-15）；M7 双错误 precedence 为说明（N10）
+- 待办: 人类合入/Release（PASS 不是 Release）；N8“152 首批剩余”无日志/ref，仅说明不作证据；N9 人类接受独立复跑替代绑定已记录
+- AC 位移: 无（无 Spec/AC）
+- 风险层/模型/轮次: R3; 模型: M1–M8 + 人类豁免; 轮次: **R3 2/2（最终 PASS）**; 升级: R2→R3（已接受）; 未决: 0（未覆盖 Redis/CI/-race 已列，非 blocker）
+
 ### 2026-12-01 审查: LINT-DEBT-01 - R3 2/2（FAIL 1 residual B2；B3/B4 关闭）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；见 `docs/implementation/LINT-DEBT-01/evidence/review.md` 的 R3 第 2 轮节）

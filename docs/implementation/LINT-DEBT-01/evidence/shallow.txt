@@ -1,0 +1,6 @@
+HEAD: d6b926496b3ff81047c7465a3ee9e4b4c142ce96
+base: ae5e330 (absent in depth-1 clone)
+cmd: make lint-new BASE_SHA=ae5e330
+golangci-lint run --new-from-rev="ae5e330" --config .golangci.yml ./...
+0 issues.
+EXIT=0

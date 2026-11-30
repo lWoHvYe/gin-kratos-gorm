@@ -1,0 +1,10 @@
+HEAD: d6b926496b3ff81047c7465a3ee9e4b4c142ce96
+date: 2026-11-30T23:30:41+08:00
+--- make lint
+golangci-lint run --config .golangci.yml ./...
+0 issues.
+LINT_EXIT=0
+--- go vet
+VET_EXIT=0
+--- go build
+BUILD_EXIT=0

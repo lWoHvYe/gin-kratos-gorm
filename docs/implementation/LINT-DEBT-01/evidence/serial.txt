@@ -1,0 +1,57 @@
+HEAD: 450b99b7ee0e165894e4496c3d9e1dbe0a1c3b1d
+date: 2026-11-30T23:21:45+08:00
+cmd: go test -p 1 (non-Redis packages)
+?   	gin-kratos-gorm/internal/platform/activecache	[no test files]
+ok  	gin-kratos-gorm/internal/platform/allocation	0.084s
+?   	gin-kratos-gorm/internal/platform/apperr	[no test files]
+ok  	gin-kratos-gorm/internal/platform/auth	0.343s
+ok  	gin-kratos-gorm/internal/platform/bff	0.179s
+ok  	gin-kratos-gorm/internal/platform/config	0.126s
+ok  	gin-kratos-gorm/internal/platform/consumer	0.157s
+ok  	gin-kratos-gorm/internal/platform/db	0.105s
+ok  	gin-kratos-gorm/internal/platform/dtm	0.176s
+ok  	gin-kratos-gorm/internal/platform/events	0.076s
+ok  	gin-kratos-gorm/internal/platform/grpcx	0.121s
+ok  	gin-kratos-gorm/internal/platform/httpx	0.134s
+ok  	gin-kratos-gorm/internal/platform/id	0.097s
+?   	gin-kratos-gorm/internal/platform/inventoryfail	[no test files]
+?   	gin-kratos-gorm/internal/platform/log	[no test files]
+ok  	gin-kratos-gorm/internal/platform/metrics	0.114s
+ok  	gin-kratos-gorm/internal/platform/money	0.089s
+ok  	gin-kratos-gorm/internal/platform/mq	0.111s
+ok  	gin-kratos-gorm/internal/platform/outbox	0.816s
+ok  	gin-kratos-gorm/internal/platform/redis	0.112s
+ok  	gin-kratos-gorm/internal/platform/refundpolicy	0.088s
+ok  	gin-kratos-gorm/internal/platform/runtime	0.166s
+ok  	gin-kratos-gorm/internal/platform/tracing	0.120s
+ok  	gin-kratos-gorm/internal/services/order	335.252s
+--- FAIL: TestAC12RefundCappedByCapturedRemaining (0.66s)
+    settlement_integration_test.go:765: UNAVAILABLE: refund queued for retry: FAILED_PRECONDITION: after-sale refund lines exceed the effective amount
+FAIL
+FAIL	gin-kratos-gorm/internal/services/aftersales	34.472s
+ok  	gin-kratos-gorm/internal/services/inventory	17.962s
+ok  	gin-kratos-gorm/internal/services/payment	17.605s
+ok  	gin-kratos-gorm/internal/services/catalog	0.552s
+ok  	gin-kratos-gorm/internal/services/identity	0.199s
+ok  	gin-kratos-gorm/internal/services/fulfillment	17.093s
+ok  	gin-kratos-gorm/internal/services/pricing	0.198s
+?   	gin-kratos-gorm/cmd/admin	[no test files]
+?   	gin-kratos-gorm/cmd/aftersales	[no test files]
+?   	gin-kratos-gorm/cmd/ai	[no test files]
+?   	gin-kratos-gorm/cmd/ai-eval	[no test files]
+?   	gin-kratos-gorm/cmd/ai-pref-eval	[no test files]
+?   	gin-kratos-gorm/cmd/ai-rag-eval	[no test files]
+?   	gin-kratos-gorm/cmd/cart	[no test files]
+?   	gin-kratos-gorm/cmd/catalog	[no test files]
+ok  	gin-kratos-gorm/cmd/catalog-stock-rebuild	0.108s
+ok  	gin-kratos-gorm/cmd/fulfillment	13.284s
+?   	gin-kratos-gorm/cmd/gateway	[no test files]
+?   	gin-kratos-gorm/cmd/identity	[no test files]
+?   	gin-kratos-gorm/cmd/inventory	[no test files]
+?   	gin-kratos-gorm/cmd/order	[no test files]
+?   	gin-kratos-gorm/cmd/order-legacy-backfill	[no test files]
+?   	gin-kratos-gorm/cmd/payment	[no test files]
+?   	gin-kratos-gorm/cmd/pricing	[no test files]
+?   	gin-kratos-gorm/cmd/refund-commitment-release	[no test files]
+?   	gin-kratos-gorm/cmd/seckill	[no test files]
+FAIL

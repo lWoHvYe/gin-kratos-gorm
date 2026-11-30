@@ -1,3 +1,17 @@
+### 2026-11-30 审查: LINT-DEBT-01 - 清 lint/vet 静态债（R2 FAIL 1 blocker + 风险层升级 R3 停审）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；见 `docs/implementation/LINT-DEBT-01/evidence/review.md`）
+- 级别: 实现变更; 阶段: 代码; base..head: `ae5e330..dc45a29`（代码 `d6b9264`；`dc45a29` 为 baseline/evidence/docs）
+- Spec 和 ADR: 无（人类 2026-11-30“都修复掉而非浅 clone”；依据 `LINT-BASELINE-01`/`C5-LINT-PLAN`）
+- 结论: **FAIL（R2，1 blocker B1：证据基数 152 不可复现，实测 210 = errcheck 181 / rowserrcheck 20 / sqlclosecheck 9）；并判 R2 低于高危域下限（order/inventory/payment/pricing/fulfillment/seckill/outbox 代码路径被改），升级 R3，R2 停审/轮次不计，按 R3 重审**；HEAD 的 `make lint`/`go vet`/`go build`/depth-1 `make lint-new` 均 0（`release_status: NOT RELEASE`）
+- 内容: 清 static 债（审查者实测基线 **210** = 181/20/9，非作者声称 152）；`.golangci.yml` 加 `max-issues-per-linter: 0`/`max-same-issues: 0`；baseline/counts 归 0；不改 checkout 深度
+- 验证: 审查者 `dc45a29` 独立复跑 `golangci-lint run --max-issues-per-linter=0 --max-same-issues=0` **0**、`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**；depth-1 克隆 `dc45a29`（base 缺失）`make lint-new BASE_SHA=ae5e330` **0/EXIT 0**；depth-1 克隆 `ae5e330`（base 缺失）复现 CI 根因 **56（50/3/3）/EXIT 2**（同克隆 `--unshallow` 后 **0/EXIT 0**）；base `ae5e330` + caps 0 实测 **210（181/20/9）**；`go test -p 1`：platform/order(274.659s)/inventory/payment/catalog/identity/fulfillment/pricing 全 PASS，aftersales 仅 `TestAC12RefundCappedByCapturedRemaining` FAIL；`go test ./cmd/...` PASS；base `ae5e330` 单跑 AC12 FAIL（base 既有失败成立）；`golangci-lint config verify` exit 0；Redis `NOAUTH`（Redis 依赖测试未跑，作者披露成立）
+- 阻断项: 总 1（B1 证据事实不符）；非缺陷 0；升级原因 U1: 高危域代码路径被改（§3 下限），R2 不能裁决
+- 已知限制（owner/expiry）: 见 `review.md` §4/§5；R2 证据缺 R3 模型/矛盾/可达性/故障注入（owner lead/expiry 2026-12-15）；Redis 依赖测试未跑（lead/2026-12-15）；真实 CI 未实跑（lead/2026-12-15）
+- 待办: 修正 B1（evidence/plan/tasks 的 152→210，或给出 152 的精确 ref/命令）；按 R3 补变更+相邻模型表/矛盾清单/可达性/HEAD 证据与独立 oracle（高危错误路径需故障注入/负例）；校对 N1（plan:47 vs plan:23）与 N2（Close 错误不再返回，`plan:51`“与修复前一致”不实）；R3 证据提交原始日志、绑定 code head；人类决定是否接受升级
+- AC 位移: 无（无 Spec/AC）
+- 风险层/模型/轮次: R2→**R3**; 模型: 静态检查/资源关闭/错误路径（worker 跳过、读路径 fail-closed、Close 错误忽略）; 轮次: R2 0/2（升级按 §3 重置；按 R3 重计）; 升级: **R2→R3**; 未决: R3 模型/证据、B1
+
 ### 2026-11-30 状态变化: GOV-AB-BALANCE-01 - 观察 baseline 台账（v5.0.0 已合入；首个 post-landing 审查前补齐）
 
 - Actor / Reviewed-by: `lead`（记录）/ `pending`（记录型；baseline 口径与偏差确认待人类；不构成新的落地批准）

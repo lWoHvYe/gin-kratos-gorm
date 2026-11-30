@@ -1,3 +1,17 @@
+### 2026-12-01 审查: AC12-CAP-01 - R3 1/2 FAIL（1 blocker B1：封顶负例/边界证据缺口）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac12-cap-01`（独立；未参与写作；见 `docs/implementation/AC12-CAP-01/evidence/review.md`）
+- 级别: 实现变更; 阶段: 代码; base..head: `5f043ff..444008d`（代码 `bb7e55c`；`444008d` 为 evidence/docs）
+- Spec 和 ADR: `specs/0001-fulfillment-quantity-split/spec.md` AC-12（historical）；`specs/0002-payment-settlement-admission/spec.md` AC-50/55；`docs/adr/0007-payment-settlement-admission.md` §5.2
+- 结论: **FAIL（R3 1/2；1 blocker B1，证据缺口）**——base `5f043ff` 单跑 AC12 **FAIL**（`after-sale refund lines exceed the effective amount`），HEAD 全包 **ok 35.715s**、聚焦 AC10/11/12/13+CapsLines PASS、聚焦 `-race` **ok 4.598s**、`make lint` **0**、`go vet`/`go build` **0** 均由审查者独立复现。封顶按 line 顺序，与 `processRefundTask` 既有循环一致；封顶后 `Σgoods+freight==amount`，AC12 断言 Payment 300/ledger 300（DB 事实），未发现 over/under-refund；zero/freight hold、AC10/11/13、未封顶路径均未回归；`buildRefundAdmissionRequest` 仅 `refundAdmissionRequest` 调用，零元/TCC/缺货未被封顶误伤。**B1**：测试重写删除了 base 中仍通过的 `HoldsUndeterminedFreight`（唯一 fail-closed 负例）、`LegacyAmountOnly`、`NormalizesResponsibility` 与未封顶 freight=200 断言，新用例只有 3 个 happy path，未覆盖 amount=0/负值/空 lines/多行 remaining 耗尽；高危资金路径缺负例且无人类书面豁免（C4/宪法 10），故不得 PASS/SCOPED-PASS。`release_status: NOT RELEASE`
+- 内容: `buildRefundAdmissionRequest` 在 `Σline.goods>amount` 时按 line 顺序封顶 goods 到 amount、freight=0；未封顶路径不变；新增 `TestBuildRefundAdmissionRequestCapsLines`（3 例）；AC12 集成测试转 PASS
+- 验证: 见 `docs/implementation/AC12-CAP-01/evidence/review.md` §1：base `5f043ff`（`git archive` 只读）AC12 FAIL；HEAD `go test -p 1 ./internal/services/aftersales -count=1` ok 35.715s；聚焦 `TestAC1[0-3]|TestBuildRefundAdmissionRequestCapsLines` PASS；同集合 `-race` ok 4.598s；`make lint` 0；`go vet ./...`/`go build ./...` exit 0；`checks.txt:1` 绑定 `bb7e55c`，`444008d` 仅 docs
+- 阻断项: 总 1（B1 负例/边界证据缺口：删除 fail-closed 测试、未覆盖 amount=0/负值/空 lines/remaining 耗尽、未封顶 freight>0；无人类豁免）；非缺陷 0
+- 已知限制（owner/expiry）: Order 侧真实准入未集成（fake Order，作者已披露；owner/expiry 待作者声明）；3+ 行/多组 partial captured 组合未覆盖（同上）；比例分摊不做（行序封顶，作者已声明）；封顶行按全量 quantity 记账可能产生 `remaining_amount>0 & remaining_quantity=0` 读模型（N3；未发现订单级 over/under-refund；待作者声明 known limitation 的 owner/expiry 并经人类接受）；全包 `-race` 未跑；Redis 本包不需要
+- 待办: 按 B1 关闭判据补边界/负例测试或取人类书面豁免并在 evidence §4 声明；人类合入/Release（PASS 不是 Release）；N1 base 失败日志/ref、N2 plan base 记录、N3 known limitation 表述、N4 “纯函数”措辞由作者处理（非阻断）
+- AC 位移: 无（AC-12 为 SPEC-0001 historical，不改状态；SPEC-0002 AC-50/55 无位移、未改验收表）
+- 风险层/模型/轮次: R3; 模型: M1 准入行组成 / M2 Payment+line ledger / M3 Order 组成校验（未改）/ M4 零元·缺货·TCC 调用方; 轮次: **R3 1/2**; 升级: 无（作者 R3）; 未决: B1
+
 ### 2026-12-01 审查: LINT-DEBT-01 - R3 2/2 最终 PASS（B2 以 N9 关闭；0 blocker）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-lint-debt-01`（独立；未参与写作；人类 2026-12-01 按 2-FAIL 裁决；见 `docs/implementation/LINT-DEBT-01/evidence/review.md` 的“R3 2/2 最终裁决”节）

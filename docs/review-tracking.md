@@ -1,3 +1,17 @@
+### 2026-11-30 人类批准: GOV-AB-BALANCE-01 - 审查平衡校准 v5.0.0/v4.4.0/v1.6.0（R3 PASS，reset 1/2）
+
+- Actor / Reviewed-by: `lead`（作者/记录人类决定）/ `reviewer-gov-balance-01`（独立 R3；round 1 FAIL 10；round 2 FAIL 1（A-B4 同一根因）；人类 2026-11-30 分类“记录同步/实现错误”并 reset；reset 审查 PASS，10/10 关闭）
+- 级别: 治理变更; 阶段: Spec; base..head: `f91d666..工作树`（审查包 `docs/lead/GOV-AB-BALANCE-01/`；最终 live 提交待人类合入）
+- Spec 和 ADR: 无（治理变更）；`.specify/memory/constitution.md` v5.0.0、`AGENTS.md` v4.4.0、`.specify/memory/review-task.md` v1.6.0
+- 结论: **PASS（reset 1/2；A-B1…A-B10 关闭；A-B4 经人类分类后 reset 关闭）**——C1 准入/退回不计轮、C2 注记按类型唯一去向、C3 复审保留宪法 9 下限并加“失败项”、C4 高危定义与 C4 下限、C7 交付目标/根因（MAJOR）、C8 锚点；范围: C1–C4、C7、C8；未覆盖: 落地前 baseline 台账、C6 非规范同步执行、C5 实现/CI、Release；release_status: NOT RELEASE
+- 内容: 宪法 v5.0.0（MAJOR：C7 重定义；C1–C4/C8 规则）、AGENTS v4.4.0、review-task v1.6.0；不改业务 AC/代码
+- 验证: 审查者独立核对 `MANIFEST.sha256` 14/14；draft 行数 99/125/101（预算 100/125/105）；live 规范文件在审查期间未改；最终 live 应用为作者按人类“按顺序开始”指示执行，提交/合入仍待人类
+- 阻断项: 0（历史 A-B4 2-FAIL 已由人类 2026-11-30 分类 reset；非缺陷 0）
+- 已知限制（owner/expiry）: 落地前 baseline 台账（owner lead/expiry 落地前）；C6 执行（owner lead/expiry A 批准后）；C5 实施（owner lead/expiry 2026-12-15）；C7 MAJOR 版本批准（人类/落地前）；owner `lead`/expiry 2026-12-15
+- 待办: 落 live 提交（人类合入）；执行 `C6-SYNC.md`；启动 `LINT-BASELINE-01`（C5 已批准工具变更）；补落地前 baseline 台账
+- AC 位移: 无（治理变更；未改任何 Spec AC/§15/§17）
+- 风险层/模型/轮次: R3; 模型: 治理状态机（change/退回/注记/复审/关闭/hardening/高危豁免/组级冻结/锚点）; 轮次: **reset 1/2**（历史 round 1/2 FAIL、round 2/2 FAIL 1；人类 reset）; 升级: 无; 未决: 落地前 baseline/C6/C5
+
 ### 2026-11-30 审查/状态同步: PAY-AC58-STATUS-SYNC-01 - SPEC-0002 §15.1 AC-55/AC-58 状态同步（保持 有引用）
 
 - Actor / Reviewed-by: `reviewer-ac55-ac58-status`（独立；doc-only 状态同步；未参与 LEDGER/CHAIN 写作）; 级别: 实现变更（doc-only 状态同步）; 阶段: 代码（验收状态表写入；无代码 delta）; base..head: `f789174`（写入前 HEAD；行为代码 `b412b8b`；`f789174` 仅注释/台账）

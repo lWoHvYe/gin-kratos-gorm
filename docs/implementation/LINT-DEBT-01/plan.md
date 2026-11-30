@@ -59,3 +59,4 @@
 - 已完成的短查询 rows 在少数函数里 defer 到 return 才关闭；无长事务持有。owner `lead`；2026-12-31。
 - 本地 Redis 有 auth，Redis 依赖测试未跑；由 CI 覆盖。owner `lead`；2026-12-31。
 - 210 条是 base 真实数；`LINT-BASELINE-01` 的 56 为截断值；152 是首批修复后的剩余数（仅说明，不作基数）。
+- **人类书面豁免（2026-12-01）**：LINT-DEBT-01 的 M2–M7 `rows.Err`/`Close` 错误分支不做故障注入负例（`database/sql` 标准库不可注入，自写 driver 不作为本 change 前置）；范围=错误分支，不覆盖 happy path；owner `lead`/expiry 2026-12-31；替代证据=`static.txt`（lint 0/vet 0/build 0）、`shallow.txt`（depth-1 lint-new 0）、`serial.txt`（串行包测试 PASS，AC12 除外）、独立 R3 审查；受影响不变量=无（错误路径 only）。

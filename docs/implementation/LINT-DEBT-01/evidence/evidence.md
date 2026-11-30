@@ -5,9 +5,9 @@
 | change_id | `LINT-DEBT-01` |
 | 级别 / 风险层 / 阶段 | 实现变更 / **R3**（审查者升级；作者接受）/ 代码 |
 | base | `ae5e330` |
-| code HEAD | `d6b9264`（基线/证据提交 `dc45a29`；本文件为 B1 更正后的 R3 证据） |
+| code HEAD | `4e29bfd`（R3 轮 2：Close 语义恢复 + 模型更正；基线/证据提交 `dc45a29`） |
 | 依据 | 人类 2026-11-30“都修复掉而非浅 clone”；CI run `46442008447`；reviewer-lint-debt-01 B1/U1 |
-| 裁决 | pending（R3 重审） |
+| 裁决 | pending（R3 2/2 重审） |
 
 ## 0. B1 更正（事实基数）
 
@@ -37,7 +37,7 @@ out : 210 issues: errcheck 181, rowserrcheck 20, sqlclosecheck 9
 | `go vet ./...` | PASS | `static.txt` |
 | `go build ./...` | PASS | `static.txt` |
 | depth-1 克隆 + `make lint-new BASE_SHA=ae5e330` | **0 / EXIT 0** | `shallow.txt` |
-| `go test -p 1` platform 全部 + order/aftersales/inventory/payment/catalog/identity/fulfillment/pricing + cmd | 除 AC12 外 **PASS**（order 335.252s） | `serial.txt` |
+| `go test -p 1` platform 全部 + order/aftersales/inventory/payment/catalog/identity/fulfillment/pricing + cmd | 除 AC12 外 **PASS**（order 211.388s；HEAD `4e29bfd`） | `serial.txt` |
 | base `ae5e330` 单跑 `TestAC12...` | FAIL（既有） | 见 reviewer 复跑/本文件 §4 |
 
 ## 3. 未覆盖范围
@@ -48,10 +48,11 @@ out : 210 issues: errcheck 181, rowserrcheck 20, sqlclosecheck 9
 - 真实 GitHub Actions：本地用 depth-1 克隆 + `lint-new` 模拟。
 - AC12：另立 `AC12-CAP-01`（R3）。
 
-## 4. 取舍 / 行为差异
+## 4. 取舍 / 行为差异（对应 plan §模型）
 
-- **M7 三条读路径**（`aftersales/refund_lines.go`、`dispute_consumer.go`、`shortage_consumer.go`）不再返回 `rows.Close()` 错误；`rows.Err()` 仍返回迭代错误。这是本 change 唯一的行为差异，已列入 known limitation；不影响退款/任务终态。
-- worker 的 `rows.Err` 只告警并跳过本轮，保持既有重试/租约语义。
+- **错误路径差异**：若干路径新增 `rows.Err` 检查（base 未检查）：archive **rollback+return**、worker **log+跳过本轮**、shortage/legacy/tcc/pricing **return**；`seckill.releaseQualification` 失败由静默改为 **log**。
+- **Close 错误语义保持**：`ListLineRefunds`/`disputeItems`（读）与 `releasePendingForAfterSaleTx`（tx 写）用 named return + defer 继续返回 Close 错误（与 base 等价）；tx 写路径在 `rows.Err` 失败时于任何 Exec 之前返回，不产生 partial commit。
+- **happy path 不变**：退款/库存/价格/任务结果与事件/状态不变；无新增/删除状态、迁移、事件。
 - 不采用 `fetch-depth: 0`：清债后浅克隆下 `lint-new` 看到 0，门禁语义不变。
 
 ## 5. 独立 oracle
@@ -60,7 +61,11 @@ out : 210 issues: errcheck 181, rowserrcheck 20, sqlclosecheck 9
 - depth-1 克隆下 `make lint-new` 0（不依赖 base 解析）。
 - `go vet`/`go build` 退出码；串行测试 PASS/FAIL 列表（测试读 DB 行/状态，不依赖实现自述）。
 
-## 6. 注记去向（reviewer-lint-debt-01 N1–N7）
+## 6. 人类书面豁免（B3）
+
+- **2026-12-01 人类书面豁免**：LINT-DEBT-01 的 M2–M7 `rows.Err`/`Close` 错误分支不做故障注入负例；范围=错误分支，不覆盖 happy path；owner `lead`/expiry 2026-12-31；替代证据=`static.txt`、`shallow.txt`、`serial.txt`（HEAD `4e29bfd`）、独立 R3 审查；受影响不变量=无（错误路径 only）。本豁免按宪法 12 记录，不追溯改变已做出的 PASS/FAIL。
+
+## 7. 注记去向（reviewer-lint-debt-01 N1–N7）
 
 | # | 去向 |
 |---|---|

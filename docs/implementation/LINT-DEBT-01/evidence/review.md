@@ -108,3 +108,91 @@
 **R2 FAIL（1 blocker：B1 证据基数 152 不可复现，实测 210）**；并且按 review-task §3，本 change 改写了高危域（资金/库存/订单/履约/跨服务 outbox/状态）代码路径，**R2 低于下限，升级 R3**：R2 停审、轮次按 §3 重置为 0，作者修正 B1 后按 R3 补模型/矛盾/可达性/HEAD 证据与故障注入，再送审。预审未发现改变业务结果、双关闭、rows 未关时复用连接的实际缺陷；HEAD 的 `make lint`/`go vet`/`go build`/depth-1 `make lint-new` 均 0，`TestAC12RefundCappedByCapturedRemaining` 为 base 既有失败（另 `AC12-CAP-01`）。
 
 `release_status: NOT RELEASE`；AC 位移：无。
+
+---
+
+# R3 重审 — LINT-DEBT-01（`4f5c6ac`；R3 1/2，从 0 起算）
+
+| 项 | 值 |
+|---|---|
+| 风险层 | R3（R2→R3 升级；作者接受） |
+| base / head | `ae5e330` / `4f5c6ac`（code `d6b9264`；`4f5c6ac` 为 R2 记录/证据文件） |
+| 裁决 | **FAIL（R3，3 blockers B2/B3/B4；B1 关闭）** |
+| 轮次 | R3 1/2（升级重置后第 1 轮；R2 不计） |
+| release_status | NOT RELEASE |
+
+## R3-0 B1 复核：关闭
+
+- `evidence/base-210.txt` 与审查者在 base `ae5e330` clean worktree 的复跑一致：**210 issues（errcheck 181 / rowserrcheck 20 / sqlclosecheck 9）**；`plan.md:15-16`、`evidence.md:12-22`、`tasks.md:3-5` 已改为 210；HEAD 的 `make lint`/caps 0 = 0。B1 的关闭判据（documented base 210 + HEAD 0 + commit message 更正记录）满足，**B1 关闭**。
+- 但 `plan.md:16` / `evidence.md:15` 的“152 是首批修复后的剩余数”没有对应日志/commit/ref；它不再是基数，也不能作为可核事实，仅作说明（N8；R3 证据不得引用为证据）。`base-210.txt` 本身无 HEAD/命令头，真值由 `evidence.md:14-22` 绑定且被审查者复跑匹配；建议在 B2 重绑时一并补头。
+
+## R3-1 HEAD `4f5c6ac` 独立复跑
+
+环境同 R2（仓库内 `.tmp` cache、`GOPROXY=off`、`GOFLAGS=-mod=readonly`；`golangci-lint v2.15.0`；`go1.27.1`）。
+
+| 检查 | 结果 |
+|---|---|
+| `golangci-lint run --max-issues-per-linter=0 --max-same-issues=0 --config .golangci.yml ./...` | **0**，exit 0 |
+| `make lint` / `go vet ./...` / `go build ./...` | **0 / 0 / 0** |
+| depth-1 克隆 `4f5c6ac`（base `ae5e330` 缺失）`make lint-new` | **0 / EXIT 0** |
+| `go test -p 1` platform + order/aftersales/inventory/payment/catalog/identity/fulfillment/pricing | order **213.240s ok**；aftersales **仅 AC12 FAIL**；inventory 8.551s / payment 12.802s / catalog 0.396s / identity 0.081s / fulfillment 7.089s / pricing 0.132s 全 ok |
+| base `ae5e330` + caps 0 / AC12 | **210（181/20/9）**；AC12 **FAIL**（base 既有） |
+| Redis `PING` | `-NOAUTH`（依赖测试未跑，作者披露成立） |
+
+**与作者 `serial.txt` 的差异**：作者日志 `serial.txt:1` 的 HEAD 是 **`450b99b`**（code 提交 `d6b9264` 的父提交），不是 code HEAD；`evidence.md:8,32` 却写“绑定 d6b9264”。该日志的通过/失败集合与本次 `4f5c6ac` 复跑一致（order 时间不同：335.252s vs 213.240s），但绑定不成立（见 B2）。
+
+## R3-2 M1–M8 模型核对
+
+| M | 路径 | 所有者/触发 | 与 base 的后置条件（独立核对） | 状态 |
+|---|---|---|---|---|
+| M1 | `platform/outbox:194-253` | Outbox / relay claim | 闭包内 rows 关闭后才 UPDATE/lease；claim 结果/lease/commit 与 base 一致；`rows.Err` → tx rollback，不租约 | 一致；无 rows 错误负例 |
+| M2 | `inventory/ledger_archive.go:36-96`、`inventory/worker.go:22-56` | Inventory / 归档、定时 | 归档闭包；`rows.Err` → 跳过本轮（base 处理 partial list）；下一 tick 重读；成功路径不变 | 一致；无负例 |
+| M3 | `order/worker.go:27-60`、`shortage.go:265-283`、`legacy_resolution_worker.go:47-60,100-110,229-250`、`tcc_*`、`refund_release.go` | Order / 定时、补偿 | worker `rows.Err` → log+跳过；shortage/legacy → 返回错误；无终态写入；下一轮重试 | 一致；无 rows 错误负例 |
+| M4 | `pricing/promotion_repo.go:497-570,638-655`、`quote_cleanup.go:36-63` | Pricing / 结算、清理 | `settlePromotions` 的 `rows.Err` → tx 回滚（base 会把 partial list 提交）；`ReleaseExpired` → 处理前返回；无 partial 结果 | 一致；无负例；与 plan“结果不变”不同（见 B4） |
+| M5 | `seckill/reserve.go:180-228`、`expiry.go:39-54`、`reconcile.go:34-49`、`publish.go:118-140` | Seckill / 准入、对账 | `releaseQualification` 错误仅 log；expiry/reconcile `rows.Err` → 跳过本轮；下一 tick | 一致；Redis 测试未跑 |
+| M6 | `fulfillment/delivery.go:97-114,478-495` | Fulfillment / 自动确认 | 自动确认的 `rows.Err` 在 base 已检查；`enabledCarrierCodes` 的 `rows.Err` → **return nil**（不是“返回错误”），仅错误详情，批次状态不变 | M6 行文不准确（见 B4） |
+| M7 | `aftersales/refund_lines.go:205-217`、`dispute_consumer.go:190-202`（读）；`shortage_consumer.go:277-303`（**tx 写**） | AfterSales / worker、读、退款预留 | 两条读路径 + 一条 tx 写路径的 Close 错误不再返回；`rows.Err` 仍返回迭代错误；tx 写路径在 Close 错误后继续 UPDATE，需后置条件证明/人类接受 | 模型称“三条读路径”不实（见 B4） |
+| M8 | `payment/ac44_test.go`、vet | — / 测试 | 显式构造 `pb.CallbackRequest` 与原 `*cb` 字段等价（`Signature` 基为空）；vet 0 | 一致 |
+
+**可达性/矛盾/死代码**：
+
+- 错误分支可达：`rows.Err` 非 nil 可由驱动/context 错误触发；`enabledCarrierCodes`、`releaseQualification` 分支可达；未发现不可达的新分支。新增 `defer`/二次 `Close` 是冗余安全网（`Rows.Close` 幂等），不是死代码；`listProductsSQL` 末尾的 `return out, rows.Err()` 与已检查的 Err 重复，但非缺陷。
+- **无新增死代码**；happy path 与 base 一致（serial 失败测试 + 本次复跑的通过集合；成功路径的 SQL/状态写入未变）。
+- **无双重关闭/连接复用**：完整遍历时 `Rows.Next()` 返回 false 自动关闭；随后 tx/查询不会在同一连接上带未关 rows；提前 return 由 defer 关闭；已核对 `ledger_archive`/`quote_cleanup` 的 `break` 在 rows 闭包之外；`outbox.claimBatch`/`settlePromotions`/`releasePendingForAfterSaleTx` 的 rows 在后续 tx 操作前结束。
+- **租约/重试计数器**：outbox lease/attempts/next_attempt_at 未改；worker 的 skip 只延迟一个 tick，DB 状态下一轮重读，无租约/重试计数变化；但相对 base 的“处理 partial list”仍是行为差异（见 B4）。
+- **资金/库存/退款结果**：happy path 未见结果变化；错误路径为 fail-closed/no-op+retry；唯一需要额外证明的是 M7 的 tx 写路径在 Close 错误后可能继续 UPDATE（见 B4）。
+
+**矛盾清单**：
+
+1. `plan.md:32` 称“唯一行为差异是 M7 的三条读路径不返回 Close 错误”不实：worker `rows.Err` 跳过、读路径 fail-closed、pricing `rows.Err` 回滚、M6 `enabledCarrierCodes` 返回 nil 也是相对 base 的错误路径差异。
+2. `plan.md:29,58` 称“三条读路径”；`shortage_consumer.go:277-303` 是 `*sql.Tx` 写路径（UPDATE `after_sale_line_ledger`）。
+3. `plan.md:28` M6 写“rows.Err 返回”；`delivery.go:110-112` 实际 `return nil`（无 error 返回）。
+4. `plan.md:24,25,26,27` 的 M2/M3/M4/M5 未写明错误路径相对 base 的“partial vs skip/rollback”后置条件；“成功路径不变”不足以覆盖错误路径。
+5. `evidence.md:8,32` 称 serial 绑定 `d6b9264`；`serial.txt:1` HEAD 是 `450b99b`（B2）。
+6. `plan.md:16`/`evidence.md:15` 的“152 首批剩余”无日志/ref（N8，非基数）。
+
+## R3-3 R3 证据是否满足宪法 12
+
+- **static/shallow/base-210**：足以证明 lint 0、vet/build 0、depth-1 gate 0、base 210；`static.txt`/`shallow.txt` 绑 code `d6b9264`（`4f5c6ac` 为 docs/evidence，代码相同），可接受。`base-210.txt` 内容与复跑一致；缺自包含头，建议随 B2 补。
+- **serial.txt**：绑定不成立（B2）。其内容（order 335.252s、AC12 失败、其余 PASS）与本次 `4f5c6ac` 复跑一致，但日志 HEAD 是 `450b99b`（base 代码），不能证明被测树是 `d6b9264`（86 个 Go 文件 + 测试文件在 `d6b9264` 才提交）。
+- **宪法 12（R3）**：没有针对本 change 改动的错误分支（worker 的 `rows.Err` 跳过、M7 的 Close 错误读/写路径、pricing 的 `rows.Err` 回滚、outbox 的 `rows.Err`）的并发/故障注入或等价负例；现有 serial 失败测试是业务失败（legacy ack/payment、relay publish、AC58 fail-closed、fake refund errors），未映射到 M1–M8 的改动分支，不能直接算“等价负例”；也没有人类书面豁免。**B3**。
+- **Redis/真实 CI/`-race`**：Redis `NOAUTH` 已披露（任务允许跳过）；真实 CI 用 depth-1 本地等效；`-race`/故障注入未跑（R3 高危路径需要，见 B3）。
+- **M7 技术判定**：两条读路径（`refund_lines`、`dispute_consumer`）在完整遍历后忽略 Close 错误**技术可接受**（`Rows.Err` 仍返回迭代错误；Close 后数据已读完）。`shortage_consumer` 的 tx 写路径不能按“读路径”接受：需证明 Close 错误后继续 UPDATE/commit 不会提交 partial/错误结果（或恢复 Close 检查），并把该限制纳入 known limitation（受影响不变量）与人类书面接受。**B4**。
+
+## R3-4 Blockers（关闭判据）
+
+### B2（§5/§8 证据绑定/事实不符）serial.txt 绑的是 `450b99b`，不是 code HEAD
+- 位置：`evidence/serial.txt:1`（`HEAD: 450b99b...`）、`evidence.md:8,32,40`（称绑定 `d6b9264`）；code HEAD `d6b9264`，任务 head `4f5c6ac`。
+- 关闭判据：在 code HEAD（`d6b9264` 或 `4f5c6ac`）重跑 `go test -p 1 ...` 并把 `serial.txt` 的 HEAD/command/date 绑定到该 HEAD；或提供 diff/hash 证明 `450b99b` 工作树内容等于 `d6b9264`；同时给 `base-210.txt` 补 HEAD/base/command 头。修复前会失败的检查：`serial.txt:1` 与 `evidence.md:8` 的 HEAD 对不上。
+
+### B3（宪法 12，R3 证据）缺改动错误分支的并发/故障注入或等价负例，且无人类书面豁免
+- 位置：`evidence.md:34-41,57-61`（证据只列 lint/vet/build/serial/base）；`plan.md:41-48`（AC→检查全是 happy/static）；`evidence.md:43-49`（未覆盖只列 Redis/CI，未列错误分支负例）。
+- 关闭判据：对每个改动错误类给出一个可复跑负例并绑 HEAD——至少：worker `rows.Err` 非 nil 时不处理 partial 列表且下一轮重试（order/inventory）；M7 读路径 `rows.Err` 返回错误、写路径 Close 错误不导致 partial commit；outbox claim 的 `rows.Err` 不租约/不提交；或取得人类书面豁免（范围/期限/受影响不变量）。现有失败测试若确能命中上述分支，可映射并说明；仅“happy path PASS”不足。
+
+### B4（R3 模型矛盾/后置条件）M7 读/写分类与“唯一行为差异”不实，错误路径后置条件未写全
+- 位置：`plan.md:32`（唯一行为差异）、`plan.md:29,58`（三条读路径）、`plan.md:28`（M6 rows.Err 返回）、`plan.md:24-27`（M2–M5 错误路径）、`shortage_consumer.go:277-303`（tx 写路径）、`delivery.go:110-112`（返回 nil）。
+- 关闭判据：修正 M1–M8，使其逐条列出相对 base 的错误路径差异（worker skip、读路径 fail-closed、pricing rollback、M6 nil、M7 Close 错误）及后置条件/所有者/权威/受影响不变量；把 M7 明确为“两条读路径 + 一条 tx 写路径”，写路径给出“不 partial commit”的证明或负例 + 人类书面接受（或恢复 Close 检查），known limitation 同步；删除“唯一行为差异”表述。修复前会失败的检查：plan 文本与 `shortage_consumer.go`/`delivery.go` 的实际返回/写路径对不上。
+
+## R3-5 结论
+
+**FAIL（R3 1/2；B2/B3/B4；B1 关闭）**。B1 已按 210 更正并复核；HEAD `4f5c6ac` 的 lint/vet/build/depth-1 gate 全 0，`go test -p 1` 仅 base 既有 AC12 失败；预审未发现 happy path 的资金/库存/退款结果变化、双关闭、rows 未关复用连接或租约/重试计数器变化。剩余是 R3 证据与模型：serial 绑定（B2）、错误分支负例/豁免（B3）、M7 写路径与模型矛盾（B4）。未覆盖：Redis 依赖测试、真实 CI、`-race`/故障注入、M7 人类接受。`release_status: NOT RELEASE`；AC 位移：无。

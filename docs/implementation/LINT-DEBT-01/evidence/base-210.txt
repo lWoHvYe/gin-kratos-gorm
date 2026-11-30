@@ -1,3 +1,7 @@
+# base: ae5e330
+# worktree: /tmp/gk-base210 (detached, clean)
+# command: golangci-lint run --max-issues-per-linter=0 --max-same-issues=0 --config .golangci.yml ./...
+# result: 210 issues (errcheck 181 / rowserrcheck 20 / sqlclosecheck 9)
 cmd/aftersales/main.go:39:22: Error return value of `database.Close` is not checked (errcheck)
 	defer database.Close()
 	                    ^

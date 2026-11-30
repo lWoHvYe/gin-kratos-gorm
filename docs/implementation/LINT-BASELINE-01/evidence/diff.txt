@@ -1,4 +1,4 @@
-HEAD: f91d6666e8a1e8fae18838e689dca2e116af27f8
+HEAD: 221ec806980519f018582a02a77a78f27dc77436
 
 diff --git a/.github/workflows/go.yml b/.github/workflows/go.yml
 index 3e23e07..9a25695 100644
@@ -36,6 +36,26 @@ index 3e23e07..9a25695 100644
        - name: Vet
          run: go vet ./...
  
+diff --git a/.golangci.yml b/.golangci.yml
+new file mode 100644
+index 0000000..8738f5f
+--- /dev/null
++++ b/.golangci.yml
+@@ -0,0 +1,14 @@
++version: "2"
++
++linters:
++  default: none
++  enable:
++    - errcheck
++    - rowserrcheck
++    - sqlclosecheck
++  exclusions:
++    generated: lax
++    paths:
++      - third_party
++      - vendor
++      - api/gen
 diff --git a/Makefile b/Makefile
 index 3dee20f..8123fac 100644
 --- a/Makefile
@@ -54,9 +74,3 @@ index 3dee20f..8123fac 100644
  verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard
  	@echo "verify: OK"
  
-
- M .github/workflows/go.yml
- M Makefile
-?? .golangci-baseline-counts.txt
-?? .golangci-baseline.txt
-?? .golangci.yml

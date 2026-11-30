@@ -1,5 +1,6 @@
-HEAD: 01b2db13230620c6698dc9e7bf1c943412f8ff25
-date: 2026-11-30T22:21:19+08:00
+HEAD: 221ec806980519f018582a02a77a78f27dc77436
+base: 01b2db13230620c6698dc9e7bf1c943412f8ff25
+date: 2026-11-30T22:21:53+08:00
 cmd: BASE_SHA=01b2db13230620c6698dc9e7bf1c943412f8ff25 make lint-new
 golangci-lint run --new-from-rev="01b2db13230620c6698dc9e7bf1c943412f8ff25" --config .golangci.yml ./...
 0 issues.

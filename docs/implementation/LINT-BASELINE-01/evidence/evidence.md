@@ -5,7 +5,7 @@
 | change_id | LINT-BASELINE-01 |
 | 级别 / 风险层 | 实现变更 / R2 |
 | 依据 | live AGENTS v4.4.0 §2.2；live 宪法 v5.0.0 附录 C5；人类 2026-11-30 书面工具变更决定（`docs/lead/GOV-AB-BALANCE-01/HUMAN-DECISION.md §4`）；C5-LINT-PLAN |
-| base / head | `01b2db13230620c6698dc9e7bf1c943412f8ff25` / WORKTREE（工具文件未提交；提交后重绑 HEAD） |
+| base / head | `01b2db13230620c6698dc9e7bf1c943412f8ff25` / `221ec806980519f018582a02a77a78f27dc77436`（C5 工具提交） |
 | 结论 | 待审 / 未验证（工具接入完成；代码审查未做） |
 
 ## 变更
@@ -24,7 +24,7 @@
 |---|---|---|
 | `golangci-lint version` | v2.15.0 (go1.27.0) | `evidence/version.txt` |
 | `golangci-lint run --config .golangci.yml ./...` | 56 issues（errcheck 50 / rowserrcheck 3 / sqlclosecheck 3）；排除路径命中 0 | `.golangci-baseline.txt`、`evidence/lint-baseline.txt` |
-| `BASE_SHA=f91d666 make lint-new` | 0 issues | `evidence/lint-new.txt` |
+| `BASE_SHA=01b2db1 make lint-new` | 0 issues（C5 diff 无新命中） | `evidence/lint-new.txt` |
 | `BASE_SHA= make lint-new` | exit 2（guard） | 本地复跑 |
 
 ## 测试范围
@@ -53,7 +53,7 @@
 | 既有 56 命中未修 | lead | 2026-12-31 | 只记录，不阻断本 change；后续 hardening |
 | 生成物/第三方排除规则 | lead | 2026-12-31 | 已配置 `linters.exclusions.paths` + `generated: lax`；baseline 对它们命中 0 |
 | CI 未实跑 | lead | 2026-12-15 | 本地命令已验证；合并前由 CI 复跑 |
-| 工作树未提交 | lead | 提交前 | 证据绑定 base + worktree；提交后重绑 HEAD；本地 prebuilt go1.27.0 vs CI setup-go 1.27.1，linter 版本同为 v2.15.0 |
+| 工作树/提交绑定 | lead | 2026-12-15 | 已提交 `221ec80`；本地 prebuilt go1.27.0 vs CI setup-go 1.27.1，linter 版本同为 v2.15.0 |
 
 ## 复审轮次
 
@@ -61,4 +61,5 @@
 |---|---|---|
 | plan round 1 | B-B1…B-B4 | FAIL；B-B1 无 Spec/工具决定 |
 | plan round 2 | 人类批准工具变更 + plan 修正 | SCOPED-PASS；B-B2 两处实施前修正 |
-| code round 1 | 本证据/工具接入 | 待审 |
+| code round 1 | 本证据/工具接入 | FAIL（P2/P3/P1）；已补 exclusions/版本/提交绑定 |
+| code round 2 | 本证据/工具接入 | 待审 |

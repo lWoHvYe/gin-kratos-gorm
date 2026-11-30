@@ -1,4 +1,4 @@
-# HEAD: 01b2db13230620c6698dc9e7bf1c943412f8ff25
+# HEAD: 221ec806980519f018582a02a77a78f27dc77436
 # golangci-lint: v2.15.0
   50 errcheck
    3 rowserrcheck

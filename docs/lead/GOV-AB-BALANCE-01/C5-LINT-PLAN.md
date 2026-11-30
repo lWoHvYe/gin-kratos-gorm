@@ -5,13 +5,13 @@
 | change_id | LINT-BASELINE-01 |
 | 级别 / 风险层 | 实现变更 / R2 |
 | 阶段 | plan（本文件只写计划；不改代码） |
-| 依据 | live AGENTS v4.2.0 §2.2；live 宪法 v4.1.0 附录 C5；人类 2026-11-30 工具变更决定（`HUMAN-DECISION.md §4`） |
+| 依据 | live AGENTS v4.4.0 §2.2；live 宪法 v5.0.0 附录 C5；人类 2026-11-30 书面工具变更决定（`HUMAN-DECISION.md §4`） |
 | 状态 | 人类已批准为工具变更；可启动实现；Live 代码/CI 未动 |
 
 ## 0. 准入
 
 - 人类 2026-11-30 在会话中批准整体方向；round 2 后追加选择“现在批准为工具变更（按 C5-LINT-PLAN）”，见 `HUMAN-DECISION.md §4`。
-- 本批准是 AGENTS 2.2 的书面工具变更决定，**不依赖未批准的 draft A**；批准范围：工具、启用 linter、CI 门禁、回滚方向。
+- 本批准是**人类书面工具变更决定**（AGENTS 2.2 本身没有工具路由；本决定是例外记录，依据 `HUMAN-DECISION.md §4`），**不依赖未批准的 draft A**；批准范围：工具、启用 linter、CI 门禁、回滚方向。
 - 不改业务行为/AC/契约；只新增静态检查与 CI 门禁。
 
 ## 1. 目标与非目标
@@ -41,13 +41,12 @@ linters:
     - errcheck
     - rowserrcheck
     - sqlclosecheck
-issues:
-  exclude-dirs:
-    - third_party
-    - vendor
-    - api/gen
-  exclude-files:
-    - ".*_gen\\.go$"
+  exclusions:
+    generated: lax
+    paths:
+      - third_party
+      - vendor
+      - api/gen
 ```
 
 - 生成物/第三方不纳入；`errcheck` 在测试/生成代码的误报只允许加精确排除，不允许关闭 linter 或 `continue-on-error`。
@@ -58,12 +57,15 @@ issues:
   ```make
   lint:
   	golangci-lint run --config .golangci.yml ./...
+  lint-new:
+  	@case "$(BASE_SHA)" in ""|0000000000000000000000000000000000000000) echo "BASE_SHA required"; exit 2;; esac
+  	golangci-lint run --new-from-rev="$(BASE_SHA)" --config .golangci.yml ./...
   ```
 - **决定**：`make verify` **不包含** lint（避免本地无工具时 verify 失败）；CI 单独跑 `make lint`，失败即失败。
 - `.github/workflows/go.yml` 新增 lint step：
   1. 安装 v2.15.0；
-  2. `make lint`；
-  3. 只用 `make lint` 的退出码，不加 `continue-on-error`。
+  2. `make lint-new`；
+  3. 只用 `make lint-new` 的退出码，不加 `continue-on-error`。
 - 本地开发：`make lint` 可选；CI 是门禁。
 
 ## 4. 基线与新命中口径
@@ -72,18 +74,18 @@ issues:
 - 全量基线命令：
   ```bash
   set +e
-  golangci-lint run --config .golangci.yml ./... > /tmp/lint-baseline.txt 2>&1
+  golangci-lint run --config .golangci.yml ./... > .golangci-baseline.txt 2>&1
   rc=$?
   set -e
-  if [ "$rc" -gt 1 ]; then echo "golangci-lint tool failure: $rc"; cat /tmp/lint-baseline.txt; exit "$rc"; fi
+  if [ "$rc" -gt 1 ]; then echo "golangci-lint tool failure: $rc"; cat .golangci-baseline.txt; exit "$rc"; fi
   # rc 0 = clean, 1 = issues; 计数按 linter 标签，不按日志总行数
-  grep -oE '\([a-z0-9]+\)$' /tmp/lint-baseline.txt | tr -d '()' | sort | uniq -c > /tmp/lint-baseline-counts.txt
-  cat /tmp/lint-baseline-counts.txt
+  grep -oE '\([a-z0-9]+\)$' .golangci-baseline.txt | tr -d '()' | sort | uniq -c > .golangci-baseline-counts.txt
+  cat .golangci-baseline-counts.txt
   ```
 - 新命中命令：
   ```bash
   BASE="${BASE_SHA:-$(git merge-base HEAD origin/main 2>/dev/null || true)}"
-  if [ -z "$BASE" ]; then echo "base sha required"; exit 2; fi
+  case "$BASE" in ""|0000000000000000000000000000000000000000) echo "base sha required"; exit 2;; esac
   golangci-lint run --new-from-rev="$BASE" --config .golangci.yml ./...
   ```
 - CI 中 `BASE_SHA` 取 `${{ github.event.pull_request.base.sha }}`，push 取 `${{ github.event.before }}`；为空即失败，不用 `HEAD^` 猜。
@@ -91,8 +93,8 @@ issues:
 
 ## 5. 证据
 
-- 命令、版本 `golangci-lint version`、HEAD、`/tmp/lint-baseline.txt`、计数文件。
-- `make lint` 本地 PASS；CI lint step PASS。
+- 命令、版本 `golangci-lint version`、HEAD、`.golangci-baseline.txt`、`.golangci-baseline-counts.txt`。
+- `make lint-new` 本地 PASS（新命中 0）；`make lint` 只记录基线（既有 56，不是 PASS）；CI lint step PASS。
 - 至少一个“修复前会失败”的样例（例如 `rows.Next` 后缺 `rows.Err`）被 lint 捕获；不伪造。
 - 不声称“全仓零问题”；只声称“新增命中为 0”。
 

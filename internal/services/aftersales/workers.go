@@ -752,6 +752,26 @@ func buildRefundAdmissionRequest(refundID, orderNo, groupNo, source string, amou
 		}
 		goods += line.GetGoodsCent()
 	}
+	// AC-12: the order-level captured remainder caps the computed line amount.
+	// Cap the line composition in line order (the same order the refund worker
+	// caps the paid lines) so the admission request still satisfies
+	// sum(lines)+freight == amount_cent.
+	if goods > amount {
+		remaining := amount
+		goods = 0
+		for _, line := range lines {
+			lineGoods := line.GetGoodsCent()
+			if lineGoods > remaining {
+				lineGoods = remaining
+			}
+			if lineGoods < 0 {
+				lineGoods = 0
+			}
+			line.GoodsCent = lineGoods
+			remaining -= lineGoods
+			goods += lineGoods
+		}
+	}
 	freight := amount - goods
 	if freight < 0 {
 		return nil, apperr.Failed("after-sale refund lines exceed the effective amount").

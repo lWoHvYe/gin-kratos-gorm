@@ -1,0 +1,13 @@
+HEAD: 5f043ff1d04eb89b68e77f58c830a4c7b4c035c6
+date: 2026-12-01T03:23:29+08:00
+--- go test aftersales
+ok  	gin-kratos-gorm/internal/services/aftersales	36.544s
+TEST_EXIT=0
+--- make lint
+golangci-lint run --config .golangci.yml ./...
+0 issues.
+LINT_EXIT=0
+--- go vet
+VET_EXIT=0
+--- go build
+BUILD_EXIT=0

@@ -1,3 +1,18 @@
+### 2026-12-01 审查: OPS-TOOL-01 - refund-ops 服务端 admin RPC 重写（R3 2/2 FAIL；8 剩余 blocker；2-FAIL 停止）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ops-tool-adr`（独立；未参与写作；见 `docs/implementation/OPS-TOOL-01/evidence/review.md` 的 “R3 2/2 复审”节）
+- 级别: 契约变更（ADR）; 阶段: Spec; base..head: `de56421..57eb266`（round 1 `b583045`；0.2 `45379b8` + `57eb266`；`57eb266` 仅 ADR）
+- Spec 和 ADR: `docs/adr/0015-refund-ops-tool.md` 0.2（107 行）；ADR-0007 Rev 2.3 §4.1/§5.6/§8/§9/§12.5.1、`0007-amd1-addendum-ops-manual.md` 1.0/errata 1.1、`docs/ops.md` PAY-OPS-REPLAY-01、SPEC-0002 AC-61/62/69/71/72、现有 Order/AfterSales/Identity schema、`ReleaseRefundCommitment`
+- 结论: **FAIL（R3 2/2；8 剩余 blocker；2-FAIL 停止）**——**B10 完全关闭**：§7.1 精确取代 `docs/ops.md`/addendum、工具为主、紧急 SQL 回退至 2026-12-31、AC-27A 不变、AC 不自动升级；**B1/B2/B5/B6/B8 部分关闭**；**B3/B4/B7/B9 未关闭**。剩余 **R1** 跨服务：§1 `:24` “Order 在 admin 事务编排中调用 AfterSales” + §4.1 `:45` “AfterSales `SELECT ... FOR UPDATE` 锁 task”无法跨 RPC/两库保持，ADT 无 service 鉴权/暴露边界，`AdminClearRefundReviewMirror` 无定义；**R2** re-arm：§4.1 `:45` 只“task 保持 PENDING”，无 `attempts=0`/lease 清空，S6 未要求 `order_no+group_no` 精确组证明，CAS 后 action 崩溃按 `:46` 永久缺失；**R3** abandon：§4.2 `:52` 把 `refund_applications PENDING/PROCESSING→FAILED_PERMANENT`，但 `PROCESSING` 是 TCC 已准入待付款状态（`tcc_settlement.go:47`），且无 version CAS/lease，缺 `after_sale_logs`/batch `last_error`；**R4** release：§3 `:37` 授权消费“同一 Order tx” vs §4.3 `:59` “包装既有 release”，`ReleaseRefundCommitment` 自开事务（`refund_commitment_release.go:92`），可能出现授权已用未释放；**R5** 身份：仍无 `revoked_at`/`op_id`/`reviewed_at`，`AdminAuthorize` 单调用者填 authorizer/reviewer，审批真实性未定义；`users.status=active` 与实际 `ACTIVE` 不一致；**R6** 审计：`AdminClearRefundReviewMirror` 未定义，authorizations/claims 可删，ticket/owner 校验未落；**R7** AC：`refund_review_claims` 无 claim RPC，`REPLAY` 无 replay RPC，`AdminRefundRecon` 在 Order 但 AC-61 的 Payment/intent/非生效捕获无 Payment 读契约；AC-72 只有 `claimed_at`/“SLA 视图”，无逾期升级动作；**R8** B1：`0026`/`0005` 号已释放，但 ADR 仍无 DDL（PK/UNIQUE/CHECK/索引/回滚）。`release_status: NOT RELEASE`
+- 内容: 0.2 改为服务端 admin RPC（CLI 只调 RPC）、Order/AfterSales 所有权、`0026`+`0005`、`refund_ops_authorizations/actions/claims`、D-24 角色矩阵、`used_at` CAS、W1–W5、AC 六类对账、§7.1 取代；仅 ADR 改动，无 `internal/`/`migrations/`/`api/`/`specs/` 变更
+- 验证: 只读核对：`552bc32..57eb266` 仅 ADR；`migrations/order` 最大 0025、`migrations/identity` 最大 0004（0026/0005 未占用）；新 `Admin*` RPC 仅文档、无 Go/proto；`refund_applications.PROCESSING` 存在、`after_sale_refund_tasks` 无 version、`refund_commitment_releases` 已有 D-24 字段；未运行测试/CLI/迁移（Spec 阶段无实现，不声称通过）
+- 阻断项: 总 8 剩余（R1 跨服务事务/信任；R2 re-arm 复位/S6/action；R3 abandon PROCESSING/version；R4 release 事务；R5 撤销/op_id/审批；R6 AdminClear/审计删除；R7 claim/replay/Payment/AC-72；R8 DDL 约束）
+- 已知限制（owner/expiry）: 无（ADR 未批准；不把 blocker 转 known limitation）
+- 待办: **2-FAIL 停止/分类/重置**（review-task §6/宪法 9/20；不得第三版局部补丁）；人类/架构裁决 R1 跨服务一致性/服务鉴权、R5 授权撤销/审批真实性、R7 Payment 对账/claim/replay/AC-72 升级归属；作者按 report §12 R1–R8 关闭判据修复并重跑 M1–M10；人类批准 ADR 前不得进入 plan/tasks/实现
+- 取代: 无（不取代 round 1 记录；round 1 FAIL 保留在其下方）
+- AC 位移: **无**（AC-61/62/69/71 `有引用 -> 有引用`；AC-72 仅后端段 `已验证` 保持、整体不升级；AC-27A 仍 historical/AC-REF；ADR §7.1 明确不自动升级）
+- 风险层/模型/轮次: R3; 模型: round 1 M1–M10 + 本轮 R1–R8 剩余项；轮次: **R3 2/2（第二次 FAIL；2-FAIL 停止）**; 升级: 无; 未决: 0 个 `[NEEDS CLARIFICATION]` 标签；3 个人类/架构裁决（R1/R5/R7）+ 8 剩余 blocker
+
 ### 2026-12-01 审查: OPS-TOOL-01 - refund-ops 人工运维工具（R3 1/2 FAIL；10 blocker）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ops-tool-adr`（独立；未参与写作；见 `docs/implementation/OPS-TOOL-01/evidence/review.md`）

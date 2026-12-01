@@ -287,3 +287,170 @@
 | `grep` batch/task schema | `refund_batches`/`refund_applications` 在 `migrations/order/`；`after_sale_refund_tasks` 在 `migrations/aftersales/` |
 | `grep` release table | `refund_commitment_releases` 已有 D-24 字段/UNIQUE/CHECK |
 | 单元/集成/CLI 运行 | **未运行**：Spec 阶段无实现；本报告不声称测试通过；不冒充 HEAD 证据 |
+
+---
+
+# R3 2/2 复审 — OPS-TOOL-01（ADR-0015 0.2）
+
+| 项 | 值 |
+|---|---|
+| change_id | `OPS-TOOL-01` |
+| 级别 / 阶段 | 契约变更（ADR）/ **Spec** |
+| 风险层 | **R3**（维持；不降级） |
+| base / head | `de56421` / `57eb26646a1bb2f249e66c4224a715ada8ed18a0`（`57eb266`） |
+| 复审对象 | `docs/adr/0015-refund-ops-tool.md` 0.2（107 行；`45379b8` + `57eb266`；`b583045` 为 round 1 FAIL 记录） |
+| 审查者 | `reviewer-ops-tool-adr`（独立；未参与写作；只读；只追加本报告与台账） |
+| 裁决 | **FAIL（R3 2/2；1/10 完全关闭、5/10 部分关闭、4/10 未关闭；8 个剩余 blocker）** |
+| 轮次 | **R3 2/2（第二次 FAIL；按 review-task §6/宪法 9/20 停止，不进入第三版局部补丁）** |
+| release_status | **NOT RELEASE** |
+| AC 位移 | **无**：AC-61/62/69/71 仍 `有引用`；AC-72 仅后端段 `已验证`、整体不升级；AC-27A 仍 historical/AC-REF |
+
+> **复审范围**：`552bc32..57eb266` 的 ADR-0015 0.2，以及其与 round 1 B1–B10 关闭判据、ADR-0007 Rev 2.3 §4.1/§5.6/§8/§9/§12.5.1、`0007-amd1-addendum-ops-manual.md` 1.0/errata 1.1、`docs/ops.md` PAY-OPS-REPLAY-01、SPEC-0002 AC-61/62/69/71/72、现有 Order/AfterSales/Identity schema 与 `cmd/refund-commitment-release`/`ReleaseRefundCommitment` 的关系。**未覆盖**：`cmd/refund-ops`/admin RPC 实现（尚不存在）、真实 MySQL/NATS/身份库演练、BFF、告警部署、生产。Spec 阶段不要求代码证据；未运行测试，不声称通过。
+
+## 10. 复审事实（独立核对 0.2）
+
+| # | 事实 | 位置/命令 | 对 0.2 的意义 |
+|---|---|---|---|
+| G1 | ADR 0.2 使用 `migrations/order/0026_refund_ops.sql` 与 `migrations/identity/0005_ops_roles.sql`；Order 当前最大 `0025`、Identity 当前最大 `0004`，两者均未占用 | `ls migrations/order`；`ls migrations/identity` | B1 的**编号冲突**已解决；但 ADR 仍未给出 DDL（PK/UNIQUE/CHECK/索引/回滚） |
+| G2 | ADR 0.2 的新 RPC 只存在于文档；仓库无 `AdminRefundReviewQueue`/`AdminAbandon...` 等 Go/proto 定义 | `grep -rn 'AdminRefund|AdminAbandon|AdminClear|AdminAuthorize' --include='*.go' --include='*.proto'` → 仅 ADR | Spec 阶段允许未实现；但 RPC 请求/响应/错误/服务鉴权仍未定义 |
+| G3 | `refund_applications.state` 含 `PROCESSING`，且 `PROCESSING` 是 TCC **已准入、等待付款**的状态，不只是“待处理” | `migrations/order/0017_refund_batch_ledger.sql:55,68-69`；`internal/services/order/tcc_settlement.go:47`；`tcc_admission.go:198-210` | ADR §4.2 把 `PENDING/PROCESSING` 一起置 `FAILED_PERMANENT` 会覆盖已准入/待付款申请（见 R3） |
+| G4 | `after_sale_refund_tasks` **没有 `version` 列**；第三维是 `status/lease_owner/lease_until/attempts` 的行锁 | `migrations/aftersales/0010_settlement_protocol.sql:88-102`；`docs/ops.md:1135-1138` | ADR §5 W3 写“task version CAS”不成立；§4.2 的“lease/CAS”也未落到具体条件（见 R1/R2/R3） |
+| G5 | `ReleaseRefundCommitment` 在 `internal/services/order/refund_commitment_release.go:92` **自己 `BeginTx`**；ADR 说“包装既有 D-24 release”同时说授权在同一 Order tx 原子消费 | `refund_commitment_release.go:92-196`；ADR §3 `:37`、§4.3 `:59` | 授权消费与既有 release 不能天然同事务；若先消费再调用 release，崩溃会留下“授权已用、未释放”（见 R4） |
+| G6 | `refund_review_claims` 表存在但 ADR 没有 claim RPC/命令；`REPLAY` 在 action 枚举中但 RPC 列表没有 replay；`AdminClearRefundReviewMirror` 只有名字、无语义/授权 | ADR §1 `:21-22`、§2 `:31`、§3 `:36`；`grep 'AdminClaim|AdminReplay'` → 无 | AC-72 认领与 AC-61 人工 replay 仍不可达（见 R7） |
+| G7 | `AdminRefundRecon` 属于 Order，但 AC-61 的 Payment `captured/refunded`、intent 已收未 PAID、非生效捕获需要 Payment 事实；Order 现有 Payment port 无全局 list（仅 `GetIntent`/`ListOrderIntents`/`GetRefundByKey`） | `internal/services/order/ports.go:24-37`；ADR §7 `:86` | 六类对账中至少三类没有定义可用的 Payment 读契约/owner（见 R7） |
+| G8 | `refund_ops_authorizations` 仍无 `op_id`、`revoked_at`、`reviewed_at`；`users.status` 实际枚举为大写 `ACTIVE` | ADR §2 `:29,32`；`migrations/identity/0001_init.sql:7`；`docs/ops.md:966-978` | B6/B8 的撤销、一单一执行者、复核时间/审批真实性仍未闭合（见 R5/R6） |
+| G9 | 0.2 没有新增代码/迁移；`b583045` 仅 round 1 evidence/ledger，`45379b8`/`57eb266` 仅 ADR | `git diff --name-status 552bc32..57eb266` | 本轮是纯 Spec 复审；不要求代码证据，也不能以“未实现”解释契约缺口 |
+
+## 11. B1–B10 关闭核对
+
+| # | round 1 关闭判据（摘要） | 0.2 证据 | 结论 |
+|---|---|---|---|
+| B1 | 下一个未占用迁移号 + 完整 DDL（PK/UNIQUE/CHECK/索引）+ 顺序/回滚 | `0026`/`0005` 号未占用；ADR 仍只有字段清单，无 DDL/CHECK/索引/回滚 | **部分关闭**：编号关闭；DDL 未满足（R8） |
+| B2 | 表级 writer 矩阵；CLI 不跨库；决定 RPC/直写；保留 AfterSales 所有权 | §1 改为 CLI 只调 RPC；Order/AfterSales 表归属正确；batch 保持 `MANUAL_HOLD` | **部分关闭**：所有权方向关闭；RPC 鉴权/信任/跨服务事务仍未定义（R1） |
+| B3 | 逐路径 re-arm 状态表；errata 顺序；version 单调；S6/终态/CAS；W3 恢复 | `version=version+1`；先 Order 锁/CAS 后 task；不清 `last_error` | **未关闭**：task 无 `attempts/lease` 重置、无 S6 精确组证明、CAS 后 action 崩溃恢复仍缺（R2） |
+| B4 | ordinary/TCC 分开；batch 保持 `MANUAL_HOLD`；task/app 前置/CAS/日志/授权 | batch 保持 `MANUAL_HOLD`，只 app→`FAILED_PERMANENT`；有 `owner_approval_ref` | **未关闭**：app 覆盖 `PROCESSING`、无 version CAS/lease；task 无 version；缺 `after_sale_logs`/batch `last_error`（R3） |
+| B5 | AC-62 两类触发；授权权威/事务；ordinary N-2；包装接口 | 两类触发写明；ordinary N-2 保留；`refund_commitment_releases` + action | **部分关闭**：触发关闭；授权消费与 release 事务/权威未闭合（R4） |
+| B6 | 角色矩阵；`ACTIVE`；撤销；24h；原子消费；`op_id`；双人精确 | 新增 `ops`/`finance`；`used_at` CAS；24h；≥100000 reviewer；角色矩阵 | **部分关闭**：无 `revoked_at`、`op_id`、`reviewed_at`/审批真实性；`active` 大小写（R5） |
+| B7 | 附录 B 五窗口；W4 真实路径；`op_id`/单执行者；两库部分提交 | W1–W5 重写；有 action 唯一与行锁 | **未关闭**：W4 是两库部分提交而非“取消/确认竞态”；“action 记录每步”与单行 action 矛盾；task version CAS 错误（R1/R6） |
+| B8 | 保留 canonical；三表追加/删除保护；唯一 action；`op_id` | re-arm 不清 `last_error`；action 只追加 + `UNIQUE(authorization_id,action)`；admission/action 不删除 | **部分关闭**：`AdminClearRefundReviewMirror` 无定义；authorizations/claims 可删；无 `op_id`；ticket/owner 校验未落（R6） |
+| B9 | AC-61 全 clause/replay；AC-72 24h/7d/升级；AC-62 两类；证据/owner/expiry | AC-61 六类对账；AC-72 owner/claim/SLA 字样；5 行 AC 表有 owner/expiry | **未关闭**：claim/replay 无 RPC；Payment 对账无契约；AC-72 无升级动作；无 clause→检查→证据计划（R7） |
+| B10 | 精确取代；人工 SQL 回退；AC 不升级 | §7.1 明确批准后改 `ops.md`/addendum；回退至 2026-12-31；AC-27A 不变；AC 不自动升级 | **关闭**（本 ADR 的取代/过渡文本满足 round 1 判据） |
+
+## 12. 剩余 blocker（R1–R8）
+
+### R1（B2/B7，跨服务事务/信任）— “Order 在 admin 事务编排中调用 AfterSales”与跨服务行锁不可实现；AfterSales admin RPC 无服务鉴权
+
+- **位置**：ADR §1 `:24`；§4.1 `:45`；§5 W4 `:69`。
+- **事实**：
+  - §4.1 写“② AfterSales `SELECT ... FOR UPDATE` 锁 task → ③ Order CAS → ⑤ AfterSales task 更新”。AfterSales RPC 若在自己的事务中返回，行锁在返回时释放；Order 不能持有一个 AfterSales 数据库事务跨 RPC/Order 事务。ADR 没有 DTM/Saga、lease/fencing、outbox 或 AfterSales-owned 持久命令，只有 action 表（且 action 最后写）。这是把 round 1 已批准 runbook 的“持锁到 task 更新”直接搬到两个服务上，但事务边界不成立。
+  - §1 说 AfterSales RPC 是“内部命令”，但没有服务身份/鉴权（mTLS/JWT/service role）、是否对外暴露、请求/响应/错误码。若 `AdminAbandonRefundTask`/`AdminClearRefundReviewMirror` 可被任何 admin 直接调用，会绕过 Order 授权；若只允许 Order 调用，又没有定义 AfterSales 如何验证调用者。
+  - `AdminClearRefundReviewMirror` 在 RPC 列表中但无任何语义；对一个“不能清 canonical”的模型是危险的未定义写 API。
+- **影响**：资金/状态机的跨服务一致性、权限/信任边界不可验证；可能出现 task 已改、admission 未改，或反之；违反宪法 7/9/12、附录 C1/C2。
+- **关闭判据**：定义 Order→AfterSales 的服务身份/鉴权与内部 RPC 暴露边界；为每个 RPC 给出请求/响应/错误和幂等键；明确跨服务一致性机制（AfterSales-owned 命令/lease/outbox/DTM 或等价的持久编排），不得假设跨服务行锁；给出 W4 的每步持久记录与补偿/重试；定义 `AdminClearRefundReviewMirror` 的调用者、前置、后置与禁止条件（或删除该 RPC）。
+
+### R2（B3，re-arm）— task 未被真正复位；S6 组证明不精确；CAS 后 action 缺失无恢复
+
+- **位置**：ADR §4.1 `:44-46`；§5 W3 `:68`。
+- **事实**：
+  - §4.1 ⑤ 只说“task 保持 PENDING”，没有 `attempts=0`、`lease_owner=''`、`lease_until=NULL`；若 task 已到重试上限或 lease 被占，worker 不会重新驱动，re-arm 实际是 no-op。`after_sale_refund_tasks` 无 version，ADR §5 的 “task version CAS” 不成立。
+  - 前置只有“真实 S6 证据 + 授权 + 工单 + 未过期；task/批次已认领”；没有要求 S6 精确匹配 `order_no+group_no`、接受 `CANCELLED`/`SHIPPED` 的 Fulfillment-owned 记录、拒绝错组/伪造；与 AC-27-NOWB-01/`docs/ops.md:1049-1099` 不一致。
+  - §4.1 ③ CAS 成功后 ④ 写 action；若崩溃，重跑按 `:46` “admission 已非 REVIEW 时不再写 action”，action 永久缺失；W2 说“查 authorization_id 的 action”，不存在。没有说明 action 与 CAS 同一 Order tx，或补写 action 的恢复。
+- **影响**：re-arm 可能不驱动复核（task 仍被 lease/attempts 卡住）；S6 错组可能写错组；审计缺失；违反 AC-69/71、附录 C1。
+- **关闭判据**：明确 task 更新的完整后置（status/attempts/lease/last_error 保留）与无 version 时的行锁/CAS 方式；S6 精确组证明与拒绝规则；action 与 CAS 的同事务或可证明的补写/幂等恢复；W3 的重试在 action 缺失时不丢审计；补对应负例。
+
+### R3（B4，abandon）— 把已准入 `PROCESSING` 申请置 `FAILED_PERMANENT`；无 app version CAS/lease；缺审计
+
+- **位置**：ADR §4.2 `:51-54`。
+- **事实**：
+  - §4.2 ③ 写 `refund_applications PENDING/PROCESSING→FAILED_PERMANENT`，但 `PROCESSING` 是 TCC 已准入、等待付款的状态（G3）。已批准 runbook 只允许 `state='PENDING' AND version=?`，RowsAffected=1；ADR 既扩大状态集合，又省略 version CAS/lease，可能把已准入/在途付款申请标记为永久失败。
+  - `after_sale_refund_tasks` 无 version；“lease/CAS”没有给出具体谓词；未要求 `after_sale_logs`；TCC 的 `refund_batches.last_error` canonical 保留未写。
+  - action ⑤ 最后写；若 task 先提交、action 未写/Order app 失败，W4 说“按 action 表逐步重试”，但 action 不存在，无法按步恢复。
+- **影响**：状态机/资金风险（已准入组被中止）；审计/恢复无主；违反 AC-62/71、附录 C2。
+- **关闭判据**：只允许 `PENDING`（或明确论证并批准 `PROCESSING` 的安全条件）；app 使用 `version` CAS + RowsAffected=1；task 使用明确的行锁/lease 条件并保 `last_error`；写 `after_sale_logs`/`refund_batches.last_error`；为两库每步提供可重放记录（action 或等价）与失败后的唯一恢复所有者。
+
+### R4（B5，release）— 新授权消费与既有 release 是两套事务；仍可能“授权已用、未释放”
+
+- **位置**：ADR §3 `:37`；§4.3 `:59`。
+- **事实**：§3 说每个 action RPC 在“同一 Order tx”内 `used_at` CAS；§4.3 说“包装既有 D-24 release”。现有 `ReleaseRefundCommitment` 自己 `BeginTx`（G5），不能加入外层事务；若 RPC 先消费 `refund_ops_authorizations` 再调用它，release 失败/崩溃会留下已消费授权且未释放，重试被 `used_at` 拒绝。ADR 未定义两表（`refund_ops_authorizations` 与 `refund_commitment_releases`）的权威/同事务/补偿。
+- **影响**：AC-62 资金释放可能不可重试或授权丢失；双表审计可能不一致；违反 AC-62/D-24。
+- **关闭判据**：明确 release 的唯一事务边界（同库同 tx 的原子消费+release，或可证明的 saga/补偿与重试键）；明确 `refund_ops_authorizations` 与 `refund_commitment_releases` 的唯一权威和幂等关系；在“授权消费后 release 失败”场景给出恢复所有者与零/非零变更结果；回归 D-24 两类触发与 ordinary N-2。
+
+### R5（B6，身份/权限）— 无撤销、无 `op_id`、无 `reviewed_at`/审批真实性；`active` 大小写
+
+- **位置**：ADR §2 `:29,32`；§3 `:36-38`。
+- **事实**：授权表仍无 `revoked_at`（AC-62 要求“过期/被撤销”都拒绝）；仍无 `op_id`（runbook `:978` 一单一执行者）；无 `reviewed_at`/审批时间；`users.status=active` 与实际枚举 `ACTIVE`（G8）不一致，虽 MySQL 默认大小写不敏感也不应作为契约写法。`AdminAuthorizeRefundAction` 由单一调用者填写 `authorizer_id/reviewer_id`，ADR 没有定义这些人如何分别同意/认证，只做角色查询；D-24 的“授权人/复核人”真实性未被工具证明。
+- **影响**：撤销/越权/一单多执行者/审批真实性无法验收；AC-62/D-24 权限矩阵仍不完整。
+- **关闭判据**：增加撤销状态/路径并在 action 前检查；`op_id` 唯一；`reviewed_at`/审批来源；明确 authorizer/reviewer 的独立认证/同意方式（或人类接受的 ticket-only 限制）；使用实际枚举 `'ACTIVE'`；给角色/撤销/过期/同人拒绝的负例。
+
+### R6（B8，审计/防篡改）— `AdminClearRefundReviewMirror` 未定义；authorizations/claims 无删除/更新保护；`op_id`/ticket/owner 校验缺
+
+- **位置**：ADR §1 `:22`；§2 `:30-31`；§8 `:107`。
+- **事实**：`AdminClearRefundReviewMirror` 只出现在 RPC 列表，没有前置/后置/调用者；名字暗示可能清 mirror，与“re-arm 不清 canonical”冲突。`refund_ops_actions` 有 DB 禁止 UPDATE/DELETE，但 `refund_ops_authorizations`/`refund_review_claims` 没有禁止删除/变更历史；`op_id`、`ticket=RVW:<refund_id>`、`owner_approval_ref` 的必填/格式仍只是字段名。action 的 `UNIQUE(authorization_id,action)` 已解决重复 action，但 W4 的“每步 action”仍与单行 action 矛盾。
+- **影响**：canonical/审计可被删除或误解；AC-72 可追溯性不成立；W4 恢复无依据。
+- **关闭判据**：删除或完整定义 `AdminClearRefundReviewMirror`（不得清 canonical；明确谁可调用/何时）；authorizations/claims 的删除/更新边界与 DB 授权；`op_id`、ticket/owner 的校验；W4 用可区分的每步记录或明确单一 action 的补偿语义。
+
+### R7（B9，AC 映射/证据）— 无 claim/replay RPC；Payment 对账无契约；AC-72 无升级动作；AC 覆盖仍非 clause 级
+
+- **位置**：ADR §1 `:21-22`；§3 `:36`；§7 `:86-90`。
+- **事实**：
+  - `refund_review_claims` 无 claim RPC；`REPLAY` 在 action 枚举中但无 replay RPC；AC-61 的人工重放入口仍缺（W5 只说“不做自动收敛”）。
+  - `AdminRefundRecon` 在 Order，但 AC-61 的 Payment captured/refunded、intent 已收未 PAID、非生效捕获需要 Payment 事实；现有 Payment port 只有按订单/支付单查询（G7），ADR 没有 Payment admin RPC/分页/时间窗/失败语义，六类对账不可判定。
+  - AC-72 只有 `claimed_at` 和“SLA 视图/查询”，没有逾期升级事件/负责人/动作；`REVIEW-REQUIRED-ALERTS-01` 仍 DEFERRED；`SLA 视图` 不满足“IF 逾期 THEN 升级”的 SHALL。
+  - §7 仍是 5 行 AC 级摘要，没有 clause→RPC/检查→证据→未覆盖→owner/expiry；AC-61 六类虽列名但无每类输入/差异判定/重放格式。
+- **影响**：AC-61/72 仍不可验收；claim 表不可达；replay 不可达；可能再次以“ADR 已覆盖”跳过关键分支。
+- **关闭判据**：增加 claim/replay RPC 与 action 语义（或明确另立 change_id/owner/expiry）；给 Payment 对账的只读 RPC/时间窗/分页/错误/fail-closed 契约；AC-72 的 24h/7d 升级事件、负责人/记录/告警（部署仍可 DEFERRED 但语义要在本 ADR 或另立）；AC-61 六类的每类检查/证据/未覆盖；不声称 AC 升级。
+
+### R8（B1，迁移/DDL）— 迁移号已修正，但 schema 约束仍不足以评审
+
+- **位置**：ADR §2 `:28-32`；§6 `:77`。
+- **事实**：`0026`/`0005` 号未占用（G1），编号冲突关闭；但 ADR 只列字段，没有 `0026_refund_ops.sql` 的 PK/UNIQUE/CHECK/索引、`action`/`amount_cent`/`expires_at`/`owner_approval_ref` 条件、identity role seed 的 id/唯一键、回滚/保留审计 DDL；`refund_ops_authorizations` 的 `ticket`/`owner_approval_ref` 等只是字段名。Spec/ADR 阶段不能以“plan 会写”替代 schema 契约的约束声明。
+- **影响**：迁移可实现性/约束无法核对；可能出现弱约束/重复授权/非法状态。
+- **关闭判据**：在 ADR 或明确链接的 plan 中给出两份迁移的完整 DDL（PK/UNIQUE/CHECK/索引/字符集/回滚策略）并在本 ADR 声明“plan 承载 DDL”；或人类书面接受将 DDL 延后到 plan（owner/expiry），否则本项仍为 blocker。
+
+## 13. AC 状态与“不升级”声明
+
+| AC | round 1 | 0.2 后 | 依据 |
+|---|---|---|---|
+| AC-61 | `有引用` | **保持 `有引用`** | 六类对账名称有，但 Payment 契约/replay 未定义；不升级 |
+| AC-62 | `有引用` | **保持 `有引用`** | 两类触发/ordinary N-2 有；release 事务/授权权威未闭合；不升级 |
+| AC-69 | `有引用` | **保持 `有引用`** | re-arm task/S6/action 恢复未闭合；不升级 |
+| AC-71 | `有引用` | **保持 `有引用`** | abandon app PROCESSING/version CAS 未闭合；不升级 |
+| AC-72（后端段） | `已验证`（整体不升级） | **保持后端段 `已验证`** | claim/SLA 升级未实现；告警部署仍 DEFERRED；不整体升级 |
+| AC-27A | historical/AC-REF | **保持** | §7.1 明确不改；无位移 |
+
+ADR §7.1 的“AC 不自动升级、由 Review 按证据更新”与 round 1 要求一致；本 reviewer **不升级任何 AC**，也不把 ADR 的映射当作验收证据。
+
+## 14. 未决与人类裁决
+
+- `[NEEDS CLARIFICATION]`：**0**（ADR 声明；文本中无残留标签）。
+- 仍需人类/架构裁决的开放项（均为剩余 blocker，不是默认假设）：
+  1. **跨服务一致性/信任**（R1）：Order→AfterSales 是 lease/outbox/DTM 还是 AfterSales-owned 命令；服务鉴权与 RPC 暴露边界。
+  2. **授权撤销/审批真实性**（R5）：`revoked_at`/`op_id`/`reviewed_at` 及 authorizer/reviewer 的独立同意；是否接受 ticket-only 限制。
+  3. **AC-61/72 的归属**（R7）：Payment 对账 RPC 由谁提供；claim/replay 是否在本 change；AC-72 升级事件/负责人是否另立（`REVIEW-REQUIRED-ALERTS-01` 仍 DEFERRED）。
+- **2-FAIL 处理**：B3/B4/B7/B9 在 round 1 已 FAIL，本轮仍未关闭；B1/B2/B5/B6/B8 部分关闭。按 review-task §6、宪法 9/20，R3 2/2 第二次 FAIL 必须停止/分类/重置，不得用第三版局部补丁继续；由人类判定“设计问题/契约缺口/证据不足”，必要时回到 Spec/ADR 或另立 change。审查者不替作者选择方案。
+
+## 15. 结论
+
+**FAIL（R3 2/2）**。0.2 解决了 round 1 的所有权方向、迁移号、batch 状态、AC-62 两类触发、canonical/action 唯一、B10 取代等关键点；但仍有 8 个剩余 blocker，核心是：
+
+- 跨服务行锁/事务/服务鉴权不成立（R1）；
+- re-arm task 未复位、S6 不精确、action 崩溃恢复缺失（R2）；
+- abandon 覆盖 `PROCESSING` 已准入申请且无 version CAS（R3）；
+- release 的授权消费与既有 release 事务分裂（R4）；
+- 撤销/`op_id`/审批真实性缺失（R5）；
+- `AdminClearRefundReviewMirror` 未定义、authorizations/claims 无删除保护（R6）；
+- claim/replay/Payment 对账/AC-72 升级不可达（R7）；
+- DDL 约束仍不足（R8）。
+
+`release_status: NOT RELEASE`。本报告保留 round 1 原文；本轮只追加，不改 ADR/代码/迁移/Spec 正文，不提交 git。
+
+## 16. 本轮只读核对
+
+| 检查 | 结果 |
+|---|---|
+| `git diff --name-status 552bc32..57eb266` | 仅 `M docs/adr/0015-refund-ops-tool.md`；`b583045` 为 round 1 evidence/ledger |
+| `ls migrations/order` | 最大 `0025_legacy_refund_allocations.sql`；`0026` 未占用 |
+| `ls migrations/identity` | 最大 `0004_token_version.sql`；`0005` 未占用 |
+| `grep 'AdminRefund|AdminAbandon|AdminClear|AdminAuthorize'` | 仅 ADR；无 Go/proto 实现（Spec 阶段允许） |
+| schema 核对 | `refund_applications.PROCESSING` 存在；`after_sale_refund_tasks` 无 version；`refund_commitment_releases` 已有 D-24 字段/UNIQUE/CHECK |
+| 运行测试/CLI | **未运行**；Spec 阶段无实现，不声称通过 |

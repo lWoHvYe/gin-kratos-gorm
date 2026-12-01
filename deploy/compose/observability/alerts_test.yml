@@ -13,9 +13,9 @@ tests:
       - series: 'mall_aftersale_refund_oldest_seconds'
         values: '301x20'
       - series: 'mall_refund_review_backlog'
-        values: '1x20'
+        values: '0x5 1x15'
       - series: 'mall_refund_review_oldest_seconds'
-        values: '301x20'
+        values: '0x5 301x15'
     alert_rule_test:
       - eval_time: 11m
         alertname: MallAfterSaleRestockBacklog
@@ -41,13 +41,16 @@ tests:
           - exp_labels: { severity: critical }
             exp_annotations:
               summary: Oldest after-sale refund task is older than 5 minutes
-      - eval_time: 6m
+      - eval_time: 5m
+        alertname: MallRefundReviewPending
+        exp_alerts: []
+      - eval_time: 7m
         alertname: MallRefundReviewPending
         exp_alerts:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: Refund review queue has pending REVIEW_REQUIRED items
-      - eval_time: 6m
+      - eval_time: 7m
         alertname: MallRefundReviewStalled
         exp_alerts:
           - exp_labels: { severity: critical }

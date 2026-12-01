@@ -933,11 +933,12 @@ SELECT batch_id, last_error FROM refund_batches WHERE state = 'MANUAL_HOLD';
 ```
 
 `REVIEW_REQUIRED` must never be counted as refunded/closed/released/completed.
-The 5-minute alert rules are implemented in
-`deploy/compose/observability/alerts.yml` (`MallRefundReviewPending` for
-backlog > 0 and `MallRefundReviewStalled` for oldest > 300s, both `for: 1m`),
-with promtool cases in `alerts_test.yml` and the structural guard
-`scripts/check-alerts.sh`. The backend gauges (`mall_refund_review_backlog`,
+The 5-minute SLA alert is `MallRefundReviewPending` (backlog > 0, `for: 1m`;
+the gauge refreshes every minute, so it fires about 1–2m after entry).
+`MallRefundReviewStalled` (oldest > 300s, `for: 1m`) is the **>5m escalation**
+and fires about 7m after entry; it is not the 5-minute SLA carrier. Both are in
+`deploy/compose/observability/alerts.yml`, with promtool boundary cases in
+`alerts_test.yml` and the structural guard `scripts/check-alerts.sh`. The backend gauges (`mall_refund_review_backlog`,
 `mall_refund_review_oldest_seconds`) feed them; deployment/duty routing remains
 an ops responsibility (`REVIEW-REQUIRED-ALERTS-01`).
 

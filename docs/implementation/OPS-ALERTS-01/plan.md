@@ -13,6 +13,7 @@
 - `deploy/compose/observability/alerts.yml` 新增：
   - `MallRefundReviewPending`：`mall_refund_review_backlog > 0`，`for: 1m`，warning；
   - `MallRefundReviewStalled`：`mall_refund_review_oldest_seconds > 300`，`for: 1m`，critical。
+- **5 分钟 SLA 载体 = `MallRefundReviewPending`**：gauge 每 1m 刷新、规则 `for: 1m`，进入复核后约 1–2m firing（<5m）。`MallRefundReviewStalled` 是 **>5m 的升级告警**（oldest>300s 后再 1–2m firing，约 7m），不承担 5 分钟 SLA；promtool 边界用例覆盖 5m 无告警/7m 告警。
 - `alerts_test.yml` 增加两条 series + promtool 断言；`scripts/check-alerts.sh` 的 required map 增加两条。
 - `docs/ops.md` 对账段把“rules owned by ALERTS-01”改为已实现位置/指标。
 
@@ -27,7 +28,8 @@
 | 检查 | 期望 |
 |---|---|
 | `scripts/check-alerts.sh` | 结构守卫 OK + promtool SUCCESS |
-| 规则 expr/for/severity 与 AC-72 5 分钟语义一致 | backlog >0 / oldest >300，1m |
+| 5 分钟 SLA 载体明确 | `MallRefundReviewPending` 1–2m firing；`Stalled` 为 >5m 升级 |
+| promtool 边界 | series 从 5m 起为 1/301：5m 无告警、7m Pending/Stalled 告警 |
 | 不改代码/迁移/AC 正文 | diff 只含 deploy/docs/scripts |
 
 ## 已知限制（owner/expiry）

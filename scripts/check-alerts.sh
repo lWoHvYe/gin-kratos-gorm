@@ -25,7 +25,7 @@ required.each do |name, (expr, duration, severity)|
   abort("bad for for #{name}: #{rule["for"]}") unless rule["for"] == duration
   abort("bad severity for #{name}") unless rule.dig("labels", "severity") == severity
 end
-puts "[alerts] OK (#{required.length} after-sale backlog rules)"
+puts "[alerts] OK (#{required.length} backlog rules)"
 RUBY
 
 if command -v docker >/dev/null 2>&1; then

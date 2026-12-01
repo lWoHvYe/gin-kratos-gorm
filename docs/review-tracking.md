@@ -1,3 +1,33 @@
+### 2026-12-01 审查: OPS-ALERTS-01 - 复核队列 5 分钟告警规则（R2 2/2 SCOPED-PASS；B1/B2 关闭）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ops-alerts-01`（独立；未参与写作；见 `docs/implementation/OPS-ALERTS-01/evidence/review.md` §9）
+- 级别: 实现变更（ops 告警配置）; 阶段: 代码; base..head: `d70b520..738624a`（code/config `12726c7`；`738624a` 仅 evidence）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` AC-61/AC-72（AC-69/AC-71 不改状态）；`docs/ops.md` 复核对账段；`REVIEW-REQUIRED-ALERTS-01`（DEFERRED，owner ops/2026-12-31）
+- 结论: **SCOPED-PASS（R2 2/2；声明范围=告警规则段；非 AC-72 全量）**——**B1 关闭**：`evidence/checks.txt` 绑 code HEAD `12726c7`，`./scripts/check-alerts.sh` → `[alerts] OK (6 backlog rules)` + `SUCCESS` + `EXIT=0`；审查者 `git archive 12726c7` 复现同输出，base `d70b520` 同命令为 4 条（修复前 oracle）；`evidence.md` 已有【测试范围】【未覆盖范围】【取舍】；`git diff 12726c7..738624a` 仅 evidence。**B2 关闭**：`plan.md:16`/`docs/ops.md:936-941` 明确 5 分钟 SLA 载体=`MallRefundReviewPending`（backlog>0，for 1m，约 1–2m firing），`MallRefundReviewStalled` 为 >5m 升级（约 7m）；promtool 边界 `0x5 1x15`/`0x5 301x15` 5m Pending 无告警、7m 两条 firing；审查者独立探针确认 Stalled 5m/6m 无 firing、7m firing。规则/测试/结构守卫/`docs/ops.md` 在 code HEAD 复跑通过；`git diff d70b520..12726c7 -- internal migrations api frontend specs` 空；无“值班部署已完成/告警已上线”的过度声明；`release_status: NOT RELEASE`
+- 内容: round-2 diff 仅 `alerts_test.yml` 边界 series/eval_time、`plan.md` SLA 载体说明、`docs/ops.md` 5 分钟载体/升级说明、`scripts/check-alerts.sh` 输出标签；`alerts.yml` 规则本体未改；`738624a` 仅 evidence；未改代码/迁移/AC 正文
+- 验证: 审查者 HEAD `738624a` 复跑 `./scripts/check-alerts.sh` **OK (6 backlog rules)/SUCCESS/EXIT 0**；code HEAD `12726c7`（`git archive`）同输出；base `d70b520` **OK (4 after-sale backlog rules)/SUCCESS**；独立 promtool 探针 **5m/6m 无 Stalled、7m firing**；未跑真实 Alertmanager/值班/live Prometheus（见 review §9.4/§9.6）
+- 阻断项: 总 0（B1/B2 关闭）；非缺陷注记 N2–N7 非阻断
+- 已知限制（owner/expiry）: 真实 Alertmanager 路由/值班部署未验证（范围 ALERTS-01 deployment；owner ops/2026-12-31）；after-sale 告警与 review 告警对普通售后 REVIEW 项重复覆盖/重复分页（owner ops/2026-12-31）；abandon 负债项仍计入 gauge、规则无法区分 active review 与负债（owner ops/2026-12-31；人类接受待定）；`spec.md:1171`/`docs/ops.md:827` 的“rule not delivered/until they land”对规则段已过期（owner lead/ops/2026-12-31）
+- 待办: 人类合入/Release（SCOPED-PASS 不是 Release）；ALERTS-01 的部署/值班仍 DEFERRED（owner ops/2026-12-31）；N6 补 `MallRefundReviewStalled` 5m/6m no-fire + backlog=0/oldest=299 负例（hardening，owner lead/2026-12-31）；N2 去重 after-sale 告警（owner ops/2026-12-31）；N3 abandon 标注/人类接受（owner ops/2026-12-31）；N4 同步 DEFERRED 措辞；N5 注释/描述文案；N7 ops 部署时确认 SLA 载体选择（owner ops/2026-12-31，非 blocker）
+- 取代: 无（不取代 round-1 记录；round-1 FAIL 保留在其下方）
+- AC 位移: **无**（AC-61/69/71 `有引用 -> 有引用`；AC-72 仍仅后端段 `已验证`；`REVIEW-REQUIRED-ALERTS-01` 仍 DEFERRED，不整体升级 AC-72/61）
+- 风险层/模型/轮次: R2; 模型: 变更切片（M1 规则/M2 promtool/M3 结构守卫/M4 文档/M5 证据/M6 指标刷新）；轮次: **R2 2/2（最终 SCOPED-PASS）**; 升级: 无; 未决: 0 blocker（N2–N7 非阻断）
+
+### 2026-12-01 审查: OPS-ALERTS-01 - 复核队列 5 分钟告警规则（R2 1/2 FAIL；2 blocker）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ops-alerts-01`（独立；未参与写作；见 `docs/implementation/OPS-ALERTS-01/evidence/review.md`）
+- 级别: 实现变更（ops 告警配置）; 阶段: 代码; base..head: `d70b520..a8070e0`
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` AC-61/AC-72（AC-69/AC-71 不改状态）；`docs/ops.md` 复核对账段；`REVIEW-REQUIRED-ALERTS-01`（DEFERRED，owner ops/2026-12-31）
+- 结论: **FAIL（R2 1/2；2 blocker）**——规则文件/promtool/结构守卫/`docs/ops.md` 指向在 HEAD `a8070e0` 可复跑通过（`./scripts/check-alerts.sh` → `[alerts] OK (6 after-sale backlog rules)` + `SUCCESS`，prom/prometheus:v3.1.0），diff 仅 deploy/docs/scripts、无代码/迁移/AC 正文；但 **B1** `evidence/checks.txt:1` 绑定 base `d70b520` 却记录 6 条规则，base 实跑只有 4 条（`git archive d70b520` 复现），且缺【测试范围】【未覆盖范围】【取舍】；**B2** `MallRefundReviewStalled` 的 `oldest > 300` + `for: 1m` 在 gauge 1m 刷新/eval 15s 下最早约 6m（1m 步长 promtool 探针 5m/6m 不 firing、7m firing），与 `plan.md:30`“5 分钟语义一致”不符；`MallRefundReviewPending` 可更早但 plan/docs 未指定其为 5 分钟 SLA 载体；`release_status: NOT RELEASE`
+- 内容: 新增 `MallRefundReviewPending`/`MallRefundReviewStalled`、promtool 用例、`check-alerts.sh` required map、`docs/ops.md` 对账段与 implementation docs；无 `internal/`/`migrations/`/`api/`/`frontend/`/`specs/` 改动；未改 AC 正文
+- 验证: 审查者 HEAD `a8070e0` 复跑 `./scripts/check-alerts.sh` **OK/SUCCESS/EXIT 0**；base `d70b520`（`git archive` 临时树）复跑 **OK (4 …)/SUCCESS/EXIT 0**；审查者临时 promtool 探针（`0x5 301x10`，eval 5m/6m/7m）**5m/6m 无 firing，7m firing**；未跑真实 Alertmanager/值班部署/live Prometheus（未覆盖，见 review.md §7）
+- 阻断项: 总 2（B1 证据绑定/三节/事实不符；B2 5 分钟告警语义/边界证据）；非缺陷 0
+- 已知限制（owner/expiry）: 真实 Alertmanager 路由/值班部署未验证（范围 ALERTS-01 deployment；owner ops/2026-12-31）；after-sale 告警与 review 告警对普通售后 REVIEW 项重复覆盖/重复分页（owner ops/2026-12-31）；abandon 负债项仍计入 gauge、规则无法区分 active review 与负债（owner ops/2026-12-31；人类接受待定）；`spec.md:1171`/`docs/ops.md:827` 的“rule not delivered/until they land”对规则段已过期（owner lead/ops/2026-12-31）
+- 待办: 按 B1/B2 关闭判据修复（B1 在送审 HEAD 复跑并重绑 + 三节；B2 明确 5 分钟 SLA 载体、补“条件在 5m 才成立”的边界用例并同步 plan/docs；若无法满足则回 Spec/ADR，不夹带 metric 改动）；N1 hardening 边界/负例（owner lead/2026-12-31）；N2 去重 after-sale 告警（owner ops/2026-12-31）；N3 abandon 标注/人类接受（owner ops/2026-12-31）；N4 同步 DEFERRED 措辞；人类合入/Release（FAIL 不是 Release）
+- 取代: 无
+- AC 位移: **无**（AC-61/69/71 `有引用 -> 有引用`；AC-72 仍仅后端段 `已验证`；`REVIEW-REQUIRED-ALERTS-01` 仍 DEFERRED，不整体升级 AC-72/61）
+- 风险层/模型/轮次: R2; 模型: 变更切片（M1 规则/M2 promtool/M3 结构守卫/M4 文档/M5 证据/M6 指标刷新）；轮次: **R2 1/2**（若人类按 review-task §5 把三节缺失判为退回，则本轮不计）；升级: 无; 未决: B1/B2
+
 ### 2026-12-01 状态变化: PAY-AC6971-STATUS-01 - AC-69/AC-71 保持 有引用（不升级 已验证）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac6971-status`（独立；未参与写作；见 `docs/implementation/PAY-AC6971-STATUS-01/evidence/status-sync.md`）

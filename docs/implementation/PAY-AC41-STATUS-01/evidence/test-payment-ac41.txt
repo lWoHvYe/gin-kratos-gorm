@@ -1,0 +1,11 @@
+invalid log level: , switching to default: INFO
+=== RUN   TestAC41DuplicateCaptureIsRefundedAsDup
+2026/12/01 20:46:41 INFO payment refunded payment_no=PAY-AC41-B refund_no=RFD179612920192499100013a17845e7411d6d amount_cent=1000
+--- PASS: TestAC41DuplicateCaptureIsRefundedAsDup (0.36s)
+=== RUN   TestAC41LegacyPaidEmptySettlementReplayNotRefunded
+--- PASS: TestAC41LegacyPaidEmptySettlementReplayNotRefunded (0.22s)
+=== RUN   TestAC41AllocatedDuplicateRefunded
+2026/12/01 20:46:42 INFO payment refunded payment_no=PAY-AC41-ALLOC refund_no=RFD17961292024598230004ecabc4b55d17a91 amount_cent=1000
+--- PASS: TestAC41AllocatedDuplicateRefunded (0.32s)
+PASS
+ok  	gin-kratos-gorm/internal/services/payment	1.026s

@@ -1,0 +1,5 @@
+invalid log level: , switching to default: INFO
+=== RUN   TestAC44DuplicateCallbackSingleEffect
+--- PASS: TestAC44DuplicateCallbackSingleEffect (0.34s)
+PASS
+ok  	gin-kratos-gorm/internal/services/payment	1.551s

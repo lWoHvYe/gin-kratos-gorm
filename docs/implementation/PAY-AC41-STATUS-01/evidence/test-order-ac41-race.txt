@@ -1,0 +1,9 @@
+invalid log level: , switching to default: INFO
+=== RUN   TestAC41SecondPaymentCarriesDuplicateCode
+--- PASS: TestAC41SecondPaymentCarriesDuplicateCode (0.80s)
+=== RUN   TestAC41SecondPaymentOnAllocatedCarriesDuplicateCode
+--- PASS: TestAC41SecondPaymentOnAllocatedCarriesDuplicateCode (0.74s)
+=== RUN   TestAC41ConcurrentMarkPaidLoserGetsDuplicateCode
+--- PASS: TestAC41ConcurrentMarkPaidLoserGetsDuplicateCode (0.75s)
+PASS
+ok  	gin-kratos-gorm/internal/services/order	3.463s

@@ -1,3 +1,18 @@
+### 2026-12-01 状态变化: PAY-AC41-STATUS-01 - AC-41 验收状态 未验证 -> 有引用（R2 doc-only）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac41-status`（独立；未参与写作；见 `docs/implementation/PAY-AC41-STATUS-01/evidence/status-sync.md`）
+- 级别: 实现变更（doc-only 状态同步）; 阶段: 代码（验收表）; base..head: `4cecd86..工作树`（HEAD `4cecd86`；本 change 仅 docs，未提交、未改代码/测试）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` AC-41；`docs/adr/0007-payment-settlement-admission.md` §4.1/§5.1（`pay:<payment_no>:dup`）
+- 结论: **状态变化（R2；0 blocker）**——AC-41 三个 clause 已有可复跑已审证据：Payment 非生效捕获 dup 退款/账本/任务 `DONE`、Order 第二支付 `DUPLICATE_PAYMENT` 与并发 CAS 唯一胜者、同 `payment_no` 回调重放幂等；独立审查 `PAY-AC41-01` R3 2/2 SCOPED-PASS（HEAD `22f49be`）+ 本次 HEAD `4cecd86` 复跑（payment 3/3、order 3/3、AC-44 1/1，含 `-race`）。**不升级 `已验证`**：仍有未覆盖关键分支（并发败者退款执行 Payment 侧无端到端断言、全额退款金额未直接断言、`refund_state=FULL`（`REFUNDED`）或 `REFUNDING` 的 `DUPLICATE_PAYMENT` 信号 N1、TCC DTM/NATS 与跨实例 worker、TCC 并发 CAS 落败、legacy 空身份 second capture §4.4）；`release_status: NOT RELEASE`
+- 内容: 只改 `spec.md` §15.1 AC-41 行（状态/证据/审查者）+ 本 evidence + 台账；不改 AC/INV 正文、其他 AC；不改代码/测试；不提交 git
+- 验证: 任务书命令在 HEAD `4cecd86` 独立复跑（MySQL 127.0.0.1:3306；包间串行）：payment AC-41 **PASS 3/3（1.026s）**、order AC-41 **PASS 3/3（2.593s）**、payment AC-44 **PASS 1/1（0.516s）**；附加 `-race` 同集合 **PASS**（2.077s / 3.463s / 1.551s）；聚焦运行无 `SKIP`，NATS 未设置且本集合不依赖，Redis 不适用；日志见 `docs/implementation/PAY-AC41-STATUS-01/evidence/`
+- 阻断项: 总 0；非缺陷 0
+- 已知限制（owner/expiry）: 并发败者退款执行（Payment 侧）无端到端断言、全额退款金额未直接断言、`refund_state=FULL`（`REFUNDED`）或 `REFUNDING` 的 `DUPLICATE_PAYMENT` 信号 N1（Payment 仍退款）、TCC DTM/NATS 端到端/跨实例 worker/TCC 并发 CAS 落败、legacy 空身份 second capture 依赖 §4.4；范围 AC-41 三 clause；受影响不变量 INV-31/INV-37/INV-39；owner `lead`/expiry 2026-12-31；人类接受待定
+- 待办: 人类合入/Release（状态变化不是 Release）；后续补 AC-41 并发败者退款端到端/全额金额断言/TCC DTM 证据后再评估 `已验证`；不把本次 `有引用` 当全量验收
+- 取代: 无
+- AC 位移: `specs/0002-payment-settlement-admission/spec.md` AC-41 `未验证 -> 有引用`（证据见 §15.1；`docs/implementation/PAY-AC41-STATUS-01/evidence/status-sync.md`）
+- 风险层/模型/轮次: R2; 模型: 变更切片（AC-41 clause 1/2/3 分支覆盖与缺口）; 轮次: R2 1/2（doc-only；0 blocker）; 升级: 无; 未决: 未覆盖分支见已知限制（不阻断 `有引用`）
+
 ### 2026-12-01 审查: SEC-DEPS-01 - R3 2/2 最终 PASS（B1 关闭；0 blocker）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-sec-deps-01`（独立；未参与写作；见 `docs/implementation/SEC-DEPS-01/evidence/review.md` 的“R3 2/2 修复验证”节）

@@ -933,10 +933,13 @@ SELECT batch_id, last_error FROM refund_batches WHERE state = 'MANUAL_HOLD';
 ```
 
 `REVIEW_REQUIRED` must never be counted as refunded/closed/released/completed.
-Alert rules and the 5-minute delivery are owned by `REVIEW-REQUIRED-ALERTS-01`
-(ops, expiry 2026-12-31); this runbook only provides the queries and the
-backend gauge values (`mall_refund_review_backlog`,
-`mall_refund_review_oldest_seconds`) that the alerts consume.
+The 5-minute alert rules are implemented in
+`deploy/compose/observability/alerts.yml` (`MallRefundReviewPending` for
+backlog > 0 and `MallRefundReviewStalled` for oldest > 300s, both `for: 1m`),
+with promtool cases in `alerts_test.yml` and the structural guard
+`scripts/check-alerts.sh`. The backend gauges (`mall_refund_review_backlog`,
+`mall_refund_review_oldest_seconds`) feed them; deployment/duty routing remains
+an ops responsibility (`REVIEW-REQUIRED-ALERTS-01`).
 
 ## Manual ops runbook (PAY-OPS-REPLAY-01: DLQ replay + NOWB re-arm/abandon)
 

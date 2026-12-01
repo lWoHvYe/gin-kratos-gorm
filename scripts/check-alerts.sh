@@ -15,6 +15,8 @@ required = {
   "MallAfterSaleRestockStalled" => ["mall_aftersale_restock_oldest_seconds > 300", "5m", "critical"],
   "MallAfterSaleRefundBacklog" => ["mall_aftersale_refund_backlog > 0", "10m", "warning"],
   "MallAfterSaleRefundStalled" => ["mall_aftersale_refund_oldest_seconds > 300", "5m", "critical"],
+  "MallRefundReviewPending" => ["mall_refund_review_backlog > 0", "1m", "warning"],
+  "MallRefundReviewStalled" => ["mall_refund_review_oldest_seconds > 300", "1m", "critical"],
 }
 by_name = rules.to_h { |r| [r["alert"], r] }
 required.each do |name, (expr, duration, severity)|

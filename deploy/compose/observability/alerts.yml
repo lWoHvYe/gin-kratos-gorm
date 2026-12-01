@@ -61,3 +61,15 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: Oldest after-sale refund task is older than 5 minutes
+      - alert: MallRefundReviewPending
+        expr: mall_refund_review_backlog > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: Refund review queue has pending REVIEW_REQUIRED items
+      - alert: MallRefundReviewStalled
+        expr: mall_refund_review_oldest_seconds > 300
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: Oldest REVIEW_REQUIRED refund item is older than 5 minutes

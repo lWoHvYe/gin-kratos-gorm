@@ -1,0 +1,133 @@
+invalid log level: , switching to default: INFO
+=== RUN   TestAC50ReviewAuditAndRearmRetention
+--- PASS: TestAC50ReviewAuditAndRearmRetention (1.47s)
+=== RUN   TestAC50ReviewCrashReplayConverges
+--- PASS: TestAC50ReviewCrashReplayConverges (1.28s)
+=== RUN   TestAC50ReviewShipCancelRace
+--- PASS: TestAC50ReviewShipCancelRace (1.04s)
+=== RUN   TestAC50ReviewConsumerNoAutoPre
+--- PASS: TestAC50ReviewConsumerNoAutoPre (1.09s)
+=== RUN   TestAC50ReviewMapping
+--- PASS: TestAC50ReviewMapping (1.15s)
+=== RUN   TestAC50ReviewZeroNotPersisted
+--- PASS: TestAC50ReviewZeroNotPersisted (1.18s)
+=== RUN   TestAC50ReviewLegacy
+--- PASS: TestAC50ReviewLegacy (1.30s)
+=== RUN   TestAC50ReviewReplay
+--- PASS: TestAC50ReviewReplay (0.99s)
+=== RUN   TestAC50ReviewPartialUnshipped
+--- PASS: TestAC50ReviewPartialUnshipped (0.96s)
+=== RUN   TestAC50ReviewPartialConsumedUnshipped
+--- PASS: TestAC50ReviewPartialConsumedUnshipped (1.07s)
+=== RUN   TestAC50ReviewPartialShipped
+--- PASS: TestAC50ReviewPartialShipped (1.16s)
+=== RUN   TestAC50ReviewPartialUnclassifiable
+--- PASS: TestAC50ReviewPartialUnclassifiable (1.00s)
+=== RUN   TestAC50ReviewPartialPreseedUnshipped
+--- PASS: TestAC50ReviewPartialPreseedUnshipped (1.18s)
+=== RUN   TestAC50ReviewWholeGroupProjectionShipped
+--- PASS: TestAC50ReviewWholeGroupProjectionShipped (1.07s)
+=== RUN   TestAC50ReviewLegacyUnclassifiable
+--- PASS: TestAC50ReviewLegacyUnclassifiable (1.18s)
+=== RUN   TestAC50ReviewZeroTransientNoWrites
+--- PASS: TestAC50ReviewZeroTransientNoWrites (1.11s)
+=== RUN   TestAC50ReviewZeroNoWaybillThenCancelled
+--- PASS: TestAC50ReviewZeroNoWaybillThenCancelled (1.28s)
+=== RUN   TestAC50ReviewUnknownProbeStatus
+--- PASS: TestAC50ReviewUnknownProbeStatus (1.21s)
+=== RUN   TestAC50ReviewOrdinaryAfterSaleNoApplicationRow
+--- PASS: TestAC50ReviewOrdinaryAfterSaleNoApplicationRow (1.31s)
+=== RUN   TestAC50ReviewConcurrent
+--- PASS: TestAC50ReviewConcurrent (1.24s)
+=== RUN   TestAC50ReviewConcurrentCancelled
+--- PASS: TestAC50ReviewConcurrentCancelled (0.95s)
+=== RUN   TestAC50ReviewTx2Disappeared
+--- PASS: TestAC50ReviewTx2Disappeared (0.81s)
+=== RUN   TestAC50ReviewLateCancelDoesNotWash
+--- PASS: TestAC50ReviewLateCancelDoesNotWash (0.87s)
+=== RUN   TestAC62ReleaseRequiresAppTermination
+=== RUN   TestAC62ReleaseRequiresAppTermination/pending-manual-abandon
+=== RUN   TestAC62ReleaseRequiresAppTermination/failed-manual-abandon
+=== RUN   TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw
+=== RUN   TestAC62ReleaseRequiresAppTermination/failed-user-withdraw
+--- PASS: TestAC62ReleaseRequiresAppTermination (4.89s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/pending-manual-abandon (1.30s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-manual-abandon (1.20s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/rejected-user-withdraw (1.17s)
+    --- PASS: TestAC62ReleaseRequiresAppTermination/failed-user-withdraw (1.21s)
+=== RUN   TestAC71TccNoRearmAfterAbandon
+--- PASS: TestAC71TccNoRearmAfterAbandon (1.35s)
+=== RUN   TestAC71TccTerminalSetNoRearm
+=== RUN   TestAC71TccTerminalSetNoRearm/FAILED_PERMANENT
+=== RUN   TestAC71TccTerminalSetNoRearm/REJECTED
+=== RUN   TestAC71TccTerminalSetNoRearm/CANCELLED
+--- PASS: TestAC71TccTerminalSetNoRearm (3.71s)
+    --- PASS: TestAC71TccTerminalSetNoRearm/FAILED_PERMANENT (1.20s)
+    --- PASS: TestAC71TccTerminalSetNoRearm/REJECTED (1.21s)
+    --- PASS: TestAC71TccTerminalSetNoRearm/CANCELLED (1.30s)
+=== RUN   TestAC71TccMultiGroupBatchNoRearm
+--- PASS: TestAC71TccMultiGroupBatchNoRearm (1.35s)
+=== RUN   TestAC62ReleaseMatrixZeroState
+=== RUN   TestAC62ReleaseMatrixZeroState/settled_commitment
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_reviewer
+=== RUN   TestAC62ReleaseMatrixZeroState/same-person_review
+=== RUN   TestAC62ReleaseMatrixZeroState/expired_authorization
+=== RUN   TestAC62ReleaseMatrixZeroState/amount_mismatch
+=== RUN   TestAC62ReleaseMatrixZeroState/order_mismatch
+=== RUN   TestAC62ReleaseMatrixZeroState/group_mismatch
+=== RUN   TestAC62ReleaseMatrixZeroState/trigger_without_application
+=== RUN   TestAC62ReleaseMatrixZeroState/trigger_with_pending_application
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_release_id
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_refund_id
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_authorization_id
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_operator
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_authorized_by
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_evidence_ref
+=== RUN   TestAC62ReleaseMatrixZeroState/non-positive_amount
+=== RUN   TestAC62ReleaseMatrixZeroState/illegal_reason_code
+=== RUN   TestAC62ReleaseMatrixZeroState/zero_authorized_at
+=== RUN   TestAC62ReleaseMatrixZeroState/future_authorized_at
+=== RUN   TestAC62ReleaseMatrixZeroState/zero_expires_at
+=== RUN   TestAC62ReleaseMatrixZeroState/missing_reviewed_at_over_threshold
+=== RUN   TestAC62ReleaseMatrixZeroState/reviewed_at_outside_window
+=== RUN   TestAC62ReleaseMatrixZeroState/commitment_not_found
+=== RUN   TestAC62ReleaseMatrixZeroState/illegal_commitment_state
+=== RUN   TestAC62ReleaseMatrixZeroState/release_id_already_used
+=== RUN   TestAC62ReleaseMatrixZeroState/refund_already_released
+=== RUN   TestAC62ReleaseMatrixZeroState/USER_WITHDRAW_with_pending_application
+=== RUN   TestAC62ReleaseMatrixZeroState/empty_reason_code
+=== RUN   TestAC62ReleaseMatrixZeroState/release_id_exists_with_same_authorization_but_commitment_not_released
+--- PASS: TestAC62ReleaseMatrixZeroState (27.02s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/settled_commitment (0.96s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_reviewer (0.98s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/same-person_review (0.97s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/expired_authorization (1.03s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/amount_mismatch (0.87s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/order_mismatch (0.99s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/group_mismatch (0.94s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/trigger_without_application (1.05s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/trigger_with_pending_application (0.99s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_release_id (0.95s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_refund_id (1.02s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_authorization_id (1.07s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_operator (1.01s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_authorized_by (1.01s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_evidence_ref (0.93s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/non-positive_amount (1.02s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/illegal_reason_code (0.70s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/zero_authorized_at (0.57s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/future_authorized_at (0.66s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/zero_expires_at (0.81s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/missing_reviewed_at_over_threshold (0.88s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/reviewed_at_outside_window (0.84s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/commitment_not_found (1.03s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/illegal_commitment_state (0.96s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/release_id_already_used (0.92s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/refund_already_released (1.01s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/USER_WITHDRAW_with_pending_application (0.92s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/empty_reason_code (0.96s)
+    --- PASS: TestAC62ReleaseMatrixZeroState/release_id_exists_with_same_authorization_but_commitment_not_released (0.94s)
+=== RUN   TestAC62ChangedAuthAfterReleaseKeepsSingleRelease
+--- PASS: TestAC62ChangedAuthAfterReleaseKeepsSingleRelease (1.05s)
+PASS
+ok  	gin-kratos-gorm/internal/services/order	65.401s

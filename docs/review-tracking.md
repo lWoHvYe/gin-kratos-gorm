@@ -1,3 +1,18 @@
+### 2026-12-01 状态变化: PAY-AC6971-STATUS-01 - AC-69/AC-71 保持 有引用（不升级 已验证）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac6971-status`（独立；未参与写作；见 `docs/implementation/PAY-AC6971-STATUS-01/evidence/status-sync.md`）
+- 级别: 实现变更（doc-only 状态同步）; 阶段: 代码（验收表）; base..head: `975d18f..工作树`（HEAD `975d18f`；本 change 仅 docs，未提交、未改代码/测试）
+- Spec 和 ADR: `specs/0002-payment-settlement-admission/spec.md` AC-69/AC-71/§5.10；`docs/adr/0007-payment-settlement-admission.md` §8；`docs/adr/0007-amd1-addendum-ops-manual.md` 1.0+errata 1.1
+- 结论: **状态保持（R2；0 blocker）**——AC-69/AC-71 均 `有引用 -> 有引用`，不升级 `已验证`：自动路径/REVIEW 持久化/镜像/幂等/终态集合/abandon 后 0 rows 有已审证据且本审查者 HEAD `975d18f` 复跑通过（order 29/29、TCC 复核 11/11、aftersales 5/5）；但关键人工分支仍只有 runbook SQL（`docs/ops.md:943-951` 无 ops 工具，豁免仅 AC-27-NOWB/LIVE），授权/S6 证据/审计工单前置无代码或测试强制；re-arm 拒绝分支/处置日志/工单、新 `refund_id` 续办、同订单其他健康组不得打款、re-arm 后多组 Σ/仍不可判定、AC-72 SLA 与人工入口（REVIEW-REQUIRED-ALERTS-01/ENTRY-01 未验证）、AC-61 对账未覆盖；SCOPED-PASS 非全量；`release_status: NOT RELEASE`
+- 内容: 只改 `spec.md` §15.1 AC-69/AC-71 行（证据/审查者；状态保持）+ 本 evidence + 台账；不改 AC/INV 正文、其他 AC、§15.3；不改代码/测试；不提交 git
+- 验证: HEAD `975d18f` 独立复跑（MySQL 127.0.0.1:3306；包间串行）：order `TestAC71|TestAC50Review|TestAC62|TestAC69` **PASS 29/29（65.401s）**、order `TestTCCReview|TestAC71` **PASS 11/11（15.268s）**、aftersales `TestReview|TestRefundTask` **PASS 5/5（4.073s）**；聚焦无 SKIP；未跑全包/race/drill（不声称）；日志见 `docs/implementation/PAY-AC6971-STATUS-01/evidence/`；`go1.27.4`（repo-local toolchain）
+- 阻断项: 总 0；非缺陷 0（未升级原因是覆盖/交付缺口，不是本次 doc-only 的 blocker）
+- 已知限制（owner/expiry）: 人工 re-arm/abandon/释放无 ops 入口/工具（runbook SQL；`docs/ops.md:943-951`）、re-arm 拒绝分支/处置日志/工单/新 `refund_id` 续办/AC-61 对账未覆盖（AC-69）；同订单其他健康组不得打款、re-arm 后多组 Σ/跳过 `SETTLED`/仍不可判定、AC-72 SLA 告警与人工入口（REVIEW-REQUIRED-ALERTS-01/ENTRY-01）未覆盖（AC-71）；范围 AC-69/AC-71；受影响不变量 INV-51/INV-45；owner `lead`/expiry 2026-12-31；人类接受待定
+- 待办: 人类合入/Release（状态同步不是 Release）；后续升级 `已验证` 前补 evidence §5.1 G1–G7（ops 入口/授权/审计工单、拒绝分支负例、新 `refund_id` 续办、多组 Σ/跳过 `SETTLED`、AC-72 SLA 告警/入口、AC-61 对账），并重新独立复跑 + 独立 oracle；不把本次 `有引用` 当全量验收
+- 取代: 无（不取代 `PAY-OPS-MANUAL-02` SCOPED-PASS；只更新其 AC-69/71 状态陈述的证据/审查者列）
+- AC 位移: `specs/0002-payment-settlement-admission/spec.md` AC-69 `有引用 -> 有引用`、AC-71 `有引用 -> 有引用`（无状态位移；§15.1 证据/审查者更新，明确不升级）
+- 风险层/模型/轮次: R2; 模型: 变更切片（AC-69 clause 1–9 / AC-71 clause 1–7 的覆盖矩阵与缺口）; 轮次: R2 1/2（doc-only；0 blocker）; 升级: 无; 未决: 未覆盖分支见已知限制（不阻断“保持 有引用”）
+
 ### 2026-12-01 审查: AC27-TASK-GUARD-01 - explicit Refund 拒绝重开 FAILED_PERMANENT（R3 1/2 PASS；0 blocker；KL 关闭）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac27-task-01`（独立；未参与写作；见 `docs/implementation/AC27-TASK-GUARD-01/evidence/review.md`）

@@ -1,7 +1,7 @@
-HEAD: d70b5204001c02056a6543327665e601359ed412
-date: 2026-12-01T21:37:00+08:00
---- check-alerts
-[alerts] OK (6 after-sale backlog rules)
+HEAD: 12726c743108a47da4aea0eafdd499fbdbca12ee
+date: 2026-12-01T21:48:25+08:00
+cmd: ./scripts/check-alerts.sh
+[alerts] OK (6 backlog rules)
   SUCCESS
 
-ALERTS_EXIT=0
+EXIT=0

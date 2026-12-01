@@ -1,3 +1,33 @@
+### 2026-12-01 最终验证: OPS-TOOL-01 - refund-ops v0.4.1 lease/状态前置（R3 最终验证 PASS；B1/B4 关闭）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ops-tool-adr`（独立；未参与写作；见 `docs/implementation/OPS-TOOL-01/evidence/review.md` 的 “R3 最终验证”节）
+- 级别: 契约变更（ADR）; 阶段: Spec 最终验证; base..head: `de56421..ccf4fa0`（`31a88ff` → `ccf4fa0`；仅 ADR）
+- Spec 和 ADR: `docs/adr/0015-refund-ops-tool.md` v0.4.1 的 §4.1/§4.2/§4.4；human 授权只验第三轮 B1/B4，不再接受新的设计 blocker
+- 结论: **PASS（最终验证；B1/B4 关闭；0 blocker；2 non-blocking notes）**——**B1 关闭**：`AFTERSALES_PREPARE` 仅 `status IN ('PENDING','PROCESSING')`，拒绝 `DONE`/`FAILED_PERMANENT`；仅 `lease_until IS NULL OR lease_until < NOW(3)` 可接管；接管后 `lease_owner=op_id`/5m/attempts=0/PENDING（保留 `last_error`）；`AFTERSALES_COMMIT` 校验 owner/fencing；负例覆盖 DONE/FAILED/active lease/过期 lease。**B4 关闭**：abandon `AFTERSALES_PREPARE` 仅 PENDING/PROCESSING 且 lease 空闲/过期；active lease 拒绝/UNKNOWN；`PROCESSING` 仅在 lease 过期且 ORDER_PREPARE 确认 Payment 未成功时接管；`ORDER_COMMIT` 再次校验 Payment/Ship/app PENDING；负例覆盖 Payment 成功/SETTLED/active lease/过期 lease。**非阻断 N1/N2**：同一 op_id 的 PREPARE 重试需按 command 幂等（或允许 `lease_owner=op_id` 同 op 重入）；abandon FAILED 终态应清 lease；均转 plan/实现证据，不阻断 ADR。`release_status: NOT RELEASE`
+- 内容: v0.4.1 只改 §4.1/§4.2 的 task status/lease 前置与 §4.4 负例矩阵，并加 AfterSales command `branch` CHECK；仅 ADR 改动，无代码/迁移/Spec
+- 验证: 只读核对：`31a88ff..ccf4fa0` 仅 ADR；B1/B4 前置与 10 项负例矩阵存在；未运行测试/CLI/迁移（Spec 阶段无实现，不声称通过）
+- 阻断项: 总 0；非阻断 N1/N2（同 op PREPARE 幂等；FAILED 终态清 lease）
+- 已知限制（owner/expiry）: 无（ADR 未批准；不把 blocker 转 known limitation）
+- 待办: 人类批准 ADR 后进入 plan/tasks/实现；plan/实现证据必须覆盖 §4.4 的 10 项负例与 N1（同 op PREPARE 幂等）/N2（FAILED 终态清 lease）；AC 状态由后续证据更新，本 ADR 不升级
+- 取代: 无（不取代第三轮 FAIL / 前两轮记录）
+- AC 位移: **无**（AC-62/69/71 仍 `有引用`；AC-61 仍 `有引用`、拆出；AC-72 仅后端段 `已验证`、整体不升级；AC-27A 仍 historical/AC-REF）
+- 风险层/模型/轮次: R3; 模型: B1/B4 的 status/lease/Payment/负例矩阵；轮次: **最终验证 PASS（第三轮后）**; 升级: 无; 未决: 0 个 `[NEEDS CLARIFICATION]` 标签；0 blocker；2 non-blocking notes
+
+### 2026-12-01 审查: OPS-TOOL-01 - refund-ops v0.4 三分支 fencing/D6/UNKNOWN（R3 第三轮 FAIL；2 blocker）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ops-tool-adr`（独立；未参与写作；见 `docs/implementation/OPS-TOOL-01/evidence/review.md` 的 “R3 第三轮审查”节）
+- 级别: 契约变更（ADR）; 阶段: Spec; base..head: `de56421..31a88ff`（`1bf6240` → `31a88ff`；仅 ADR）
+- Spec 和 ADR: `docs/adr/0015-refund-ops-tool.md` v0.4（129 行）；human 2026-12-01：D6 SHIPPED/RECEIVED→POST、UNKNOWN=Order 权威+新 op_id、精确 errata；ADR-0007、`0007-amd1-addendum-ops-manual.md`、`docs/ops.md` PAY-OPS-REPLAY-01、SPEC-0002 AC-62/69/71
+- 结论: **FAIL（R3 第三轮；2 blocker）**——**B2/B3/B5/B6/B7/B8 关闭**：TCC batch CAS、审批门禁/24h、release 外部 tx/Payment/N-2、claim RPC/后继、identity 幂等/DDL CHECK/DB 授权、§8 精确取代与 AC-61/72 successor；**B1 未关闭**：`AFTERSALES_PREPARE`（re-arm）只拒绝 `FAILED_PERMANENT`，未要求 `status IN ('PENDING','PROCESSING')`，会把 `DONE` task 置回 `PENDING`；也未检查 `lease_until` 为空/过期，可覆盖 active worker lease；**B4 未关闭**：abandon 的 `AFTERSALES_PREPARE` 只写“task FOR UPDATE + lease/仅 PENDING/PROCESSING”，没有 lease 空闲/过期谓词，可中止 active worker 的 `PROCESSING` task；Payment 成功与 task FAILED 仍可能并发。`release_status: NOT RELEASE`
+- 内容: v0.4 改为 3 分支（AFTERSALES_PREPARE/ORDER_COMMIT/AFTERSALES_COMMIT；abandon ORDER_PREPARE/AFTERSALES_PREPARE/ORDER_COMMIT）、`(op_id,branch)` 唯一/UNKNOWN、D6、owner CHECK、identity 幂等、§8 精确取代；仅 ADR 改动，无代码/迁移/Spec
+- 验证: 只读核对：`1bf6240..31a88ff` 仅 ADR；task 状态 `DONE/FAILED` 终态、worker 检查 `PROCESSING`+未过期 lease；ADR re-arm PREPARE 无 PENDING/PROCESSING 限制、无 lease 条件；abandon PREPARE 仅 PENDING/PROCESSING、无 lease 条件；未运行测试/CLI/迁移（Spec 阶段无实现，不声称通过）
+- 阻断项: 总 2（B1 re-arm task DONE/active lease；B4 abandon active worker lease）
+- 已知限制（owner/expiry）: 无（ADR 未批准；不把 blocker 转 known limitation）
+- 待办: 作者按 report §31 B1/B4 关闭判据修复（`AFTERSALES_PREPARE` 状态/lease 条件；Done/active lease 负例）；若拟改变 `DONE` 可 re-arm 或 active lease 可抢占，需人类书面接受并写 owner/expiry/受影响不变量；本轮第三轮 FAIL，按 reset/2-FAIL 规则交人类分类，不进入 plan/tasks/实现
+- 取代: 无（不取代 reset 2/2 记录）
+- AC 位移: **无**（AC-62/69/71 仍 `有引用`；AC-61 仍 `有引用`、拆出；AC-72 仅后端段 `已验证`、整体不升级；AC-27A 仍 historical/AC-REF；ADR 不升级任何 AC）
+- 风险层/模型/轮次: R3; 模型: v0.4 的 M1 范围/M2 DDL/M3 审批/M4 三分支 Saga/M5 状态/M6 五窗口/M7 取代；轮次: **第三轮（reset 3-1）FAIL**; 升级: 无; 未决: 0 个 `[NEEDS CLARIFICATION]` 标签；无新增人类裁决；2 blocker
+
 ### 2026-12-01 审查: OPS-TOOL-01 - refund-ops v0.3.1 预检/审批/DDL（R3 reset 2/2 FAIL；4 remaining blocker）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ops-tool-adr`（独立；未参与写作；见 `docs/implementation/OPS-TOOL-01/evidence/review.md` 的 “R3 reset 2/2 审查”节）

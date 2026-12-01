@@ -714,3 +714,166 @@ ADR §7.1 的“AC 不自动升级、由 Review 按证据更新”与 round 1 �
 | `grep 'SHIPPED'` / D6 | ADR 拒绝 SHIPPED/RECEIVED；`docs/ops.md:1049-1058,1150-1152` 有 D6 POST 分支 |
 | `grep 'UNKNOWN'` / action 唯一 | ADR §8.1 要求 UNKNOWN；action 只追加 + `UNIQUE(authorization_id, action)` |
 | 运行测试/CLI/迁移 | **未运行**；Spec 阶段无实现，不声称通过 |
+
+---
+
+# R3 第三轮审查 — OPS-TOOL-01（ADR-0015 v0.4）
+
+| 项 | 值 |
+|---|---|
+| change_id | `OPS-TOOL-01` |
+| 级别 / 阶段 | 契约变更（ADR）/ **Spec** |
+| 风险层 | **R3**（第三轮；不降级） |
+| base / head | `de56421` / `31a88ff0fafc8f2f9889f8d9333199d7e528004f`（`31a88ff`） |
+| 审查对象 | `docs/adr/0015-refund-ops-tool.md` v0.4（129 行；`1bf6240` → `31a88ff`） |
+| 审查者 | `reviewer-ops-tool-adr`（独立；未参与写作；只读；只追加本报告与台账） |
+| 裁决 | **FAIL（R3 第三轮 / reset 3-1；2 blocker）** |
+| 轮次 | **第三轮（reset 3-1；第二次同类 FAIL 后交人类分类）** |
+| release_status | **NOT RELEASE** |
+| AC 位移 | **无**：AC-62/69/71 仍 `有引用`；AC-61 仍 `有引用`、拆出；AC-72 仅后端段 `已验证`；AC-27A 仍 historical/AC-REF；ADR 不升级任何 AC |
+
+> **范围**：只审 `1bf6240..31a88ff` 的 ADR v0.4，及其与 human 2026-12-01 的 D6/UNKNOWN/精确 errata 裁决、reset 2/2 的 B1/B4/B7/B8、ADR-0007、`0007-amd1-addendum-ops-manual.md`、`docs/ops.md` PAY-OPS-REPLAY-01、SPEC-0002 AC-62/69/71 的关系。**未覆盖**：实现/真实 DTM/MySQL/身份库/网络策略、BFF、AC-61/72 的新 change、生产。Spec 阶段不要求代码证据；未运行测试，不声称通过。
+
+## 29. 独立事实（v0.4）
+
+| # | 事实 | 位置/命令 | 意义 |
+|---|---|---|---|
+| J1 | `after_sale_refund_tasks` 是 `PENDING/PROCESSING/DONE/FAILED_PERMANENT` 状态机；`DONE` 与 `FAILED_PERMANENT` 都是终态 | `migrations/aftersales/0010_settlement_protocol.sql:88-102`；`internal/services/aftersales/service.go:53-55`；`workers.go:179,932` | re-arm 的 `AFTERSALES_PREPARE` 只拒绝 `FAILED_PERMANENT`；若 task 为 `DONE`，仍会被置回 `PENDING`（见 B1） |
+| J2 | worker 领取 task 时检查 `PROCESSING` + 未过期 lease（`lease.Valid && lease.Time.After(now)`） | `internal/services/aftersales/workers.go:179-189,932-941` | 运维工具必须先检查/接管 lease；否则会与在途 worker 双跑（见 B1/B4） |
+| J3 | `AFTERSALES_PREPARE`（re-arm）写“SELECT task FOR UPDATE，拒绝 FAILED_PERMANENT；置 `lease_owner=op_id, lease_until=NOW()+5m, attempts=0, status=PENDING`”，没有 `status IN ('PENDING','PROCESSING')`、没有 `lease_until` 为空/过期条件 | ADR §4 `:86` | re-arm 可覆盖 `DONE`/active worker lease；B1 未关闭 |
+| J4 | `AFTERSALES_PREPARE`（abandon）写“task FOR UPDATE + lease；仅 PENDING/PROCESSING→FAILED_PERMANENT”，没有 lease 为空/过期的具体谓词 | ADR §4 `:94` | 可能中止 active worker；B4 未关闭 |
+| J5 | v0.4 的 3 分支、`(op_id,branch)` 唯一、`result=UNKNOWN`/`branch` CHECK、`AFTERSALES_COMMIT` lease 校验已加入 | ADR §2 `:54-64`；§4 `:85-95`；§7 `:116-119` | 部分关闭 reset 2/2 的 action/UNKNOWN 矛盾；但 task status/lease 条件仍缺 |
+| J6 | re-arm D6 已允许：`SHIPPED/RECEIVED` 走 POST 收敛，`CANCELLED/无 CREATED + S6` 走 PRE | ADR §4 `:87-90`；`docs/ops.md:1049-1058,1150-1152` | D6 裁决已落地 |
+| J7 | `identity 0005` 改为幂等 `INSERT ... SELECT ... WHERE NOT EXISTS`；owner_approval/action/result/role/ticket/expiry CHECK 已加 | ADR §2 `:41-46,52,62-64,72`；§1 `:22` | B7 的幂等/主要 CHECK 已关闭；仅 `refund_ops_task_commands.branch` 无 CHECK（非阻断 nit） |
+| J8 | `§8` 明确删除 no-tool/no-RPC/授权表/新迁移/worker 禁令（仅本 ADR 路径），保留禁止自动 re-arm/release/close；addendum errata；AC-61/72 successor | ADR §8 `:123-125` | B8 取代/AC 范围基本关闭 |
+| J9 | `ORDER_COMMIT` 重新读 Payment/Ship；`AFTERSALES_PREPARE` 有 lease/command；`ReleaseRefundCommitment` 外部 tx 重写 | ADR §4 `:87-96` | 3 分支/UNKNOWN 结构基本自洽；剩余是 task 状态/lease 的前置与 B1/B4 |
+
+## 30. B1–B8 关闭核对
+
+| # | 结论 | 依据/剩余 |
+|---|---|---|
+| B1 re-arm | **未关闭** | 3 分支/lease fencing/D6/action 分支已加；但 `AFTERSALES_PREPARE` 只拒绝 `FAILED_PERMANENT`，允许 `DONE`；无条件检查现有 `lease_until`/worker，能覆盖 active lease/把 `DONE` 置回 `PENDING`（J1–J3） |
+| B2 TCC batch | **关闭** | §4 `:90`/§5 `:101` 有 `MANUAL_HOLD→ADMITTING` CAS、目标 app PENDING、全组非终态 |
+| B3 审批门禁 | **关闭** | §3 `:77-81`：Approve 仅 APPROVED、Review 仅 SECOND_APPROVED、Execute 按金额、24h；无绕过路径 |
+| B4 abandon | **未关闭** | 3 分支/Payment 重读/owner CHECK 已加；但 `AFTERSALES_PREPARE` 的 `task FOR UPDATE + lease` 没有 lease 为空/过期谓词，`PROCESSING` 可被中止（J2/J4） |
+| B5 release | **关闭** | §4 `:96` 外部 tx + Payment SETTLED/CAS 0；ordinary N-2 accepted KL |
+| B6 claim/后继 | **关闭** | §4 `:97` claim RPC + claims version CAS；`PAY-AC61-RECON-01`/`PAY-AC72-SLA-01` 有 owner/expiry |
+| B7 DDL | **关闭** | identity 幂等、owner/result/branch/role/ticket/expiry CHECK、DB 禁 DELETE/UPDATE；`refund_ops_task_commands.branch` 无 CHECK 仅 N1 非阻断 |
+| B8 取代/AC | **关闭** | §8 精确删除旧禁令（仅本路径）、addendum errata、紧急 SQL 截止 2026-12-31、AC-61/72 successor、AC-27A 不变 |
+
+## 31. 剩余 blocker
+
+### B1（re-arm task 状态/lease）— `AFTERSALES_PREPARE` 可把 `DONE` 置回 `PENDING`，并可覆盖 active worker lease
+
+- **位置**：ADR §4 `:86`；§5 `:101`；`migrations/aftersales/0010_settlement_protocol.sql:88-102`；`internal/services/aftersales/workers.go:179-189,932-941`。
+- **事实**：`AFTERSALES_PREPARE` 只“拒绝 FAILED_PERMANENT”，没有要求 `status IN ('PENDING','PROCESSING')`，因此 `DONE` task 会被 `status=PENDING` 复位；没有检查 `lease_until` 为空/过期，因此 active worker 的 lease 会被 `lease_owner=op_id` 覆盖。`DONE`/active lease 均可能导致重复退款/双 worker。`AFTERSALES_COMMIT` 的 lease owner 校验只能防“拿错 lease”，不能防“抢到 active lease”。
+- **影响**：re-arm 可能重开已成功 task 或与在途 worker 双跑，违反 AC-69/71、资金安全。
+- **关闭判据**：`AFTERSALES_PREPARE` 明确只接受 `PENDING`/`PROCESSING`；`DONE`/`FAILED_PERMANENT` 拒绝；只有 `lease_until IS NULL OR lease_until < NOW(3)` 才可接管；接管时写 `lease_owner=op_id`/5m；`AFTERSALES_COMMIT` 校验 owner；`order` CAS 失败/lease 过期时的释放/重试规则明确；补 `DONE`、active lease、lease 过期的负例。
+
+### B4（abandon task lease）— `AFTERSALES_PREPARE` 可中止 active worker 的 `PROCESSING` task
+
+- **位置**：ADR §4 `:94`；`docs/ops.md:1164-1173`；`workers.go:179-189,932-941`。
+- **事实**：abandon 的 `AFTERSALES_PREPARE` 只写“task FOR UPDATE + lease；仅 PENDING/PROCESSING→FAILED_PERMANENT”，没有要求 lease 空闲/过期；一个 active worker 正在 `PROCESSING` 时，工具可把 task 置 `FAILED_PERMANENT`。ORDER_PREPARE/ORDER_COMMIT 重读 Payment/Ship 不能阻止 task 层竞态。task 无 version，必须用 lease/status 条件。
+- **影响**：可能中断在途退款 worker，Payment 成功与 task FAILED 并发；违反 AC-62/69/71、W4。
+- **关闭判据**：abandon 的 `AFTERSALES_PREPARE` 要求 `status IN ('PENDING','PROCESSING')` 且 `lease_until IS NULL OR lease_until < NOW(3)`；active lease 拒绝/UNKNOWN；若允许 `PROCESSING`，必须证明 worker 已失效且 Payment fact 未成功；写入/保留 `last_error`；补 active lease/过期 lease/Payment 成功负例。
+
+## 32. AC 状态
+
+| AC | 当前 | v0.4 后 | 依据 |
+|---|---|---|---|
+| AC-62 | `有引用` | **保持 `有引用`** | release 同 tx/N-2 accepted；abandon owner CHECK 已加；不升级 |
+| AC-69 | `有引用` | **保持 `有引用`** | re-arm D6/UNKNOWN 已写；task `DONE`/active lease 仍 B1；不升级 |
+| AC-71 | `有引用` | **保持 `有引用`** | batch CAS 已写；abandon active lease B4；不升级 |
+| AC-61 | `有引用` | **保持 `有引用`（拆出）** | `PAY-AC61-RECON-01`（lead/2026-12-31）；不升级 |
+| AC-72（后端段） | `已验证`（整体不升级） | **保持后端段 `已验证`** | `PAY-AC72-SLA-01`（ops/lead/2026-12-31）；claim 在本 change；不整体升级 |
+| AC-27A | historical/AC-REF | **保持** | §8 明确不变；无位移 |
+
+## 33. 未决/人类裁决
+
+- `[NEEDS CLARIFICATION]`：**0**。
+- 无新增人类裁决；B1/B4 是作者修复项。若作者认为 `DONE` 可以 re-arm 或 active worker lease 可被抢占，必须取得人类书面接受并写 owner/expiry/受影响不变量；否则不得实现。
+- 本轮 **R3 第三轮（reset 3-1）FAIL**；按 2-FAIL/reset 规则交人类分类，不进入 plan/tasks/实现。AC 不升级。
+
+## 34. 本轮只读核对
+
+| 检查 | 结果 |
+|---|---|
+| `git diff --name-status 1bf6240..31a88ff` | 仅 `M docs/adr/0015-refund-ops-tool.md` |
+| task 状态/worker lease | `DONE`/`FAILED_PERMANENT` 终态；worker 检查 `PROCESSING`+未过期 lease |
+| `AFTERSALES_PREPARE` re-arm | 只拒绝 FAILED；无 PENDING/PROCESSING 限制；无 lease 空闲/过期条件 |
+| `AFTERSALES_PREPARE` abandon | 仅 PENDING/PROCESSING；无 lease 空闲/过期条件 |
+| 运行测试/CLI/迁移 | **未运行**；Spec 阶段无实现，不声称通过 |
+
+---
+
+# R3 最终验证 — OPS-TOOL-01（ADR-0015 v0.4.1）
+
+| 项 | 值 |
+|---|---|
+| change_id | `OPS-TOOL-01` |
+| 级别 / 阶段 | 契约变更（ADR）/ **Spec 最终验证** |
+| 风险层 | **R3**（最终验证；只审 B1/B4） |
+| base / head | `de56421` / `ccf4fa08eb4507a46367c9a68db264c003961522`（`ccf4fa0`） |
+| 审查对象 | `docs/adr/0015-refund-ops-tool.md` v0.4.1 的 §4.1/§4.2/§4.4（`31a88ff` → `ccf4fa0`） |
+| 审查者 | `reviewer-ops-tool-adr`（独立；未参与写作；只读；只追加本报告与台账） |
+| 裁决 | **PASS（最终验证；B1/B4 关闭；0 blocker；2 non-blocking notes）** |
+| 轮次 | 最终验证（第三轮后；只验 B1/B4） |
+| release_status | **NOT RELEASE** |
+| AC 位移 | **无**：AC-62/69/71 仍 `有引用`；AC-61 仍 `有引用`、拆出；AC-72 仅后端段 `已验证`；AC-27A 仍 historical/AC-REF；ADR 不升级任何 AC |
+
+> **范围（人类限定）**：只验第三轮剩余的 B1/B4（`AFTERSALES_PREPARE` 的 status/lease 前置、active/过期 lease、Payment 二次校验、负例矩阵），以及 `ccf4fa0` 是否在这两处引入新的不可达/矛盾；不扩展新设计 blocker。**未覆盖**：实现/真实 DTM/MySQL/身份库/网络策略、BFF、AC-61/72 的新 change、生产。Spec 阶段不要求代码证据；未运行测试，不声称通过。
+
+## 35. 最终验证事实（v0.4.1）
+
+| # | 事实 | 位置 | 结论 |
+|---|---|---|---|
+| K1 | re-arm `AFTERSALES_PREPARE` 仅 `status IN ('PENDING','PROCESSING')`；拒绝 `DONE`/`FAILED_PERMANENT`/`REJECTED`/`CANCELLED` | ADR §4 `:86` | B1 状态集合满足 |
+| K2 | re-arm 仅 `lease_until IS NULL OR lease_until < NOW(3)` 可接管；active lease 拒绝；接管后 `lease_owner=op_id`/5m/attempts=0/PENDING（保留 `last_error`）；旧 worker fencing | ADR §4 `:86` | B1 lease/fencing 满足 |
+| K3 | abandon `AFTERSALES_PREPARE` 仅 `PENDING/PROCESSING` 且 lease 空闲/过期；active lease 拒绝/UNKNOWN；`PROCESSING` 仅在 lease 过期且 ORDER_PREPARE 已确认 Payment 未成功时接管；置 lease 后 `→FAILED_PERMANENT`；保留 `last_error` | ADR §4 `:94` | B4 状态/lease/Payment 前置满足 |
+| K4 | abandon `ORDER_COMMIT` 再次校验 Payment/Ship 与 app 仍 PENDING；application→FAILED；batch 保持 MANUAL_HOLD 并更新 `last_error` | ADR §4 `:95` | B4 二次校验满足 |
+| K5 | 负例矩阵 10 项覆盖 DONE、FAILED_PERMANENT、active lease、过期 lease、Payment 成功、SETTLED、重复 execute | ADR §4.4 `:99-112` | B1/B4 负例矩阵满足 |
+| K6 | AfterSales command `branch` CHECK（PREPARE/COMMIT）已加 | ADR §2 `:72` | 本轮修复点满足 |
+| K7 | `ccf4fa0` 仅改 ADR；无代码/迁移/Spec 变更 | `git diff --name-status 31a88ff..ccf4fa0` | 无新增实现面 |
+
+## 36. B1/B4 关闭判定
+
+### B1（re-arm）— **关闭**
+
+- **状态集合**：明确只接受 `PENDING/PROCESSING`；`DONE/FAILED_PERMANENT` 拒绝（`REJECTED/CANCELLED` 不是 task 表状态，但拒绝声明无害）。
+- **lease**：仅 `lease_until IS NULL OR lease_until < NOW(3)` 可接管；active lease 拒绝；接管后写 `lease_owner=op_id`/5m/attempts=0/PENDING，保留 `last_error`；`AFTERSALES_COMMIT` 校验 `lease_owner=op_id`，旧 worker fencing。
+- **负例**：DONE、FAILED_PERMANENT、PROCESSING+active lease、PROCESSING+过期 lease 均在矩阵。
+- **结论**：满足第三轮 B1 关闭判据；无新增矛盾。
+
+### B4（abandon）— **关闭**
+
+- **状态/lease**：只接受 `PENDING/PROCESSING` 且 lease 空闲/过期；active lease 拒绝/UNKNOWN；`PROCESSING` 仅在 lease 过期且 `ORDER_PREPARE` 已确认 Payment 未成功时接管；置 lease 后 `→FAILED_PERMANENT`，保留 `last_error`。
+- **Payment 二次校验**：`ORDER_PREPARE` 与 `ORDER_COMMIT` 各重读 Payment/commitment/Ship；Payment 成功/SETTLED、Ship SHIPPED/RECEIVED、app PROCESSING 拒绝；`ORDER_COMMIT` 再次校验 app PENDING。
+- **负例**：DONE/REJECTED/CANCELLED、active lease、PROCESSING+过期+Payment 成功、Payment 成功/SETTLED 均在矩阵。
+- **结论**：满足第三轮 B4 关闭判据；无新增矛盾。
+
+## 37. 非阻断注记（进入 plan/实现证据要求，不阻断本 ADR）
+
+| # | 注记 | 去向 |
+|---|---|---|
+| N1 | 同一 `op_id` 的 `AFTERSALES_PREPARE` 重试如果落在自己的 active lease 上，当前“active lease 拒绝”会误拒；实现应在 lease 检查前按 `refund_ops_task_commands(op_id, PREPARE)` 返回幂等成功（或允许 `lease_owner=op_id` 的同 op 重入） | **plan/实现证据要求**（非 ADR blocker；同一 op 幂等测试） |
+| N2 | abandon `AFTERSALES_PREPARE` 置 lease 后 `→FAILED_PERMANENT`，最终状态应同时清 `lease_owner/lease_until`（runbook `docs/ops.md:1170-1173`）；否则 FAILED 行保留 5m lease，虽 worker 跳过但审计/清理语义不清 | **plan/实现证据要求**（FAILED 终态 lease 清理；非阻断） |
+
+> 这两项不改变 B1/B4 的契约前置；若作者在 plan 中不处理，应在测试/实现证据中说明并取得人类接受。它们不构成新的设计 blocker。
+
+## 38. AC 与结论
+
+- AC 无位移：AC-62/69/71 仍 `有引用`；AC-61 仍 `有引用`、拆出；AC-72 仅后端段 `已验证`、整体不升级；AC-27A 仍 historical/AC-REF。**ADR 不升级任何 AC**。
+- `[NEEDS CLARIFICATION]`：**0**。
+- **裁决：PASS（最终验证；B1/B4 关闭；0 blocker；2 non-blocking notes）**。ADR-0015 v0.4.1 可交人类批准；批准后才进入 plan/tasks/实现。`release_status: NOT RELEASE`。
+- 负例矩阵 10 项与 N1/N2 应进入 plan/实现证据；本 PASS 不声称测试通过、不声称实现完成、不声称 AC 升级。
+
+## 39. 本轮只读核对
+
+| 检查 | 结果 |
+|---|---|
+| `git diff --name-status 31a88ff..ccf4fa0` | 仅 `M docs/adr/0015-refund-ops-tool.md` |
+| `AFTERSALES_PREPARE` re-arm | status PENDING/PROCESSING；DONE/FAILED 拒绝；lease 空/过期才接管；lease/fencing 写入 |
+| `AFTERSALES_PREPARE` abandon | PENDING/PROCESSING + lease 空/过期；active lease 拒绝/UNKNOWN；PROCESSING 需过期+Payment 未成功 |
+| `ORDER_COMMIT` abandon | 再次校验 Payment/Ship/app PENDING；batch 保持 MANUAL_HOLD |
+| 负例矩阵 | 10 项；覆盖 DONE/FAILED/active lease/过期 lease/Payment/SETTLED/重复 execute |
+| 运行测试/CLI/迁移 | **未运行**；Spec 阶段无实现，不声称通过 |

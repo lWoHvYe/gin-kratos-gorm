@@ -1033,18 +1033,25 @@ func (s *Service) completeRefundTask(ctx context.Context, afterSaleNo, owner str
 	return tx.Commit()
 }
 
-// ensureRefundTaskTx creates the task or re-arms a permanently failed one so an
-// explicit Refund retry can recover without a status scanner.
+// ensureRefundTaskTx creates the refund task when absent. A terminal
+// FAILED_PERMANENT task is never reopened: ADR-0007 §4.1 makes it terminal and
+// the operator must start a new refund by creating a new after-sale/refund_id.
 func ensureRefundTaskTx(ctx context.Context, tx *sql.Tx, afterSaleNo string) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO after_sale_refund_tasks
 		(after_sale_no, status, attempts, last_error, created_at, updated_at)
 		VALUES (?, ?, 0, '', NOW(3), NOW(3))
-		ON DUPLICATE KEY UPDATE
-		  attempts = IF(status = 'FAILED_PERMANENT', 0, attempts),
-		  last_error = IF(status = 'FAILED_PERMANENT', '', last_error),
-		  status = IF(status = 'FAILED_PERMANENT', 'PENDING', status)`,
+		ON DUPLICATE KEY UPDATE after_sale_no = after_sale_no`,
 		afterSaleNo, taskPending); err != nil {
 		return apperr.Internal("ensure refund task", err)
+	}
+	var status string
+	if err := tx.QueryRowContext(ctx, `SELECT status FROM after_sale_refund_tasks
+		WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo).Scan(&status); err != nil {
+		return apperr.Internal("load refund task status", err)
+	}
+	if status == taskFailed {
+		return apperr.Conflict("REFUND_TASK_TERMINAL: refund task is FAILED_PERMANENT; a new refund_id is required").
+			WithDetails(map[string]any{"after_sale_no": afterSaleNo, "task_status": status})
 	}
 	return nil
 }

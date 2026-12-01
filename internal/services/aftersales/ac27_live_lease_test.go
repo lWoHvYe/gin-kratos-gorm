@@ -117,10 +117,9 @@ func TestOpsReplayAfterSaleActiveLeaseNotStolen(t *testing.T) {
 }
 
 // TestOpsReplayAfterSaleScannerSkipsFailedTask: the refund scanner/worker must
-// not reopen a FAILED_PERMANENT task. An explicit Refund RPC is a separate path
-// (ADR 0007-amd1 §4.1: no code guard; an explicit new request may reopen the
-// task; accepted known limitation, owner lead, expiry 2026-12-31; AC-27
-// overall remains 有引用 until a separate change tightens it).
+// not reopen a FAILED_PERMANENT task. The explicit Refund RPC is guarded by
+// ensureRefundTaskTx (AC27-TASK-GUARD-01): it returns REFUND_TASK_TERMINAL and
+// requires a new refund_id instead of re-arming the terminal task.
 func TestOpsReplayAfterSaleScannerSkipsFailedTask(t *testing.T) {
 	ctx := context.Background()
 	db := afterSaleTestDB(t)

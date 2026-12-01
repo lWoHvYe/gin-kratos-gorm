@@ -6,7 +6,7 @@
 | 级别 / 风险层 / 阶段 | 实现变更 / **R3** / 代码 |
 | base | `d220da6` |
 | code HEAD | `3885969` |
-| 依据 | ADR-0007 §4.1 Task 终态；`AC-27-LIVE-01` KL（human 2026-11-29 接受）；人类 2026-12-01 选择先补 |
+| 依据 | ADR-0007 §8 Task 终态；`AC-27-LIVE-01` KL（human 2026-11-29 接受）；人类 2026-12-01 选择先补 |
 | 裁决 | pending（独立 R3） |
 
 ## 1. 变更
@@ -17,7 +17,7 @@
 
 | # | 对象 | 所有者 | 触发 | 后置条件 | 权威 | AC |
 |---|---|---|---|---|---|---|
-| T1 | `after_sale_refund_tasks` | AfterSales | explicit `Refund` / shortage / ensure | FAILED_PERMANENT 不可重开；稳定 `REFUND_TASK_TERMINAL`；after-sale 状态不变；Payment 0 新调用 | ADR-0007 §4.1 | AC-27 / INV-45/51 |
+| T1 | `after_sale_refund_tasks` | AfterSales | explicit `Refund` / shortage / ensure | FAILED_PERMANENT 不可重开；稳定 `REFUND_TASK_TERMINAL`；after-sale 状态不变；Payment 0 新调用 | ADR-0007 §8 | AC-27 / INV-45/51 |
 | T2 | 新退款 | AfterSales | 新售后（新 `refund_id`） | 独立 task 创建/执行；旧终态不受影响 | ADR-0007 §5.5 | AC-27 |
 
 ## 3. 测试范围（【测试范围】，绑定 `3885969`）
@@ -27,7 +27,7 @@
 | `TestRefundRPCDoesNotReopenFailedPermanentTask` | PASS：第二次 Refund → Conflict/`REFUND_TASK_TERMINAL`；task 仍 FAILED_PERMANENT；after-sale 仍 REFUNDING；Payment 调用不变；新 `refund_id` 成功 | `checks.txt` |
 | `TestOpsReplayAfterSaleScannerSkipsFailedTask` | PASS（scanner 不重开，不回归） | `checks.txt` |
 | `TestZeroRefundTaskExhaustionFailsPermanent` | PASS（终态不回归） | `checks.txt` |
-| `go test -p 1 ./internal/services/aftersales` | **PASS（23.147s 作者；review 复跑）** | `checks.txt` |
+| `go test -p 1 ./internal/services/aftersales` | **PASS（作者 24.670s；reviewer 25.164s）** | `checks.txt` |
 | 聚焦 `-race` | PASS | `checks.txt` |
 | `make lint` / `go vet ./...` / `go build ./...` | 0 / 0 / 0 | `checks.txt` |
 

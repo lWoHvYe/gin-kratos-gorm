@@ -1034,8 +1034,9 @@ func (s *Service) completeRefundTask(ctx context.Context, afterSaleNo, owner str
 }
 
 // ensureRefundTaskTx creates the refund task when absent. A terminal
-// FAILED_PERMANENT task is never reopened: ADR-0007 §4.1 makes it terminal and
-// the operator must start a new refund by creating a new after-sale/refund_id.
+// FAILED_PERMANENT task is never reopened: ADR-0007 §8 Task state machine and
+// SPEC-0001 §16.2 AC-27-NOWB-01 make it terminal; the operator must start a new
+// refund by creating a new after-sale/refund_id.
 func ensureRefundTaskTx(ctx context.Context, tx *sql.Tx, afterSaleNo string) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO after_sale_refund_tasks
 		(after_sale_no, status, attempts, last_error, created_at, updated_at)

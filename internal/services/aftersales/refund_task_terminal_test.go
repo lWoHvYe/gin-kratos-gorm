@@ -9,7 +9,7 @@ import (
 	"gin-kratos-gorm/internal/platform/apperr"
 )
 
-// AC-27 / ADR-0007 §4.1: a FAILED_PERMANENT refund task is terminal. The
+// AC-27 / ADR-0007 §8 (Task state machine): a FAILED_PERMANENT refund task is terminal. The
 // explicit Refund RPC must not reopen it; a new after-sale/refund_id is needed.
 func TestRefundRPCDoesNotReopenFailedPermanentTask(t *testing.T) {
 	db := afterSaleTestDB(t)

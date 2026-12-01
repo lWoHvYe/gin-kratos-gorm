@@ -6,7 +6,7 @@
 | 级别 / 风险层 | 实现变更 / **R3**（状态机/资金恢复） |
 | base | `d220da6`（AC-41 状态同步后） |
 | 目标 | 关闭 `AC-27-LIVE-01` 的 known limitation：explicit `Refund` RPC（及 SYSTEM 缺货路径）不得经 `ensureRefundTaskTx` 重开 `FAILED_PERMANENT` task；终态要求新 `refund_id`/新售后 |
-| 依据 | ADR-0007 §4.1 Task 状态机（`FAILED_PERMANENT` 终态）；`AC-27-LIVE-01` KL（human 2026-11-29 接受，owner lead/expiry 2026-12-31）；人类 2026-12-01 选择先补此项 |
+| 依据 | ADR-0007 §8 Task 状态机 / SPEC-0001 §16.2 AC-27-NOWB-01（`FAILED_PERMANENT` 终态）；`AC-27-LIVE-01` KL（human 2026-11-29 接受，owner lead/expiry 2026-12-31）；人类 2026-12-01 选择先补此项 |
 
 ## 变更
 
@@ -20,7 +20,7 @@
 
 | # | 对象 | 所有者 | 触发 | 后置条件 | 权威 | AC |
 |---|---|---|---|---|---|---|
-| T1 | `after_sale_refund_tasks` | AfterSales | `Refund` RPC / shortage consumer / ensure | `FAILED_PERMANENT` 不可重开；返回稳定 `REFUND_TASK_TERMINAL`；after-sale 状态不变 | ADR-0007 §4.1 | AC-27 / INV-45/51 |
+| T1 | `after_sale_refund_tasks` | AfterSales | `Refund` RPC / shortage consumer / ensure | `FAILED_PERMANENT` 不可重开；返回稳定 `REFUND_TASK_TERMINAL`；after-sale 状态不变 | ADR-0007 §8 | AC-27 / INV-45/51 |
 | T2 | 新退款 | AfterSales | 新建售后（新 `refund_id`） | 新 task 独立创建/执行；旧终态不受影响 | ADR-0007 §5.5 | AC-27 |
 
 ## 非目标

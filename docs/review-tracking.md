@@ -1,3 +1,18 @@
+### 2026-12-01 审查: AC27-TASK-GUARD-01 - explicit Refund 拒绝重开 FAILED_PERMANENT（R3 1/2 PASS；0 blocker；KL 关闭）
+
+- Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac27-task-01`（独立；未参与写作；见 `docs/implementation/AC27-TASK-GUARD-01/evidence/review.md`）
+- 级别: 实现变更; 阶段: 代码; base..head: `d220da6..daf6adc`（代码 `3885969`；`daf6adc` 仅 evidence/docs）
+- Spec 和 ADR: `specs/0001-fulfillment-quantity-split/spec.md` AC-27/§16.2 `AC-27-NOWB-01`；`specs/0002-payment-settlement-admission/spec.md` AC-62/69/71（不改状态）；`docs/adr/0007-payment-settlement-admission.md` §8（Task 状态机）/§5.5/§12.5.1；`docs/ops.md:1043`
+- 结论: **PASS（R3 1/2；0 blocker；本 change 范围）**——`ensureRefundTaskTx` 的 INSERT + SELECT FOR UPDATE 串行化；`FAILED_PERMANENT` 被拒（`Conflict`/`REFUND_TASK_TERMINAL`），PENDING/PROCESSING/DONE 无数据副作用；`Refund` REFUNDING/APPROVED 两分支与 shortage 调用方在错误时回滚（after-sale 不变、0 Payment/outbox）；新售后/新 `refund_id` 创建独立 task；TCC `refund_batches` 同 batch/refund_id 重试语义未改（无 order/migrations/api diff）。`release_status: NOT RELEASE`
+- 内容: 收窄 `ensureRefundTaskTx`（`workers.go:1039-1057`）；新增 `TestRefundRPCDoesNotReopenFailedPermanentTask`；更新 scanner 测试注释；无 schema/TCC/Payment/Order 改动
+- 验证: 审查者 HEAD `daf6adc`（代码 `3885969`）独立复跑（MySQL 127.0.0.1:3306；包间串行）：`go test -p 1 ./internal/services/aftersales -count=1` **PASS 25.164s**；聚焦 3/3 **PASS 1.966s**；聚焦 `-race` **PASS 1.844s**；`make lint` **0**、`go vet ./...` **0**、`go build ./...` **0**；base `d220da6` + 新测试 **FAIL**（`reopen error = <nil>`，`refund_task_terminal_test.go:36`），证明修复前可失败；审查者临时并发探针（4 goroutine 同 `after_sale_no`，`-race`）**PASS**：全部 Conflict、task 仍 FAILED_PERMANENT、0 Payment；`git diff 3885969..daf6adc -- internal/` 空；`git diff d220da6..daf6adc -- internal/services/order migrations api` 空
+- 阻断项: 总 0；非缺陷 0
+- 已知限制（owner/expiry）: 部署式多服务 LIVE、AC-27A 告警/入口、ops 对 `REFUND_TASK_TERMINAL` 的人工新单入口未覆盖（owner `lead`/2026-12-31）；范围本 change；受影响不变量 INV-45/INV-51；人类接受待定
+- 待办: 人类合入/Release（PASS 不是 Release）；AC-27 整体仍 `有引用`，不声称 AC-VERIFIED；作者同步 ADR/AC 文字（`docs/open-work.md` P1-3：`0007-amd1-addendum-ops-manual.md` §4.1/§8 的“无代码 guard；显式新请求可能重开”已过期；owner `lead`/2026-12-31）与 evidence 的 vet/build 日志/计时（N1–N5，非阻断）；hardening: 并发同 key 拒绝/新 refund_id 正例的断言（含旧终态重查、outbox/admission 零调用；owner `lead`/2026-12-31）
+- 取代: 无
+- AC 位移: 无（AC-27/27A 仍 `有引用`；SPEC-0002 AC-62/69/71 不改状态；本 change 只关闭 `AC-27-LIVE-01` 的 explicit `Refund` KL 代码层）
+- 风险层/模型/轮次: R3; 模型: 变更 + 相邻（T1 task 终态 / T2 新 refund / T3 调用方副作用 / T4 TCC refund_batches / T5 其他写入点）; 轮次: **R3 1/2**; 升级: 无; 未决: 0 blocker（N1–N5 非阻断）
+
 ### 2026-12-01 状态变化: PAY-AC41-STATUS-01 - AC-41 验收状态 未验证 -> 有引用（R2 doc-only）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ac41-status`（独立；未参与写作；见 `docs/implementation/PAY-AC41-STATUS-01/evidence/status-sync.md`）

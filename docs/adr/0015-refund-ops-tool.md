@@ -69,7 +69,7 @@ CREATE TABLE refund_review_claims (
   CONSTRAINT chk_claim_ticket CHECK (ticket LIKE 'RVW:%')
 );
 ```
-AfterSales `0015_refund_ops_commands.sql`: `refund_ops_task_commands(op_id PK, refund_id, action, branch, applied_at, CHECK action IN ('REARM','ABANDON'))`；幂等。
+AfterSales `0015_refund_ops_commands.sql`: `refund_ops_task_commands(op_id PK, refund_id, action, branch, applied_at, CHECK action IN ('REARM','ABANDON'), CHECK branch IN ('PREPARE','COMMIT'))`；幂等。
 - authorizations 仅状态/时间戳/version 更新；approvals/actions/claims 只追加；DB 账号禁 DELETE、禁 UPDATE approvals/actions。回滚停用工具、保留行。
 
 ## 3. 审批流
@@ -83,7 +83,7 @@ AfterSales `0015_refund_ops_commands.sql`: `refund_ops_task_commands(op_id PK, r
 ## 4. DTM Saga（分支/顺序）
 
 - **re-arm**（3 分支）：
-  1. `AFTERSALES_PREPARE`：SELECT task FOR UPDATE，拒绝 FAILED_PERMANENT；置 `lease_owner=op_id, lease_until=NOW()+5m, attempts=0, status=PENDING`（保留 `last_error`），写 command。
+  1. `AFTERSALES_PREPARE`：SELECT task FOR UPDATE；**仅 `status IN ('PENDING','PROCESSING')`**；拒绝 `DONE`/`FAILED_PERMANENT`/`REJECTED`/`CANCELLED`；**仅 `lease_until IS NULL OR lease_until < NOW(3)` 可接管**（active lease 拒绝）；置 `lease_owner=op_id, lease_until=NOW()+5m, attempts=0, status=PENDING`（保留 `last_error`），写 command；旧 worker 的 lease 已被 fencing。
   2. `ORDER_COMMIT`：锁 admission/application/batch；Fulfillment 实时查精确组：
      - `SHIPPED/RECEIVED` → 允许 re-arm（D6；不写 PRE，后续准入按 POST 收敛）；
      - `CANCELLED/无 CREATED` + S6 → PRE 路径；其他 → 拒绝。
@@ -91,10 +91,25 @@ AfterSales `0015_refund_ops_commands.sql`: `refund_ops_task_commands(op_id PK, r
   3. `AFTERSALES_COMMIT`：校验 lease_owner=op_id；清 lease，保持 PENDING/`last_error`；写 command COMMIT。
 - **abandon**（3 分支）：
   1. `ORDER_PREPARE`：锁 admission/application/commitment，重读 Payment refund/commitment（成功/SETTLED → 拒绝）与 Ship（SHIPPED/RECEIVED → 拒绝）；application 仅 PENDING（PROCESSING 拒绝）；写 action ORDER_PREPARE（无业务状态变更）。
-  2. `AFTERSALES_PREPARE`：task FOR UPDATE + lease；仅 PENDING/PROCESSING→FAILED_PERMANENT；保留 `last_error`；写 command。
+  2. `AFTERSALES_PREPARE`：task FOR UPDATE；**仅 `status IN ('PENDING','PROCESSING')` 且 lease 空闲/过期**；active lease → 拒绝/UNKNOWN；`PROCESSING` 仅在 lease 过期且 ORDER_PREPARE 已确认 Payment 未成功时可接管；置 `lease_owner=op_id, lease_until=NOW()+5m` 后 `→FAILED_PERMANENT`；保留 `last_error`；写 command。
   3. `ORDER_COMMIT`：**再次**校验 Payment/Ship 与 app 仍 PENDING；application→FAILED_PERMANENT；batch 保持 MANUAL_HOLD 并更新 `last_error`；写 action ORDER_COMMIT。
 - **release**：Order 单库 tx；授权 `used_at` + `RESERVED→RELEASED` 同 tx；`ReleaseRefundCommitment` 重构为接受外部 tx；Payment 已成功/SETTLED → CAS 0 拒绝；ordinary N-2 为 human 2026-11-29 接受 KL（lead/2026-12-31）。
 - **claim**：`AdminClaimRefundReview` 写 claims（version CAS），不改业务状态。
+
+### 4.4 负例矩阵（实现阶段必须覆盖）
+
+| 场景 | 期望 |
+|---|---|
+| re-arm：task `DONE` | 拒绝，零变更 |
+| re-arm：task `FAILED_PERMANENT` | 拒绝，需新 refund_id |
+| re-arm：`PROCESSING` + active lease | 拒绝（不抢占） |
+| re-arm：`PROCESSING` + lease 过期 | 允许接管，旧 worker fencing 失败 |
+| abandon：task `DONE`/`REJECTED`/`CANCELLED` | 拒绝 |
+| abandon：active lease | 拒绝/UNKNOWN，不置 FAILED |
+| abandon：`PROCESSING` + lease 过期 + Payment 已成功 | 拒绝（ORDER_PREPARE/COMMIT 双检） |
+| abandon：Payment refund 已成功/SETTLED | 拒绝 |
+| release：commitment 已 SETTLED | CAS 0 拒绝 |
+| 重复 execute/撤销后 execute | 拒绝（used_at/state CAS） |
 
 ## 5. 状态/不变量
 

@@ -27,7 +27,7 @@
 
 迁移 `migrations/order/0026_refund_ops.sql`（0019 已被 legacy 占用，0025 为当前最大）：
 - `refund_ops_authorizations`：`authorization_id` PK、`action`、`refund_id/after_sale_no/order_no/group_no/batch_id`、`amount_cent`、`operator_id/authorizer_id/reviewer_id`、`reason_code`、`evidence_ref`、`ticket=RVW:<refund_id>`、`owner_approval_ref`、`authorized_at`、`expires_at`、`used_at`、`version`。
-- `refund_ops_actions`：`id`、`authorization_id`、`action`、`refund_id`、`before_version/after_version`、`before_state/after_state`、`operator_id`、`result`、`detail`、`created_at`；**只追加**，禁止 UPDATE/DELETE（DB 授权）。
+- `refund_ops_actions`：`id`、`authorization_id`、`action`、`refund_id`、`before_version/after_version`、`before_state/after_state`、`operator_id`、`result`、`detail`、`created_at`；**只追加**，禁止 UPDATE/DELETE（DB 授权），`UNIQUE(authorization_id,action)`。
 - `refund_review_claims`：`refund_id` PK、`owner_id`、`ticket`、`claimed_at`、`version`。
 - identity 迁移 `migrations/identity/0005_ops_roles.sql`：新增 `ops`/`finance` 角色（seed），admin RPC 通过 identity 只读客户端校验 `users.status=active` + `user_roles`。
 
@@ -42,8 +42,8 @@
 ### 4.1 re-arm（终态①）
 
 前置：`order_refund_admissions(result=REVIEW_REQUIRED,state=PENDING_REMOTE)`；**非** `FAILED_PERMANENT`；真实 S6 证据 + 授权 + 工单 + 未过期；task/批次已认领。
-顺序（errata 1.1）：① Order `SELECT ... FOR UPDATE` 锁 admission，校验 version/状态；② AfterSales `SELECT ... FOR UPDATE` 锁 task（无 task 可跳过）并校验非 FAILED_PERMANENT；③ Order CAS `result='PENDING_REMOTE', state='PENDING_REMOTE', version=version+1 WHERE refund_id=? AND result='REVIEW_REQUIRED' AND state='PENDING_REMOTE' AND version=?`；④ 写 `refund_ops_actions`；⑤ AfterSales 清 task `last_error`（canonical 字段保留 ticket/reason 历史由 action 表承载），保持 PENDING。
-- CAS 0 行 → 读回并拒绝；重跑幂等（admission 已非 REVIEW 时只补 task 清理，不再写 action）。
+顺序（errata 1.1）：① Order `SELECT ... FOR UPDATE` 锁 admission，校验 version/状态；② AfterSales `SELECT ... FOR UPDATE` 锁 task（无 task 可跳过）并校验非 FAILED_PERMANENT；③ Order CAS `result='PENDING_REMOTE', state='PENDING_REMOTE', version=version+1 WHERE refund_id=? AND result='REVIEW_REQUIRED' AND state='PENDING_REMOTE' AND version=?`；④ 写 `refund_ops_actions`；⑤ AfterSales **不清** task `last_error`：保留 canonical `reason`/`ticket` 历史；re-arm 事实写入 `refund_ops_actions`，worker 下次成功/失败时按 AC-72 格式重写；task 保持 PENDING。
+- CAS 0 行 → 读回并拒绝；重跑幂等（admission 已非 REVIEW 时不再写 action，也不改 task；action 表按 (authorization_id,action) 唯一）。
 - abandon 后（task/application FAILED_PERMANENT）禁止 re-arm；必须新 `refund_id`。
 
 ### 4.2 abandon（终态② Step 1）
@@ -83,14 +83,21 @@
 
 | AC | 交付/检查 | owner/expiry |
 |---|---|---|
-| AC-61 | `AdminRefundRecon` 每日对账（Payment captured/refunded、intent 已收未 PAID、Order 投影、非生效捕获、未完成任务、REVIEW_REQUIRED）；差异非零退出 + 记录；告警已由 OPS-ALERTS-01 交付 | lead/2026-12-31 |
+| AC-61 | `AdminRefundRecon` 每日对账：①Payment `captured/refunded`；②intent 已收未 PAID（含时间窗）；③Order 投影；④非生效捕获退款；⑤未完成任务；⑥`REVIEW_REQUIRED` 笔数/金额/原因/账龄；差异非零退出 + 可重放记录；告警已由 OPS-ALERTS-01 交付 | lead/2026-12-31 |
 | AC-62 | `AdminReleaseRefundCommitment` 包装既有 D-24 release；零变更拒绝矩阵回归；N-2 仍 KL | lead/2026-12-31 |
 | AC-69 | `AdminRearmRefundReview`/`AdminAbandonRefundReview` 的授权/S6/审计/禁止自动；REVIEW admission 不变 | lead/2026-12-31 |
 | AC-71 | TCC `MANUAL_HOLD` 批次经 `AdminAbandonRefundTask`/re-arm 的批次/组规则；batch 保持 MANUAL_HOLD | lead/2026-12-31 |
-| AC-72 | canonical `last_error`/ticket、owner/认领、24h/7d SLA 字段保留；告警段已交付 | lead/2026-12-31 |
+| AC-72 | canonical `last_error`/ticket 保留（re-arm 不清历史，action 表追加）；owner/claim；24h 首次响应/7d 处置/逾期升级字段（`claimed_at`、SLA 视图/查询）；告警段已交付 | lead/2026-12-31 |
 
 - 本 ADR 不升级任何 AC；实施后由独立 Review 按 §15.1 判定。
 - 未决：0（原 [NEEDS CLARIFICATION] 已由人类 2026-12-01 清除）。
+
+## 7.1 精确取代与过渡（B10）
+
+- 本 ADR **批准后**：修改 `docs/ops.md` PAY-OPS-REPLAY-01，把 re-arm/abandon/release 的**主路径**改为 `cmd/refund-ops` + admin RPC；保留“紧急 SQL 回退”节，明确须工单/双人/Reviewer/独立审查，有效期至 **2026-12-31**；删除/改写“no ops tool / no admin RPC / 授权表禁止”的现行禁令。
+- 同步 `0007-amd1-addendum-ops-manual.md` errata：工具实现 D-24 授权/审计；人工 SQL 仅为紧急回退；abandon/release 两步语义不变。
+- 2026-12-31 后人工 SQL 回退由人类另行决定延期/关闭；不得默认续期。
+- 本 ADR 不改 AC-27A（仍 historical/AC-REF）；AC-27/61/62/69/71/72 不因本 ADR 自动升级，由 Review 按证据更新。
 
 ## 8. 风险与备选
 

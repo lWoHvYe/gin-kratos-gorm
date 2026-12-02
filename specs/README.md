@@ -13,3 +13,10 @@
 - 新工作 `specs/<feature>/`：`spec.md`、`plan.md`、`tasks.md` 及 `research/data-model/contracts/quickstart/checklists` 是 Spec Kit 主体，提交并保留结构；AC 检查引用写 Spec §15；evidence/review 放 `.tmp/review/<change_id>/`（不提交）。
 - legacy `docs/specs/` 仅保留重定向；无 active Spec。
 - 0001/0002 目前没有 `plan.md`：`--paths-only` 只读取路径；`--require-spec` 只用于有 plan 的 Spec；不伪造 legacy plan。
+
+## Backfill pilot（draft，未批准）
+
+| ID | Module | Status | Path | Owner |
+|---|---|---|---|---|
+| SPEC-0004 | seckill | draft/backfill | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
+| SPEC-0005 | catalog | draft/backfill | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |

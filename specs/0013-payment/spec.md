@@ -24,26 +24,20 @@
 - TCC MarkPaid：默认启用；seckill 订单跳过 Pricing 消费；失败映射并保留 task；未启用直调 Order MarkPaid。
 - Outbox：`payment.succeeded/failed` 只含 payment_no/order_no/amount/status；`payment.refunded` 另含 refunded/captured/refund_id；以 registry 为准。
 
-## 2. AC（Payment-owned；跨模块见 SPEC-0002）
+## 2. AC（Payment-owned；跨模块只引用）
+
+**跨模块 AC（不复制，权威在 SPEC-0002）**：AC-39（mismatch capture）、AC-41（duplicate capture）、AC-43（cancel identity）、AC-44（callback idempotency）、AC-45（settlement）、AC-47（D11）。本 Spec 不重新定义这些行为。
 
 | AC | behavior | check type | check ref | status |
 |---|---|---|---|---|
 | AC-P1 | intent 幂等/Order 校验 | test | `create_intent_test.go`；`service_test.go` | — |
-| AC-P2 | callback event 去重/异 payment 冲突 | test | `service_test.go`；`ac44_test.go` | — |
-| AC-P3 | callback 迁移含 FAILED→SUCCEEDED | test | `service_test.go`（TestAdvance/TestNormalizeStatus） | — |
-| AC-P4 | refund 资格/上限/幂等 | test | `ac39_mismatch_test.go`；`ac41_dup_test.go` | — |
-| AC-P5 | refund 聚合状态 | test | `service_test.go`；`refund_batch_test.go` | — |
-| AC-P6 | RefundBatch all-or-none/指纹 | test | `refund_batch_test.go`；`refund_batch_integration_test.go` | — |
-| AC-P7 | RefundOrder 必须 key + 多 intent 分配 | test | `service_test.go`（TestRefundOrderRequiresIdempotencyKey）；`settlement_integration_test.go` | — |
-| AC-P8 | GetRefundByKey 只读；ListRefunds 未验证 | test | `refund_lookup_test.go`；`refund_lookup_integration_test.go` | — |
-| AC-P9 | settlement lease/重试/D11/永久失败 | test | `settlement_task_integration_test.go`；`ac47_d11_test.go` | — |
-| AC-P10 | consumer cancel 命令/重试/拒绝 | test | `consumer_test.go` | — |
-| AC-P11 | TCC MarkPaid/seckill skip/fallback | test | `tcc.go`（无直接行为测试，`TestTCCConfiguration` 仅配置） | — |
-| AC-P12 | outbox 事件字段 | test | `internal/platform/events/events_test.go` + payment 事件测试 | — |
-| AC-P13 | GetIntent/GetPaymentByOrder/ListOrderIntents/VerifyPayment 只读 | test | `list_order_intents_integration_test.go`；`settlement_integration_test.go` | — |
-| AC-P14 | MarkPaid 失败退款链（mismatch/cancel/dup） | test | `ac39_mismatch_test.go`；`ac47_d11_test.go` | — |
-
-> 跨模块：SPEC-0002 AC-39（mismatch）、AC-41（dup）、AC-43（cancel identity）、AC-44（callback idempotency）、AC-45（settlement）、AC-47（D11）保持权威；本 Spec 不复制其 AC 文本。
+| AC-P2 | callback 迁移含 FAILED→SUCCEEDED；异 payment 冲突 | test | `service_test.go`（TestAdvance/TestNormalizeStatus）；`ac44_test.go` | — |
+| AC-P3 | RefundBatch all-or-none/指纹/并发 | test | `refund_batch_test.go`；`refund_batch_integration_test.go` | — |
+| AC-P4 | RefundOrder 必须 key + 多 intent 分配 | test | `service_test.go`（TestRefundOrderRequiresIdempotencyKey）；`settlement_integration_test.go` | — |
+| AC-P5 | GetRefundByKey 只读；ListRefunds 未验证 | test | `refund_lookup_test.go`；`refund_lookup_integration_test.go` | — |
+| AC-P6 | TCC MarkPaid/seckill skip/fallback | test | `tcc.go`（无直接行为测试；`TestTCCConfiguration` 仅配置） | — |
+| AC-P7 | outbox 事件字段 | test | `internal/platform/events/events_test.go` + payment 事件测试 | — |
+| AC-P8 | GetIntent/GetPaymentByOrder/ListOrderIntents/VerifyPayment 只读 | test | `list_order_intents_integration_test.go`；`settlement_integration_test.go` | — |
 
 ## 3. 状态所有权
 

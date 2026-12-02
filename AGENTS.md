@@ -75,6 +75,7 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 - `已验证` 必须有检查引用；R3 高风险无独立 oracle 只能 `有引用`/`未验证`；check ref 被改名/删除后必须降级为 `有引用`/`historical`。任何重命名/删除 test 的 change 必须同步更新 AC；review 在下一个 change 核对；可选 `make ac-check`。
 - Release 记录写 Spec 头部/§15 或 ADR：release_id、批准人、日期、scope、AC 状态、known limitation。
 - 运行状态不另建历史 ledger；active board 只记 in-flight。
+- Gate record（Spec §5.9.1）：审查者写当前行，Director/人类批准，作者不写；`ALLOW/BLOCK` 固定枚举；与 Release record 分开。
 
 ## 5. 证据
 

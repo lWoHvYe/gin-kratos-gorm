@@ -34,7 +34,7 @@
 ## V. 流程修改
 
 18. **治理变更先试点；人类可书面直接落地。** 必须写目标、可验证指标（baseline/口径/owner）、停止条件、回滚；无指标不落地。
-19. **不新增角色/状态。** 只用作者/审查者/人类；状态只落 Spec §15（AC）、Spec/ADR（Release）、代码/接口契约；active board 只是 in-flight 索引，不是状态源；不新增状态文件。
+19. **不新增角色/状态。** 只用作者/审查者/人类；状态只落 Spec §15（AC）、Spec/ADR（Release）、Spec §5.9.1 Gate record（仅 SHADOW→ON；reviewer 写、人类批准、作者不写；不是历史 ledger）、代码/接口契约；active board 只是 in-flight 索引，不是状态源；不新增状态文件。
 20. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤100 行、AGENTS ≤120、review-task ≤90；细节转引用。
 
 ## VI. Greenfield

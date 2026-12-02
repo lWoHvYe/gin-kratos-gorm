@@ -20,6 +20,7 @@
 5. 新增 G0/G1/G2；G0 仅非生产、1–2 周、一次 B；G1 补 Spec/AC/ADR/高风险 evidence。
 6. Release record 写 Spec/ADR（release_id/批准人/日期/scope/AC/known limitation）；不维护历史 ledger。
 7. 旧 QC/MEMORY/threads/checklists/mode prompts 退役；ADR addendum 不删，用新 ADR supersede。
+8. `Spec §5.9.1 Gate record` 是允许的状态源（仅 SHADOW→ON）；审查者写当前行、Director/人类批准、作者不写；与 Release record 分开；SPEC-0002 v1.13.2 记录。
 
 ## 后果
 
@@ -30,10 +31,10 @@
 
 ## 验证
 
-- 宪法/AGENTS/review-task 行数 78/113/90；≤100/120/90。
+- 宪法/AGENTS/review-task 行数 78/114/90；≤100/120/90。
 - 新版 guides：evidence/ledger/metrics/modes/greenfield。
 - 迁移计划：过程材料，后续移 `.tmp`；本 ADR 不依赖其路径。
-- Post-apply review：B1–B5 已修；B1 采用 SPEC-0002 §5.9.1 Gate record（reviewer/exact HEAD/五方终态/Director 批准），复验前不声称 PASS。
+- Post-apply review：B2–B5 已修；B1 采用 SPEC-0002 v1.13.2 §5.9.1 Gate record（reviewer/exact HEAD/五方终态/Director 批准），并纳入宪法 19 允许状态源；复验前不声称 PASS。
 
 ## Release record
 
@@ -44,6 +45,6 @@
 | approved_at | 2026-12-02 |
 | scope | 宪法 v6.0.0、AGENTS v5.0.0、review-task v2.0.0、guides |
 | AC | 无（治理变更） |
-| release_status | NOT RELEASE（post-apply R3 review FAIL；修 B1–B5 后待复验） |
+| release_status | NOT RELEASE（post-apply R3 review FAIL；B1 gate record 已纳入允许状态源并升 SPEC-0002 v1.13.2；待最终复验） |
 | known_limitation | 旧 ledger/evidence/review 迁移未完成；ADR-0007 addenda 15 个未合并为 Rev 2.0（保留 historical，不删除，用新 ADR supersede）；B6 的 MIGRATION in-flight 删除风险已用 `in_flight=no`/显式路径修正，未执行 |
 | rollback | 恢复 v5.0.0/v4.4.1/v1.6.1；保留 git history |

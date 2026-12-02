@@ -1,29 +1,29 @@
 ---
 id: SPEC-0002
 title: 支付结算与履约准入
-status: approved         # v1.13.1 引用退场（R2 PASS；人类 2026-11-30 批准）
-version: 1.13.1
-updated_at: 2026-11-30
+status: approved         # v1.13.2 gate record（post-apply review；人类 2026-12-02 批准）
+version: 1.13.2
+updated_at: 2026-12-02
 owner: Product Owner
-change_id: SPEC0002-AC-COVERAGE-RETIRE-01
-parent_change_id: PAY-OPS-MANUAL-02   # v1.13 change；更早父 PAY-SETTLE-01 见历史/台账
-approved_by: Director（2026-11-29 批准 v1.13；2026-11-30 批准 v1.13.1 PATCH 引用修正）
-approved_at: 2026-11-30
+change_id: SPEC0002-GATE-RECORD-01
+parent_change_id: SPEC0002-AC-COVERAGE-RETIRE-01   # v1.13.1；更早父 PAY-OPS-MANUAL-02/PAY-SETTLE-01
+approved_by: Director（2026-11-29 批准 v1.13；2026-11-30 批准 v1.13.1；人类 2026-12-02 批准 v1.13.2 gate record）
+approved_at: 2026-12-02
 domain: payment
 supersedes: []
 superseded_by: null
 adr: [0007]
 ---
 
-# SPEC-0002 — 支付结算与履约准入（P0，v1.13.1 approved — ac-coverage 引用退场）
+# SPEC-0002 — 支付结算与履约准入（P0，v1.13.2 approved — SHADOW→ON Gate record）
 
 | 项 | 值 |
 |---|---|
-| 版本 | v1.13.1（approved：仅 `ac-coverage.tsv` 引用退场，改为 Spec §15 + 台账；R2 PASS；人类 2026-11-30 批准；不改 AC/INV/addendum/行为） |
-| 日期 | 2026-11-30 |
-| change_id | **`SPEC0002-AC-COVERAGE-RETIRE-01`**（R2 引用退场；Parent `PAY-OPS-MANUAL-02`；更早父 `PAY-SETTLE-01` 历史） |
-| 状态 | **已批准（approved v1.13.1）**：人类 2026-11-30 选择选项1（引用退场，冻结例外）；R2 PASS；不是 Release PASS，不声称 AC-VERIFIED |
-| 位置 | `specs/`：v1.13 改本文件 AC-62 第 2 条、AC-69/AC-71 的 abandon 后禁止 re-arm 子句、§2 S20 ③、§5.7/§5.10（图/条目/表）、§11、§12、§13；§15.1 由审查者更新；不改 AC/INV 其他正文；release 实现不变；v1.12 引用同步内容不变；**v1.13.1 只退 `ac-coverage.tsv` 引用，不改 AC/INV/行为** |
+| 版本 | v1.13.2（approved：新增 §5.9.1 SHADOW→ON Gate record；替代已退役 ledger 的 gate 记录；默认 BLOCK；不改 AC/INV/行为；人类 2026-12-02 批准） |
+| 日期 | 2026-12-02 |
+| change_id | **`SPEC0002-GATE-RECORD-01`**（v1.13.2；Parent `SPEC0002-AC-COVERAGE-RETIRE-01`；更早父 `PAY-OPS-MANUAL-02`/`PAY-SETTLE-01` 历史） |
+| 状态 | **已批准（approved v1.13.2）**：人类 2026-12-02 批准 gate record；不是 Release PASS，不声称 AC-VERIFIED |
+| 位置 | `specs/`：v1.13.2 新增 §5.9.1 Gate record；v1.13 改 AC-62/S20/§5.7/§5.10；§15.1 由审查者更新；不改 AC/INV 其他正文；release 实现不变 |
 | 作者 | Product Owner |
 | 下游 | System Architect（只接收本文件与 QC 报告，不接收口头补充） |
 | 依据 | `AGENTS.md` §4；`docs/architecture-baseline.md` INV-01…16；`specs/0001-fulfillment-quantity-split/spec.md` **v1.6**（`f1f7af1`；2026-11-28 approved，同日标 historical；AC-27/AC-27A/§16.2/§16.3；v1.7 同批）；`docs/adr/0007-payment-settlement-admission.md` Rev 2.3（latest）；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` **0.6（2026-11-26 C-5 ACCEPTED；R4 审查对象为 0.4；0.6 为 errata）**；`docs/collab/qc-reports/QC-PAY-SETTLE-01-AC50-NOWB.md` **R4/R5/R6**；`docs/lead/PAY-AC50-REVIEW-01/plan.md`（`d2149c0`）；ADR-0007 A-09/A-10 + §5.9.1 Gate record（旧 ledger 已退役）；`migrations/order/0016_settlement_admission.sql`、`0017_refund_batch_ledger.sql`、`migrations/aftersales/0010_settlement_protocol.sql` |
@@ -1040,6 +1040,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | **v1.11（approved，`PAY-AC50-REVIEW-01`）** | 2026-11-26 | **change_id `PAY-AC50-REVIEW-01`（L2，Phase 0 L2-C1；Parent `PAY-SETTLE-01` 冻结，仅历史引用）；Director 2026-11-26 授权 PO 升版**（QC R3 delta + **R4 delta + R5 delta + R6 delta**）：为 AC-50 `CONSUMED+无运单` 增加有界、可持久化的复核决定 `REVIEW_REQUIRED`（唯一权威载体 `order_refund_admissions`；发起方镜像分路径：TCC `refund_applications.admission_result`/`PENDING`、普通售后 `after_sale_refund_tasks.PENDING`+`last_error`、不得新建 `refund_applications`；TCC 批次 `MANUAL_HOLD`；错误码仍 `REFUND_ADMISSION_CONFLICT`）；明确“持久化后同 `refund_id` 返回同一裁决”与“可重试”的分界；部分金额 `CONSUMED` 禁止取消副作用（D-31）；**零元不进入 S20、不持久化（R4-B2）**；**审计载体复用 admission 行 + `version`/时间戳 + 镜像 `last_error` + 日志 + ops 工单，行级历史归 `REVIEW-AUDIT-01`（R4-B3，D-32）**；**AC-72 三段：用户入口归 `REVIEW-REQUIRED-ENTRY-01`（R4-M2，D-33）、5 分钟告警规则归 `REVIEW-REQUIRED-ALERTS-01`（R5-M3，D-34）**；**`last_error` 统一为 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（R5-M4，含 512/1024 截断规则）**；**普通售后由 AfterSales 写 task 镜像、保持 `PENDING`、达到重试上限不自动 `FAILED_PERMANENT`（R5-B1）**；**canonical 定稿 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（无 `arm`、含 `truncated=1` 截断与解析契约；D-35），O19/O23/TestAC69/TestAC72 同一解析器（R6-B2）**；ADR 引用改 0.5（R4-M1）；`tcc_*.go` 实现批准点写清（R4-M3）；新增 S20、INV-51/52、AC-69…72、§5.10、E32…E35、D-30…D-34、`## 改动影响` | 影响 AC-50/51/61/62/65/67（不重编号）、INV-45/46/36/43/44/50；新增 S20/INV-51/52/AC-69…72；无 schema/迁移/回填；普通售后不新增 `refund_applications` 行；BFF 入口不在本 change；AC-69…72 以延期行登记且 AC-72 分段；实现须 QC round 7 + ADR 0.5 `ADR_APPROVED` + SPEC `SPEC_APPROVED` + Lead Plan/Tasks；不交付 T2/T3/T4.4/T5；SPEC 仍非 Release PASS |
 | **v1.12（approved，`SPEC-0002-REF-SYNC-01`）** | 2026-11-29 | 只同步 SPEC-0001 引用 v1.5（`4215b3c`）→ v1.6（`f1f7af1`；historical 2026-11-28）与 ADR addendum 0.5→0.6（`ACCEPTED`）：更新 §依据、§11（新增 v1.12 关系块 + §11.3 版本时点）、§15.2 注；关闭 `SPEC-0002-REF-SYNC-01`（0001 §16.2）；同步 `AC50-OUTCOME-SPEC-SYNC` 的关闭（0001 v1.6 §16.5）；不改 AC/INV/行为/§15 表 | 仅引用/版本元数据；无 schema/代码/AC 状态变化；独立审查 PASS（B-1 闭环）+ 人类 2026-11-29 批准 |
 | **v1.13（approved，`PAY-OPS-MANUAL-02`）** | 2026-11-29 | AC-62 第 2 条 + S20 ③/§5.7/§5.10 改为 **NOWB abandon / AC-62 释放两步**；AC-69/71 补 abandon 后禁止 re-arm；同步 SPEC-0001 v1.7 §16.2 终态②；ADR `0007-amd1-addendum-ops-manual.md` 1.0；不改 AC/INV 其他正文/§15 表（release 实现不变） | 仅契约措辞/边界；无代码/schema/迁移；独立审查 PASS（B-1…B-4 闭环）+ 人类 2026-11-29 批准 |
+| **v1.13.2（approved，`SPEC0002-GATE-RECORD-01`）** | 2026-12-02 | 新增 §5.9.1 SHADOW→ON Gate record（reviewer/exact HEAD/五方终态/Director 批准/result/check_refs）；替代已退役 ledger 的 gate 记录；默认 BLOCK；Gate record 由审查者写、人类批准；Release record 另写 | 仅状态/门禁记录；无 schema/代码/AC 状态变化；人类 2026-12-02 批准 |
 
 
 ---

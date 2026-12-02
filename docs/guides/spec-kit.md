@@ -17,7 +17,7 @@
 ## 2. Spec 持久化
 
 - 所有 active Spec 在 `specs/<id>/spec.md`；`specs/README.md` 是唯一 index。
-- `0001` 为 historical reference（复审状态见台账）；`0002` 为 active；`sdd-struct-align-01` 为 historical。
+- `0001` 为 historical reference（AC 状态见 Spec §15/Release record）；`0002` 为 active；`sdd-struct-align-01` 为 historical。
 - `docs/specs/` 只做重定向；不保留副本。
 - 新工作 `specs/<feature>/`：`spec.md`、`plan.md`、`tasks.md` 及 `research.md`/`data-model.md`/`contracts/`/`quickstart.md`/`checklists/` 是主体，提交并保留结构；AC check ref 写 Spec §15；evidence/review 默认不提交，放 `.tmp/review/<change_id>/`。
 - Spec Kit 模板中的 `[###-feature-name]` 只是占位；active Spec 以 `specs/<id>/spec.md` 为准，`<id>` 可为 `NNNN-slug` 或 change_id，不要求数字前缀。

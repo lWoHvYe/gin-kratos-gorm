@@ -40,7 +40,7 @@
 - evidence/review/active board 仍默认不提交，放 `.tmp/review/<change_id>/`。
 - G2 沿用同一结构；Spec Kit 的 `plan/tasks` 不作为独立 B 门，但代码 B 要核对。
 
-## 5. 度量
+## 6. 度量
 
 - G0：time-to-demo、B 次数、返工、promotion 补契约成本。
 - G1/G2：按 metrics.v2；无 baseline 不硬停。

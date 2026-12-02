@@ -14,7 +14,7 @@
 ## 2. 使用
 
 - 只用于流程校准；不评价个人。
-- 数据来自 Release record/active board；不维护历史 ledger。
+- 数据来自 Release record/Spec §15；active board 仅临时，不作历史。
 - 治理变更的停止条件由人类在变更时写；无 baseline 前只观察，不硬停。
 
 ## 3. 不做

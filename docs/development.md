@@ -169,4 +169,4 @@ pnpm test:e2e
 | Architecture baseline | [`architecture-baseline.md`](architecture-baseline.md) |
 | Operations / compose / Helm | [`ops.md`](ops.md) |
 | UAT | [`runbooks/uat-environment.md`](runbooks/uat-environment.md) |
-| Session boundary | [`review-tracking.md`](review-tracking.md) — handoff 已于 2026-11-27 停用 |
+| Session boundary | Spec §15 + ADR Release record；旧 ledger 为 historical |

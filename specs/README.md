@@ -27,7 +27,8 @@
 | SPEC-0010 | ai-ops-brief | draft/backfill | [specs/0010-ai-ops-brief/spec.md](0010-ai-ops-brief/spec.md) | lead |
 | SPEC-0011 | ai-knowledge | draft/backfill | [specs/0011-ai-knowledge/spec.md](0011-ai-knowledge/spec.md) | lead |
 
+## Payment refund-ops lock（Proposed）
 
-
-
-
+| ID | Module | Status | Path | Owner |
+|---|---|---|---|---|
+| SPEC-0012 | payment | draft/proposed | [specs/0012-payment-refund-ops-lock/spec.md](0012-payment-refund-ops-lock/spec.md) | lead |

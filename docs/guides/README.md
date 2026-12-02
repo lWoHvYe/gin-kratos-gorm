@@ -12,6 +12,7 @@
 | `metrics.md` | 按 Release 的可选指标 |
 | `greenfield.md` | G0/G1/G2 |
 | `spec-backfill.md` | brownfield 模块化全仓 Spec 回填 / pilot |
+| `ai-module-backfill.md` | AI 模块拆分/回填顺序（下一批） |
 | `spec-kit.md` | 使用 specify/plan/tasks/implement（short path）时 |
 | `spec-kit-upgrade.md` | 升级 specify CLI / DSH integration / preset / bundle，或重放模板 delta 时 |
 

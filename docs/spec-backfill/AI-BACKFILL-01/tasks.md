@@ -15,8 +15,8 @@
 
 ## T2 — ai-chat
 
-- [ ] discovery：Chat/SSE/session/context/token budget/agent 选择。
-- [ ] Spec；契约 B。
+- [x] discovery：Chat/SSE/session/context/token budget/agent 选择。
+- [x] Spec（SPEC-0007 draft）；契约 B 待审。
 
 ## T3 — ai-rag
 

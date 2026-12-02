@@ -21,4 +21,6 @@
 | SPEC-0004 | seckill | approved v1.0.0（backfill） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
 | SPEC-0005 | catalog | approved v1.0.0（backfill） | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |
 | SPEC-0006 | ai-tools-hitl | draft/backfill | [specs/0006-ai-tools-hitl/spec.md](0006-ai-tools-hitl/spec.md) | lead |
+| SPEC-0007 | ai-chat | draft/backfill | [specs/0007-ai-chat/spec.md](0007-ai-chat/spec.md) | lead |
+
 

@@ -68,7 +68,7 @@ adr: [0020]
 | AC-AIC-08 | admin 选 admin agent；不加载用户偏好 | 测试 | `service_test.go:TestChatSelectsAdminAgent` | 有引用 |
 | AC-AIC-09 | 非 admin 偏好 prompt/attribution；空偏好不发 | 测试 | `preferences_test.go`；`preferences_integration_test.go` | 有引用 |
 | AC-AIC-10 | draft 事件：sink/recent；drafts=nil 转发 tool JSON | 测试 | `service_test.go:TestChatEmitsDraftEventFromDraftCartTool` | 有引用 |
-| AC-AIC-11 | usage 记录 prompt/completion/cost；失败只 warn | 测试 | `usage_test.go`；**无直接测试** | 有引用（部分） |
+| AC-AIC-11 | usage 记录 prompt/completion/cost；失败只 warn | 契约检查 | **无 chat 直接测试**（仅 usage store 测试） | 未验证 |
 | AC-AIC-12 | AI 失败不影响浏览/下单/支付主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
 | AC-AIC-13 | session_id 默认/截断 64 | 契约检查 | `service.go:sessionID`；**无直接测试** | 未验证 |
 | AC-AIC-14 | session key 稳定且按 user 隔离 | 测试 | `chat_validation_test.go:TestSessionKeyIsScopedAndStable` | 有引用 |

@@ -36,5 +36,5 @@ AI chat 是用户可见的流式入口，已有代码/测试但没有 active Spe
 ## Verification
 
 - SPEC-0007 AC-AIC-01/02/04/05/06/08/09/10/14（有引用）。
-- AC-AIC-03/07/11/12/13 未验证/known gap。
+- AC-AIC-03/07/11/12/13 未验证/known gap（AC-AIC-11 无 chat 直接测试）。
 - 不执行 AI 代码/测试；回填只写契约。

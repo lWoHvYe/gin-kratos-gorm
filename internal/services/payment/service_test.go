@@ -225,3 +225,20 @@ func TestTCCConfiguration(t *testing.T) {
 		t.Fatalf("unexpected tcc urls: %s %s %s", o, i, p)
 	}
 }
+
+func TestRefundOrderRequiresIdempotencyKey(t *testing.T) {
+	db := paymentTestDB(t)
+	svc := New(db, nil, "", nil)
+	if _, err := svc.RefundOrder(context.Background(), &pb.RefundOrderRequest{
+		OrderNo: "ORD-NOKEY", AmountCent: 700, Reason: "retry",
+	}); !apperr.IsCode(err, apperr.CodeInvalidArgument) {
+		t.Fatalf("refund order without key = %v, want invalid", err)
+	}
+	var count int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refunds WHERE order_no = 'ORD-NOKEY'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("refunds written without key = %d", count)
+	}
+}

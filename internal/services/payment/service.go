@@ -602,6 +602,9 @@ func (s *Service) RefundOrder(ctx context.Context, req *pb.RefundOrderRequest) (
 	if amount <= 0 {
 		return nil, apperr.Invalid("amount_cent must be greater than 0")
 	}
+	if strings.TrimSpace(req.GetIdempotencyKey()) == "" {
+		return nil, apperr.Invalid("REFUND_ORDER_IDEMPOTENCY_REQUIRED: idempotency_key is required")
+	}
 	reason := strings.TrimSpace(req.GetReason())
 	if reason == "" {
 		reason = "after-sale refund"

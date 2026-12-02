@@ -124,6 +124,7 @@ func provideOrderService(cfg *config.Config, database *sql.DB, client *mq.Client
 		WarehouseSplitEnabled: cfg.WarehouseSplitEnabled,
 		ShortageCaseEnabled:   cfg.ShortageCaseEnabled,
 		RequireInventory:      true,
+		RefundOpsTokens:       newRefundOpsTokenParser(cfg),
 	})
 	svc.EnableSettlementClients(payments, fulfillment)
 	return svc
@@ -132,6 +133,7 @@ func provideOrderService(cfg *config.Config, database *sql.DB, client *mq.Client
 func provideGRPCServer(cfg *config.Config, logger *slog.Logger, svc *order.Service) *kratosgrpc.Server {
 	gs := grpcx.NewServer(cfg, logger)
 	pb.RegisterOrderServiceServer(gs, svc)
+	pb.RegisterRefundOpsServiceServer(gs, svc)
 	return gs
 }
 

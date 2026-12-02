@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package mall.v1;
+
+option go_package = "gin-kratos-gorm/api/gen/mall/v1;mallv1";
+
+// RefundOpsService is the controlled, audited admin entry for the
+// REFUND_REQUIRED / refund-commitment manual actions (ADR-0015). It is
+// internal-only; callers present a short-lived identity token.
+service RefundOpsService {
+  rpc Queue (RefundOpsQueueRequest) returns (RefundOpsQueueReply);
+  rpc Request (RefundOpsRequestAction) returns (RefundOpsActionReply);
+  rpc Approve (RefundOpsApproveRequest) returns (RefundOpsActionReply);
+  rpc Review (RefundOpsReviewRequest) returns (RefundOpsActionReply);
+  rpc Claim (RefundOpsClaimRequest) returns (RefundOpsActionReply);
+}
+
+message RefundOpsQueueRequest {
+  string token = 1;
+  int32 limit = 2;
+}
+
+message RefundOpsQueueItem {
+  string refund_id = 1;
+  string order_no = 2;
+  string group_no = 3;
+  int64 amount_cent = 4;
+  string result = 5;
+  string state = 6;
+  int64 version = 7;
+  int64 owner_id = 8;
+  string ticket = 9;
+  int64 claimed_at_unix = 10;
+}
+
+message RefundOpsQueueReply {
+  repeated RefundOpsQueueItem items = 1;
+}
+
+message RefundOpsRequestAction {
+  string token = 1;
+  string authorization_id = 2;
+  string op_id = 3;
+  string action = 4;
+  string refund_id = 5;
+  string order_no = 6;
+  string group_no = 7;
+  string after_sale_no = 8;
+  string batch_id = 9;
+  int64 amount_cent = 10;
+  string reason_code = 11;
+  string evidence_ref = 12;
+  string ticket = 13;
+  string owner_approval_ref = 14;
+  string expires_at = 15; // RFC3339
+}
+
+message RefundOpsApproveRequest {
+  string token = 1;
+  string authorization_id = 2;
+}
+
+message RefundOpsReviewRequest {
+  string token = 1;
+  string authorization_id = 2;
+}
+
+message RefundOpsClaimRequest {
+  string token = 1;
+  string refund_id = 2;
+  string ticket = 3;
+}
+
+message RefundOpsActionReply {
+  string authorization_id = 1;
+  string state = 2;
+  int64 version = 3;
+}

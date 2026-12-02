@@ -58,16 +58,18 @@ const (
 // DTM sagas.
 type Service struct {
 	pb.UnimplementedOrderServiceServer
+	pb.UnimplementedRefundOpsServiceServer
 
-	db          *sql.DB
-	mq          *mq.Client
-	log         *slog.Logger
-	dtm         *dtm.Client
-	pricing     pricingPort
-	inventory   inventoryPort
-	payments    paymentPort
-	fulfillment fulfillmentPort
-	promotion   pb.PromotionServiceClient
+	db              *sql.DB
+	mq              *mq.Client
+	log             *slog.Logger
+	dtm             *dtm.Client
+	pricing         pricingPort
+	inventory       inventoryPort
+	payments        paymentPort
+	fulfillment     fulfillmentPort
+	promotion       pb.PromotionServiceClient
+	refundOpsTokens RefundOpsTokenParser
 
 	inventoryDTM          string
 	orderDTM              string
@@ -95,6 +97,22 @@ type Options struct {
 	// RequireInventory makes nil inventory a hard configuration error instead
 	// of a unit-test convenience. cmd/order sets it to true.
 	RequireInventory bool
+	// RefundOpsTokens authenticates the refund-ops admin RPCs. Nil means the
+	// admin surface is closed (fail-closed).
+	RefundOpsTokens RefundOpsTokenParser
+}
+
+// RefundOpsClaims is the authenticated actor for the refund-ops admin RPCs.
+type RefundOpsClaims struct {
+	UserID  int64
+	Roles   []string
+	TokenID string
+}
+
+// RefundOpsTokenParser parses a short-lived identity token and returns the
+// actor. Implementations must reject expired/invalid tokens.
+type RefundOpsTokenParser interface {
+	ParseRefundOpsToken(raw string) (RefundOpsClaims, error)
 }
 
 func New(database *sql.DB, client *mq.Client, logger *slog.Logger, dtmClient *dtm.Client,
@@ -115,6 +133,7 @@ func NewWithOptions(database *sql.DB, client *mq.Client, logger *slog.Logger, dt
 		mq:                    client,
 		log:                   logger,
 		dtm:                   dtmClient,
+		refundOpsTokens:       opts.RefundOpsTokens,
 		pricing:               pricing,
 		inventory:             inventory,
 		promotion:             promotion,

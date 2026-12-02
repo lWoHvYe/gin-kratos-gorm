@@ -254,9 +254,10 @@ func (s *Service) refundOpsQueue(ctx context.Context, limit int) ([]RefundOpsQue
 // EXECUTING. The action RPC must call it inside the business transaction.
 func consumeRefundOpsAuthorization(ctx context.Context, tx *sql.Tx, authorizationID string, now time.Time) error {
 	var state string
+	var amount int64
 	var expires time.Time
-	if err := tx.QueryRowContext(ctx, `SELECT state, expires_at FROM refund_ops_authorizations
-		WHERE authorization_id = ? FOR UPDATE`, authorizationID).Scan(&state, &expires); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT state, amount_cent, expires_at FROM refund_ops_authorizations
+		WHERE authorization_id = ? FOR UPDATE`, authorizationID).Scan(&state, &amount, &expires); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return apperr.NotFound("refund ops authorization not found")
 		}
@@ -264,6 +265,9 @@ func consumeRefundOpsAuthorization(ctx context.Context, tx *sql.Tx, authorizatio
 	}
 	if state != refundOpsApproved && state != refundOpsSecondApproved {
 		return apperr.Conflict("REFUND_OPS_STATE: authorization is not approved")
+	}
+	if amount >= refundOpsReviewThreshold && state != refundOpsSecondApproved {
+		return apperr.Conflict("REFUND_OPS_APPROVAL: amount >= 100000 requires SECOND_APPROVED")
 	}
 	if !expires.After(now) {
 		return apperr.Conflict("REFUND_OPS_EXPIRED: authorization expired")

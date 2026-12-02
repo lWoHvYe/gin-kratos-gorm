@@ -1,83 +1,93 @@
-# ADR-0026 — Refund Orchestrator：Order 单一写者 + Payment 幂等执行器
+# ADR-0026 — 统一退款编排：Order 单一写者 + Payment 纯执行器
 
 | 项 | 值 |
 |---|---|
-| Status | **Proposed（R3 设计；待契约 B + 人类批准）** |
+| Status | **Proposed 0.2（Spec-first 重设计；待契约 B + 人类批准）** |
 | Change ID | `REFUND-DOMAIN-01` |
 | Tier | L2（资金/状态机/跨服务恢复/权限） |
-| Base | `e84db56`（Payment backfill 之后） |
-| Supersedes | ADR-0015 / ADR-0025 / SPEC-0012（refund-ops lock 与 DTM/outbox 的混合设计）；0013–0015 的 refund/settlement 部分在新 Spec 批准后降为历史 |
-| Related | SPEC-0001（履约拆分）、SPEC-0002（结算/准入）；新 Spec `0016-refund-orchestrator` |
+| Base | `ce2e574`（v0.1 契约 FAIL 后重写） |
+| Human decisions | 2026-12-03：**所有退款统一进 Order**（含支付级纠正）；**新建 operations 账本**；**单一 ExecuteRefundCase**；代码可重新生成 |
+| Supersedes | **ADR-0007 D-08/A-02/A-07/§4.2/§5.9 的退款分类与账本**；ADR-0015、ADR-0025、SPEC-0012；SPEC-0013–0015 的 refund/settlement 部分 |
+| Spec | `specs/0016-refund-orchestrator/spec.md` |
 
-## 0. 问题（为什么反复 fallback）
+## 0. 决策摘要
 
-过去把退款拆成 Order/Payment/AfterSales 三个写者，再试图用 DTM Saga、跨服务锁、重读/fence 拼一致性。结果是：
-- 终态动作不可补偿，Saga 只能“假回滚”或留部分提交；
-- Payment↔AfterSales 锁顺序反向，fence 无法跨服务原子；
-- 同一退款事实被多张表/多个 worker 写，失败语义（ack/retry/UNKNOWN）各写各的；
-- 每次补丁修一个窗口，另一个窗口出现。
+- **Order 是唯一退款写者**：`refund_cases`/`refund_items`/`refund_allocations`/review/ops 全部 Order 拥有；Payment 不再有 `Refund/RefundOrder/RefundBatch` 生命周期 API。
+- **Payment 是纯执行器**：只执行 `ExecuteRefundCase(command)`；在一个 Payment tx 内按 allocations 更新多个 intent、写 refund facts、outbox；all-or-none；不决定 review/abandon/release。
+- **支付级纠正也走 Order**：Payment 只发 `payment.succeeded` 事实；Order 消费后识别 mismatch/dup/cancel，创建 `source=PAYMENT_CORRECTION` case；Payment 执行。D-08 的“Payment 直接幂等退款”被废除。
+- **零元/缺货**：Order case `amount=0`，同事务 `DONE_ZERO`，不调 Payment；仍执行 permit/运单/INV-44。
+- **无 DTM Saga、无跨服务锁/fence、无自动补偿**；durable command/outbox + idempotent executor + 明确 RETRYABLE/TERMINAL/UNKNOWN。
+- 旧 `refund_applications/refund_batches/refunds` 保留为历史/执行事实；新账本迁移后旧表只读，不允许双写。
 
-根因不是某个锁，而是**没有单一写者**。
+## 1. 为什么统一
 
-## 1. 决策
+之前按 D-08 分“组级/支付级”两套写者，再叠加 DTM/锁，导致：
+- 同一退款事实在 Order/Payment/AfterSales 多处写；
+- 支付级纠正绕过 admission/commitment，无法统一审计；
+- 锁/fence 无法跨服务原子，终态不可补偿。
 
-### 1.1 单一写者
+统一后只有一个聚合、一个状态机、一个 command/事件通道；代价是 Payment 的捕获纠正也要经 Order，增加一次编排延迟（见 §5）。
 
-- **Order 是退款操作（RefundOperation）的唯一写者**：`refund_operations` + `refund_allocations` 聚合；所有状态迁移只经 Order 命令 + version CAS。
-- **Payment 是幂等执行器**：只执行 `ExecuteRefund(command_id, ...)`，写自己的 execution fact（`payment_refunds`/attempts），**不拥有退款业务生命周期**，不决定 abandon/release/review。
-- **AfterSales/TCC/Legacy/OPS 只提交命令**给 Order；不直接调用 `Payment.Refund` 决定退款生命周期。
-- Payment 的非生效捕获纠正（dup/mismatch/cancel correction）仍由 Payment 拥有，因为它们不是“退款申请”，而是捕获纠正；但必须通过 Order 的 correction 命令或明确的只读事实接口，避免双写。
+## 2. 聚合与所有权
 
-### 1.2 一致性
+| 对象 | 所有者 | 说明 |
+|---|---|---|
+| `refund_cases` | Order | case_id 唯一；amount/state/version/admission/authorization |
+| `refund_items` | Order | case 内每个 group/refund_id |
+| `refund_allocations` | Order | case 内每个 payment_no 的金额 |
+| `refund_review_commands`/`refund_review_claims` | Order | OPS 授权/审批/认领/动作 |
+| `payment_refund_executions` | Payment | `(case_id,command_id)` 唯一；attempts/state |
+| `payment_refunds` | Payment | 执行成功后的资金事实 |
+| `payment_intents` | Payment | captured/refunded 只由执行器更新 |
+| `payment.succeeded/failed` | Payment | 捕获事实 |
+| `refund.executed/failed` | Payment | 执行结果 |
+| admission/permit/commitment/group | Order | 不变 |
 
-- Order 命令 + outbox（`refund.execute`/`refund.cancel`）投递到 Payment；Payment 以 `command_id` 幂等执行并回写 `refund.executed` 事件。
-- **不使用 DTM Saga**、不使用跨服务锁/fence；不做自动补偿。
-- 失败分类：
-  - `RETRYABLE`：同 command_id 有界重试；不改变终态。
-  - `TERMINAL`：Order 置 `FAILED_PERMANENT`；ack + 告警 + 人工队列。
-  - `UNKNOWN`：结果事件丢失/执行器不可达；Order 以 command_id 查询 Payment 事实，仍不可判定则 `UNKNOWN` + 人工，不自动退款/释放。
-- `ack` 规则：只有业务状态已持久化为终态/人工队列后才 ack；不得把“临时错误”ack 掉。
-
-### 1.3 生命周期（Order 聚合）
+## 3. 生命周期（case）
 
 ```
-REQUESTED -> REVIEW_REQUIRED -> (re-arm) -> PENDING_ADMISSION -> ADMITTED -> EXECUTING
-          -> SUCCEEDED | FAILED_PERMANENT | CANCELLED | UNKNOWN
-ADMITTED/EXECUTING --abandon--> CANCELLED（仅执行前/未成功）
-REVIEW_REQUIRED/FAILED_PERMANENT --AC-62 授权--> RELEASED（只释放额度，不退款）
+REQUESTED
+  -> REVIEW_REQUIRED | PENDING_ADMISSION | ADMITTED | CANCELLED | DONE_ZERO
+REVIEW_REQUIRED
+  -> PENDING_ADMISSION (rearm) | FAILED_PERMANENT (abandon)
+PENDING_ADMISSION
+  -> REVIEW_REQUIRED | ADMITTED | FAILED_PERMANENT
+ADMITTED
+  -> EXECUTING | CANCELLED | RELEASED? (commitment 另字段)
+EXECUTING
+  -> SUCCEEDED | FAILED_PERMANENT | UNKNOWN
+UNKNOWN
+  -> EXECUTING (same command) | SUCCEEDED | FAILED_PERMANENT
+终态：SUCCEEDED / FAILED_PERMANENT / CANCELLED / DONE_ZERO
 ```
 
-- 状态迁移只经 Order 命令 + `version` CAS；不允许 worker 直接改。
-- `EXECUTING` 后 abandon/re-arm 拒绝；`SUCCEEDED` 终态不可重开；release 不改 admission/permit/group。
-- 部分成功：`refund_allocations` 逐 payment 记录；操作级 all-or-none 由 Order 判定；batch 同一 `refund_operation_id`。
+- `commitment_state` 独立（RESERVED/RELEASED/SETTLED）；release 不改 case state，只改 commitment；SUCCEEDED/EXECUTING 拒绝 release。
+- `EXECUTING` 后 rearm/abandon 拒绝；FAILED_PERMANENT 后重试必须新 case_id/refund_id。
+- TCC batch 是一个 case（case_id=batch_id），多个 items/allocations；all-or-none。
+- 普通售后/legacy 是一个 case；多 payment 用多个 allocations，仍 all-or-none。
 
-### 1.4 OPS 动作
+## 4. 单一执行入口
 
-- re-arm/abandon/release 是 Order 命令（`ReviewCommand`），与自动路径同一聚合、同一 version CAS；不需要 Payment 锁。
-- 授权/审批/审计：`refund_operations` 上的 `authorization_id/operator/authorizer/reviewer/ticket/owner_approval_ref/expires_at`；两阶段审批，金额 ≥100000 第二复核。
-- Payment 执行前 Order 已 CAS 到 `EXECUTING`；并发的 abandon/re-arm 会 CAS 失败，因此不存在“退款成功后又 abandon”的窗口。
-- release 只做额度 `RESERVED→RELEASED`，不触发 Payment；Payment 若已退款成功，Order 依据 execution fact 拒绝 release。
+`ExecuteRefundCase(case_id, order_no, items[], allocations[], reason, command_id)`：
+- 校验：case 未执行、sum(items)=sum(allocations)=amount、每个 payment 属于 order、captured 上限、无重复 case。
+- Payment 单 tx：`payment_refund_executions` 插入（case_id unique）+ 各 intent 行锁 + refund facts + intent refunded/status + `refund.executed` outbox。
+- all-or-none：任一 allocation 失败整批回滚；不写部分 refund。
+- 幂等：同 case_id/command_id 返回已持久化结果；`FAILED_PERMANENT` 不再执行；不提供 `Refund/RefundOrder/RefundBatch` 公共写 API。
+- 执行器不做 admission/review/release；只认 Order 命令。
 
-### 1.5 幂等
+## 5. 代价与运行契约
 
-- 所有命令有 `command_id`（= refund_operation_id + action + attempt）；Payment `(payment_no, command_id)` 唯一。
-- Order `refund_operations` 以 `refund_id` 唯一；`refund_allocations` 以 `(refund_id, payment_no)` 唯一。
-- 重试同 command_id；不同 command_id 不得重复扣款。
+- Payment 捕获纠正需 Order 编排，增加一次 command 延迟；Order 故障时纠正积压（SLO/告警/owner 见 Spec）。
+- Order 成为退款单点；需要 outbox/worker 容量、积压告警、人工队列、runbook。
+- 迁移期双读不双写；旧执行路径在 cutover 后停用。
 
-## 2. 备选与否决
+## 6. 备选与否决
 
-- **DTM Saga**：终态不可补偿，否决（ADR-0015/0025 已 2/2 FAIL）。
-- **Payment 拥有退款生命周期**：Order 仍拥 admission/commitment，双写；否决。
-- **跨服务锁/fence**：无法原子、锁序成环；否决。
-- **仅重读/接受窗口**：不能防资金竞态；否决。
+- 保留 D-08 两类：双写者，无法统一审计/幂等；否决（人类选择统一）。
+- Payment 拥生命周期：Order 仍拥 admission/commitment，双写；否决。
+- DTM Saga/锁/fence：终态不可补偿、跨服务锁序成环；否决。
+- 新建 operations 账本迁移旧表：迁移成本高，但避免双账本；接受。
 
-## 3. 后果
+## 7. 未决
 
-- 需要重写 Payment 的 `Refund/RefundOrder/RefundBatch` 为执行器接口；Order 新增 `refund_operations/refund_allocations` 与命令 handler；AfterSales/TCC/legacy 改为提交命令。
-- 现有 SPEC-0002 的 AC-39/41/43/44/45/47 需要映射/重写；ADR-0015/0025/SPEC-0012 撤回或标 superseded。
-- 迁移：新表/命令表/outbox；旧 `refunds` 保留为 execution facts，历史回填。
-- 代码可重新生成；先 Spec/ADR 批准，再实现/迁移。
-
-## 4. 未决
-
-0（本 ADR 只定架构方向；RefundOperation 字段/AC 在新 Spec 定义）。
+0（字段/AC 见 Spec-0016 v0.2）。

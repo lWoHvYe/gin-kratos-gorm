@@ -1,39 +1,27 @@
-# 台账格式
+# Active change board（不是历史台账）
 
-> 非规范，冲突以宪法/AGENTS 为准。台账是**唯一运行状态源**：裁决、冻结、批准、Release、AC 位移。Spec/plan/tasks 不保存这些状态。
+> 非规范；冲突以宪法/AGENTS 为准。只记 in-flight change，不保存历史状态。
 
-## 1. 位置与插入
+## 1. 位置与格式
 
-- 文件：`docs/review-tracking.md`。
-- **最新在上**，只有一个插入位置；同日条目按插入位置判定，日期只分组。
-- 不重排历史；新增条目插在顶部（或当日组顶部）。
+- 位置：`.tmp/review/ACTIVE.md` 或 PR/issue board；**不提交**；`docs/review-tracking.md` 退役。
+- 一行一个 in-flight change：
+  `change_id | 级别/风险层 | 阶段 | next action | owner | date`
+- 最新在上；不写长论证；详情在 Spec/ADR/evidence。
 
-## 2. 条目格式
+## 2. 语义
 
-```text
-### YYYY-MM-DD <审查裁决|人类决定|状态变化>: <change_id> - <一句话>
-- Actor / Reviewed-by: ...; 级别: 契约变更 | 实现变更 | 治理变更; 阶段: Spec | 代码; base..head: ...
-- Spec 和 ADR: <路径>
-- 结论: PASS | SCOPED-PASS | FAIL | 批准 | 冻结 | Release; 范围: ...; release_status: NOT RELEASE | PASS
-- 取代: <被取代条目的日期和标题>（没有写“无”）
-- 阻断项: 总 n；非缺陷 k（人类判定）; 待办: ...
-- AC 位移: <Spec> <AC 编号> <旧状态> -> <新状态>（证据路径）
-- 风险层/模型/轮次: R0|R1|R2|R3; 模型: 全模型|变更切片|不适用; 轮次: n/上限; 升级: 无|Rn→Rm; 未决: ...
-```
+- 不是状态源；只记 in-flight 的下一步。状态只在 Spec §15（AC）、Spec/ADR（Release）、代码/契约。
+- Release 只能人类；Release record 写 Spec/ADR，不写历史 ledger。
 
-## 3. 语义
+## 3. 删除
 
-- `PASS`：声明范围内无阻断；不等于 Spec 全量验收/Release。
-- `SCOPED-PASS`：只表示声明范围证据满足；必须列未覆盖 AC/路径。
-- `release_status: PASS`：只表示审查范围证据满足；Release 只能由人类做。
-- `R0/R1` 的 PASS 只表示声明范围内无实际缺陷；不要求证据段。
-- **硬化不单列字段**：记入 `待办`（`hardening: ...`），可另建 `docs/implementation/hardening-backlog.md`；只有硬化升级为硬门禁时才新增字段/列。
-- `Reviewed-by` 必须真实；未审写 `pending`；作者不得改审查者裁决/AC 状态。
+- 不提交 active board；Release 时写 record（release_id/批准人/日期/scope/AC/known limitation）；`.tmp` 行可随时删。
+- 不提交；不保存历史 ledger；误提交的同一 change 内删除。
+- 若外部审计需要，保留 Spec/ADR 的 Release record + git tag；不保留逐条过程日志。
 
-## 4. 提交尾注
+## 4. 禁止
 
-`change_id:`、`Actor:`、`Reviewed-by:`。作者不合入；人类在合入提交补尾注。
-
-## 5. 指标
-
-每次审查/批准记录：轮次、风险层、是否 FAIL、阻断总数、非缺陷阻断数、是否硬化；观察期汇总到 `docs/guides/metrics.md` 的口径。不要新增状态文件。
+- 不在 ledger 写 AC 状态/证据路径/长篇 blocker；这些在 Spec/ADR/evidence。
+- 不用 ledger 代替 Spec/ADR/AC。
+- 不把历史条目搬来搬去；旧格式一次性迁移后删除。

@@ -23,7 +23,7 @@ AND 不改变 refund/commitment/permit 状态。
 ## 2. AC 编号与验收表
 
 - 新 Spec：`<change_id>-AC-<n>`；长期 Spec：`AC-<n>`；退役编号不复用。
-- 验收表列：AC、状态（未验证/有引用/已验证）、检查类型、证据路径、审查者。
+- 验收表列：AC、状态（未验证/有引用/已验证/historical）、检查类型、检查引用（test/contract/metric/oracle）、审查者。
 - `AC-REF` 不等于 `AC-VERIFIED`；只有审查者能改状态。
 
 ## 3. 不要写进 Spec 的东西
@@ -71,5 +71,5 @@ AND 不改变 refund/commitment/permit 状态。
 - 可达性：每条 AC 的现有触发态 `文件:行号`；不可达标 `[不确定]`。
 - 假设与不确定性。
 - 业务裁决题 + `[NEEDS CLARIFICATION]`；批准前清零。
-- 验收状态表（AC/状态/检查类型/证据路径/审查者）+ 延期清单（owner/expiry/reason）。
+- 验收状态表（AC/状态/检查类型/检查引用/审查者）+ 延期清单（owner/expiry/reason）。
 - 用 `spec-template` 时：User Scenarios & Testing、Edge Cases、Requirements、Success Criteria、Assumptions；Key Entities 如涉及数据；frontmatter 含 `id/title/status/version/updated_at/owner/change_id/parent_change_id/approved_by/approved_at/domain/supersedes/superseded_by/adr`；头部统一用 `---` frontmatter（不用 YAML 围栏）；末尾加“附录 A 对照”。

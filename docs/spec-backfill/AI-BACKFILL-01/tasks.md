@@ -22,8 +22,9 @@
 
 ## T3 — ai-rag
 
-- [ ] discovery：索引/检索/RRF/consumer/lease/reconcile。
-- [ ] Spec；契约 B。
+- [x] discovery：索引/检索/RRF/consumer/lease/reconcile。
+- [x] Spec（SPEC-0008 draft）；契约 B 待审。
+- [x] 补 lazyRAG fail-closed/delegate 测试并跑通（2026-12-02）。
 
 ## T4 — ai-provider
 

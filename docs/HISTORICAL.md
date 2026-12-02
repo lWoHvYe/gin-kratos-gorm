@@ -1,6 +1,6 @@
 # Historical process materials
 
-2026-12-02 `GOV-THIN-CORE-01`（constitution v6.0.0）后，过程材料默认不提交；同日删除 140 个未被 Spec/ADR 引用的历史过程目录/文件（展开 264 个文件）。
+2026-12-02 `GOV-THIN-CORE-01`（constitution v6.0.0）后，过程材料默认不提交；同日删除 140 个未被 Spec/ADR 引用的历史过程目录/文件（展开 264 个文件）；其中 31 个 `plan.md/tasks.md` 已恢复：plan/tasks 不默认删除，可保留为执行记录。
 以下目录/文件是**历史过程材料**，不再更新；保留是因为 Spec/ADR 仍引用它们，直接删除会断链：
 
 - `docs/implementation/**`（evidence/review/plan/tasks/selfcheck）

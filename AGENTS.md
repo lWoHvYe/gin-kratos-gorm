@@ -86,7 +86,8 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 
 ## 6. 提交边界
 
-- **默认不提交**：evidence、review 报告、plan/tasks、active board、QC/MEMORY/threads、checklists/mode cards。
+- **默认不提交**：evidence、review 报告、active board、QC/MEMORY/threads、checklists/mode cards。
+- **plan/tasks**：Spec Kit 主体提交；ad-hoc plan/tasks 可保留/可提交，不因“过程材料”强制删除；只有明确废弃/重复才删。
 - 临时材料放 `.tmp/review/<change_id>/` 或 PR/CI artifact；B 读工作区/PR；不 commit。
 - **只提交**：Spec、ADR、AC、接口/schema/migration、运行契约、Release 记录、代码/测试。
 - **Spec Kit 例外**：`specs/<id>/spec.md`、`plan.md`、`tasks.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md`、`checklists/` 是 feature package，提交并保留目录结构；不要搬到 `.tmp`。

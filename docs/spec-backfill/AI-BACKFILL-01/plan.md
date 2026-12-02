@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | queued：等现行 SPEC-0002 Release（或人类明确并行） |
+| 状态 | running parallel（人类 2026-12-02 授权并行）；SPEC-0006 discovery/spec 已开始 |
 | 级别 | R2（治理/文档；不改 AI 代码） |
 | 顺序 | ai-tools-hitl → ai-chat → ai-rag → ai-provider → ai-ops-brief |
 | 产物 | 每个模块 `specs/<id>/spec.md` + 命中 ADR + 契约 B |

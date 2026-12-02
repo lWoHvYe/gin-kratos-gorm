@@ -4,13 +4,13 @@
 
 ## T0 — 启动门
 
-- [ ] 现行 SPEC-0002 Release，或人类明确并行。
-- [ ] 确认 ai-tools-hitl/ai-chat 边界。
+- [x] 现行 SPEC-0002 Release，或人类明确并行（2026-12-02 授权并行）。
+- [x] 确认 ai-tools-hitl/ai-chat 边界（见 SPEC-0006 §1/§2）。
 
 ## T1 — ai-tools-hitl
 
-- [ ] discovery：工具注册/cart draft/HITL/写确认/身份/幂等。
-- [ ] `specs/00xx-ai-tools-hitl/spec.md`；AC/ADR/known gaps。
+- [x] discovery：工具注册/cart draft/HITL/写确认/身份/幂等。
+- [x] `specs/0006-ai-tools-hitl/spec.md`；AC/ADR/known gaps。
 - [ ] 契约 B。
 
 ## T2 — ai-chat

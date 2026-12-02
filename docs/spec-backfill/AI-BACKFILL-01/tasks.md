@@ -34,8 +34,9 @@
 
 ## T5 — ai-ops-brief
 
-- [ ] discovery：scheduler/webhook 签名。
-- [ ] Spec；契约 B。
+- [x] discovery：scheduler/webhook 签名。
+- [x] Spec（SPEC-0010 draft）；契约 B 待审。
+- [x] 补 OpsBrief/OpsFeedback 测试并跑通（2026-12-02）。
 
 ## T6 — 复盘
 

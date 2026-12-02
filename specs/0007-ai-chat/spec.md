@@ -123,5 +123,5 @@ adr: [0020]
 ## 11. Backfill
 
 - 来源：`internal/services/ai/{service,session,context,tool_stream,agent}.go`、`service_test.go`、`breaker_test.go`、`preferences_test.go`、`usage_test.go`。
-- 置信度：中高；AC-AIC-02/03/07/12 未验证。
+- 置信度：中高；AC-AIC-03/07/11/12/13 未验证。
 - 未知项按 §9 处理。

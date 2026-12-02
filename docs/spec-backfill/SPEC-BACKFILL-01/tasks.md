@@ -4,13 +4,15 @@
 
 ## T1 — seckill discovery
 
-- [ ] 圈边界：入口/事件/表/上下游/非目标。
-- [ ] 列行为：reserve/publish/expire/DLQ/reconcile；标 owner。
-- [ ] 列现有 test/check ref；无测试的行为标 `未验证`。
-- [ ] 列未知/歧义；标 owner/expiry。
-- [ ] 判 ADR：并发/库存/过期/DLQ 是否命中附录 B。
+- [x] 圈边界：入口/事件/表/上下游/非目标。
+- [x] 列行为：reserve/publish/expire/DLQ/reconcile；标 owner。
+- [x] 列现有 test/check ref；无测试的行为标 `未验证`。
+- [x] 列未知/歧义；标 owner/expiry。
+- [x] 判 ADR：并发/库存/过期/DLQ 是否命中附录 B。
 
 ## T2 — seckill spec
+
+> Discovery: [specs/0004-seckill/DISCOVERY.md](../../specs/0004-seckill/DISCOVERY.md)
 
 - [ ] 按 `spec-backfill.md` 模板写 `specs/0004-seckill/spec.md`。
 - [ ] AC 可判定；每条 check ref 或 `未验证`。
@@ -26,9 +28,11 @@
 
 ## T4 — catalog discovery
 
-- [ ] 圈边界：商品/SKU 读模型、游标、库存投影消费；不覆盖 inventory 写。
-- [ ] 列行为/AC/check ref/未知项。
-- [ ] 判 ADR：跨服务投影/游标/兼容。
+> Discovery: [specs/0005-catalog/DISCOVERY.md](../../specs/0005-catalog/DISCOVERY.md)
+
+- [x] 圈边界：商品/SKU 读模型、游标、库存投影消费；不覆盖 inventory 写。
+- [x] 列行为/AC/check ref/未知项。
+- [x] 判 ADR：跨服务投影/游标/兼容。
 
 ## T5 — catalog spec + 契约 B
 

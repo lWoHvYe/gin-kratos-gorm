@@ -3,11 +3,10 @@
 This is the durable entry point for developers running code and tests locally.
 It is **not only a code-stage document**: read §1 before any command that uses
 Go caches/proxies or writes evidence, including review and governance work.
-It is not a session snapshot. For the current state use
-[`review-tracking.md`](review-tracking.md) (the canonical running ledger);
-[`roadmap-status.md`](roadmap-status.md) is a 2026-11-22 roadmap snapshot.
-For a session boundary use [`review-tracking.md`](review-tracking.md); `handoff.md`
-was retired on 2026-11-27.
+It is not a session snapshot. Current state is in each Spec §15 (AC) and
+ADR Release record; `review-tracking.md` is a **retired historical ledger**
+(2026-12-02, GOV-THIN-CORE-01), not current authority. `roadmap-status.md` is a
+2026-11-22 roadmap snapshot.
 
 Operations/deployment (compose, Helm, production runbooks) remain owned by
 [`ops.md`](ops.md); UAT is in
@@ -154,15 +153,17 @@ pnpm test:e2e
 - Money, inventory, permissions and cross-service recovery need `-race` or
   fault-injection evidence; a happy path is not enough.
 - AC-REF is not AC-VERIFIED; AC 状态见
-  [`SPEC-0002 §15`](specs/0002-payment-settlement-admission/spec.md#15-验收状态表) 与
-  [`review-tracking.md`](review-tracking.md)。
-- Include `【测试范围】` and `【未覆盖范围】` in the delivery.
+  [`SPEC-0002 §15`](specs/0002-payment-settlement-admission/spec.md#15-验收状态表)。
+- Evidence is proof, not contract: default **not committed**; put it in
+  `.tmp/review/<change_id>/` or a PR/CI artifact. Include `【测试范围】` and
+  `【未覆盖范围】` while it is live.
+- AC check refs point to test/contract/metric/oracle, not to evidence logs.
 
 ## 8. Canonical pointers
 
 | Need | Canonical |
 |---|---|
-| Current state / gaps | [`review-tracking.md`](review-tracking.md) |
+| Current state / gaps | Spec §15 + ADR Release record |
 | Roadmap / deferred work | [`roadmap-status.md`](roadmap-status.md) |
 | Contracts | [`specs/`](specs/), [`adr/`](adr/) |
 | Architecture baseline | [`architecture-baseline.md`](architecture-baseline.md) |

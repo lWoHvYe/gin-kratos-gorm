@@ -1,3 +1,7 @@
+> **RETIRED 2026-12-02（GOV-THIN-CORE-01）**：仅作历史；不再新增/更新。当前 AC 状态看 Spec §15，Release 看 Spec/ADR 的 Release record；active board 放 `.tmp/review/ACTIVE.md`（不提交）。
+>
+> 历史条目中的 `证据路径` 不再维护；新 AC 使用 check ref（test/contract/metric/oracle）。
+
 ### 2026-12-01 最终验证: OPS-TOOL-01 - refund-ops v0.4.1 lease/状态前置（R3 最终验证 PASS；B1/B4 关闭）
 
 - Actor / Reviewed-by: `lead`（作者）/ `reviewer-ops-tool-adr`（独立；未参与写作；见 `docs/implementation/OPS-TOOL-01/evidence/review.md` 的 “R3 最终验证”节）

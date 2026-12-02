@@ -1,0 +1,15 @@
+# Historical process materials
+
+2026-12-02 `GOV-THIN-CORE-01`（constitution v6.0.0）后，过程材料默认不提交。
+以下目录/文件是**历史过程材料**，不再更新；保留是因为 Spec/ADR 仍引用它们，直接删除会断链：
+
+- `docs/implementation/**`（evidence/review/plan/tasks/selfcheck）
+- `docs/lead/**`（历史 plan/tasks/review 包）
+- `docs/collab/**`（QC reports/threads/CONVENTIONS）
+- `docs/review-tracking.md`（旧 ledger）
+- `specs/*/evidence/**`（旧 AC evidence）
+- `docs/architect/**`、`docs/po/**`（历史角色材料；MEMORY 已删）
+
+访问历史内容：`git show 3a4de6e:<path>`（清理前最后一个治理提交；更早的在父提交）。
+新工作不要写入这些目录；evidence/review/plan/tasks 放 `.tmp/review/<change_id>/` 或 PR/CI。
+契约（Spec/ADR/AC/接口/schema/migration/runbook/代码/测试）不在本清单。

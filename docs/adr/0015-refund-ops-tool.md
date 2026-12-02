@@ -142,3 +142,57 @@ AfterSales `0015_refund_ops_commands.sql`: `refund_ops_task_commands(op_id PK, r
 ## 9. 未决
 
 0（3 项人类裁决已定：D6→POST、UNKNOWN=Order 权威+新 op_id、精确 errata）。
+
+## 11. Amendment 0.5（2026-12-02）：durable command/outbox 取代 DTM Saga
+
+**触发**：S3b 实现前发现 DTM `SagaGrpc` 的补偿语义与终态不可逆/UNKNOWN 策略冲突（补偿会误报 rolled back，或真实回滚终态）。人类 2026-12-02 决定改为 durable command/outbox + 签名 op token。
+
+### 11.1 取代范围
+
+- 本 amendment **取代 §4 的 DTM Saga 分支编排**与 §6 中依赖 DTM 的 W 窗口；其余（授权/审批/表/状态/负例/取代/UNKNOWN）继续有效。
+- 不再使用 `s.dtm.Saga`/`dtm.Branch` 执行 refund-ops；不新增 DTM 分支 RPC。
+
+### 11.2 执行模型
+
+1. `AdminExecuteRefundOpsAction`（Order）：
+   - 校验授权（APPROVED/SECOND_APPROVED、金额、过期、未用）；
+   - 预检 Payment/Ship/AfterSales（只读）并记录快照；
+   - 单 Order tx：authorization → `EXECUTING`（`used_at` CAS）+ `refund_ops_actions(branch='ENQUEUE', result='OK')` + outbox `refund_ops.command`（payload 含 op_id/action/refund_id/order/group/amount/actor/precheck 快照）；commit；
+   - 返回 `EXECUTING`；不等待 AfterSales。
+2. Outbox worker（Order）：
+   - 按 `op_id` 至多一次消费；构造**签名 op token**（HMAC-SHA256，payload `op_id|refund_id|action|expires_at`，TTL 5m，secret `REFUND_OPS_SECRET`）；
+   - 调用 AfterSales `ApplyCommand`；成功写 `refund_ops_actions(branch='APPLY', result='OK')`，authorization → `EXECUTED`；
+   - 明确永久失败（4xx/业务拒绝）→ authorization `UNKNOWN` + 告警 + action `UNKNOWN`；可重试错误按 outbox 重试；
+   - 不自动补偿、不回滚已提交分支。
+3. `release`：仍 Order 单库 tx（`used_at` + `RESERVED→RELEASED` 同 tx），不进 outbox。
+4. AfterSales `ApplyCommand`：
+   - 校验签名 token（op_id/refund_id/action/expiry/constant-time HMAC）；
+   - 按 `op_id+branch` 幂等执行 Prepare/Commit 的最终状态（REARM：PENDING/attempts=0/lease 清；ABANDON：FAILED_PERMANENT/lease 清）；
+   - 不读 Order DB；不写 admission/commitment。
+5. 负例：token 过期/签名错/action 不符/op_id 重放（幂等）/active lease/DONE/FAILED 仍按 §4.4。
+
+### 11.3 五窗口（outbox 版）
+
+| 窗口 | 所有者 | 机制 |
+|---|---|---|
+| W1 Execute tx 提交后 worker 崩溃 | Order outbox | 至少一次投递；Apply 幂等 by op_id；重试 |
+| W2 worker 调 Apply 成功后崩溃 | Order | 重投；AfterSales op_id 幂等返回首次结果 |
+| W3 重复/乱序 | Order/AfterSales | authorization state CAS + op_id/branch 唯一 + 终态拒绝 |
+| W4 取消/确认竞态 | Order | ENQUEUE 前预检；Apply 前 Order 重读 Payment/Ship；已成功/已发 → UNKNOWN，不自动逆向 |
+| W5 外部重放缺失 | Order/AfterSales | outbox/action/authorization/task 行不删；op_id/version/时间戳可核 |
+
+### 11.4 安全
+
+- `REFUND_OPS_SECRET` 只注入 Order/AfterSales；token 短 TTL、constant-time 校验；AfterSales admin 端口仍仅内部网络。
+- Token 不含 PII；审计只存 op_id/hash。
+
+### 11.5 表/迁移调整（in-flight，未发布）
+
+- `refund_ops_actions.branch` CHECK 改为 `('ENQUEUE','APPLY','RELEASE')`；`refund_ops_task_commands` 保留（AfterSales 幂等）。
+- 迁移 0026 尚未发布，直接改 CHECK；已 apply 的本地测试库需重建（测试 helper 会 DROP/CREATE）。
+- 不新增 worker 表；复用 outbox。
+
+### 11.6 影响
+
+- 删除 DTM 依赖/分支 RPC 的实现计划；S3b 改为 outbox worker + ApplyCommand。
+- AC/状态不变；仍需独立 R3 code B。

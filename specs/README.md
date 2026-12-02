@@ -25,6 +25,7 @@
 | SPEC-0008 | ai-rag | draft/backfill | [specs/0008-ai-rag/spec.md](0008-ai-rag/spec.md) | lead |
 | SPEC-0009 | ai-provider | draft/backfill | [specs/0009-ai-provider/spec.md](0009-ai-provider/spec.md) | lead |
 | SPEC-0010 | ai-ops-brief | draft/backfill | [specs/0010-ai-ops-brief/spec.md](0010-ai-ops-brief/spec.md) | lead |
+| SPEC-0011 | ai-knowledge | draft/backfill | [specs/0011-ai-knowledge/spec.md](0011-ai-knowledge/spec.md) | lead |
 
 
 

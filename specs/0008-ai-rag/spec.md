@@ -115,5 +115,5 @@ adr: [0021]
 ## 11. Backfill
 
 - 来源：`internal/services/ai/{rag,rag_consumer,rag_reconcile,lazy_rag}.go`、`rag_*_test.go`。
-- 置信度：中高；AC-RAG-08/09/10 未验证。
+- 置信度：中高；AC-RAG-08/10 未验证；AC-RAG-09 有引用。
 - 未知项按 §9 处理。

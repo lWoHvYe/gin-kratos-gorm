@@ -36,6 +36,6 @@ AI ops brief 已有代码/测试但没有 active Spec。回填需固定确定性
 
 ## Verification
 
-- SPEC-0010 AC-AIO-01/04/06（有引用）。
-- AC-AIO-02/03/05/07/08 未验证/known gap。
+- SPEC-0010 AC-AIO-01/06（有引用）。
+- AC-AIO-02/03/04/05/07/08 未验证/known gap。
 - 不执行 AI 代码/测试；回填只写契约。

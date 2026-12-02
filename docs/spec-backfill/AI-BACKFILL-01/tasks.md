@@ -28,8 +28,9 @@
 
 ## T4 — ai-provider
 
-- [ ] discovery：adapter/breaker/limiter/usage/quality/preferences。
-- [ ] Spec；契约 B。
+- [x] discovery：adapter/breaker/limiter/usage/quality/preferences。
+- [x] Spec（SPEC-0009 draft）；契约 B 待审。
+- [x] 补 quality/feedback/limiter noop 测试并跑通（2026-12-02）。
 
 ## T5 — ai-ops-brief
 

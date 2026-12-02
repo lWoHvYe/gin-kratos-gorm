@@ -23,6 +23,8 @@
 | SPEC-0006 | ai-tools-hitl | draft/backfill | [specs/0006-ai-tools-hitl/spec.md](0006-ai-tools-hitl/spec.md) | lead |
 | SPEC-0007 | ai-chat | draft/backfill | [specs/0007-ai-chat/spec.md](0007-ai-chat/spec.md) | lead |
 | SPEC-0008 | ai-rag | draft/backfill | [specs/0008-ai-rag/spec.md](0008-ai-rag/spec.md) | lead |
+| SPEC-0009 | ai-provider | draft/backfill | [specs/0009-ai-provider/spec.md](0009-ai-provider/spec.md) | lead |
+
 
 
 

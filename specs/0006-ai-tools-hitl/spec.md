@@ -65,11 +65,11 @@ adr: [0019]
 | AC-AIH-05 | `draft_cart` Redis 10m/recent 5/Get/Complete 校验 user+owner/幂等 | 契约检查 | `cart_draft_store.go:14-110`；**无直接测试** | 未验证 |
 | AC-AIH-06 | `campaign_draft` 只返回 DRAFT 不写 DB；preview 用 context user | 测试 | `tools_test.go:TestCampaignDraftIsNeverPersisted`/`TestPreviewCampaignUsesDraftEvaluation` | 有引用 |
 | AC-AIH-07 | Start：Enabled/cache/uid 校验；ADK interrupt；checkpoint/owner/meta 30m；不写 DB | 测试 | `adk_hitl_test.go:TestDraftReviewAgentInterruptsAndResumes`；`adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry` | 有引用 |
-| AC-AIH-08 | Check：属主/绑定 hash/campaign/rule；INTERRUPTED/FAILED -> CONFIRMING | 测试 | `adk_hitl_redis_test.go` HITL tests | 有引用 |
-| AC-AIH-09 | Resume：仅 CONFIRMING；CAS -> SAVED；SAVED 幂等；关闭 checkpoint | 测试 | 同上 | 有引用 |
-| AC-AIH-10 | Abort：owner；INTERRUPTED/CONFIRMING -> FAILED+reason；SAVED 不回退 | 测试 | 同上 | 有引用 |
+| AC-AIH-08 | Check：属主/绑定 hash/campaign/rule；INTERRUPTED/FAILED -> CONFIRMING | 测试 | `adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry`/`TestHitlCASKeepsSavedTerminal` | 有引用 |
+| AC-AIH-09 | Resume：仅 CONFIRMING；CAS -> SAVED；SAVED 幂等；关闭 checkpoint | 测试 | `adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry`；`adk_hitl_test.go:TestDraftReviewAgentInterruptsAndResumes` | 有引用 |
+| AC-AIH-10 | Abort：owner；INTERRUPTED/CONFIRMING -> FAILED+reason；SAVED 不回退 | 测试 | `adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry`/`TestHitlCASKeepsSavedTerminal` | 有引用 |
 | AC-AIH-11 | HITL CAS：缺 meta -> NotFound；损坏/非法源 -> Conflict；FAILED 不能直接 Resume | 测试 | `adk_hitl_redis_test.go:TestHitlCASKeepsSavedTerminal`/`TestHitlCASRejectsIllegalSource`/`TestHitlCASMissingAndCorruptMeta` | 有引用 |
-| AC-AIH-12 | AI 工具/HITL 失败不影响浏览/下单/支付主链路 | 契约检查 | 宪法 C4；**无测试** | 未验证 |
+| AC-AIH-12 | AI 工具/HITL 失败不影响浏览/下单/支付主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
 
 ## 5. 状态所有权
 
@@ -78,7 +78,7 @@ adr: [0019]
 | tool registry/read-only tools | ai-tools-hitl | 工具名/参数/超时/结果上限 |
 | cart draft `ai:cart:*` | ai-tools-hitl | Redis 10m；read-only |
 | HITL `ai:hitl:*` | ai-tools-hitl | Redis 30m；owner/meta/cp |
-| campaign/rule DB | BFF/既有写路径 | AI 不写；只在确认后由 BFF 写 |
+| campaign/rule DB | **promotion 服务（经 admin BFF CreateCampaignWithRule）** | 唯一写方；AI 不写；BFF 先 Check，再创建，再 Resume/Abort |
 
 ## 6. 接口/事件/错误
 
@@ -111,7 +111,7 @@ adr: [0019]
 | 1 | `draft_cart` 校验/身份/Redis/Complete 无直接测试 | lead / 2026-12-31 |
 | 2 | HITL `Check`/`Resume` 并发/SAVED 后 meta/owner 清理无直接测试 | lead / 2026-12-31 |
 | 3 | 工具超时/结果上限/失败隔离无直接测试 | lead / 2026-12-31 |
-| 4 | BFF `CompleteCartDraft`/campaign 写入口未在 Spec 内定义 | lead / 2026-12-31 |
+| 4 | admin BFF 的 `CompleteCartDraft`/campaign 创建入口未在本 Spec 内定义（DB 写方已明确为 promotion 服务） | lead / 2026-12-31 |
 | 5 | admin 工具权限来源/暴露面需确认 | lead / 2026-12-31 |
 
 ## 10. ADR

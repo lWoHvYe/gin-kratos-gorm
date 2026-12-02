@@ -1,166 +1,195 @@
-# Refund Orchestrator — 单一写者的退款领域契约
+# Refund Orchestrator — 统一退款领域契约（v0.2）
 
 | 项 | 值 |
 |---|---|
-| status | **Proposed（Spec-first 重设计；待契约 B + 人类批准）** |
+| status | **Proposed 0.2（Spec-first 重设计；待契约 B + 人类批准）** |
 | owner | lead |
-| version/base | v0.1 / design base `08b8c05`（代码后续重新生成） |
-| ADR | ADR-0026（Order 单一写者 + Payment 幂等执行器） |
-| scope | Order 的 RefundOperation/Allocation/Review/Ops 命令；Payment 的 Refund Executor；跨服务命令/事件/失败恢复 |
-| supersedes | ADR-0015/0025、SPEC-0012、0013–0015 的 refund/settlement 部分（批准后） |
-| non-goals | 不重写 Payment intent/callback 基础（后续模块 Spec）；不设计真实渠道 SDK；不改 SPEC-0002 的准入/履约不变量，只重新映射退款执行 |
+| version/base | v0.2 / design base `38cda59`（代码重新生成） |
+| ADR | ADR-0026 v0.2（Order 单一写者；Payment 纯执行器；统一所有退款） |
+| supersedes | ADR-0007 D-08/A-02/A-07/§4.2/§5.9 退款分类与账本；ADR-0015/0025、SPEC-0012；0013–0015 refund/settlement 部分 |
+| non-goals | 不设计真实渠道 SDK；不改 admission/permit/commitment 的既有不变量（只重新映射执行）；不做 BFF/UI |
 
 ## 1. 核心链路覆盖（不得遗漏）
 
-1. 提交退款申请（AfterSales/TCC/legacy/OPS）→ Order 幂等创建 `refund_operation`。
-2. 准入：Order 写 admission（PRE/POST/REVIEW_REQUIRED）；REVIEW 不执行退款。
-3. 复核：队列/认领/re-arm/abandon；两阶段授权 + 审计；不自动执行。
-4. 执行：Order CAS `ADMITTED→EXECUTING`，写 outbox `refund.execute`（含 allocations）。
-5. Payment Executor：按 `command_id` 幂等，在一个 Payment tx 内执行全部 allocations（多 payment all-or-none），写 execution/refund facts/outbox。
-6. 回写：Order 消费 `refund.executed`，CAS `EXECUTING→SUCCEEDED/FAILED_PERMANENT`。
-7. 释放：AC-62 授权只释放 commitment，不触发退款；已 SUCCEEDED 拒绝。
-8. 恢复：RETRYABLE 重试同 command；TERMINAL 进人工；UNKNOWN 用 command_id 查询/对账，不自动补偿。
+1. 组级退款（售后/TCC/缺货/legacy）提交 → Order case。
+2. 支付级纠正（非生效/重复捕获/取消）由 Order 消费 `payment.succeeded` 后建 case（Payment 不再直接退款）。
+3. 准入 PRE/POST/REVIEW；REVIEW 不执行。
+4. 复核队列/认领/re-arm/abandon；两阶段授权；不自动执行。
+5. 执行：Order CAS → outbox → Payment `ExecuteRefundCase` → 多 payment 单 tx all-or-none → `refund.executed`。
+6. 结果回写：Order CAS 终态；发起方 task/batch 收敛。
+7. 零元/缺货：Order 本地 `DONE_ZERO`，不调 Payment。
+8. 释放：AC-62 只释放 commitment，不退款；已执行拒绝。
+9. 历史解析：LEGACY case 先解析 payment_no/allocations，再执行。
+10. 恢复：RETRYABLE/TERMINAL/UNKNOWN；ack/DLQ；无自动补偿。
 
-## 2. 领域模型
+## 2. 领域模型（Order）
 
-### 2.1 RefundOperation（Order 所有）
+### 2.1 `refund_cases`
 
 | 字段 | 说明 |
 |---|---|
-| `refund_id` | 业务退款标识（after_sale_no/tcc/legacy），唯一 |
-| `order_no/group_no` | 归属 |
-| `source` | AFTERSALES/TCC/LEGACY/OPS |
-| `amount_cent` | 申请金额，>0；零元走 AC-67 短路，不进本聚合 |
-| `state` | 见 §3 |
+| `case_id` | PK；售后=after_sale_no，TCC=batch_id，legacy=refund_id，纠正=`pay:<payment_no>:<reason>` |
+| `kind` | AFTERSALE/TCC_BATCH/LEGACY/PAYMENT_CORRECTION/ZERO/SHORTAGE |
+| `order_no` | 归属 |
+| `source` | aftersale/tcc/system_shortage/system_zero/payment/legacy_expired |
+| `amount_cent` | ≥0；0 仅 ZERO/SHORTAGE |
+| `state` | §3 |
 | `version` | CAS |
 | `admission_result` | PRE/POST/REVIEW_REQUIRED/NONE |
-| `payment_no` | 生效支付（可空，历史解析） |
-| `command_id` | 当前执行命令；重试不变 |
+| `payment_no` | nullable（LEGACY 未解析） |
+| `command_id` | 当前执行命令，重试不变 |
 | `attempts/last_error` | 重试/告警 |
-| `authorization_id/operator/authorizer/reviewer/ticket/owner_approval_ref/expires_at` | OPS 授权 |
-| `created_at/updated_at` | 审计 |
+| `commitment_state` | RESERVED/RELEASED/SETTLED（独立） |
+| `authorization_id` 等 | OPS 字段（见 §6） |
 
-### 2.2 RefundAllocation（Order 所有）
+### 2.2 `refund_items`
 
-`(refund_id, payment_no)` 唯一；`amount_cent`；`state`（PLANNED/EXECUTING/SUCCEEDED/FAILED）；所有 allocation 之和必须等于 operation amount；执行前一次性写入。
+`item_id` PK、`case_id`、`refund_id`（case 内唯一）、`group_no`、`amount_cent`、`state`（PLANNED/SUCCEEDED/FAILED）。
+- 普通售后：1 个 item；TCC：N 个 group items；纠正：1 个；零元：1 个 0 元。
 
-### 2.3 Payment RefundExecution（Payment 所有）
+### 2.3 `refund_allocations`
 
-`(payment_no, command_id)` 唯一；`state` PENDING/SUCCEEDED/FAILED_PERMANENT/UNKNOWN；`attempts/last_error`；成功后写 `payment_refunds`（execution fact）+ `payment.refunded` outbox。**不拥有** refund_operation 生命周期。
+`(case_id, payment_no)` 唯一、`amount_cent`、`state`（PLANNED/EXECUTING/SUCCEEDED/FAILED）。
+- `sum(allocations)=case.amount`；`sum(items)=case.amount`（零元除外）。
+- 多 payment/多 item 由 Payment 单 tx 全部执行；all-or-none。
 
-## 3. 状态机（Order RefundOperation）
+### 2.4 Payment 执行事实
+
+`payment_refund_executions`：`(case_id, command_id)` 唯一，state PENDING/SUCCEEDED/FAILED_PERMANENT/UNKNOWN，attempts/last_error。
+`payment_refunds`：执行成功后一笔 allocation/item 一条；Payment 只写执行事实，不写 `refund_cases`。
+
+## 3. 状态机（case）
 
 ```
 REQUESTED
-  -> REVIEW_REQUIRED | PENDING_ADMISSION | CANCELLED
+  -> REVIEW_REQUIRED | PENDING_ADMISSION | ADMITTED | CANCELLED | DONE_ZERO
 REVIEW_REQUIRED
-  -> PENDING_ADMISSION   (re-arm, 有 S6/授权, 未 abandon)
-  -> FAILED_PERMANENT    (abandon, 有 owner_approval)
+  -> PENDING_ADMISSION (rearm) | FAILED_PERMANENT (abandon)
 PENDING_ADMISSION
-  -> REVIEW_REQUIRED | ADMITTED | FAILED_PERMANENT
+  -> REVIEW_REQUIRED | ADMITTED | FAILED_PERMANENT | CANCELLED
 ADMITTED
   -> EXECUTING | CANCELLED
 EXECUTING
   -> SUCCEEDED | FAILED_PERMANENT | UNKNOWN
 UNKNOWN
-  -> EXECUTING (同 command_id 重试/对账) | SUCCEEDED | FAILED_PERMANENT
-FAILED_PERMANENT
-  -> (AC-62 只释放 commitment，状态不变；重试必须新 refund_id)
-SUCCEEDED
-  -> 终态（不可重开）
-CANCELLED
-  -> 终态（可 AC-62 释放）
+  -> EXECUTING (同 command_id) | SUCCEEDED | FAILED_PERMANENT
+终态：SUCCEEDED / FAILED_PERMANENT / CANCELLED / DONE_ZERO
 ```
 
-- 所有迁移经 Order 命令 + `version` CAS；0 行读回并拒绝。
-- `EXECUTING` 后 re-arm/abandon 拒绝；`SUCCEEDED` 后 release 拒绝。
-- `REVIEW_REQUIRED` 不写 Payment、不退款、不释放、不关组。
+- 所有迁移 Order 命令 + `version` CAS；0 行读回拒绝。
+- `EXECUTING` 后 re-arm/abandon/cancel 拒绝；SUCCEEDED 后 release 拒绝。
+- `FAILED_PERMANENT` 重试必须新 case_id（新 refund_id），旧 case 只读。
+- `commitment_state` 独立；release 不改 case state。
+- `CANCELLED` 触发：用户取消/打款前 REJECTED/未执行的人工取消；abandon 是 `FAILED_PERMANENT`（AC-62 两步），不是 CANCELLED。
 
 ## 4. 命令/事件
 
-| 命令 | 发起 | 后置 |
+| 命令 | 发起 | 后置/条件 |
 |---|---|---|
-| `SubmitRefund` | AfterSales/TCC/legacy | 创建 REQUESTED，幂等 by refund_id |
-| `AdmissionResult` | Order admission | PENDING_ADMISSION/REVIEW_REQUIRED/ADMITTED |
-| `RearmReview` | OPS | REVIEW_REQUIRED→PENDING_ADMISSION，CAS |
-| `AbandonReview` | OPS | REVIEW_REQUIRED→FAILED_PERMANENT，CAS，0 Payment |
-| `ExecuteRefund` | Order worker | ADMITTED→EXECUTING，写 allocations/outbox |
+| `SubmitRefundCase` | AfterSales/TCC/legacy/OPS | 创建 REQUESTED；case_id 幂等；同 case 异 source/order/amount → Conflict |
+| `AdmissionDecided` | Order admission | REVIEW_REQUIRED/PENDING_ADMISSION/ADMITTED |
+| `CancelRefundCase` | 用户/发起方/ops | 仅 REQUESTED/PENDING_ADMISSION/ADMITTED；→CANCELLED；0 Payment |
+| `RearmReview` | OPS | REVIEW_REQUIRED→PENDING_ADMISSION；S6/授权/CAS |
+| `AbandonReview` | OPS | REVIEW_REQUIRED→FAILED_PERMANENT；owner approval；0 Payment |
+| `ExecuteRefundCase` | Order worker | ADMITTED→EXECUTING；allocations/outbox |
 | `RefundExecuted` | Payment | EXECUTING→SUCCEEDED/FAILED_PERMANENT |
-| `ReleaseCommitment` | OPS | 只改 commitment RESERVED→RELEASED，CAS |
-| `ReconcileExecution` | worker/OPS | UNKNOWN→SUCCEEDED/FAILED_PERMANENT/EXECUTING |
+| `ReleaseCommitment` | OPS | 仅合法触发；commitment RESERVED→RELEASED；不改 case |
+| `ReconcileExecution` | worker/OPS | UNKNOWN→EXECUTING/SUCCEEDED/FAILED_PERMANENT |
+| `ResolveLegacyPayment` | legacy worker/OPS | LEGACY payment_no/allocations 解析；未解析不执行 |
 
-- 事件：`refund.execute`、`refund.executed`、`refund.review_required`、`refund.failed`；outbox 至少一次，消费幂等。
-- 禁止 Payment 自行创建/推进 refund_operation；禁止 AfterSales 直接调 Payment.Refund 决定生命周期。
+事件/registry：
+- `refund.execute`（Order→Payment）：case_id/order_no/items/allocations/command_id/reason/attempt。
+- `refund.executed`（Payment→Order）：case_id/command_id/state/refund_nos。
+- `refund.failed`（Payment→Order）：case_id/command_id/code/retryable。
+- `refund.case_updated`（Order→发起方）：case_id/state/admission/review。
+- `payment.succeeded/failed`（Payment→Order）：驱动纠正 case。
+- `payment.refunded` 保留为执行投影（Payment 执行成功后发），下游只读。
+- 所有事件带 schema_version/registry；消费幂等。
 
-## 5. 失败/fallback 策略（统一）
+## 5. 失败/fallback/ack
 
 | 类别 | 判定 | 动作 | ack |
 |---|---|---|---|
-| RETRYABLE | 网络/超时/5xx/锁冲突 | 同 command_id 有界退避重试；不改终态 | 不 ack，直到成功/终态 |
-| TERMINAL | 校验失败/余额不足/不可退/终态冲突 | `FAILED_PERMANENT` + 告警 + 人工队列 | 持久化后 ack |
-| UNKNOWN | 执行结果不可判定 | `UNKNOWN` + `ReconcileExecution`；按 command_id 查询 Payment | 持久化后 ack |
-| REVIEW | 准入不可判 | `REVIEW_REQUIRED` + 队列；不执行 | n/a |
+| RETRYABLE | 网络/超时/5xx/暂时冲突 | 同 command_id 有界退避（最大 attempts+DLQ）；不改终态 | 不 ack |
+| TERMINAL | 校验/余额/不可退/终态冲突 | FAILED_PERMANENT + 告警 + 人工；新 case 才可重试 | 持久化后 ack |
+| UNKNOWN | 执行结果未知 | UNKNOWN + reconcile；按 case_id/command_id 查 execution；仍未知人工 | 持久化后 ack |
+| REVIEW | 准入不可判 | REVIEW_REQUIRED + 队列；不执行 | n/a |
 
-- **不自动补偿、不回滚已提交的 Payment 退款**；失败处理只有“重试/终态/人工新 refund_id”。
-- `refund.executed` 丢失时，Order 用 `command_id` 查 Payment execution；查到 SUCCEEDED 则补 SUCCEEDED；查不到且 Payment 可重试则重发同 command；仍不可判定则 UNKNOWN。
-- 任何路径不得把临时错误 ack；不得把 UNKNOWN 当成功。
+- 不自动补偿、不回滚已提交退款；无二次退款；无 release+退款并存。
+- `refund.executed` 丢失：Order 按 case_id 查 Payment execution；SUCCEEDED 补终态；FAILED 补失败；查不到且可重试则重发同 command；否则 UNKNOWN。
+- 任何临时错误不得 ack；UNKNOWN 不等于成功；DLQ 有 owner/告警/重放。
 
-## 6. 授权/ops
+## 6. OPS/授权
 
-- `RearmReview/AbandonReview/ReleaseCommitment` 必须两阶段审批：operator 提交、authorizer 批准、金额 ≥100000 reviewer 第二复核；`ticket=RVW:<refund_id>`、`owner_approval_ref`（abandon）、≤24h 过期。
-- 执行时 `used_at` CAS；replay 返回首次结果；越权/过期/金额不符 → 拒绝零变更。
-- re-arm 需要精确 `order_no+group_no` 的 S6 运单取消证据；SHIPPED/RECEIVED 走 POST（D6）。
-- release 只按 AC-62 两类触发；只改 commitment，不改 permit/组/admission，不调 Payment。
+- `refund_review_commands`：command_id PK、case_id、action、state（DRAFT/APPROVED/SECOND_APPROVED/EXECUTING/EXECUTED/REVOKED/EXPIRED）、operator/authorizer/reviewer、ticket=RVW:<case_id>、owner_approval_ref、evidence_ref、authorized/reviewed/expires/used、version。
+- `refund_review_claims`：case_id PK、owner、ticket、claimed_at、version。
+- 两阶段：operator 提交 → authorizer 批准 → ≥100000 reviewer 第二复核；`used_at` CAS；重复返回首次；越权/过期/金额不符拒绝零变更。
+- re-arm：REVIEW_REQUIRED、S6 精确 order_no+group_no；SHIPPED/RECEIVED→POST（D6）；非 FAILED。
+- abandon：REVIEW_REQUIRED、owner approval；task/batch 镜像 FAILED_PERMANENT，case FAILED；admission/commitment/permit 不变；0 Payment。
+- release：仅 AC-62 触发（打款前 REJECTED/CANCELLED，或 FAILED_PERMANENT/人工放弃+授权）；只 commitment，不写 case SUCCEEDED；SUCCEEDED/EXECUTING/UNKNOWN 拒绝；幂等/CAS。
 
-## 7. 幂等/并发
+## 7. 零元/缺货/支付级纠正/历史
 
-- `SubmitRefund` by refund_id；`ExecuteRefund` command_id 不变；Payment `(payment_no,command_id)` 唯一；`payment_refunds` 由 execution 唯一生成。
-- 并发 re-arm/abandon/release/execute：同一 operation 行锁 + version CAS，仅一个赢家；败者读回。
-- 多 payment：Payment 在一个 tx 内执行全部 allocations，all-or-none；任一失败整批回滚。
-- 不允许“同一 refund_id 两次退款”或“release 与退款成功并存”。
+- ZERO/SHORTAGE amount=0：同事务 `DONE_ZERO`；执行 permit/取消运单/INV-44；不调 Payment；不产生 payment.refunded；AfterSales 收敛 REFUNDED/0。
+- PAYMENT_CORRECTION：Order 消费 `payment.succeeded` 后识别 mismatch/dup/cancel，建 case（source=payment），无 admission/commitment；Payment 执行；不进入 review，除非金额/事实冲突。
+- LEGACY：case 可先创建 `payment_no=NULL`；`ResolveLegacyPayment` 写 payment_no/allocations 后才 ADMITTED/EXECUTING；未解析不得退款。
+- TCC_BATCH：一个 case（batch_id）+ N items/allocations；all-or-none；MANUAL_HOLD→REVIEW_REQUIRED；abandon 后 batch/task 镜像 FAILED，batch 不释放。
 
-## 8. 所有权
+## 8. 发起方回写
 
-| 状态 | 唯一写者 |
-|---|---|
-| `refund_operations/refund_allocations` | Order |
-| admission/permit/commitment/group | Order |
-| `payment_refund_executions`/`payment_refunds`/intent refunded | Payment |
-| after_sale_refund_tasks/last_error | AfterSales |
-| TCC prepared/confirm/cancel | Order/Inventory/Pricing |
-| outbox `refund.execute/executed` | Order / Payment 各自 |
+- `refund.case_updated` 由 AfterSales/TCC/legacy consumer 消费，更新 task/batch 镜像（PENDING/PROCESSING/DONE/FAILED_PERMANENT/CANCELLED）；只镜像，不写 Order 账本。
+- UNKNOWN/TERMINAL 回写发起方人工队列；超时告警；旧 `after_sale_refund_tasks`/`refund_batches` 状态映射见 §10。
+- 发起方不得直接调 Payment 退款；旧调用路径 cutover 后拒绝/下线。
 
-## 9. 兼容/迁移/重建
+## 9. 迁移/兼容/重建
 
-- 新表：Order `refund_operations/refund_allocations/refund_review_commands`；Payment `payment_refund_executions`。
-- 旧 `refund_applications/refunds` 保留为历史/execution facts；双写期只允许一个 writer（Order），Payment 不再接受生命周期调用。
-- 迁移可重入、expand/contract；回滚停 Order worker/Payment executor，保留行；不删除审计。
-- 代码可重新生成；本 Spec 批准后先实现 Order 聚合/命令，再接 Payment executor，最后切换调用方。
+- 新表：`refund_cases/refund_items/refund_allocations/refund_review_commands/refund_review_claims`（Order）；`payment_refund_executions`（Payment）。
+- 旧表：`refund_applications/refund_batches/refunds` 迁移后只读；`payment.refunded` 保留投影；旧 Payment `Refund/RefundOrder/RefundBatch` 降为内部/cutover 后拒绝。
+- 映射：
+  - `refund_applications` PENDING/PROCESSING→REQUESTED/PENDING_ADMISSION；DONE→SUCCEEDED；FAILED_PERMANENT→FAILED_PERMANENT；CANCELLED/REJECTED→CANCELLED；zero DONE→DONE_ZERO。
+  - `refund_batches` MANUAL_HOLD→REVIEW_REQUIRED；PAYING→EXECUTING；DONE→SUCCEEDED；FAILED→FAILED_PERMANENT。
+  - `after_sale_refund_tasks` PENDING/PROCESSING→case 对应；DONE/FAILED 镜像。
+- expand/contract：①建新表/双读；②回填历史 case/allocations；③cutover 写路径（Order only）；④停旧 Payment 写 API；⑤旧表只读/归档。每步有门禁/回滚；不双写。
+- 代码重新生成：先 Order 聚合/命令/outbox，再 Payment executor，最后切换发起方；旧 in-flight 必须 drain 或映射。
+- 回滚：停 worker/executor，保留新表/审计；旧表不恢复写；需要人工回退计划。
 
-## 10. AC（planned checks；代码未实现）
+## 10. 运行契约
 
-| AC | behavior | check type | planned check | status |
+- Order 是退款单点：outbox/worker 容量、积压/延迟 metric、DLQ、告警、runbook、owner lead/2026-12-31。
+- Payment executor：事务时延/锁竞争、all-or-none 失败率、重试上限。
+- 对账：每日 case/execution/refund fact 对平；差异告警。
+- 容量/SLO：退款 command p99、积压阈值、故障降级（只读/停止新执行）。
+
+## 11. AC（planned；代码未实现）
+
+| AC | behavior | check | planned ref | status |
 |---|---|---|---|---|
-| AC-F1 | Submit 幂等/字段/零元短路 | test | `order/refund_orchestrator_submit_test.go` | — |
-| AC-F2 | admission PRE/POST/REVIEW 映射 | test | `order/refund_orchestrator_admission_test.go` | — |
-| AC-F3 | REVIEW 不执行/不退款/不释放 | test | `order/refund_orchestrator_review_test.go` | — |
-| AC-F4 | re-arm CAS/仅 REVIEW/需 S6 | test | `order/refund_orchestrator_rearm_test.go` | — |
-| AC-F5 | abandon CAS/0 Payment/owner approval | test | `order/refund_orchestrator_abandon_test.go` | — |
-| AC-F6 | release 只 release/不退款/已成功拒绝 | test | `order/refund_orchestrator_release_test.go` | — |
-| AC-F7 | Execute command 幂等/allocations 和 | test | `order/refund_orchestrator_execute_test.go` | — |
-| AC-F8 | Payment executor 多 payment all-or-none | test | `payment/refund_executor_atomic_test.go` | — |
-| AC-F9 | executed 事件 CAS 到 SUCCEEDED | test | `order/refund_orchestrator_result_test.go` | — |
-| AC-F10 | RETRYABLE/TERMINAL/UNKNOWN + ack | test | `order/refund_orchestrator_failure_test.go` | — |
-| AC-F11 | UNKNOWN reconcile by command_id | test | `order/refund_orchestrator_reconcile_test.go` | — |
-| AC-F12 | 无自动补偿/无二次退款 | test | `order/refund_orchestrator_no_compensation_test.go` | — |
-| AC-F13 | 单一写者：AfterSales 不直调 Payment | arch/test | `scripts/check-refund-writers.sh` + call-site test | — |
-| AC-F14 | 两阶段授权/金额阈值/过期 | test | `order/refund_orchestrator_auth_test.go` | — |
-| AC-F15 | 并发 re-arm/abandon/execute 仅一赢家 | test+race | `order/refund_orchestrator_race_test.go` | — |
-| AC-F16 | 迁移/重建/旧事实只读 | test | `order/refund_orchestrator_migration_test.go` | — |
+| AC-F1 | Submit 幂等/同 case 异 source/order/amount 冲突 | test | `order/refund_case_submit_test.go` | — |
+| AC-F2 | admission PRE/POST/REVIEW 映射 | test | `order/refund_case_admission_test.go` | — |
+| AC-F3 | REVIEW 不执行/不退款/不释放 | test | `order/refund_case_review_test.go` | — |
+| AC-F4 | rearm 仅 REVIEW/S6/CAS | test | `order/refund_case_rearm_test.go` | — |
+| AC-F5 | abandon 0 Payment/owner approval/CAS | test | `order/refund_case_abandon_test.go` | — |
+| AC-F6 | release 仅 AC-62/不退款/SUCCEEDED 拒绝 | test | `order/refund_case_release_test.go` | — |
+| AC-F7 | Cancel 仅执行前/0 Payment | test | `order/refund_case_cancel_test.go` | — |
+| AC-F8 | 零元/缺货 DONE_ZERO/不调 Payment | test | `order/refund_case_zero_test.go` | — |
+| AC-F9 | Execute allocations/items 和/幂等 | test | `order/refund_case_execute_test.go` | — |
+| AC-F10 | Payment 多 payment 单 tx all-or-none | test | `payment/refund_executor_atomic_test.go` | — |
+| AC-F11 | executed CAS SUCCEEDED/FAILED | test | `order/refund_case_result_test.go` | — |
+| AC-F12 | RETRYABLE/TERMINAL/UNKNOWN + ack/DLQ | test | `order/refund_case_failure_test.go` | — |
+| AC-F13 | UNKNOWN reconcile by case/command | test | `order/refund_case_reconcile_test.go` | — |
+| AC-F14 | 无补偿/无二次退款/FAILED 需新 case | test | `order/refund_case_no_compensation_test.go` | — |
+| AC-F15 | TCC batch 多 item all-or-none | test | `order/refund_case_tcc_batch_test.go` | — |
+| AC-F16 | 支付级纠正经 Order/无 Payment 直退 | test | `order/refund_case_correction_test.go` | — |
+| AC-F17 | legacy 未解析不执行/解析后执行 | test | `order/refund_case_legacy_test.go` | — |
+| AC-F18 | 两阶段授权/阈值/过期/撤销 | test | `order/refund_case_auth_test.go` | — |
+| AC-F19 | 并发 rearm/abandon/execute/cancel 一赢家 | test+race | `order/refund_case_race_test.go` | — |
+| AC-F20 | 迁移映射/旧表只读/rollback | test | `order/refund_case_migration_test.go` | — |
+| AC-F21 | 事件 schema/丢失 reconcile | test | `order/refund_case_event_test.go` | — |
+| AC-F22 | 单一写者静态检查（无 Payment 直退调用） | arch | `scripts/check-refund-writers.sh` | — |
 
-- 跨模块映射：SPEC-0002 AC-39/41/43/45/47 的语义必须在实现/AC 中保留；批准时更新其状态/引用。
-- 无 `已验证`；代码实现后再由独立审查者写状态。
+- 跨模块映射：SPEC-0002 AC-39/41/43/44/45/47/55/62/63/65/67/68/69/71 在实现/AC 中保留，批准时更新状态/引用。
+- 无 `已验证`；代码实现后独立审查写状态。
 
-## 11. 未决
+## 12. 未决
 
-0（架构由 ADR-0026 定；字段/AC 本 Spec 定）。
+0（架构/账本/接口由人类 2026-12-03 定；字段/AC 本 Spec 定）。

@@ -32,3 +32,9 @@
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
 | SPEC-0012 | payment | draft/proposed | [specs/0012-payment-refund-ops-lock/spec.md](0012-payment-refund-ops-lock/spec.md) | lead |
+
+## Module backfill（as-is）
+
+| ID | Module | Status | Path | Owner |
+|---|---|---|---|---|
+| SPEC-0013 | payment | backfilled draft | [specs/0013-payment/spec.md](0013-payment/spec.md) | lead |

@@ -1,2 +1,0 @@
-NAME                     STATUS     COMPLETIONS   DURATION   AGE
-ai-rag-build-manual-01   Complete   1/1           12s        36s

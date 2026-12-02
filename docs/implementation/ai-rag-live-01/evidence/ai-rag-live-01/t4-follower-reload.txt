@@ -1,1 +1,0 @@
-{"time":"2026-11-29T04:27:55.642108208Z","level":"INFO","msg":"ai rag follower loaded current version","service":"ai","env":"dev","index":"ai_kb_current","prefix":"ai_kb_v1795924742976298530:"}

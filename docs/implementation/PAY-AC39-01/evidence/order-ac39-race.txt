@@ -1,6 +1,0 @@
-# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_ac39?parseTime=true' go test -race ./internal/services/order -run 'TestAC39' -count=1 -v
-=== RUN   TestAC39MarkPaidRequiresExactAmount
---- PASS: TestAC39MarkPaidRequiresExactAmount (0.82s)
-=== RUN   TestAC39TccMarkPaidRequiresExactAmount
---- PASS: TestAC39TccMarkPaidRequiresExactAmount (0.94s)
-ok  	gin-kratos-gorm/internal/services/order	2.997s

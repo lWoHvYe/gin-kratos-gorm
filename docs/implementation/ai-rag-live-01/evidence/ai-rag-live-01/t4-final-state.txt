@@ -1,9 +1,0 @@
-=== current alias/pointer/versions (final state) ===
-ai_kb_v1795926399987860145
-ai_kb_v1795924742976298530
-{"index":"ai_kb_current","prefix":"ai_kb_v1795926399987860145:","created_at":1795926400}
-num_docs
-42
-=== cache keys now (refilled by eval; TTL-bound) ===
-5
-1

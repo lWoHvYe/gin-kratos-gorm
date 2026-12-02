@@ -1,4 +1,0 @@
-WARNING: sonic/ast only supports (go1.17~1.26 and amd64 CPU) or (go1.20~1.26 and arm64 CPU), but your environment is not suitable and will fallback to encoding/json
-{"time":"2026-11-29T04:22:55.635911583Z","level":"INFO","msg":"ai rag follower loaded current version","service":"ai","env":"dev","index":"ai_kb_current","prefix":"ai_kb_v1795924742976298530:"}
-{"time":"2026-11-29T04:22:55.64969278Z","level":"INFO","msg":"[HTTP] server listening","service":"ai","env":"dev","addr":"[::]:9111"}
-{"time":"2026-11-29T04:22:55.649706832Z","level":"INFO","msg":"[gRPC] server listening","service":"ai","env":"dev","addr":"[::]:9011"}

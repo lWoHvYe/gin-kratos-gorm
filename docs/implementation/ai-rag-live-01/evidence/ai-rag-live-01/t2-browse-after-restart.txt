@@ -1,5 +1,0 @@
-=== browse/read surfaces after restart (admin token; AI not on this path) ===
-products=200
-cart=200
-orders=200
-addresses=200

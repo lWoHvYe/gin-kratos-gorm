@@ -1,7 +1,0 @@
-HEAD: 12726c743108a47da4aea0eafdd499fbdbca12ee
-date: 2026-12-01T21:48:25+08:00
-cmd: ./scripts/check-alerts.sh
-[alerts] OK (6 backlog rules)
-  SUCCESS
-
-EXIT=0

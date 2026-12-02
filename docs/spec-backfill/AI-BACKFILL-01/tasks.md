@@ -11,7 +11,7 @@
 
 - [x] discovery：工具注册/cart draft/HITL/写确认/身份/幂等。
 - [x] `specs/0006-ai-tools-hitl/spec.md`；AC/ADR/known gaps。
-- [ ] 契约 B。
+- [x] 契约 B（2026-12-02 PASS；SPEC-0006 仍 draft，待人类批准）。
 
 ## T2 — ai-chat
 

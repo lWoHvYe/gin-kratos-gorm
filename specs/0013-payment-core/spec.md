@@ -4,7 +4,7 @@
 |---|---|
 | status | backfilled (draft)；契约 B 待审 |
 | owner | lead |
-| version/base | v0.1 / `5652f83` |
+| version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
 | scope | Payment 的 intent、channel callback、read APIs、outbox 事件字段 |
 | non-goals | 不写 Refund/RefundOrder/RefundBatch 细节（0014）；不写 settlement 生命周期/consumer/TCC（0015）；callback 只创建 settlement task，后续归 0015；不复制 SPEC-0002 跨模块 AC |
 
@@ -34,7 +34,7 @@
 | AC-C4 | 成功 callback 建 settlement task + outbox | test | `ac44_test.go`；`settlement_task_integration_test.go` | — |
 | AC-C5 | GetPaymentByOrder 聚合/排除 non-effective | test | `settlement_integration_test.go`；`ac39_mismatch_test.go` | — |
 | AC-C6 | ListOrderIntents 返回全部状态 | test | `list_order_intents_integration_test.go` | — |
-| AC-C7 | succeeded/failed outbox 字段集 | test | `internal/platform/events/events_test.go`；`service_test.go`（TestPaymentEvent，部分字段） | — |
+| AC-C7 | succeeded/failed outbox 字段集 | test | `service_test.go`（TestPaymentEvent，部分字段；无 succeeded/failed 全字段测试） | — |
 | AC-C8 | GetIntent/VerifyPayment 只读 | test | `service_test.go`（仅空参数/无行为测试，未验证） | — |
 
 ## 4. 所有权

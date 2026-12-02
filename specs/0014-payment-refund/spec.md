@@ -4,7 +4,7 @@
 |---|---|
 | status | backfilled (draft)；契约 B 待审 |
 | owner | lead |
-| version/base | v0.1 / `5652f83` |
+| version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
 | scope | Payment 退款事实与批量退款：Refund、RefundOrder、RefundBatch、退款读取、退款 outbox |
 | non-goals | 不写 intent/callback 生命周期（0013）；但 Refund 更新 `payment_intents.refunded_cent/status`；不写 settlement/consumer（0015）；不拥有 Order 的 refund_batches/applications |
 

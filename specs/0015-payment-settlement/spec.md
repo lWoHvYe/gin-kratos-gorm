@@ -4,7 +4,7 @@
 |---|---|
 | status | backfilled (draft)；契约 B 待审 |
 | owner | lead |
-| version/base | v0.1 / `5652f83` |
+| version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
 | scope | settlement task、MarkPaid（TCC/direct）、失败退款链、refund consumer、TCC seckill skip |
 | non-goals | 不写 intent/callback 基础（0013）、Refund 基础（0014）；不拥有 Order 状态机 |
 
@@ -43,7 +43,7 @@
 | 状态/表 | 唯一写者 |
 |---|---|
 | `payment_settlement_tasks` | Payment（callback 创建；worker lease/finish） |
-| `payment.succeeded/failed/refunded` outbox | Payment |
+| outbox（consume/retry） | 0013 写 succeeded/failed；0014 写 refunded；0015 只消费，不写 |
 | Order status / admissions | Order |
 | TCC prepared/confirm/cancel | Order/Inventory/Pricing |
 

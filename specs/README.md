@@ -14,9 +14,9 @@
 - legacy `docs/specs/` 仅保留重定向；无 active Spec。
 - 0001/0002 目前没有 `plan.md`：`--paths-only` 只读取路径；`--require-spec` 只用于有 plan 的 Spec；不伪造 legacy plan。
 
-## Backfill pilot（draft，未批准）
+## Backfill pilot（approved v1.0.0）
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0004 | seckill | draft/backfill | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
-| SPEC-0005 | catalog | draft/backfill | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |
+| SPEC-0004 | seckill | approved v1.0.0（backfill） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
+| SPEC-0005 | catalog | approved v1.0.0（backfill） | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |

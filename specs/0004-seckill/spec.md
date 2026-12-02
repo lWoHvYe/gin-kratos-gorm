@@ -1,11 +1,13 @@
 ---
 id: SPEC-0004
 title: seckill
-status: draft              # backfill pilot；未批准
-version: 0.1.0
+status: approved           # backfill baseline；人类 2026-12-02 批准
+version: 1.0.0
 updated_at: 2026-12-02
 owner: lead
 change_id: SPEC-BACKFILL-01
+approved_by: human
+approved_at: 2026-12-02
 domain: seckill
 backfill: true
 adr: [0017]
@@ -13,7 +15,7 @@ adr: [0017]
 
 # SPEC-0004 — seckill（as-is module contract，backfilled）
 
-> 这是模块回填草案，不是 Release PASS，不声称 AC-VERIFIED。AC 状态由审查者在契约 B 更新；本表作者只填 `有引用/未验证`。
+> 人类 2026-12-02 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
 
 ## 1. 目标/非目标
 

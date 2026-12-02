@@ -89,13 +89,14 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 - **默认不提交**：evidence、review 报告、plan/tasks、active board、QC/MEMORY/threads、checklists/mode cards。
 - 临时材料放 `.tmp/review/<change_id>/` 或 PR/CI artifact；B 读工作区/PR；不 commit。
 - **只提交**：Spec、ADR、AC、接口/schema/migration、运行契约、Release 记录、代码/测试。
+- **Spec Kit 例外**：`specs/<id>/spec.md`、`plan.md`、`tasks.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md`、`checklists/` 是 feature package，提交并保留目录结构；不要搬到 `.tmp`。
 - 误提交的在同一 change 内删除，**不用等到 Release**；git history 是最后追溯。
 - 删除前把 release_id/批准人/日期/scope/AC 状态/known limitation 写进 Spec/ADR；AC 检查引用必须指向仍存在的 test/contract/metric。
 
 ## 7. 工具
 
 - Spec Kit：**可选**；G0/G1 可用 short path（specify -> plan -> tasks -> implement）；R3 新 feature 可用；不默认 full SDD；`analyze` 只作一致性 lint，不作 PASS。
-- 一套 canonical：`specs/<id>/spec.md`；plan/tasks 只放一处，不双写 `docs/lead` 与 `specs/`。
+- 一套 canonical：`specs/<id>/`；Spec Kit 主体文件保留原目录结构；plan/tasks 只放一处，不双写 `docs/lead` 与 `specs/`。
 - `docs/development.md`：构建/测试/集成/Go 代理/cache；任何阶段运行命令前读 §1。
 - 不新增角色/状态文件；不引入未批准技术栈。
 

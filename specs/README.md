@@ -10,6 +10,6 @@
 - `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭；v1.7 2026-11-29 只同步 §16.2 终态② 为两步）：行为/AC 定义保留；不再新增/改 AC；§17 表为历史状态，不作 current release evidence。
 - `SPEC-0002` 为 active；AC 状态以本 Spec §15 为准。**2026-11-30 `SPEC0002-AC-COVERAGE-RETIRE-01`：人类选择选项1；仅工具引用清理（`ac-coverage.tsv` → §15 + 台账），v1.13.1 approved（R2 PASS；人类 2026-11-30 批准）；不改 AC/INV/addendum/行为，作为 v1.13 冻结基线的引用修正例外。** **2026-11-29 `SPEC0002-CUT-01`：v1.13 冻结为最终基线，T5 只补证据（`EVIDENCE-READY`+`TEST-GAP`）；新范围进新 spec，不回填 0002**（见 [scope-cut.md](0002-payment-settlement-admission/scope-cut.md)）。v1.13（2026-11-29 批准）把人工放弃改为 NOWB abandon / AC-62 释放两步；AC-62/69/71 仍“有引用”；v1.12 引用同步不变。
 - `specs/sdd-struct-align-01` 为 historical，不进入本 index，不再作为当前证据。
-- 新工作 `specs/<feature>/spec.md`；变更原地更新；AC 检查引用写 Spec §15（test/contract/metric/oracle）；过程材料默认不提交，放 `.tmp/review/<change_id>/`。
+- 新工作 `specs/<feature>/`：`spec.md`、`plan.md`、`tasks.md` 及 `research/data-model/contracts/quickstart/checklists` 是 Spec Kit 主体，提交并保留结构；AC 检查引用写 Spec §15；evidence/review 放 `.tmp/review/<change_id>/`（不提交）。
 - legacy `docs/specs/` 仅保留重定向；无 active Spec。
 - 0001/0002 目前没有 `plan.md`：`--paths-only` 只读取路径；`--require-spec` 只用于有 plan 的 Spec；不伪造 legacy plan。

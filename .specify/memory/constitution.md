@@ -29,7 +29,7 @@
 
 15. **人类批准点。** 批准 Spec 和链接 ADR（同批一次）、合入、Release；回答业务裁决题；批准豁免/known limitation；不逐条核对文字。
 16. **作者不得自行决定。** 业务取舍、契约/状态所有权变更、架构缺陷交人类或回 Spec/ADR；范围内缺陷由作者修；不得用删除/新 change_id/缩范围绕过 FAIL。
-17. **提交边界。** 默认只提交契约和状态：Spec/ADR/AC、接口/schema/migration、运行契约、Release 记录（含 scope）、代码/测试。evidence/review/plan/tasks/active board 默认**不提交**，放 `.tmp/review/<change_id>/` 或 PR/CI artifact；误提交的在同一 change 内删除，**不用等到 Release**。Release 只写 record；删除前必须把 release_id/批准人/日期/scope/AC 状态/known limitation 写入 Spec/ADR。
+17. **提交边界。** 默认只提交契约和状态：Spec/ADR/AC、接口/schema/migration、运行契约、Release 记录（含 scope）、代码/测试。**Spec Kit 主体文件例外**：`specs/<id>/spec.md`、`plan.md`、`tasks.md` 及生成后的 `research.md`/`data-model.md`/`contracts/`/`quickstart.md`/`checklists/` 是 feature package，必须提交并保留目录结构。evidence/review/plan/tasks/active board 默认**不提交**，放 `.tmp/review/<change_id>/` 或 PR/CI artifact；误提交的在同一 change 内删除，**不用等到 Release**。Release 只写 record；删除前必须把 release_id/批准人/日期/scope/AC 状态/known limitation 写入 Spec/ADR。
 
 ## V. 流程修改
 

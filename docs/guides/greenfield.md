@@ -33,6 +33,13 @@
 - G0/G1 的 timebox/appetite 由人类在 kickoff 时定；超时默认停/降范围，不自动延期。
 - 不 full SDD 9 步；`analyze` 只作 lint；plan/tasks 作者自检；`converge` 可选。
 
+## 5. Spec Kit 主体（G1/G2）
+
+- 进入 G1 后，feature 落 `specs/<id>/`：`spec.md`、`plan.md`、`tasks.md` 必提交；`research.md`、`data-model.md`、`contracts/`、`quickstart.md`、`checklists/` 如生成则保留。
+- 这是 **feature package**，不是“过程材料”；不要删、不要搬到 `.tmp`、不要双写 `docs/lead`。
+- evidence/review/active board 仍默认不提交，放 `.tmp/review/<change_id>/`。
+- G2 沿用同一结构；Spec Kit 的 `plan/tasks` 不作为独立 B 门，但代码 B 要核对。
+
 ## 5. 度量
 
 - G0：time-to-demo、B 次数、返工、promotion 补契约成本。

@@ -40,3 +40,9 @@
 | SPEC-0013 | payment-core | backfilled draft | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
 | SPEC-0014 | payment-refund | backfilled draft | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
 | SPEC-0015 | payment-settlement | backfilled draft | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
+
+## Refund domain redesign（Proposed）
+
+| ID | Module | Status | Path | Owner |
+|---|---|---|---|---|
+| SPEC-0016 | refund-orchestrator | proposed (spec-first) | [specs/0016-refund-orchestrator/spec.md](0016-refund-orchestrator/spec.md) | lead |

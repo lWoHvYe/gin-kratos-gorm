@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS refund_ops_task_commands (
   action VARCHAR(16) NOT NULL,
   branch VARCHAR(16) NOT NULL,
   applied_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (op_id),
+  PRIMARY KEY (op_id, branch),
   KEY idx_refund_ops_command_refund (refund_id),
   CONSTRAINT chk_task_action CHECK (action IN ('REARM','ABANDON')),
   CONSTRAINT chk_task_branch CHECK (branch IN ('PREPARE','COMMIT'))

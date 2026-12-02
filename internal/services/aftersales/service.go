@@ -76,6 +76,7 @@ const (
 const aggregateAfterSale = "after_sale"
 
 type Service struct {
+	pb.UnimplementedRefundTaskCommandServiceServer
 	pb.UnimplementedAfterSalesServiceServer
 	db        *sql.DB
 	mq        *mq.Client

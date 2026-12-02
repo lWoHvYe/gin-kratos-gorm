@@ -76,3 +76,32 @@ message RefundOpsActionReply {
   string state = 2;
   int64 version = 3;
 }
+
+// RefundTaskCommandService is the AfterSales-owned, internal-only command
+// surface used by the Order refund-ops saga. It never changes admissions or
+// commitments; it only applies idempotent task commands with a lease/fencing
+// token (op_id).
+service RefundTaskCommandService {
+  rpc Prepare (RefundTaskCommandRequest) returns (RefundTaskCommandReply);
+  rpc Commit (RefundTaskCommandRequest) returns (RefundTaskCommandReply);
+  rpc Precheck (RefundTaskPrecheckRequest) returns (RefundTaskCommandReply);
+}
+
+message RefundTaskCommandRequest {
+  string op_id = 1;
+  string refund_id = 2;
+  string action = 3; // REARM|ABANDON
+  int64 operator_id = 4;
+}
+
+message RefundTaskPrecheckRequest {
+  string refund_id = 1;
+}
+
+message RefundTaskCommandReply {
+  string refund_id = 1;
+  string status = 2;
+  string lease_owner = 3;
+  int64 lease_until_unix = 4;
+  bool applied = 5;
+}

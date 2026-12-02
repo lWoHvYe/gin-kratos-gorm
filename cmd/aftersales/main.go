@@ -89,6 +89,7 @@ func main() {
 	workers.Go(func(ctx context.Context) { aftersales.RunFreightHoldWorker(ctx, database, svc, logger, time.Minute) })
 	gs := grpcx.NewServer(cfg, logger)
 	pb.RegisterAfterSalesServiceServer(gs, svc)
+	pb.RegisterRefundTaskCommandServiceServer(gs, svc)
 	app := runtime.NewApp(cfg, logger, gs, runtime.HealthServer(cfg, database, logger, client.Healthy))
 	if err := app.Run(); err != nil {
 		logger.Error("run", "error", err)

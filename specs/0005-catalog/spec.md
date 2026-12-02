@@ -8,7 +8,7 @@ owner: lead
 change_id: SPEC-BACKFILL-01
 domain: catalog
 backfill: true
-adr: []
+adr: [0018]
 ---
 
 # SPEC-0005 — catalog（as-is module contract，backfilled）
@@ -69,7 +69,7 @@ adr: []
 
 | 数据 | 唯一写入方 | 说明 |
 |---|---|---|
-| product/SPU/SKU 主数据 | catalog | 读模型；写入不在本模块验收 |
+| product/SPU/SKU 主数据 | catalog（admin 写路径） | 唯一写方；本 pilot 只验收读/投影，写路径见 §9 Gap 5 |
 | `skus.stock` | catalog projection | 消费 inventory 事件；展示用 |
 | product cache | catalog | 可丢；DB 回源；60s TTL |
 | cursor | 无状态 | 客户端持有 |
@@ -102,11 +102,12 @@ adr: []
 | 2 | 缓存一致性/TTL/失效无直接测试 | lead / 2026-12-31 |
 | 3 | 多仓投影 key/聚合未定义 | lead / 2026-12-31 |
 | 4 | 分类过滤/空分类无直接测试 | lead / 2026-12-31 |
+| 5 | product/SPU/SKU 写路径（Create/Update/Delete/Status）未纳入本 pilot | lead / 2026-12-31 |
 
 ## 10. ADR
 
-- 本回填不新增 ADR；单仓投影是当前限制，不是正式决策。
-- 多仓/强缓存一致性需新 ADR。
+- [ADR-0018](../../docs/adr/0018-catalog-single-warehouse-projection.md)：库存投影/单仓限制/cursor 契约/缓存。
+- 多仓/强缓存一致性需新 ADR；不在本回填。
 
 ## 11. Backfill
 

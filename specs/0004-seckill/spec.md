@@ -8,7 +8,7 @@ owner: lead
 change_id: SPEC-BACKFILL-01
 domain: seckill
 backfill: true
-adr: []
+adr: [0017]
 ---
 
 # SPEC-0004 — seckill（as-is module contract，backfilled）
@@ -72,7 +72,8 @@ adr: []
 | AC-SECK-03 | 准入 Lua：未预热/非 ACTIVE/已存在/售罄/成功分别返回 -1/-2/2/1/0；成功才扣减 | 测试 | `reserve_redis_test.go:TestReserveScriptIdempotencyAndCompensation`；`reserve.go:33-68` | 有引用 |
 | AC-SECK-04 | 同 token 重放不重复扣减；补偿只释放同一 token；不扣他人库存 | 测试 | 同上 | 有引用 |
 | AC-SECK-05 | Redis 重启/丢失后未预热时 fail-closed（`-1`/Unavailable），不超卖 | 测试 | `chaos_redis_test.go:TestChaosAdmissionSurvivesRedisRestart`；`reserve.go:127-136` | 有引用 |
-| AC-SECK-06 | `per_user_limit` 创建/更新必须 >0；当前准入每用户每活动只发一个资格（quantity=1），>1 未支持 | 测试 | `service_test.go:TestValidateFields`；`reserve.go:114-190`；>1 见 §9 Gap 1 | 有引用 |
+| AC-SECK-06 | `per_user_limit` 创建/更新必须 >0；当前准入每用户每活动只发一个资格（quantity=1） | 测试 | `service_test.go:TestValidateFields` | 有引用 |
+| AC-SECK-13 | `per_user_limit>1` 的多资格/多件行为未实现、未验证 | 契约检查 | 无；见 §9 Gap 1 | 未验证 |
 | AC-SECK-07 | 发布/暂停：DRAFT->READY/ACTIVE；暂停只释放未售；重放幂等 | 契约检查 | `service.go:102-178`；`scripts/seckill-s1.sh`；pause 见 §9 Gap 2 | 有引用 |
 | AC-SECK-08 | 过期：无 order_no 释放+补偿+EXPIRED；有 order_no 置 ORDERED；不重复释放 | 契约检查 | `expiry.go:34-90`；**无直接测试** | 未验证 |
 | AC-SECK-09 | worker：order+payment 成功才 ack；transient 最多 5 次；永久失败 DLQ+FAILED | 契约检查 | `worker.go:44-158`；`scripts/seckill-s3.sh`；见 §9 Gap 2 | 有引用 |
@@ -122,8 +123,8 @@ adr: []
 
 ## 10. ADR
 
-- 本回填不新增 ADR；当前设计（inventory 权威、Redis mirror、DLQ/5 次重试）在代码/`docs/ops.md` 中体现。
-- 若把“Redis 重建/多仓/per-user>1”变成正式契约，另立 ADR。
+- [ADR-0017](../../docs/adr/0017-seckill-admission-queue.md)：inventory 权威、Redis mirror fail-closed、准入原子性、order 队列/DLQ、per_user_limit>1 known gap。
+- 多仓秒杀/Redis 重建需新 ADR；不在本回填。
 
 ## 11. Backfill
 

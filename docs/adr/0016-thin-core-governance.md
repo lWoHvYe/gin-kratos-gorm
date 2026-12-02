@@ -34,7 +34,7 @@
 - 宪法/AGENTS/review-task 行数 78/114/90；≤100/120/90。
 - 新版 guides：evidence/ledger/metrics/modes/greenfield。
 - 迁移计划：过程材料，后续移 `.tmp`；本 ADR 不依赖其路径。
-- Post-apply review：B2–B5 已修；B1 采用 SPEC-0002 v1.13.2 §5.9.1 Gate record（reviewer/exact HEAD/五方终态/Director 批准），并纳入宪法 19 允许状态源；复验前不声称 PASS。
+- Post-apply review：B1–B5 已修；B1 采用 SPEC-0002 v1.13.2 §5.9.1 Gate record，并纳入宪法 19 允许状态源；最终复验 PASS 4/4。
 
 ## Release record
 
@@ -45,6 +45,6 @@
 | approved_at | 2026-12-02 |
 | scope | 宪法 v6.0.0、AGENTS v5.0.0、review-task v2.0.0、guides |
 | AC | 无（治理变更） |
-| release_status | NOT RELEASE（post-apply R3 review FAIL；B1 gate record 已纳入允许状态源并升 SPEC-0002 v1.13.2；待最终复验） |
+| release_status | NOT RELEASE（governance live；post-apply R3 review PASS 4/4；产品 Release 未声称） |
 | known_limitation | 旧 ledger/evidence/review 迁移未完成；ADR-0007 addenda 15 个未合并为 Rev 2.0（保留 historical，不删除，用新 ADR supersede）；B6 的 MIGRATION in-flight 删除风险已用 `in_flight=no`/显式路径修正，未执行 |
 | rollback | 恢复 v5.0.0/v4.4.1/v1.6.1；保留 git history |

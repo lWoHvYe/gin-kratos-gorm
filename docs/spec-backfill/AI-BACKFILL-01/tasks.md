@@ -46,4 +46,4 @@
 
 ## T6 — 复盘
 
-- [ ] 实际耗时/AC 覆盖/unknown；决定下一批。
+- [x] 实际耗时/AC 覆盖/unknown；见 [RETRO.md](RETRO.md)。

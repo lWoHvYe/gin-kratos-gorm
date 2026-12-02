@@ -30,8 +30,8 @@
 | AC | behavior | check type | check ref | status |
 |---|---|---|---|---|
 | AC-S1 | settlement claim/finish/lease/attempts | test | `settlement_task_integration_test.go` | — |
-| AC-S2 | MarkPaid 失败重试/永久失败 | test | `settlement_task_integration_test.go`；`settlement_integration_test.go` | — |
-| AC-S3 | 非重试（dup/cancel/mismatch）退款链 | test | `ac39_mismatch_test.go`；`ac47_d11_test.go` | — |
+| AC-S2 | MarkPaid 失败重试/永久失败 | test | `t5_ac43_test.go`（MarkPaid 失败）；`settlement_task_integration_test.go` | — |
+| AC-S3 | 非重试（dup/cancel/mismatch）退款链 | test | `ac39_mismatch_test.go`；`ac41_dup_test.go`；`ac47_d11_test.go` | — |
 | AC-S4 | D11 CancelOrder + cancel 退款 | test | `ac47_d11_test.go` | — |
 | AC-S5 | consumer payment-level cancel | test | `consumer_test.go` | — |
 | AC-S6 | consumer legacy net/observe-only/retry/reject | test | `consumer_test.go` | — |
@@ -42,7 +42,7 @@
 
 | 状态/表 | 唯一写者 |
 |---|---|
-| `payment_settlement_tasks` | Payment worker |
+| `payment_settlement_tasks` | Payment（callback 创建；worker lease/finish） |
 | `payment.succeeded/failed/refunded` outbox | Payment |
 | Order status / admissions | Order |
 | TCC prepared/confirm/cancel | Order/Inventory/Pricing |
@@ -75,4 +75,4 @@
 
 ## 9. 引用
 
-- 跨模块：SPEC-0002 AC-39/43/45/47；Core：0013；Refund：0014。
+- 跨模块：SPEC-0002 AC-39/41/43/45/47；Core：0013；Refund：0014。

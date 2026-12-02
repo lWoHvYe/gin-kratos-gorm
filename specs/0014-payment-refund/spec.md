@@ -6,7 +6,7 @@
 | owner | lead |
 | version/base | v0.1 / `5652f83` |
 | scope | Payment 退款事实与批量退款：Refund、RefundOrder、RefundBatch、退款读取、退款 outbox |
-| non-goals | 不写 intent/callback（0013）；不写 settlement/consumer（0015）；不拥有 Order 的 refund_batches/applications |
+| non-goals | 不写 intent/callback 生命周期（0013）；但 Refund 更新 `payment_intents.refunded_cent/status`；不写 settlement/consumer（0015）；不拥有 Order 的 refund_batches/applications |
 
 ## 1. 核心链路覆盖
 
@@ -26,17 +26,17 @@
 
 ## 2.1 RefundBatch reason 枚举
 
-`NOT_REFUNDABLE`、`STATE_INVALID`、`INSUFFICIENT_REMAINING`、`ITEM_CONFLICT`、`IDEMPOTENCY_CONFLICT`、`BATCH_SUM_MISMATCH`（以 `refund_batch.go` 常量为准；变更需更新本表）。
+`INVALID_BATCH`、`BATCH_SUM_MISMATCH`、`INSUFFICIENT_REMAINING`、`IDEMPOTENCY_CONFLICT`、`ITEM_CONFLICT`、`BATCH_UNAVAILABLE`、`PAYMENT_NOT_REFUNDABLE`、`BATCH_STATE_INVALID`。
 
 ## 3. AC
 
 | AC | behavior | check type | check ref | status |
 |---|---|---|---|---|
-| AC-R1 | Refund 资格/上限/幂等 | test | `ac39_mismatch_test.go`；`ac41_dup_test.go` | — |
-| AC-R2 | intent 聚合 PARTIALLY/REFUNDED | test | `service_test.go`；`refund_batch_test.go` | — |
+| AC-R1 | Refund 资格/上限/幂等 | test | 直接 Refund 无测试；`ac39_mismatch_test.go`/`ac41_dup_test.go` 仅 non-effective 路径（未验证） | — |
+| AC-R2 | intent 聚合 PARTIALLY/REFUNDED | test | 无 PARTIALLY 直接断言；`refund_batch_test.go` 仅全额 REFUNDED（未验证） | — |
 | AC-R3 | refunded outbox 字段/order_refunded | test | `ac39_mismatch_test.go`；`ac41_dup_test.go` | — |
 | AC-R4 | RefundOrder key 必填/零写 | test | `service_test.go`（TestRefundOrderRequiresIdempotencyKey） | — |
-| AC-R5 | RefundOrder 多 intent 分配/部分续退 | test | `settlement_integration_test.go`（TestRefundOrderAllocatesAcrossCapturedIntents） | — |
+| AC-R5 | RefundOrder 多 intent 分配/部分续退 | test | `settlement_integration_test.go`（分配+同 key 全量重试；部分续退未验证） | — |
 | AC-R6 | RefundBatch all-or-none/指纹/expected_total | test | `refund_batch_test.go`；`refund_batch_integration_test.go` | — |
 | AC-R7 | GetRefundByKey 只读 | test | `refund_lookup_test.go`；`refund_lookup_integration_test.go` | — |
 | AC-R8 | ListRefunds 分页 | test | 无测试（未验证） | — |
@@ -46,9 +46,11 @@
 | 状态/表 | 唯一写者 |
 |---|---|
 | `refunds` | Payment |
+| `payment_intents.refunded_cent/status`（退款更新） | Payment（Refund） |
+| `payment_duplicate_captures` | Payment（refundNonEffective） |
 | `payment_refund_batches` | Payment |
 | `refund_batches`/`refund_applications` | Order（TCC 批次账本） |
-| `payment.refunded` outbox | Payment |
+| `payment.refunded` outbox | Payment（本 Spec） |
 
 ## 5. 异常/恢复
 

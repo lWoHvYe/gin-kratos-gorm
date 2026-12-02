@@ -6,14 +6,14 @@
 | owner | lead |
 | version/base | v0.1 / `5652f83` |
 | scope | Payment 的 intent、channel callback、read APIs、outbox 事件字段 |
-| non-goals | 不写 Refund/RefundOrder/RefundBatch（0014）；不写 settlement/consumer/TCC（0015）；不复制 SPEC-0002 跨模块 AC |
+| non-goals | 不写 Refund/RefundOrder/RefundBatch 细节（0014）；不写 settlement 生命周期/consumer/TCC（0015）；callback 只创建 settlement task，后续归 0015；不复制 SPEC-0002 跨模块 AC |
 
 ## 1. 核心链路覆盖（不得遗漏）
 
 - 创建 intent：Order 校验 → 幂等键 `(order_no, amount_cent, channel)` → 插入/PENDING → pay_url。
 - channel callback：签名（配置 secret 时）→ `(channel,event_id)` 去重 → 状态迁移 → captured_cent → settlement task → outbox → 返回前 MarkPaid（失败保留 task）。
 - 读：GetIntent / GetPaymentByOrder（聚合 captured/refunded，排除 non-effective）/ ListOrderIntents / VerifyPayment（TCC 三方 prepared）。
-- outbox：`payment.succeeded/failed/refunded` 的字段集以 registry 为准。
+- outbox：`payment.succeeded/failed` 字段以 registry 为准；`payment.refunded` 归 0014。
 
 ## 2. 行为
 
@@ -22,19 +22,19 @@
 - `Callback` 以 `(channel,event_id)` 至多一次；重复为成功 no-op 且仍重试 Order 对账；同 event_id 异 payment → Conflict。迁移以 `advance` 为准：`PENDING→SUCCEEDED/FAILED`，**允许 `FAILED→SUCCEEDED`（late success）**；`SUCCEEDED/REFUNDED` 不再变。
 - 成功 callback：`captured_cent` 记录、`payment_settlement_tasks` 建/复用、写 `payment.succeeded` outbox；返回前尝试 MarkPaid，失败保留 task 由 worker 重试。
 - `GetPaymentByOrder` 聚合非 non-effective 的 intents（captured/refunded），返回聚合状态；`ListOrderIntents` 返回全部 intent 不改变状态；`VerifyPayment` 只读。
-- outbox 字段：succeeded/failed 含 `payment_no/order_no/amount_cent/status/user_id/channel`；refunded 另含 `refunded_cent/captured_cent/refund_id`（以 registry 为准）。
+- outbox 字段：succeeded/failed 含 `payment_no/order_no/amount_cent/status/user_id/channel`（以 registry 为准）；`payment.refunded` 由 0014 拥有。
 
 ## 3. AC
 
 | AC | behavior | check type | check ref | status |
 |---|---|---|---|---|
-| AC-C1 | intent 必填/Order 金额校验 | test | `internal/services/payment/create_intent_test.go` | — |
+| AC-C1 | intent 必填/Order 金额校验 | test | `create_intent_test.go`；`service_test.go`（必填校验，幂等/并发未验证） | — |
 | AC-C2 | callback 去重/重复 no-op/异 payment 冲突 | test | `internal/services/payment/ac44_test.go`；`service_test.go` | — |
 | AC-C3 | callback 迁移含 FAILED→SUCCEEDED | test | `service_test.go`（TestAdvance/TestNormalizeStatus） | — |
 | AC-C4 | 成功 callback 建 settlement task + outbox | test | `ac44_test.go`；`settlement_task_integration_test.go` | — |
-| AC-C5 | GetPaymentByOrder 聚合/排除 non-effective | test | `settlement_integration_test.go` | — |
+| AC-C5 | GetPaymentByOrder 聚合/排除 non-effective | test | `settlement_integration_test.go`；`ac39_mismatch_test.go` | — |
 | AC-C6 | ListOrderIntents 返回全部状态 | test | `list_order_intents_integration_test.go` | — |
-| AC-C7 | outbox 字段集 | test | `internal/platform/events/events_test.go`；`service_test.go`（TestPaymentEvent） | — |
+| AC-C7 | succeeded/failed outbox 字段集 | test | `internal/platform/events/events_test.go`；`service_test.go`（TestPaymentEvent，部分字段） | — |
 | AC-C8 | GetIntent/VerifyPayment 只读 | test | `service_test.go`（仅空参数/无行为测试，未验证） | — |
 
 ## 4. 所有权
@@ -44,6 +44,7 @@
 | `payment_intents` | Payment |
 | `payment_callbacks` | Payment |
 | `payment.succeeded/failed` outbox | Payment |
+| `payment_settlement_tasks`（创建） | Payment callback（后续 lease/finish 归 0015） |
 | Order status / 对账 | Order |
 | TCC prepared | Order/Inventory/Pricing |
 
@@ -63,9 +64,9 @@
 
 | # | 缺口 | owner/expiry |
 |---|---|---|
-| C1 | `CreateIntent` 幂等/并发无直接测试（AC-C1 仅校验） | lead/2026-12-31 |
+| C1 | `CreateIntent` 幂等/并发无直接测试；AC-C1 仅覆盖必填/金额 | lead/2026-12-31 |
 | C2 | 异 payment event_id 冲突无测试（AC-C2 部分） | lead/2026-12-31 |
-| C3 | GetIntent/VerifyPayment 无行为测试（AC-C8 未验证） | lead/2026-12-31 |
+| C3 | GetIntent/VerifyPayment 无行为测试（AC-C8 未验证）；AC-C7 仅部分字段 | lead/2026-12-31 |
 | C4 | `orders==nil` 测试模式跳过 Order 校验；生产 cmd 必注入 | lead/2026-12-31 |
 | C5 | dev/mock secret 可空；非 dev 已强制 | lead/2026-12-31 |
 

@@ -1,5 +1,7 @@
 # Payment Core — intent / callback / read APIs
 
+> **Refund/settlement 部分被 SPEC-0016/ADR-0026 取代（待批准）；本文件保留为 Payment core 历史回填。**
+
 | 项 | 值 |
 |---|---|
 | status | backfilled (draft)；契约 B 待审 |

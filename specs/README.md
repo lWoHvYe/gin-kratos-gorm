@@ -31,15 +31,15 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0012 | payment | draft/proposed | [specs/0012-payment-refund-ops-lock/spec.md](0012-payment-refund-ops-lock/spec.md) | lead |
+| SPEC-0012 | payment-lock | withdrawn (superseded by 0016/ADR-0026) | [specs/0012-payment-refund-ops-lock/spec.md](0012-payment-refund-ops-lock/spec.md) | lead |
 
 ## Module backfill（as-is）
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0013 | payment-core | backfilled draft | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
-| SPEC-0014 | payment-refund | backfilled draft | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
-| SPEC-0015 | payment-settlement | backfilled draft | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
+| SPEC-0013 | payment-core | draft; refund/settlement parts superseded by 0016 pending approval | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
+| SPEC-0014 | payment-refund | draft; superseded by 0016 pending approval | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
+| SPEC-0015 | payment-settlement | draft; superseded by 0016 pending approval | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
 
 ## Refund domain redesign（Proposed）
 

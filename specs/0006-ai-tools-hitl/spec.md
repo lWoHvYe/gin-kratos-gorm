@@ -34,7 +34,7 @@ adr: [0019]
 
 ### 3.1 工具
 
-- 工具超时 5s；列表/搜索 max 10；搜索 page_size 默认 5。
+- 读取工具（商品/订单/售后）超时 5s；列表/搜索 max 10；搜索 page_size 默认 5；`draft_cart` 未套用 toolTimeout（known gap）。
 - 订单/售后工具只用 context user；缺 user/越权拒绝；admin 工具聚合无用户 scope。
 - 商品/政策/知识库返回受控摘要；不返回原始敏感数据。
 
@@ -70,7 +70,7 @@ adr: [0019]
 | AC-AIH-10 | Abort：owner；INTERRUPTED/CONFIRMING -> FAILED+reason；SAVED 不回退 | 测试 | `adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry`/`TestHitlCASKeepsSavedTerminal` | 有引用 |
 | AC-AIH-11 | HITL CAS：缺 meta -> NotFound；损坏/非法源 -> Conflict；FAILED 不能直接 Resume | 测试 | `adk_hitl_redis_test.go:TestHitlCASKeepsSavedTerminal`/`TestHitlCASRejectsIllegalSource`/`TestHitlCASMissingAndCorruptMeta` | 有引用 |
 | AC-AIH-12 | AI 工具/HITL 失败不影响浏览/下单/支付主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
-| AC-AIH-14 | 工具调用 5s 超时 | 契约检查 | `tools.go:toolTimeout`；**无直接测试** | 未验证 |
+| AC-AIH-13 | 读取工具（商品/订单/售后）5s 超时；`draft_cart` 未套用 | 契约检查 | `tools.go:toolTimeout`；**无直接测试** | 未验证 |
 
 ## 5. 状态所有权
 
@@ -123,5 +123,5 @@ adr: [0019]
 ## 11. Backfill
 
 - 来源：`internal/services/ai/{tools,cart_draft_tool,cart_draft_store,adk_hitl,adk_agent}.go`、HITL/tools 测试、`service_test.go` draft event。
-- 置信度：中高；AC-AIH-02/04/05/12 未验证。
+- 置信度：中高；AC-AIH-05/12/13 未验证。
 - 未知项按 §9 处理。

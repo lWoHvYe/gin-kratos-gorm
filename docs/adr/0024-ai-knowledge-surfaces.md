@@ -34,4 +34,4 @@ quality/policy/preferences/feedback 是 AI 知识面，不属于 provider 运行
 ## Verification
 
 - SPEC-0011 AC-AIK-01/02/03/04（有引用）。
-- AC-AIK-05 未验证/known gap。
+- AC-AIK-05/06 未验证/known gap。

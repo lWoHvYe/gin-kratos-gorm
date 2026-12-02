@@ -37,5 +37,5 @@ AI 模块已有工具/HITL 代码，但没有 active Spec。工具默认只读�
 ## Verification
 
 - SPEC-0006 AC-AIH-01/02/03/04/06/07/08/09/10/11（有引用）。
-- AC-AIH-05/12/14 未验证/known gap。
+- AC-AIH-05/12/13 未验证/known gap。
 - 不执行 AI 代码/测试；回填只写契约。

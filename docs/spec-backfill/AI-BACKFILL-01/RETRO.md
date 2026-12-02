@@ -3,7 +3,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | 契约 B PASS；Spec 仍 draft；ADR 仍 Proposed；待人类批准 |
-| 测试 | `go test ./internal/services/ai` PASS |
+| 测试 | `go test ./internal/services/ai` PASS；Redis Stack 下 **61 PASS / 0 SKIP**；普通 Redis 59/2；无 Redis 49/12（Redis-gated skip） |
 | 改动 | 只加 Spec/ADR/测试/索引；未改 AI 业务实现 |
 | 审查 | tools/chat/rag/provider/knowledge/ops brief 均 PASS；报告在 `.tmp/review/AI-BACKFILL-01/` |
 
@@ -16,9 +16,9 @@
 | SPEC-0008 | ai-rag | 0021 | 8/2 | PASS |
 | SPEC-0009 | ai-provider | 0022 | 4/2 | PASS |
 | SPEC-0010 | ai-ops-brief | 0023 | 2/6 | PASS |
-| SPEC-0011 | ai-knowledge | 0024 | 4/1 | PASS |
+| SPEC-0011 | ai-knowledge | 0024 | 4/2 | PASS |
 
-合计：**56 条 AC，37 有引用 / 19 未验证**；未验证均标 known gap/owner/expiry，不冒充已验证。
+合计：**57 条 AC，37 有引用 / 20 未验证**；未验证均标 known gap/owner/expiry，不冒充已验证。
 
 ## 2. 新增测试
 

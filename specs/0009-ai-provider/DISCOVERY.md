@@ -34,7 +34,7 @@
 | AIP-02 | mock model tool-call/answer | `agent_test.go:TestMockAgentCallsCatalogTool` | 有引用 |
 | AIP-03 | breaker threshold/cooldown/success | `breaker_test.go:TestCircuitBreakerOpensAndRecovers` | 有引用 |
 | AIP-04 | limiter per-user/window；Redis nil -> noop；Redis error fail-closed | `limiter.go`；**无直接测试** | 未验证 |
-| AIP-05 | usage per-user/global；日 key/48h TTL | `usage_test.go:TestRedisUsageStore`（需 Redis） | 有引用（环境依赖） |
+| AIP-05 | usage per-user/global；日 key/48h TTL | `usage_test.go:TestRedisUsageStore`（需 Redis） | 有引用 |
 | AIP-06 | quality SearchKnowledge：rag nil -> Unavailable；空 query -> Invalid；limit 默认5/上限8 | `quality.go`；**无直接测试** | 未验证 |
 | AIP-07 | policy curated FAQ 检索/格式化 | `tools_test.go:TestPolicyToolAnswersFromCuratedText` | 有引用 |
 | AIP-08 | preferences 校验/180d/prompt/attribution | `preferences_test.go`/`preferences_integration_test.go` | 有引用 |

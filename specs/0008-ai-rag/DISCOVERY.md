@@ -27,7 +27,7 @@
 | RAG-01 | hash embedder 确定性/dim；OpenAI embedder 契约 | `rag_test.go:TestHashEmbedderIsDeterministic`/`TestOpenAIEmbedderContract` | 有引用 |
 | RAG-02 | Redis index/search | `rag_test.go:TestRAGRedisIndexAndSearch` | 有引用 |
 | RAG-03 | RRF/lexical/CJK/rerank | `rag_test.go:TestFuseRRFRanksAgreementFirst`/`TestLexicalTermsSplitsCJK`/`TestRerankLexicalBoostsExactCoverage` | 有引用 |
-| RAG-04 | build 发布 current/alias，pointer 无 TTL；build lock | `rag.go:OpenRAG`；`rag_follower_test.go` | 有引用（部分） |
+| RAG-04 | build 发布 current/alias，pointer 无 TTL；build lock | `rag.go:OpenRAG`；`rag_follower_test.go`（部分路径） | 有引用 |
 | RAG-05 | follower 只读 current/alias，不 build | `rag_follower_test.go` | 有引用 |
 | RAG-06 | build lease 续约/释放 | `rag_lease_test.go:TestRenewRAGLockExtendsOwnedLease` | 有引用 |
 | RAG-07 | catalog 事件 upsert/delete/status；wrapped payload | `rag_consumer_test.go:TestApplyCatalogChangeUpsertsAndDeletes`/`TestDecodeCatalogEventAcceptsWrappedPayload` | 有引用 |

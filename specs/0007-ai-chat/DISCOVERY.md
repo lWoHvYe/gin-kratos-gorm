@@ -34,7 +34,7 @@
 | AIC-08 | admin 请求选 admin agent；不加载用户偏好 | `service_test.go:TestChatSelectsAdminAgent` | 有引用 |
 | AIC-09 | 非 admin 偏好 prompt/attribution；空偏好不发送 | `preferences_test.go`；`preferences_integration_test.go` | 有引用 |
 | AIC-10 | draft 事件：tool sink 或 recent draft；drafts=nil 时 tool JSON | `service_test.go:TestChatEmitsDraftEventFromDraftCartTool` | 有引用 |
-| AIC-11 | usage 记录 prompt/completion/cost；失败只 warn | `usage_test.go`；**无直接测试** | 有引用（部分） |
+| AIC-11 | usage 记录 prompt/completion/cost；失败只 warn | `usage_test.go`；**无 chat 直接测试** | 未验证 |
 | AIC-12 | AI 失败不影响浏览/下单/支付主链路 | 架构不变量；**无测试** | 未验证 |
 
 ## 4. 未知/待裁决

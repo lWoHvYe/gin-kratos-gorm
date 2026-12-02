@@ -131,4 +131,4 @@ git diff --check
 - 不手改 `.specify/integrations/*.manifest.json`。
 - 不在 dirty worktree 上 `--force`。
 - 不把 `.dsh/skills/**` 当项目源文件修改；如必须改，按本地 delta 记录并在升级后重放。
-- 不把 `docs/guides/**`、`docs/checklists/**` 当验收依据。
+- 不把 `docs/guides/**` 当验收依据；checklists 已退役。

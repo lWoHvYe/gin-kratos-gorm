@@ -12,11 +12,13 @@
 - [x] discovery：工具注册/cart draft/HITL/写确认/身份/幂等。
 - [x] `specs/0006-ai-tools-hitl/spec.md`；AC/ADR/known gaps。
 - [x] 契约 B（2026-12-02 PASS；SPEC-0006 仍 draft，待人类批准）。
+- [x] 补 cart draft/search 测试并跑通（2026-12-02）。
 
 ## T2 — ai-chat
 
 - [x] discovery：Chat/SSE/session/context/token budget/agent 选择。
 - [x] Spec（SPEC-0007 draft）；契约 B 待审。
+- [x] 补 chat 长度/session key 测试并跑通（2026-12-02）。
 
 ## T3 — ai-rag
 

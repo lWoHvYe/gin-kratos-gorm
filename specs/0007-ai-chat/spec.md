@@ -59,7 +59,7 @@ adr: [0020]
 | AC | 行为 | 检查类型 | 检查引用 | 状态 |
 |---|---|---|---|---|
 | AC-AIC-01 | disabled/user/message/rate limit 拒绝 | 测试 | `service_test.go:TestChatRejectsDisabledRateLimitedAndInvalid` | 有引用 |
-| AC-AIC-02 | message >2000 runes/session_id 默认/截断 | 契约检查 | `service.go:maxMessageRunes/64`；**无直接测试** | 未验证 |
+| AC-AIC-02 | message >2000 runes 拒绝 | 测试 | `chat_validation_test.go:TestChatRejectsTooLongMessage` | 有引用 |
 | AC-AIC-03 | 请求超时 120s | 契约检查 | `service.go:streamTimeout`；**无直接测试** | 未验证 |
 | AC-AIC-04 | daily/global budget 拒绝；usage load 失败 Unavailable | 测试 | `service_test.go:TestChatRejectsExhaustedTokenBudget`；`usage_test.go` | 有引用 |
 | AC-AIC-05 | breaker open/stream failure/success reset | 测试 | `breaker_test.go:TestCircuitBreakerOpensAndRecovers`；`service_test.go:TestChatSendsErrorEventWhenModelFails` | 有引用 |
@@ -70,6 +70,8 @@ adr: [0020]
 | AC-AIC-10 | draft 事件：sink/recent；drafts=nil 转发 tool JSON | 测试 | `service_test.go:TestChatEmitsDraftEventFromDraftCartTool` | 有引用 |
 | AC-AIC-11 | usage 记录 prompt/completion/cost；失败只 warn | 测试 | `usage_test.go`；**无直接测试** | 有引用（部分） |
 | AC-AIC-12 | AI 失败不影响浏览/下单/支付主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
+| AC-AIC-13 | session_id 默认/截断 64 | 契约检查 | `service.go:sessionID`；**无直接测试** | 未验证 |
+| AC-AIC-14 | session key 稳定且按 user 隔离 | 测试 | `chat_validation_test.go:TestSessionKeyIsScopedAndStable` | 有引用 |
 
 ## 5. 状态所有权
 
@@ -108,7 +110,7 @@ adr: [0020]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | timeout/长度/session 边界无直接测试 | lead / 2026-12-31 |
+| 1 | timeout/长度/session TTL/20 边界仍未覆盖；长度与 key 已有测试 | lead / 2026-12-31 |
 | 2 | 偏好加载失败静默忽略是否契约未定 | lead / 2026-12-31 |
 | 3 | usage 日切/全局并发口径未定义 | lead / 2026-12-31 |
 | 4 | 失败隔离无故障注入测试 | lead / 2026-12-31 |

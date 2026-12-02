@@ -59,9 +59,9 @@ adr: [0019]
 | AC | 行为 | 检查类型 | 检查引用 | 状态 |
 |---|---|---|---|---|
 | AC-AIH-01 | 订单/售后工具只用 context user；缺 user/越权拒绝；admin 聚合无 user scope | 测试 | `internal/services/ai/tools_test.go:TestOrderToolsUseContextUserOnly`/`TestAfterSaleToolEnforcesOwnership`/`TestAdminToolsAggregateWithoutUserScope` | 有引用 |
-| AC-AIH-02 | 工具 5s 超时；列表/搜索 max 10；搜索 page_size 默认 5 | 契约检查 | `tools.go:toolTimeout/maxToolResult`；**无直接测试** | 未验证 |
+| AC-AIH-02 | 列表/搜索 max 10；搜索 page_size 默认 5、上限 10 | 测试 | `cart_draft_tool_test.go:TestSearchProductsClampsPageSize` | 有引用 |
 | AC-AIH-03 | 商品/政策/知识库工具返回受控摘要 | 测试 | `tools_test.go:TestPolicyToolAnswersFromCuratedText`/`TestKnowledgeToolReturnsIndexedPassages`；`agent_test.go:TestMockAgentCallsCatalogTool` | 有引用 |
-| AC-AIH-04 | `draft_cart`：1–10 行/qty 1–99/SKU ENABLED/price>0/库存足够/read-only/需身份 | 契约检查 | `cart_draft_tool.go:20-120`；**无直接测试** | 未验证 |
+| AC-AIH-04 | `draft_cart`：1–10 行/qty 1–99/SKU ENABLED/price>0/库存足够/read-only/需身份 | 测试 | `cart_draft_tool_test.go:TestDraftCartValidatesAndSavesDraft`/`RejectsInvalidInputs`/`RejectsDisabledSkuAndInsufficientStock`/`RequiresIdentity` | 有引用 |
 | AC-AIH-05 | `draft_cart` Redis 10m/recent 5/Get/Complete 校验 user+owner/幂等 | 契约检查 | `cart_draft_store.go:14-110`；**无直接测试** | 未验证 |
 | AC-AIH-06 | `campaign_draft` 只返回 DRAFT 不写 DB；preview 用 context user | 测试 | `tools_test.go:TestCampaignDraftIsNeverPersisted`/`TestPreviewCampaignUsesDraftEvaluation` | 有引用 |
 | AC-AIH-07 | Start：Enabled/cache/uid 校验；ADK interrupt；checkpoint/owner/meta 30m；不写 DB | 测试 | `adk_hitl_test.go:TestDraftReviewAgentInterruptsAndResumes`；`adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry` | 有引用 |
@@ -70,6 +70,7 @@ adr: [0019]
 | AC-AIH-10 | Abort：owner；INTERRUPTED/CONFIRMING -> FAILED+reason；SAVED 不回退 | 测试 | `adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry`/`TestHitlCASKeepsSavedTerminal` | 有引用 |
 | AC-AIH-11 | HITL CAS：缺 meta -> NotFound；损坏/非法源 -> Conflict；FAILED 不能直接 Resume | 测试 | `adk_hitl_redis_test.go:TestHitlCASKeepsSavedTerminal`/`TestHitlCASRejectsIllegalSource`/`TestHitlCASMissingAndCorruptMeta` | 有引用 |
 | AC-AIH-12 | AI 工具/HITL 失败不影响浏览/下单/支付主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
+| AC-AIH-14 | 工具调用 5s 超时 | 契约检查 | `tools.go:toolTimeout`；**无直接测试** | 未验证 |
 
 ## 5. 状态所有权
 
@@ -108,7 +109,7 @@ adr: [0019]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | `draft_cart` 校验/身份/Redis/Complete 无直接测试 | lead / 2026-12-31 |
+| 1 | `draft_cart` validation/save 已有测试；Redis `Get/Complete` 仍无直接测试 | lead / 2026-12-31 |
 | 2 | HITL `Check`/`Resume` 并发/SAVED 后 meta/owner 清理无直接测试 | lead / 2026-12-31 |
 | 3 | 工具超时/结果上限/失败隔离无直接测试 | lead / 2026-12-31 |
 | 4 | admin BFF 的 `CompleteCartDraft`/campaign 创建入口未在本 Spec 内定义（DB 写方已明确为 promotion 服务） | lead / 2026-12-31 |

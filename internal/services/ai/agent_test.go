@@ -14,11 +14,13 @@ import (
 )
 
 type fakeCatalog struct {
-	keyword string
+	keyword  string
+	pageSize int32
 }
 
 func (f *fakeCatalog) ListProducts(_ context.Context, in *pb.ListProductsRequest, _ ...grpc.CallOption) (*pb.ProductList, error) {
 	f.keyword = in.GetKeyword()
+	f.pageSize = in.GetPageSize()
 	return &pb.ProductList{
 		Total: 1,
 		Products: []*pb.Product{{

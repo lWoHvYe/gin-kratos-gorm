@@ -14,17 +14,17 @@
 
 > Discovery: [specs/0004-seckill/DISCOVERY.md](../../specs/0004-seckill/DISCOVERY.md)
 
-- [ ] 按 `spec-backfill.md` 模板写 `specs/0004-seckill/spec.md`。
-- [ ] AC 可判定；每条 check ref 或 `未验证`。
-- [ ] 状态所有权/接口/错误/异常/恢复/兼容写清。
-- [ ] ADR 链接或“无 ADR + 理由”。
-- [ ] 标 `backfilled` / confidence / unknown。
+- [x] 按 `spec-backfill.md` 模板写 `specs/0004-seckill/spec.md`。
+- [x] AC 可判定；每条 check ref 或 `未验证`。
+- [x] 状态所有权/接口/错误/异常/恢复/兼容写清。
+- [x] ADR 链接或“无 ADR + 理由”。
+- [x] 标 `backfilled` / confidence / unknown。
 
 ## T3 — seckill 契约 B
 
-- [ ] 独立 reviewer 审 Spec/ADR；不给补丁。
-- [ ] 核边界/非目标、AC 可判定、状态所有权、未知项。
-- [ ] 关闭 blocker；记录结果。
+- [x] 独立 reviewer 审 Spec/ADR；不给补丁。
+- [x] 核边界/非目标、AC 可判定、状态所有权、未知项。
+- [x] 关闭 blocker；记录结果。
 
 ## T4 — catalog discovery
 
@@ -36,8 +36,8 @@
 
 ## T5 — catalog spec + 契约 B
 
-- [ ] 写 `specs/0005-catalog/spec.md`。
-- [ ] 独立 reviewer 审；关闭 blocker。
+- [x] 写 `specs/0005-catalog/spec.md`。
+- [x] 独立 reviewer 审；关闭 blocker。
 
 ## T6 — 复盘
 

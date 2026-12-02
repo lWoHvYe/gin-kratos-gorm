@@ -34,5 +34,6 @@ seckill 模块已有代码/测试，但没有 active Spec。回填时命中三�
 
 ## Verification
 
-- SPEC-0004 AC-SECK-03/04/05/06/09/12；S1/S2/S3 脚本；chaos/reserve 测试。
+- SPEC-0004 AC-SECK-03/04/05/06/09（有引用）；AC-SECK-12 未验证（known gap，见 SPEC §9 Gap 2）；S1/S2/S3 脚本；chaos/reserve 测试。
 - 回填未执行生产演练；Redis 重建/多仓/限购>1 仍是 known gap。
+- ADR accepted ≠ Spec approved；SPEC-0004 仍 `draft`，AC 状态由契约 B 更新。

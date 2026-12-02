@@ -32,5 +32,6 @@ catalog 的 `skus.stock` 是展示投影；当前部署单仓，事件只投影 
 
 ## Verification
 
-- SPEC-0005 AC-CAT-01..09；`cursor_test.go`、`pagination_integration_test.go`、`stock_projection_integration_test.go`。
+- SPEC-0005 AC-CAT-01..05（有引用）；AC-CAT-06..09 未验证（known gaps，见 SPEC §9 Gap 1–4）；`cursor_test.go`、`pagination_integration_test.go`、`stock_projection_integration_test.go`。
 - 单仓/多仓、缓存一致性仍是 known gap。
+- ADR accepted ≠ Spec approved；SPEC-0005 仍 `draft`。

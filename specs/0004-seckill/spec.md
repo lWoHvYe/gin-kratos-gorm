@@ -70,7 +70,7 @@ adr: [0017]
 | AC-SECK-01 | 创建/更新校验必填/正数/时间顺序；重复 campaign+sku 冲突；更新仅 DRAFT+version | 测试 | `internal/services/seckill/service_test.go:TestValidateFields`；`repo.go:62-103` | 有引用 |
 | AC-SECK-02 | 预热 key 使用 `seckill:{id}:meta/stock`，TTL=end+2h；token 确定性 HMAC | 测试 | `service_test.go:TestWarmupKeysUseClusterHashTag`/`TestTokenIsDeterministicAndHashed`；`service.go:208-246` | 有引用 |
 | AC-SECK-03 | 准入 Lua：未预热/非 ACTIVE/已存在/售罄/成功分别返回 -1/-2/2/1/0；成功才扣减 | 测试 | `reserve_redis_test.go:TestReserveScriptIdempotencyAndCompensation`；`reserve.go:33-68` | 有引用 |
-| AC-SECK-04 | 同 token 重放不重复扣减；补偿只释放同一 token；不扣他人库存 | 测试 | 同上 | 有引用 |
+| AC-SECK-04 | 同 token 重放不重复扣减；补偿只释放同一 token；不扣他人库存 | 测试 | `reserve_redis_test.go:TestReserveScriptIdempotencyAndCompensation` | 有引用 |
 | AC-SECK-05 | Redis 重启/丢失后未预热时 fail-closed（`-1`/Unavailable），不超卖 | 测试 | `chaos_redis_test.go:TestChaosAdmissionSurvivesRedisRestart`；`reserve.go:127-136` | 有引用 |
 | AC-SECK-06 | `per_user_limit` 创建/更新必须 >0；当前准入每用户每活动只发一个资格（quantity=1） | 测试 | `service_test.go:TestValidateFields` | 有引用 |
 | AC-SECK-13 | `per_user_limit>1` 的多资格/多件行为未实现、未验证 | 契约检查 | 无；见 §9 Gap 1 | 未验证 |

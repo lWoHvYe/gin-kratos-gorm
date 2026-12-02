@@ -14,7 +14,7 @@ AI 模块已有工具/HITL 代码，但没有 active Spec。工具默认只读�
 ## Decision
 
 1. **只读默认**：AI 工具只读商品/订单/售后/库存/政策/知识库投影；不得直接写 order/payment/inventory/catalog 主数据。
-2. **写操作边界**：`draft_cart`/`campaign_draft` 只生成 read-only draft；用户在 UI 确认后由 BFF/既有写路径执行；AI 不写 DB。
+2. **写操作边界**：`draft_cart`/`campaign_draft` 只生成 read-only draft；用户在 UI 确认后由 **promotion 服务（经 admin BFF CreateCampaignWithRule）** 唯一写入；BFF 只做 Check/创建调用/Resume/Abort；AI 不写 DB。
 3. **身份**：user_id 只来自服务端 context；模型参数/工具参数不得提供 user_id；admin 工具只对 admin agent 暴露，聚合无用户 scope。
 4. **HITL 状态机**：`INTERRUPTED -> CONFIRMING -> SAVED`；`INTERRUPTED/FAILED -> CONFIRMING` 只能经 `Check`；`CONFIRMING -> SAVED`；`FAILED` 记录 reason；`SAVED` 终态不回退；状态转换用 Redis CAS。
 5. **Checkpoint**：`ai:hitl:cp/owner/meta` 30 分钟 TTL；绑定 admin、campaign/rule、draft_hash；`Resume` 一次性关闭 cp；`Abort` 记录 failure_reason。

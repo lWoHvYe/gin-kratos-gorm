@@ -26,7 +26,7 @@ adr: [0007]
 | 位置 | `specs/`：v1.13 改本文件 AC-62 第 2 条、AC-69/AC-71 的 abandon 后禁止 re-arm 子句、§2 S20 ③、§5.7/§5.10（图/条目/表）、§11、§12、§13；§15.1 由审查者更新；不改 AC/INV 其他正文；release 实现不变；v1.12 引用同步内容不变；**v1.13.1 只退 `ac-coverage.tsv` 引用，不改 AC/INV/行为** |
 | 作者 | Product Owner |
 | 下游 | System Architect（只接收本文件与 QC 报告，不接收口头补充） |
-| 依据 | `AGENTS.md` §4；`docs/architecture-baseline.md` INV-01…16；`specs/0001-fulfillment-quantity-split/spec.md` **v1.6**（`f1f7af1`；2026-11-28 approved，同日标 historical；AC-27/AC-27A/§16.2/§16.3；v1.7 同批）；`docs/adr/0007-payment-settlement-admission.md` Rev 2.3（latest）；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` **0.6（2026-11-26 C-5 ACCEPTED；R4 审查对象为 0.4；0.6 为 errata）**；`docs/collab/qc-reports/QC-PAY-SETTLE-01-AC50-NOWB.md` **R4/R5/R6**；`docs/lead/PAY-AC50-REVIEW-01/plan.md`（`d2149c0`）；`docs/adr/0016-thin-core-governance.md` Release record（旧 ledger 已退役）；`migrations/order/0016_settlement_admission.sql`、`0017_refund_batch_ledger.sql`、`migrations/aftersales/0010_settlement_protocol.sql` |
+| 依据 | `AGENTS.md` §4；`docs/architecture-baseline.md` INV-01…16；`specs/0001-fulfillment-quantity-split/spec.md` **v1.6**（`f1f7af1`；2026-11-28 approved，同日标 historical；AC-27/AC-27A/§16.2/§16.3；v1.7 同批）；`docs/adr/0007-payment-settlement-admission.md` Rev 2.3（latest）；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` **0.6（2026-11-26 C-5 ACCEPTED；R4 审查对象为 0.4；0.6 为 errata）**；`docs/collab/qc-reports/QC-PAY-SETTLE-01-AC50-NOWB.md` **R4/R5/R6**；`docs/lead/PAY-AC50-REVIEW-01/plan.md`（`d2149c0`）；ADR-0007 A-09/A-10 + §5.9.1 Gate record（旧 ledger 已退役）；`migrations/order/0016_settlement_admission.sql`、`0017_refund_batch_ledger.sql`、`migrations/aftersales/0010_settlement_protocol.sql` |
 | 范围 | H1/H2 批准的业务口径：首次支付、结算、取消竞态、库存就绪、发货准入、退款统一准入、缺货、收货；v1.8 增加 P-04/P-05/P-06、TCC Σ、历史队列 `COMPENSATING`、`order.settled` shadow；v1.9 增加零元售后闭环；v1.10 将退役机器门禁前置替换为 K-6 人工门禁；**v1.11 只增加 AC-50 准入复核决定（`REVIEW_REQUIRED`）及其 TCC/零元/legacy 处理语义与影响分析**；**v1.12 只同步 SPEC-0001 v1.6 与 ADR Addendum 0.6 引用**；**v1.13 把人工放弃改为 NOWB abandon / AC-62 释放两步，并补 AC-69/71 的 abandon 后禁止 re-arm 子句；不改 release 实现/其他 AC** |
 
 > 本文件只定义业务边界、状态所有权、业务不变量与验收标准（EARS）。**不定义**表结构、事件名、RPC 形态、事务边界、重试算法或开关实现；这些由 Architect 在 ADR 中设计并接受本文件验收。
@@ -413,7 +413,7 @@ adr: [0007]
 - IF 影子消费者自身失败、超时或崩溃，THEN THE SYSTEM SHALL 不影响结算、发货准入与用户展示，只在告警与对账中体现；不得把影子失败当作结算失败。
 - IF 收到未知版本或缺少必填字段的 `order.settled` 事件，THEN THE SYSTEM SHALL 拒绝该影子事实并告警，不得按默认值猜测。
 - WHEN 从 `OFF→SHADOW` 开启影子消费，THE SYSTEM SHALL 仅需 Director 影子批准，不要求全量 release 人工门禁（协作闸门已退役，无命令可跑）；`SHADOW` 仍只记录/比对，不建单、不放行。
-- WHEN 从 `SHADOW→ON` 切换为实际消费，THE SYSTEM SHALL 必须同时满足 SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + Release record（Spec §15/ADR；协作闸门已退役，无命令可跑），并经 Director/人类批准；否则不得切换。
+- WHEN 从 `SHADOW→ON` 切换为实际消费，THE SYSTEM SHALL 必须同时满足 SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + §5.9.1 Gate record（协作闸门已退役，无命令可跑），并经 Director/人类批准；否则不得切换。
 - WHEN 从 `ON→SHADOW/OFF` 回滚，THE SYSTEM SHALL 经人类批准后执行；IF 非批准的开关变更（配置、运维、脚本、自动任务），THEN THE SYSTEM SHALL fail-closed 并告警，变更不生效，当前状态保持。
 - WHEN 切换完成，THE SYSTEM SHALL 以 `order.settled`（或经 ADR 批准的等价事实）作为履约建单/准入依据；`order.paid` 只保留 BFF/旧消费者兼容，不得再作为准入依据；IF 无移除日期或回滚路径，THEN 不得宣称切换完成。
 - IF 开关被误置为开启而门禁未通过，THEN THE SYSTEM SHALL fail-closed 并按关闭处理，告警；不得在门禁未通过时走新准入路径。
@@ -659,14 +659,26 @@ COMPENSATING --补偿失败/超时--> COMPENSATING（告警，重试未完成步
 
 ```text
 OFF（生产默认） --Director 影子批准--> SHADOW（只记录/比对）
-SHADOW --SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + Release record（Spec §15/ADR；协作闸门已退役，无命令可跑）+ Director--> ON（以 order.settled 为履约准入依据）
+SHADOW --SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + §5.9.1 Gate record（协作闸门已退役，无命令可跑）+ Director--> ON（以 order.settled 为履约准入依据）
 ON --人类批准--> SHADOW/OFF（任务保留、可重放；不做 down migration）
 ```
 
 - `OFF→SHADOW` 仅需 Director 影子批准，不要求全量 release 人工门禁（协作闸门已退役，无命令可跑）；`SHADOW` 仍只记录/比对，不建单、不放行。
-- `SHADOW→ON` 必须同时满足 SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + Release record（Spec §15/ADR；协作闸门已退役，无命令可跑），并经 Director/人类批准；`ON` 必须写明移除日期与回滚路径。
+- `SHADOW→ON` 必须同时满足 SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + §5.9.1 Gate record（协作闸门已退役，无命令可跑），并经 Director/人类批准；`ON` 必须写明移除日期与回滚路径。
 - `ON→SHADOW/OFF` 回滚须经人类批准；非批准变更 fail-closed 并告警。
 - `OFF/SHADOW` 均不得以 `order.settled` 建单或放行发货；切换不在本 Spec 的默认批准范围，默认 false 不得改变。
+
+#### 5.9.1 SHADOW→ON Gate record
+
+`SHADOW→ON` 不要求先有 Release；但必须有**当前 gate row** 且 `result=ALLOW`，否则 fail-closed。Gate record 是 Spec 的状态/契约，不是历史 ledger；只保留当前行，切换完成后旧行可删（git history 可追溯）。
+
+| gate_id | date | exact_head | reviewer | five_party_terminal | director_human_approval | result | check_refs |
+|---|---|---|---|---|---|---|---|
+| （未申请；默认 BLOCK） | - | - | - | - | - | BLOCK | - |
+
+- `exact_head` 必须是 gate 判定时的完整 commit SHA；`reviewer` 必须独立于作者；`five_party_terminal` 必须指向/列出五方终态核对结果；`director_human_approval` 必须写批准人与日期；`check_refs` 指向 test/contract/metric/oracle。
+- 任一字段为空、HEAD 变化、五方终态缺失、reviewer 未核对，`result` 不得 ALLOW；非批准开关变更按 §5.9 fail-closed。
+- Gate record 只在 `SHADOW→ON` 前写；`Release record` 仍只在 Release 时写，二者不得混用。
 
 ### 5.10 退款准入复核决定（S20，v1.11）
 
@@ -816,7 +828,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 
 - 每条 AC 必须有 `TestAC<NN>`；资金、库存、竞态必须有并发或故障注入用例，至少一个异常分支。
 - 直接路径与 TCC 路径必须接受**同等**故障注入。
-- 验收绑定精确 HEAD、五方终态核对表、Reviewer 人工核对与 Release record（Spec §15/ADR；协作闸门已退役，无命令可跑）。
+- 验收绑定精确 HEAD、五方终态核对表、Reviewer 人工核对与 §5.9.1 Gate record（协作闸门已退役，无命令可跑）。
 - Mock 数据必须符合真实业务边界（零元单、多 intent、多组订单、历史 `PAID`、补货到货）。
 - 未运行、SKIP、仅 AC-REF 均不算 AC-VERIFIED（`CONVENTIONS §6.1`）。
 
@@ -854,7 +866,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | D-24 | 人工释放权限矩阵（谁可授权、金额阈值、是否双人复核/审计） | **HUMAN APPROVED 2026-11-24（默认）**：仅授权角色可授权；金额 ≥1000 元必须双人复核；全量审计；按 AC-62 的最小证据字段校验 | AC-62/INV-45 |
 | D-25 | `RELEASED` 后额度是否可立即被同一订单的新退款申请使用 | **HUMAN APPROVED 2026-11-24（默认）**：释放额度可回到**同一订单/同一组**的可退余额；不得跨订单/跨组复用；新退款仍需新申请并重新准入；释放动作不得自动触发退款 | AC-62/AC-64 |
 | D-26 | 168h 运费挂起在多组/多次售后/后置补退场景的计时起点 | **HUMAN APPROVED 2026-11-24（默认）**：从该组该次售后**首次进入 `UNDETERMINED`** 的时间起算并记录证据；其他组/后续申请不重置；不按订单创建时间起算 | AC-64/AC-31/AC-32 |
-| D-27 | `order.settled` shadow 的字段/版本/比对口径、切换步骤与移除日期 | **ADR-0007 Rev 2.3（latest，accepted 2026-11-25）A-09/A-10 已决策**：本 Spec 不切换；`OFF→SHADOW` 仅 Director 影子批准；`SHADOW→ON` 需 `SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + Release record（Spec §15/ADR；协作闸门已退役，无命令可跑）` + Director/人类批准；`ON→SHADOW/OFF` 回滚需人类批准；非批准变更 fail-closed；`ON` 必须记录移除日期与回滚路径 | AC-66/D-4 |
+| D-27 | `order.settled` shadow 的字段/版本/比对口径、切换步骤与移除日期 | **ADR-0007 Rev 2.3（latest，accepted 2026-11-25）A-09/A-10 已决策**：本 Spec 不切换；`OFF→SHADOW` 仅 Director 影子批准；`SHADOW→ON` 需 `SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + §5.9.1 Gate record（协作闸门已退役，无命令可跑）` + Director/人类批准；`ON→SHADOW/OFF` 回滚需人类批准；非批准变更 fail-closed；`ON` 必须记录移除日期与回滚路径 | AC-66/D-4 |
 | D-28 | `legacy_payment_resolution` 与“`PAID` 空 `settlement_payment_no`”的写入竞态、唯一键、队列 owner | **ADR-0007 Amendment 1（accepted 2026-11-24）A-04 已决策**：Order 唯一写队列；运营/Director 唯一裁决；不得由 Payment 写订单队列 | AC-63/S16/C-05 |
 | D-29 | 代码中的 `GRANTED` 许可值与 v1.7 `<NONE/CONSUMED/REVOKED>` 枚举漂移如何收敛 | **ADR-0007 Amendment 1（accepted 2026-11-24）A-11 已决策**：以 v1.7 为准；`GRANTED` 若为历史兼容值必须显式映射，不得成为第二许可状态；不得改 Spec 迁就代码 | v1.7 §2/§5.2 |
 | **D-30** | `CONSUMED+无运单` 的复核结果命名、取值与持久化载体（Director 2026-11-26 授权 PO 裁决；R4-B1/B2 delta） | **PO 裁决（v1.11）**：取值统一为 **`REVIEW_REQUIRED`**（非准入结果、非终态）；**唯一权威裁决载体＝`order_refund_admissions`（按 `refund_id`）**，普通售后/TCC/legacy 组级都写它；`result=REVIEW_REQUIRED` 且 `state=PENDING_REMOTE`（`state` 不新增值）。发起方镜像按路径（AC-69）：有 `refund_applications` 行（TCC 组级）→ `admission_result=REVIEW_REQUIRED`、`state=PENDING`；普通售后（`after_sale_refund_tasks`）→ task `PENDING` + `last_error`，**不得新建 `refund_applications` 行**；TCC 批次 `MANUAL_HOLD`；**零元不进入 S20、不持久化**。对外错误码保持 `REFUND_ADMISSION_CONFLICT`（不新增错误码）；不改 schema（`VARCHAR(32)`/`VARCHAR(24)` 均容纳；`REFUND_ADMISSION_CONFLICT` 25 字符放不进 `VARCHAR(24)`，故持久值不得用它）；同 `refund_id` 幂等返回 | AC-50/AC-69/S20/INV-51/§5.10 |
@@ -926,7 +938,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 - 本 Spec 不规定存储结构；ADR 决定是否新增持久意图/任务/案件序号。若新增，必须同时提供历史数据回填、回滚与旧镜像 smoke 方案。
 - 历史 `PAID` 订单按 AC-60 展示与收敛；不得因缺少四事实而直接放行，也不得永久阻断。
 - 上线顺序建议：先实现只读事实与守卫（不改变现有写入路径）→ 再切换写入协议 → 最后开启相关开关；每个阶段必须有回滚条件。
-- 生产开关保持关闭，直到 §7 矩阵 + 五方终态 + Reviewer 人工核对 + Release record（Spec §15/ADR；协作闸门已退役，无命令可跑）；UAT 结果不得作为 Release PASS 证据。
+- 生产开关保持关闭，直到 §7 矩阵 + 五方终态 + Reviewer 人工核对 + §5.9.1 Gate record（协作闸门已退役，无命令可跑）；UAT 结果不得作为 Release PASS 证据。
 
 **v1.11 数据兼容（复核决定）**：
 
@@ -1024,7 +1036,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | **v1.7（冻结）** | 2026-11-23 | 甲方批准 ADR-0007 v0.4 时同步澄清 INV-43 适用范围：组级退款需准入；支付级退款（非生效/超少付/取消）是 capture correction，不经组许可 | 仅澄清 INV-43 适用边界；不删除/重编号 AC；ADR-0007 引用 v1.7 |
 | **v1.8（冻结）** | 2026-11-24 | 甲方批准 v1.8：P-04 历史 `PAID` 解析/`legacy_payment_resolution`/`COMPENSATING`；P-05 准入不可逆与人工释放；P-06 行级 INV-24/商品运费组成/责任/168h/后置补退；TCC Σ 预检与逐组扇出；`order.settled` shadow；AC-40 零元边界收窄；新增 S15…S18、INV-45…49、AC-62…66、E22…E31、D-22…D-29；ADR-0007 Amendment 1 accepted 同日 | 影响 INV-01/04/05/06/07/14/21/24/26/30…44 + 新增 INV-45…49；既有 AC-50/51/52/53/60/61 收窄；基线回归 AC-14/21/25/27/31/32；AC-62…66 以延期行登记；不删除/重编号 AC |
 | **v1.9（冻结）** | 2026-11-24 | 甲方批准零元售后 amendment：零元单售后/取消/缺货不调用 Payment；`AdmitRefund` 零元短路同事务写 S19 `DONE`（无 `PENDING`）；AfterSales 最终 `REFUNDED/0/CONSUMED/refund_no=''`、展示 `DONE(zero_amount)`；AC-55 零元例外正式成立且正金额 Payment 事实优先不变；有捕获不得走零元、未 `PAID` 不创建 S19；新增 S19、INV-50、AC-67/68 | 影响 AC-55；新增 AC-67/68；不改变 AC-39…66 其他正文；AC-67/68 以延期行登记；SPEC 仍非 Release PASS |
-| **v1.10（approved）** | 2026-11-25 | 按 Director K-8 指示做 PO amendment：AC-66、§5.9、D-27、§9、§12 将已退役 `G-4` / 已删除 `--release --range` 替换为 K-6 人工门禁口径——`SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + Release record（Spec §15/ADR；协作闸门已退役，无命令可跑）`；保留 Director/人类批准、§7 矩阵、五方终态、移除日期与回滚路径；Director 2026-11-25 批准 | 仅 AC-66 语义更新；D-27 改引 ADR-0007 Rev 2.3（latest）；不新增/删除 AC、INV；v1.10 approved |
+| **v1.10（approved）** | 2026-11-25 | 按 Director K-8 指示做 PO amendment：AC-66、§5.9、D-27、§9、§12 将已退役 `G-4` / 已删除 `--release --range` 替换为 K-6 人工门禁口径——`SPEC-0002 §7 矩阵 + 五方终态 + Reviewer 人工核对 + review-tracking 记录（协作闸门已退役，无命令可跑）`；保留 Director/人类批准、§7 矩阵、五方终态、移除日期与回滚路径；Director 2026-11-25 批准 | 仅 AC-66 语义更新；D-27 改引 ADR-0007 Rev 2.3（latest）；不新增/删除 AC、INV；v1.10 approved |
 | **v1.11（approved，`PAY-AC50-REVIEW-01`）** | 2026-11-26 | **change_id `PAY-AC50-REVIEW-01`（L2，Phase 0 L2-C1；Parent `PAY-SETTLE-01` 冻结，仅历史引用）；Director 2026-11-26 授权 PO 升版**（QC R3 delta + **R4 delta + R5 delta + R6 delta**）：为 AC-50 `CONSUMED+无运单` 增加有界、可持久化的复核决定 `REVIEW_REQUIRED`（唯一权威载体 `order_refund_admissions`；发起方镜像分路径：TCC `refund_applications.admission_result`/`PENDING`、普通售后 `after_sale_refund_tasks.PENDING`+`last_error`、不得新建 `refund_applications`；TCC 批次 `MANUAL_HOLD`；错误码仍 `REFUND_ADMISSION_CONFLICT`）；明确“持久化后同 `refund_id` 返回同一裁决”与“可重试”的分界；部分金额 `CONSUMED` 禁止取消副作用（D-31）；**零元不进入 S20、不持久化（R4-B2）**；**审计载体复用 admission 行 + `version`/时间戳 + 镜像 `last_error` + 日志 + ops 工单，行级历史归 `REVIEW-AUDIT-01`（R4-B3，D-32）**；**AC-72 三段：用户入口归 `REVIEW-REQUIRED-ENTRY-01`（R4-M2，D-33）、5 分钟告警规则归 `REVIEW-REQUIRED-ALERTS-01`（R5-M3，D-34）**；**`last_error` 统一为 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（R5-M4，含 512/1024 截断规则）**；**普通售后由 AfterSales 写 task 镜像、保持 `PENDING`、达到重试上限不自动 `FAILED_PERMANENT`（R5-B1）**；**canonical 定稿 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（无 `arm`、含 `truncated=1` 截断与解析契约；D-35），O19/O23/TestAC69/TestAC72 同一解析器（R6-B2）**；ADR 引用改 0.5（R4-M1）；`tcc_*.go` 实现批准点写清（R4-M3）；新增 S20、INV-51/52、AC-69…72、§5.10、E32…E35、D-30…D-34、`## 改动影响` | 影响 AC-50/51/61/62/65/67（不重编号）、INV-45/46/36/43/44/50；新增 S20/INV-51/52/AC-69…72；无 schema/迁移/回填；普通售后不新增 `refund_applications` 行；BFF 入口不在本 change；AC-69…72 以延期行登记且 AC-72 分段；实现须 QC round 7 + ADR 0.5 `ADR_APPROVED` + SPEC `SPEC_APPROVED` + Lead Plan/Tasks；不交付 T2/T3/T4.4/T5；SPEC 仍非 Release PASS |
 | **v1.12（approved，`SPEC-0002-REF-SYNC-01`）** | 2026-11-29 | 只同步 SPEC-0001 引用 v1.5（`4215b3c`）→ v1.6（`f1f7af1`；historical 2026-11-28）与 ADR addendum 0.5→0.6（`ACCEPTED`）：更新 §依据、§11（新增 v1.12 关系块 + §11.3 版本时点）、§15.2 注；关闭 `SPEC-0002-REF-SYNC-01`（0001 §16.2）；同步 `AC50-OUTCOME-SPEC-SYNC` 的关闭（0001 v1.6 §16.5）；不改 AC/INV/行为/§15 表 | 仅引用/版本元数据；无 schema/代码/AC 状态变化；独立审查 PASS（B-1 闭环）+ 人类 2026-11-29 批准 |
 | **v1.13（approved，`PAY-OPS-MANUAL-02`）** | 2026-11-29 | AC-62 第 2 条 + S20 ③/§5.7/§5.10 改为 **NOWB abandon / AC-62 释放两步**；AC-69/71 补 abandon 后禁止 re-arm；同步 SPEC-0001 v1.7 §16.2 终态②；ADR `0007-amd1-addendum-ops-manual.md` 1.0；不改 AC/INV 其他正文/§15 表（release 实现不变） | 仅契约措辞/边界；无代码/schema/迁移；独立审查 PASS（B-1…B-4 闭环）+ 人类 2026-11-29 批准 |

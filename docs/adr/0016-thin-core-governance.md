@@ -33,7 +33,7 @@
 - 宪法/AGENTS/review-task 行数 78/113/90；≤100/120/90。
 - 新版 guides：evidence/ledger/metrics/modes/greenfield。
 - 迁移计划：过程材料，后续移 `.tmp`；本 ADR 不依赖其路径。
-- Post-apply review：B1–B5 已修；复验前不声称 PASS。
+- Post-apply review：B1–B5 已修；B1 采用 SPEC-0002 §5.9.1 Gate record（reviewer/exact HEAD/五方终态/Director 批准），复验前不声称 PASS。
 
 ## Release record
 

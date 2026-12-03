@@ -30,7 +30,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - G2：R0–R3。资金/库存/权限/跨服务/迁移/真实用户不得 G0。
 ## 3. 审查
 
-- 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见。
+- 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见；**R3 高风险另查 `baseline_impact/stop_conditions/AC→check`**；Gate 使用处查 writer/ALLOW/BLOCK。
 - 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC 状态由审查者写。
 - **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。
 - R3：一行 E2E/受影响测试；高风险加一个负例/并发；不建 evidence/逐 AC 矩阵；能复跑就复跑。
@@ -40,7 +40,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 ## 4. 失败
 
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。
-- 2 次 FAIL 人类一 turn 裁决：继续/缩范围/放弃/重开；重开最多 1 次；不自动 reset。
+- 2 次 FAIL 人类一 turn 裁决：继续/缩范围/放弃/重开；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
 - blocker 标 `fact|design|implementation`；design→Spec/ADR/人类，implementation→代码，fact→当前 change；复审：失败项/diff/相邻状态；不扩无关文本；仅症状不算关闭。
 ## 5. AC/Release
 

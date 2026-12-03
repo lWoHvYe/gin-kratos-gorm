@@ -79,12 +79,12 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - `docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
 ## 8. 交付合同
 
-- **WIP=1**：一个作者一个 active change；`next outcome` 由 lead/人类指派，作者按指派执行；只有 blocker 可插队，且写阻塞哪个 outcome。
-- **只做 outcome/blocker**：follow-up（索引/格式/文档/边角测试/额外重构）记录但不做、不计进度；完成前不做。
-- **审计**：由非作者 lead/人类在 1-turn checkpoint 看 diff 是否有 outcome 代码/测试/接线；连续 2 turn 只有边角 → 停；不采用作者自报。
-- **时间盒**：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；>2 服务/3 AC 组需人类例外，否则拆。
-- **暗发布**：默认关、无用户路径、下一批切换允许；半接线线上可达不算完成。
-- **2-FAIL**：人类一 turn 裁决；重开最多 1 次；不自动 reset。
+- **WIP=1**：一个作者一个 active change；`next outcome` 由 lead/人类指派，`done_when` 由 lead/人类确认（或 AC 客观决定）；只有 blocker 可插队，且写阻塞哪个 outcome。
+- **只做 outcome/blocker**：follow-up（索引/格式/文档/边角测试/额外重构）记录但不做、不计进度；升 blocker 须人类/reviewer 书面；不得拆同一 outcome 规避上限，拆分需非作者批准。
+- **审计**：由非作者 lead/人类在 1-turn checkpoint 看 diff 是否有 outcome 代码/测试/接线，记录 `.tmp/review/<change_id>/PROGRESS.md`（不提交）；连续 2 turn 只有边角 → 停；不采用作者自报。
+- **时间盒**：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；到上限/无人类裁决默认停/降级；>2 服务/3 AC 组需人类例外，否则拆。
+- **暗发布**：默认关、无用户路径、下一批切换允许；B 核验无用户路径；半接线线上可达不算完成。
+- **2-FAIL**：人类一 turn 裁决；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
 ## 9. 上下文
 
 - 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；不默认加载整个 `docs/`。

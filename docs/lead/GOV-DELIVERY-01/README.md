@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | 初版；待人类确认；未送审；live 未改 |
+| 状态 | R3 审查中（已送审 2026-12-04）；live 未改 |
 | base | 6a8347f |
 | 版本 | 宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0 |
 | 核心 | WIP=1、outcome、时间盒、独立 diff 审计、follow-up 不计进度、2-FAIL 人类裁决 |

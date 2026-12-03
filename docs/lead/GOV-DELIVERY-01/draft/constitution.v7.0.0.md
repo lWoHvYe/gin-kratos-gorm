@@ -3,7 +3,7 @@
 > 2026-12-04 v7.0.0（MAJOR：原则/操作分层；WIP=1/outcome/时间盒/独立审计；待人类确认后送审）。只写原则与不变量；操作细节在 AGENTS.md。release_status: NOT RELEASE。
 ## I. 契约
 
-1. **行为变更先有 Spec。** 新/改行为或 AC：Spec 经独立审查、人类批准后实现；一个 change 一个 outcome，WIP=1。
+1. **行为变更先有 Spec。** 新/改行为或 AC：Spec 经独立审查、人类批准后实现；一个 change 一个 outcome。
 2. **Spec 写 what/why。** 目标/非目标、行为、AC、状态所有权、异常/兼容、未决；机制写 ADR；代码是实现。
 3. **AC 是验收切片。** 每条 AC 有状态、检查类型、check ref、审查者/日期；不链接 evidence 文件；作者不得自标。
 4. **ADR 只记不可逆决策。** 跨服务协议/事件、数据/迁移、状态机、并发、技术选型；一页一决策；不改，用新 ADR supersede；未命中写“无 ADR + 理由”。
@@ -34,11 +34,7 @@
 
 ## VI. 交付合同
 
-21. **WIP=1。** 一个作者一个 active change；一个 outcome；只有 blocker 可插队，且写阻塞哪个 outcome。
-22. **只做 outcome/blocker。** follow-up（索引/格式/文档/边角测试/额外重构）记录但不做、不计进度；完成前不得做。
-23. **独立审计。** lead/人类每 1–2 turn 只看 diff 是否有 outcome 代码/测试/接线；连续 2 turn 只有边角 → 停；不采用作者自报。
-24. **时间盒/大小。** R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；>2 服务/3 AC 组 → 拆。
-25. **暗发布/2-FAIL。** 默认关、无用户路径、下一批切换可接受；半接线线上可达不算完成。2 次 FAIL 人类一 turn 裁决；重开最多 1 次；不自动 reset。
+21. **交付合同。** WIP=1；一个 change 一个 outcome；outcome/时间盒/非作者审计/follow-up/暗发布/2-FAIL 细则见 AGENTS §8；超时或 2-FAIL 无人类裁决默认停/缩范围。
 
 ## 附录 A：Spec 最小
 

@@ -4,7 +4,7 @@
 |---|---|
 | change_id | `GOV-V7-01` |
 | 类型 | **MAJOR**（治理文件版本：宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0） |
-| 治理 diff base/head | `1618c9f..<governance head>`；REFUND 实现提交不纳入本 change |
+| 治理 diff base/head | `1618c9f..560a8f8`（仅 6 个治理文件；REFUND 实现不在本 change） |
 | 目标 | 保留 v6 全部条款，追加作者门/决策权/交付/指标，解决约 3/4 可避免 fact blocker |
 | 指标 | 见 §4；owner lead；分母=blocker 总数/change 数 |
 | 停止 | author-check 误报 >20%（10 个 fixture）或耗时 >15% 总工时；fact blocker >20% 连续 2 change |
@@ -17,10 +17,10 @@
 - **B3 不变量**：v7 保留 v6 全部条款/附录 A–C/Governance；只追加 VII（作者门/薄核心/指标）。v6→v7 invariant map 见 §2。
 - **B4 引用**：保留 AGENTS §4（AC/Release/Gate record）编号；review-task 保留 v2 全部章节，追加 §9；SPEC-0002 §5.9.1 引用不破。
 - **B5 review-task**：保留独立性/风险层/类型边界/输出模板/禁止项/DoD/复审范围；追加 blocker 分类/2-FAIL 定义；reviewer 仍须标 fact blocker。
-- **B6 作者门**：唯一 9 项（guide）；脚本 `scripts/author-check.sh`（审批后安装）；make 目标；fixture 先测误报/漏报；只查本次 diff。
+- **B6 作者门**：唯一 9 项手工门 + 证据格式（guide）；**本 change 不交付自动脚本**，`AUTHOR-TOOL-01` 试点后再自动化；不声称 `make author-check` 已存在。
 - **B7 决策权**：批准 Spec/ADR 内技术由作者；业务/契约/状态所有权/架构/不可逆交人类；恢复反绕过（v6 §16 原文保留）。
-- **B8 定义**：1 B=初次+一次修复验证；same issue=同一关闭判据；fact 2-FAIL 修当前 change+复审；design 回 Spec/ADR；implementation 回代码 B；DoD 含端到端/旧路径/回滚/无半接线。
-- **B9 指标**：baseline=近 8 个 R3 change 的 blocker 分类（估计 fact ~75%）；分母/owner/停止/回滚见上；试点前先测脚本。
+- **B8 定义**：1 B=初次+一次修复验证；same issue=同一关闭判据；fact 2-FAIL 修当前 change+复审；design 回 Spec/ADR；implementation 回代码 B；DoD/迁移回滚/半接线判据见 guide。
+- **B9 指标**：baseline 表见 §4（按 review 报告计数，fact/design 分类为人工标注）；脚本/自动化延后，停止条件改用 reviewer 识别的 fact blocker 占比。
 
 ## 2. Invariant map（v6 → v7）
 
@@ -45,21 +45,25 @@
 
 ## 4. 指标 baseline（估计，待试点校准）
 
-| 指标 | 近 8 个 R3 | 口径 |
-|---|---|---|
-| fact blocker 占比 | ~75% | fact / 全部 blocker |
-| design blocker 占比 | ~20% | design / 全部 |
-| review 轮次 | 1–2 契约 + 1–2 代码 | 每 change |
-| 半接线状态 | 多次（REFUND S1–S5d） | 新路径不可切换天数 |
-| 技术问题上交 | 多次 | 非业务/不可逆问题数 |
-| 端到端时间 | 未统计 | 从 change 开始到可切换 |
+| change_id | 日期 | blocker（约） | fact（约） | design（约） | 轮次 |
+|---|---|---:|---:|---:|---|
+| ADR-0015/OPS-TOOL | 12-01 | 24 | 18 | 6 | 4 |
+| PAY-OPS-LOCK | 12-02 | 17 | 13 | 4 | 2 |
+| REFUND-DOMAIN | 12-02 | 35 | 25 | 10 | 4 |
+| REFUND-API | 12-03 | 12 | 10 | 2 | 3 |
+| PAY-SPEC | 12-01 | 17 | 14 | 3 | 4 |
+| PRICING-SPEC | 12-03 | 20 | 17 | 3 | 3 |
+| PAY-CORE-SPEC | 12-03 | 7 | 6 | 1 | 2 |
+| GOV-V7-01 | 12-03 | 12 | 10 | 2 | 2 |
+
+合计约 144，fact 约 113（78%），design 约 31（22%）。分类为按报告人工标注；owner lead；口径=blocker 计数。
 
 ## 5. 试点
 
 1. 先用 10 个 fixture 测 author-check 误报/漏报；>20% 先修脚本，不推广。
-2. 退款 batch：跑 author-check → 模型/矛盾/迁移/check ref/旧路径/端到端。
-3. 目标：contract/code B fact blocker=0；旧 Payment 直退退役；端到端可切换。
-4. 达标后推广；不达标按停止/回滚执行。
+2. 退款 batch：按 9 项手工门留证 → 模型/矛盾/迁移/check ref/旧路径/端到端。
+3. 目标：contract/code B 的 fact blocker=0；旧 Payment 直退退役；端到端可切换。
+4. 达标后立 `AUTHOR-TOOL-01` 做自动脚本+fixture；不达标按停止/回滚执行。
 
 ## 6. 不做
 

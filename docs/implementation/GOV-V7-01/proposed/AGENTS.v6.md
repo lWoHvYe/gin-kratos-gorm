@@ -7,7 +7,7 @@
 - **每次变更必读**：本文件、宪法、目标 Spec/ADR。
 - **运行命令/写证据前**：读 `docs/development.md` §1（Go 代理/cache/工具）。
 - **审查者**：另读 `review-task.md`；不默认加载整个 `docs/`。
-- **预算**：常驻=宪法+本文件；review-task 仅审查者；guides 按需；宪法 ≤100、AGENTS ≤120、review-task ≤90 行。
+- **预算**：常驻=宪法+本文件；review-task 仅审查者；guides 按需；宪法 ≤105、AGENTS ≤125、review-task ≤100 行。
 
 ## 1. 角色
 
@@ -116,7 +116,7 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 ## 10. 作者门、决策权与校准（v6 追加；细则 `docs/guides/author-check.md`）
 
 - **决策权**：批准 Spec/ADR 内的技术选型由作者定；业务/契约/状态所有权/架构缺陷/不可逆交人类或回 Spec/ADR。人类批准点仍为 Spec+ADR、合入、Release、豁免/KL。
-- **作者门（不过不送审，不是 B）**：①模型表；②矛盾/可达；③`文件:行号`打开；④migration 不可变；⑤check ref 真实；⑥AC 状态留空；⑦旧路径退役/flag；⑧端到端命令；⑨`make author-check`。细则与自动检查见 guide/scripts。
+- **作者门（不过不送审，不是 B）**：①模型表；②矛盾/可达；③`文件:行号`打开；④migration 不可变；⑤check ref 真实；⑥AC 状态留空；⑦旧路径退役/flag；⑧端到端命令；⑨自检结论。细则见 `docs/guides/author-check.md`；自动脚本另立 `AUTHOR-TOOL-01`。
 - **交付批次**：一个 change 一个目标；可内部分阶段，但每个 checkpoint 必须可运行；禁止半接线；代码 B 一次覆盖全部阶段。
 - **DoD**：端到端可运行、旧路径退役/flag、AC ref 真实、负例/并发/故障、迁移可回滚、无半接线。
 - **2-FAIL 分类**：fact→修作者门/自动化并修当前 change；design→回 Spec/ADR/人类；implementation→代码 B。`1 次 B = 初次 + 一次修复验证`；same issue=同一关闭判据未满足；reset 回设计层，不做第三版局部补丁。

@@ -35,7 +35,7 @@
 
 18. **治理变更先试点；人类可书面直接落地。** 必须写目标、可验证指标（baseline/口径/owner）、停止条件、回滚；无指标不落地。
 19. **不新增角色/状态。** 只用作者/审查者/人类；状态只落 Spec §15（AC）、Spec/ADR（Release）、Spec §5.9.1 Gate record（仅 SHADOW→ON；reviewer 写、人类批准、作者不写；不是历史 ledger）、代码/接口契约；active board 只是 in-flight 索引，不是状态源；不新增状态文件。
-20. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤105 行、AGENTS ≤125、review-task ≤95；细节转引用。
+20. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤105 行、AGENTS ≤125、review-task ≤100；细节转引用。
 
 ## VI. Greenfield
 
@@ -81,4 +81,4 @@ C5. **技术栈与协议。** 不引入未批准技术栈；无测量不做极�
 
 - 本宪法 > AGENTS；冲突以宪法为准。
 - 修订：作者起草、审查者审查、人类批准；删除/重定义原则为 MAJOR，新增规则为 MINOR，澄清为 PATCH。
-- 版本：v6.0.0 | 2026-12-02 生效（人类直接批准）；release_status: NOT RELEASE。
+- 版本：v7.0.0（拟议） | 待审查/人类批准；release_status: NOT RELEASE。

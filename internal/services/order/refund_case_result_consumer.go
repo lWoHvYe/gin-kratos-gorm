@@ -13,10 +13,11 @@ import (
 )
 
 type refundExecutedEvent struct {
-	CaseID    string `json:"case_id"`
-	OrderNo   string `json:"order_no"`
-	CommandID string `json:"command_id"`
-	State     string `json:"state"`
+	CaseID    string   `json:"case_id"`
+	OrderNo   string   `json:"order_no"`
+	CommandID string   `json:"command_id"`
+	State     string   `json:"state"`
+	RefundNos []string `json:"refund_nos"`
 }
 
 // RunRefundCaseResultConsumer applies Payment's refund.executed result to the
@@ -43,10 +44,10 @@ func handleRefundExecuted(ctx context.Context, svc *Service, data []byte) error 
 	}
 	switch strings.ToUpper(strings.TrimSpace(ev.State)) {
 	case "SUCCEEDED":
-		_, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, true, false)
+		_, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, true, false, ev.RefundNos...)
 		return err
 	case "FAILED_PERMANENT", "FAILED":
-		_, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, false, true)
+		_, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, false, true, ev.RefundNos...)
 		return err
 	default:
 		_, err := svc.MarkRefundUnknown(ctx, ev.CaseID)

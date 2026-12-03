@@ -49,6 +49,7 @@ func (s *Service) ExecuteRefundCase(ctx context.Context, cmd RefundCaseCommand) 
 	}
 	r := newRepo(s.db)
 	now := s.now()
+	refundNos := make([]string, 0, len(cmd.Allocations))
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		var state string
 		err := tx.QueryRowContext(ctx, `SELECT state FROM payment_refund_executions
@@ -82,11 +83,13 @@ func (s *Service) ExecuteRefundCase(ctx context.Context, cmd RefundCaseCommand) 
 			if in.RefundedCent+a.AmountCent > captured {
 				return apperr.Invalid("%s", fmt.Sprintf("refund amount %d exceeds remaining %d for %s", a.AmountCent, captured-in.RefundedCent, a.PaymentNo))
 			}
+			refundNo := id.New("RFD")
 			if _, err := tx.ExecContext(ctx, `INSERT INTO payment_refunds
 				(refund_no, case_id, command_id, payment_no, amount_cent)
-				VALUES (?,?,?,?,?)`, id.New("RFD"), cmd.CaseID, cmd.CommandID, a.PaymentNo, a.AmountCent); err != nil {
+				VALUES (?,?,?,?,?)`, refundNo, cmd.CaseID, cmd.CommandID, a.PaymentNo, a.AmountCent); err != nil {
 				return apperr.Internal("insert payment refund fact", err)
 			}
+			refundNos = append(refundNos, refundNo)
 			totalRefunded := in.RefundedCent + a.AmountCent
 			if err := r.updateIntentRefund(ctx, tx, a.PaymentNo, totalRefunded,
 				refundedIntentStatus(totalRefunded, captured), now); err != nil {
@@ -100,6 +103,7 @@ func (s *Service) ExecuteRefundCase(ctx context.Context, cmd RefundCaseCommand) 
 		}
 		payload, err := json.Marshal(events.RefundCaseEvent{
 			CaseID: cmd.CaseID, OrderNo: cmd.OrderNo, CommandID: cmd.CommandID, State: "SUCCEEDED",
+			RefundNos: refundNos,
 		})
 		if err != nil {
 			return apperr.Internal("encode refund executed", err)

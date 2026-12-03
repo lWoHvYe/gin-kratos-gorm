@@ -127,10 +127,13 @@ type RefundReleaseCompleted struct {
 // (SPEC-0016). It carries the case identity and command id; allocations/items
 // are nested and validated by the owning service.
 type RefundCaseEvent struct {
-	CaseID    string `json:"case_id"`
-	OrderNo   string `json:"order_no"`
-	CommandID string `json:"command_id"`
-	State     string `json:"state,omitempty"`
+	CaseID    string   `json:"case_id"`
+	OrderNo   string   `json:"order_no"`
+	CommandID string   `json:"command_id"`
+	State     string   `json:"state,omitempty"`
+	RefundNos []string `json:"refund_nos,omitempty"`
+	Reason    string   `json:"reason,omitempty"`
+	Kind      string   `json:"kind,omitempty"`
 }
 
 type PaymentRefunded struct {

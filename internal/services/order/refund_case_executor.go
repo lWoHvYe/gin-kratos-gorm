@@ -8,13 +8,15 @@ import (
 	"strings"
 
 	"gin-kratos-gorm/internal/platform/apperr"
+	"gin-kratos-gorm/internal/platform/events"
 	"gin-kratos-gorm/internal/platform/outbox"
 )
 
 const (
-	topicRefundExecute  = "shop.refund.execute.v1"
-	eventRefundExecute  = "refund.execute"
-	eventRefundExecuted = "refund.executed"
+	topicRefundExecute     = "shop.refund.execute.v1"
+	topicRefundCaseUpdated = "shop.refund.case_updated.v1"
+	eventRefundExecute     = "refund.execute"
+	eventRefundExecuted    = "refund.executed"
 )
 
 type refundExecuteItem struct {
@@ -156,7 +158,7 @@ func loadRefundAllocations(ctx context.Context, q interface {
 
 // RefundCaseExecuted applies the Payment executor result. success=Succeeded;
 // terminal=true marks FAILED_PERMANENT; otherwise UNKNOWN (reconcile pending).
-func (s *Service) RefundCaseExecuted(ctx context.Context, caseID, commandID string, success, terminal bool) (*RefundCase, error) {
+func (s *Service) RefundCaseExecuted(ctx context.Context, caseID, commandID string, success, terminal bool, refundNos ...string) (*RefundCase, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, apperr.Internal("begin refund result", err)
@@ -199,6 +201,20 @@ func (s *Service) RefundCaseExecuted(ctx context.Context, caseID, commandID stri
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE refund_allocations SET state = ? WHERE case_id = ?`, allocState, caseID); err != nil {
 		return nil, apperr.Internal("update refund allocations", err)
+	}
+	if terminal {
+		payload, err := json.Marshal(events.RefundCaseEvent{
+			CaseID: caseID, OrderNo: c.OrderNo, CommandID: commandID, State: c.State, RefundNos: refundNos, Kind: c.Kind,
+		})
+		if err != nil {
+			return nil, apperr.Internal("encode refund case updated", err)
+		}
+		if err := outbox.Append(ctx, tx, outbox.Event{
+			Topic: topicRefundCaseUpdated, AggregateType: "refund_case", AggregateID: caseID,
+			EventType: "refund.case_updated", Payload: payload,
+		}); err != nil {
+			return nil, apperr.Internal("append refund case updated", err)
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, apperr.Internal("commit refund result", err)

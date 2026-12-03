@@ -371,6 +371,7 @@ var schemas = map[string]schema{
 	"payment.refunded":                {paymentEvent{}, []string{"payment_no", "order_no", "amount_cent", "refunded_cent", "captured_cent"}},
 	"refund.execute":                  {RefundCaseEvent{}, []string{"case_id", "order_no", "command_id"}},
 	"refund.executed":                 {RefundCaseEvent{}, []string{"case_id", "order_no", "command_id", "state"}},
+	"refund.case_updated":             {RefundCaseEvent{}, []string{"case_id", "order_no", "command_id", "state"}},
 	"shipment.created":                {shipmentEvent{}, []string{"shipment_no", "order_no", "status"}},
 	"shipment.shipped":                {shipmentEvent{}, []string{"shipment_no", "order_no", "status"}},
 	"shipment.delivered":              {shipmentEvent{}, []string{"shipment_no", "order_no", "status"}},

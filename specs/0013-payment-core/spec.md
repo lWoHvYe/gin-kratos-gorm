@@ -15,7 +15,7 @@
 - 创建 intent：Order 校验 → 幂等键 `(order_no, amount_cent, channel)` → 插入/PENDING → pay_url。
 - channel callback：签名（配置 secret 时）→ `(channel,event_id)` 去重 → 状态迁移 → captured_cent → settlement task → outbox → 返回前 MarkPaid（失败保留 task）。
 - 读：GetIntent / GetPaymentByOrder（聚合 captured/refunded，排除 non-effective）/ ListOrderIntents / VerifyPayment（TCC 三方 prepared）。
-- outbox：`payment.succeeded/failed` 字段以 registry 为准；`payment.refunded` 归 0014。
+- outbox：`payment.succeeded/failed` 字段以 registry 为准；`payment.refunded` 归 SPEC-0016 executor。
 
 ## 2. 行为
 
@@ -24,7 +24,7 @@
 - `Callback` 以 `(channel,event_id)` 至多一次；重复为成功 no-op 且仍重试 Order 对账；同 event_id 异 payment → Conflict。迁移以 `advance` 为准：`PENDING→SUCCEEDED/FAILED`，**允许 `FAILED→SUCCEEDED`（late success）**；`SUCCEEDED/REFUNDED` 不再变。
 - 成功 callback：`captured_cent` 记录、`payment_settlement_tasks` 建/复用、写 `payment.succeeded` outbox；返回前尝试 MarkPaid，失败保留 task 由 worker 重试。
 - `GetPaymentByOrder` 聚合非 non-effective 的 intents（captured/refunded），返回聚合状态；`ListOrderIntents` 返回全部 intent 不改变状态；`VerifyPayment` 只读。
-- outbox 字段：succeeded/failed 含 `payment_no/order_no/amount_cent/status/user_id/channel`（以 registry 为准）；`payment.refunded` 由 0014 拥有。
+- outbox 字段：succeeded/failed 含 `payment_no/order_no/amount_cent/status/user_id/channel`（以 registry 为准）；`payment.refunded` 由 SPEC-0016 executor 拥有。
 
 ## 3. AC
 
@@ -34,7 +34,7 @@
 | AC-C2 | callback 去重/重复 no-op/异 payment 冲突 | test | `internal/services/payment/ac44_test.go`；`service_test.go` | — |
 | AC-C3 | callback 迁移含 FAILED→SUCCEEDED | test | `service_test.go`（TestAdvance/TestNormalizeStatus） | — |
 | AC-C4 | 成功 callback 建 settlement task + outbox | test | `ac44_test.go`；`settlement_task_integration_test.go` | — |
-| AC-C5 | GetPaymentByOrder 聚合/排除 non-effective | test | `settlement_integration_test.go`；`ac39_mismatch_test.go` | — |
+| AC-C5 | GetPaymentByOrder 聚合/排除 non-effective；cutover 后 refunded 以 `payment_refunds` 为准，旧 intent 投影只读 | test | `settlement_integration_test.go`；`ac39_mismatch_test.go`（旧直退 refs，cutover 后需重验） | — |
 | AC-C6 | ListOrderIntents 返回全部状态 | test | `list_order_intents_integration_test.go` | — |
 | AC-C7 | succeeded/failed outbox 字段集 | test | `service_test.go`（TestPaymentEvent，部分字段；无 succeeded/failed 全字段测试） | — |
 | AC-C8 | GetIntent/VerifyPayment 只读 | test | `service_test.go`（仅空参数/无行为测试，未验证） | — |
@@ -79,4 +79,5 @@
 ## 9. 引用
 
 - 跨模块：SPEC-0002 AC-39/41/43/44/45/47（不复制）。
-- Refund：SPEC-0014；Settlement：SPEC-0015。
+- Refund execution：SPEC-0016；Settlement：SPEC-0015。
+- cutover 后 GetPaymentByOrder 的 refunded 读路径以 `payment_refunds` 为准。

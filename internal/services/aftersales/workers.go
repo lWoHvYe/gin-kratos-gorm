@@ -445,6 +445,11 @@ func parseRefundReviewLastError(text string) (reason, ticket string, truncated, 
 }
 
 func (s *Service) processRefundTask(ctx context.Context, afterSaleNo string) error {
+	if s.refundOrchestratorEnabled && s.refundCases == nil {
+		err := apperr.Unavailable("refund orchestrator enabled but RefundCase client is not configured", nil)
+		s.releaseRefundTask(ctx, afterSaleNo, "", err)
+		return err
+	}
 	owner, ok, err := s.claimRefundTask(ctx, afterSaleNo)
 	if err != nil || !ok {
 		return err

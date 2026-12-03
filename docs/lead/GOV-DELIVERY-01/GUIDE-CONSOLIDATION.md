@@ -1,4 +1,4 @@
-# Guide 收敛计划（初版，不执行 live）
+# Guide 收敛（2026-12-04 已执行）
 
 | 当前 guide | 处置 | 去向 |
 |---|---|---|
@@ -19,4 +19,4 @@
 - guides 从 11 个降到 5–6 个；
 - 常驻只读宪法+AGENTS；review-task 仅审查者；
 - 每个规则一个 normative home，其他文件只链接；
-- 不改变 live，待人类确认后随 v7 一起 apply。
+- 已随 v7 落地执行；保留 `spec-guide`、`spec-backfill`、`greenfield`、`spec-kit-upgrade`。

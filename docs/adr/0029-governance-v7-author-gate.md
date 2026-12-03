@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **SUPERSEDED（GOV-AB-MIN-01，2026-12-03）**：历史记录；v6.1 的 9 项门已被 v6.2 的 5 项门取代 |
+| Status | **SUPERSEDED（GOV-AB-MIN-01 2026-12-03；ADR-0030 2026-12-04）**：历史记录；v6.1 的 9 项门已被 v6.2 的 5 项门取代，v7 已删除作者门 |
 | Change ID | `GOV-V7-01` |
 | Tier | 治理 |
 | Base | `1618c9f`（治理变更 base） |

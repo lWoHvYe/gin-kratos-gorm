@@ -1,98 +1,60 @@
-# 审查任务书（review-task）v2.2.0
+# 审查任务书（review-task）v3.0.0
 
-> 2026-12-03 v2.2.0（MINOR：代码 B 判 batch exit/证据最小化；保留 v2.1 全部条款）。人类 2026-12-03 批准（GOV-AB-MIN-01）。只写“怎么审”。低于宪法 v6.2.0 与 AGENTS v5.2.0。
-
-## 0. 任务书字段
+> 2026-12-04 v3.0.0（MAJOR：只写“怎么审”；代码 B 判 outcome；must-fix/follow-up）。人类 2026-12-04 批准（GOV-DELIVERY-01）；R3 SCOPED-PASS；live 生效。低于宪法 v7.0.0 与 AGENTS v6.0.0。
+## 0. 任务书
 
 ```text
-change_id: <编号>; 级别: 契约变更 | 实现变更 | 治理变更; Spec/ADR: <路径，治理变更写"无">
-声称受影响的其他 Spec 的 AC: <编号，没有写"无">
-base: <sha>; head: <sha>; 阶段: Spec | 代码
-风险层: R0 | R1 | R2 | R3（作者声明；审查者可升级）
+change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写"无">
+声称受影响的其他 Spec AC: <编号，没有写"无">
+base: <sha>; head: <sha>; 阶段: Spec|代码
+风险层: R0|R1|R2|R3（作者声明；审查者可升级）
 ```
-
 ## 1. 独立性
 
 - 不审自己；不改代码/正文；不给补丁；不替作者设计。
-- 先独立建模型/事实，再读作者材料；作者自述不是证据。
+- 先独立建模型/事实，再读作者材料；自述不是证据。
+## 2. 风险
 
-## 2. 风险层
+| 层 | 范围 | B |
+|---|---|---|
+| R0 | 文档/索引/非规范文本 | 1 |
+| R1 | 非行为引用/版本 | 1 |
+| R2 | 已批 Spec 的实现/测试 | 1 |
+| R3 | 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限/安全 | 2（契约/代码） |
 
-| 层 | 范围 | 审查要求 | B 次数 |
-|---|---|---|---|
-| R0 | 文档/索引/台账/非规范文本 | 逻辑/纰漏/冲突/事实；格式只注记 | 1 |
-| R1 | 非行为性引用/版本/链接 | 事实/引用/版本；证明无规范变更 | 1 |
-| R2 | 已有 Spec 覆盖的实现/测试 | 变更切片 + check refs；能跑就复跑 | 1 |
-| R3 | 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限/安全 | 完整模型 + 相邻状态 + 检查引用 + 未决清零 | 2（契约/代码各 1） |
-
-- 类型边界：Spec/ADR 不得 R0；代码/迁移/脚本/配置不得 R0/R1；R2 发现 AC/状态/契约变更 → R3。
-- 风险层在任务书提交时锁定；审查开始后升级 → 停审、重送、轮次重置；不得降级。
-
+- Spec/ADR 不得 R0；代码/迁移/脚本不得 R0/R1；R2 发现契约变更 → R3；风险层锁定，升级 → 停审/重送。
 ### 2.1 Greenfield
 
-| 阶段 | 范围 | B |
-|---|---|---|
-| G0 | 仅非生产；1–2 周 timebox；1 页 Spec/pitch + ADR-lite + demo；不建正式 AC/ledger | 1 |
-| G1 | 补 Spec/AC/ADR + 高风险 evidence；promotion | 契约 + 代码 |
-| G2 | R0–R3 | 按层 |
+- G0：仅非生产、1–2 周、1 页 pitch + ADR-lite + demo；1 B；不建正式 AC/ledger。
+- G1：补 Spec/AC/ADR + 高风险证据；契约 B + 代码 B。
+- G2：R0–R3。资金/库存/权限/跨服务/迁移/真实用户不得 G0。
+## 3. 审查
 
-- 资金/库存/权限/跨服务/迁移/真实用户不得 G0；G0 不要求 AC 表/HEAD 证据/独立 oracle。
-## 3. 审查内容
-### 3.1 契约 B（R3 第一次）
+- 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见且由**非作者**确认；**R3 高风险另查 `baseline_impact/stop_conditions/AC→check`**；Gate 使用处查 writer/ALLOW/BLOCK。
+- 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC 状态由审查者写。
+- **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。
+- R3：一行 E2E/受影响测试；高风险加一个负例/并发；不建 evidence/逐 AC 矩阵；能复跑就复跑。
+- R2：check refs + 能复跑；行为变更至少一个异常/负例。
+- R0/R1：不要求执行证据；不声称测试通过。
+- 暗发布：默认关、无用户路径、下一批切换可 PASS；半接线线上可达 FAIL。
+## 4. 失败
 
-- Spec：目标/非目标、AC 可判定、状态所有权、异常/恢复、兼容/回滚、未决。
-- ADR：一页一决策；备选/后果/回滚/取代；未命中附录 B 时“无 ADR + 理由”。
-- AC：每条有 check type + check ref；无 check ref 只能“有引用/未验证”。
-### 3.2 代码 B
+- 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。
+- 2 次 FAIL 人类一 turn 裁决：继续/缩范围/放弃/重开；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
+- blocker 标 `fact|design|implementation`；design→Spec/ADR/人类，implementation→代码，fact→当前 change；复审：失败项/diff/相邻状态；不扩无关文本；仅症状不算关闭。
+## 5. AC/Release
 
-- 代码/测试/check refs 与 Spec/ADR 一致；R3 代码 B 核对 plan/tasks 的 baseline_impact/stop_conditions/AC→检查/允许禁止路径；AC 状态由审查者写。
-- R3：一行 E2E/受影响测试结果；高风险（按宪法 #7：资金/库存/跨服务/迁移/权限/安全/状态机/AC/ADR）另加一个负例/并发；不建 evidence 文件/逐 AC 日志/矩阵；B 能复跑就复跑。
-- R2：check refs + 能跑就复跑；行为变更至少一个异常/负例分支；不要求 evidence 文件。
-- R0/R1：不要求执行证据；不得声称测试通过。
-
-## 4. 失败后
-
-- 1 次 B = 初次审查 + 一次修复验证；R0/R1/R2 最多 1 次；R3 最多 2 次（契约、代码）。
-- 同一问题 2 次 FAIL 停止/分类/重置；不得第三版局部补丁。
-- 作者按关闭判据修；复审范围：失败项、diff、受影响状态/相邻迁移/后置条件；不得扩到无关未改文本。
-- 复审项标“根因消除”或“仅症状消除”；仅症状不算关闭。
-
-## 5. AC 与 Release
-
-- AC 表：`AC | 状态 | 检查类型 | 检查引用 | 审查者/日期`；只有审查者写状态。
-- 状态：`未验证` / `有引用` / `已验证` / `historical`；Release 记录单独写，不新增 AC 状态。
-- **AC 不链接 evidence 文件/日志**；检查引用指向 test path / contract check / metric / oracle id。
-- `已验证` 必须有 check ref；R3 高风险无独立 oracle 只能 `有引用`/`未验证`；check ref 被改名/删除后必须降级为 `有引用`/`historical`。
+- AC 状态/检查引用按宪法/AGENTS；只有审查者写；无 check ref 不能“已验证”；check ref 失效降级。
 - Release 只能人类；Release record 写 Spec/ADR；不在 ledger 保存历史。
-
-## 6. 输出模板
+## 6. 输出
 
 ```text
 change_id/级别/阶段/风险层/base/head/审查者
 裁决: PASS|SCOPED-PASS|FAIL; 轮次: n/上限; release_status: NOT RELEASE
 review_scope: ...
-blocker: B1 ...（文件:行号 + 关闭判据）
+outcome: done|partial|not_started
+blocker: B1 ...（文件:行号 + 关闭判据 + must-fix-now|follow-up）
 非阻断: N1 ...; AC 位移: ...; 未覆盖: ...
 ```
-
-## 7. 禁止项
-
-- 禁止把 R0 用于 Spec/ADR/代码；禁止把 R3 降 R1/R2。
-- 禁止把格式/版本/台账字段/哈希/工作树当阻断；实际缺陷不因“轻”放行。
-- 禁止把“可以更好/建议补充”当阻断；阻断须指向 AC/INV/ADR/Spec/宪法/证据缺口。
-- 禁止给补丁或替作者设计；设计缺口回 Spec/ADR。
-- 禁止把作者声明范围当边界；审查者可扩大。
-- 禁止在同一 change 上逐轮加严；新标准须人类另行批准。
-
-## 8. DoD
-
-- R0/R1：声明范围内无实际缺陷；R2：切片自洽 + check refs 可复跑；R3：模型/相邻 + check refs/oracle + 未决清零。
-- 不追求“零 nit”；证据只记录，不阻断；实际缺陷必须阻断。
-
-## 9. 作者门与 blocker（v2.2）
-- 作者门 5 项（AGENTS §10/guide）是作者前置；B 仍须标 fact blocker，不因门存在放过实际缺陷。
-- blocker 标 `fact|design|implementation`；fact→作者门+当前 change，design→Spec/ADR/人类，implementation→代码 B；2-FAIL 按此分类，reset 仅 design。
-- `1 B=初次+一次修复验证`；same issue=同一关闭判据；复审失败项+diff+受影响状态，不扩无关文本。
-
-## 10. 代码 B 的 batch exit（v2.2）
-- 先判调用方切换、旧路径阻断/退役、E2E 覆盖调用方切换/唯一写者断言；代码实现 FAIL 只 Review-fix（只修 blocker、不加层/不扩范围），design/fact 按 §9。
+## 7. 禁止
+- 格式/版本/工作树/建议当阻断；给补丁/替作者设计；作者声明范围当边界；逐轮加严；边角测试冒充 outcome；扩大范围须写“为何阻塞本 outcome”，否则进 follow-up；新标准须人类批准。

@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | 二确认版；已送 R3（2026-12-04）；live 未改 |
+| 状态 | 已批准并落地（2026-12-04）；live v7.0.0/v6.0.0/v3.0.0 |
 | base | 6a8347f |
 | 版本 | 宪法 v6.2.0 -> **v7.0.0**；AGENTS v5.2.0 -> **v6.0.0**；review-task v2.2.0 -> **v3.0.0** |
 | 原因 | v5.1 作者门/DoD + v5.2 阶段链/执行完整性，规则越来越多但都是作者自证；作者用边角任务冒充推进，十几轮无主线 |
@@ -59,10 +59,10 @@
 
 ## 6. 迁移
 
-1. 人类已确认二确认版；2026-12-04 已送独立 R3 审查。
-2. PASS 后替换 live 三件套；`author-check.md` 标 retired/删除。
-3. 按 `GUIDE-CONSOLIDATION.md` 删除/合并 guides；不新增 `delivery-contract.md`。
-4. 现有 change 的 plan/tasks 不改写，只在下一 change 使用新四行；in-flight 不切换。
+1. 人类已确认；2026-12-04 R3 SCOPED-PASS 后批准。
+2. 已替换 live 三件套。
+3. 已按 `GUIDE-CONSOLIDATION.md` 删除/合并 guides；不新增 `delivery-contract.md`。
+4. 现有 change 的 plan/tasks 不改写；下一 change 使用新四行；in-flight 不切换。
 5. 试点 3 个 change（R2、R3、blocked），记录 turns/time-to-first-code/time-to-outcome/边角占比；无改善则回滚。
 
 ## 6.1 指标 baseline / owner / stop

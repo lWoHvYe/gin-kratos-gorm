@@ -121,3 +121,18 @@ backfill: <confidence/unknown decisions>
 - 不伪造 ADR 备选/历史；
 - 不给无 owner 的模块发“已覆盖”；
 - 不把 evidence/review 提交进 repo。
+
+## AI 模块回填
+
+| 模块 | 文件 | 风险 | 顺序 |
+|---|---|---|---|
+| ai-tools-hitl | tools/cart_draft/adk_hitl | 高 | 1 |
+| ai-chat | service/session/context/tool_stream/agent | 高 | 2 |
+| ai-rag | rag/consumer/reconcile/lazy | 中高 | 3 |
+| ai-provider | provider/breaker/limiter/usage | 中 | 4 |
+| ai-knowledge | quality/policy/preferences/feedback | 中 | 5 |
+| ai-ops-brief | ops_brief/scheduler | 低 | 6 |
+
+- 顺序：写安全先于对话；对话依赖 tools/provider；RAG 依赖 catalog；knowledge 独立；ops brief 最后。
+- 每个模块 discovery -> `specs/<id>/spec.md`（as-is + AC + known gaps）-> 命中 ADR -> 契约 B -> baseline。
+- 不把 `internal/services/ai` 当一个模块；不启动实现，除 Spec/ADR/discovery。

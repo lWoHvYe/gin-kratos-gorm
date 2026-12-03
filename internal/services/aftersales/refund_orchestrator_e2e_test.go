@@ -1,0 +1,101 @@
+package aftersales
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"testing"
+
+	pb "gin-kratos-gorm/api/gen/mall/v1"
+
+	"google.golang.org/grpc"
+)
+
+type fakeRefundCaseService struct {
+	pb.RefundCaseServiceClient
+	submitCalls int
+	amount      int64
+}
+
+func (f *fakeRefundCaseService) SubmitCase(_ context.Context, in *pb.RefundCaseSubmitRequest, _ ...grpc.CallOption) (*pb.RefundCaseReply, error) {
+	f.submitCalls++
+	f.amount = in.GetAmountCent()
+	return &pb.RefundCaseReply{CaseId: in.GetCaseId(), RefundId: in.GetRefundId(), State: "REQUESTED", AmountCent: in.GetAmountCent()}, nil
+}
+
+func TestRefundOrchestratorAfterSaleNoDirectPayment(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &fakeOrderService{order: &pb.Order{
+		OrderNo: "ORD-AS", UserId: 1, Status: "PAID", PaidCent: 1000, RefundState: "NONE",
+		Items: []*pb.OrderItem{{SkuId: 1, Quantity: 1, LineNo: 1, GroupNo: "G1", PriceCent: 600, LinePaidCent: 600, UnitPaidCent: 600, WarehouseId: 1}},
+	}}
+	payment := &fakePaymentService{captured: 1000}
+	cases := &fakeRefundCaseService{}
+	svc := NewWithOptions(db, nil, payment, &fakeInventoryService{}, order, slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Options{RefundOrchestratorEnabled: true, RefundCases: cases})
+	as, err := svc.CreateAfterSale(context.Background(), &pb.CreateAfterSaleRequest{
+		OrderNo: "ORD-AS", UserId: 1, Type: typeRefundOnly, AmountCent: 600, Reason: "test",
+		Items: []*pb.AfterSaleItem{{SkuId: 1, Quantity: 1, LineNo: 1, GroupNo: "G1"}},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := svc.Approve(context.Background(), &pb.ApproveRequest{AfterSaleNo: as.GetAfterSaleNo(), Approved: true, Reason: "test"}); err != nil {
+		t.Fatalf("approve: %v", err)
+	}
+
+	if _, err := svc.Refund(context.Background(), &pb.RefundAfterSaleRequest{AfterSaleNo: as.GetAfterSaleNo()}); err != nil {
+		t.Fatalf("refund: %v", err)
+	}
+	if cases.submitCalls != 1 || cases.amount != 600 {
+		t.Fatalf("case submit = %d/%d", cases.submitCalls, cases.amount)
+	}
+	if payment.refundCalls != 0 {
+		t.Fatalf("direct Payment.RefundOrder called %d times with orchestrator on", payment.refundCalls)
+	}
+	var afterStatus, taskStatus, pendingState string
+	var pendingCent int64
+	if err := db.QueryRow(`SELECT status FROM after_sales WHERE after_sale_no=?`, as.GetAfterSaleNo()).Scan(&afterStatus); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT status FROM after_sale_refund_tasks WHERE after_sale_no=?`, as.GetAfterSaleNo()).Scan(&taskStatus); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT state, refund_cent FROM after_sale_refund_cases WHERE after_sale_no=?`, as.GetAfterSaleNo()).
+		Scan(&pendingState, &pendingCent); err != nil {
+		t.Fatal(err)
+	}
+	if afterStatus != statusRefunding || taskStatus != taskProcessing || pendingState != "PENDING" || pendingCent != 600 {
+		t.Fatalf("waiting state = %s/%s/%s/%d", afterStatus, taskStatus, pendingState, pendingCent)
+	}
+
+	if err := svc.applyRefundCaseResult(context.Background(), as.GetAfterSaleNo(), "SUCCEEDED", []string{"RFD-E2E"}); err != nil {
+		t.Fatalf("case result: %v", err)
+	}
+	var refundNo string
+	var refunded int64
+	if err := db.QueryRow(`SELECT status, refund_no, refunded_cent FROM after_sales WHERE after_sale_no=?`, as.GetAfterSaleNo()).
+		Scan(&afterStatus, &refundNo, &refunded); err != nil {
+		t.Fatal(err)
+	}
+	if afterStatus != statusRefunded || refundNo != "RFD-E2E" || refunded != 600 {
+		t.Fatalf("after = %s/%s/%d", afterStatus, refundNo, refunded)
+	}
+	if err := db.QueryRow(`SELECT status FROM after_sale_refund_tasks WHERE after_sale_no=?`, as.GetAfterSaleNo()).Scan(&taskStatus); err != nil {
+		t.Fatal(err)
+	}
+	if taskStatus != taskDone {
+		t.Fatalf("task = %s", taskStatus)
+	}
+	var lineRefunded int64
+	if err := db.QueryRow(`SELECT refunded_amount_cent FROM after_sale_line_ledger WHERE order_no='ORD-AS' AND line_no=1`).
+		Scan(&lineRefunded); err != nil {
+		t.Fatal(err)
+	}
+	if lineRefunded != 600 {
+		t.Fatalf("line ledger = %d", lineRefunded)
+	}
+	if payment.refundCalls != 0 {
+		t.Fatalf("direct Payment.RefundOrder called after case completion: %d", payment.refundCalls)
+	}
+}

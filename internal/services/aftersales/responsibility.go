@@ -138,6 +138,9 @@ func (s *Service) applyFreightHold(ctx context.Context, afterSaleNo, party, code
 // refundFreightHold pays the held freight once. The idempotency key is
 // after_sale_no:freight so it never collides with the product refund.
 func (s *Service) refundFreightHold(ctx context.Context, afterSaleNo, party, code string) error {
+	if s.refundOrchestratorEnabled {
+		return apperr.Failed("freight refund must be included in the refund case; direct Payment refund is disabled")
+	}
 	row, err := s.getAfterSaleRow(ctx, afterSaleNo)
 	if err != nil {
 		return err

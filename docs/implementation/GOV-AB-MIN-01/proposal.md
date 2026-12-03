@@ -8,7 +8,7 @@
 | 版本 | 宪法 v6.2.0、AGENTS v5.2.0、review-task v2.2.0 |
 | 目标 | 在 A-B 内补阶段出口/工程完整性/结果进度；删掉过重证据要求；不恢复旧角色/文档/批准点 |
 | 文件 | proposal + 3 canonical + guide（5 个文件；`author-check` 9→5） |
-| 批准 | 独立审查后交人类批准 |
+| 批准 | **APPROVED 2026-12-03 human（GOV-AB-MIN-01）**；审查 PASS（round 2 + compaction B4） |
 
 ## 1. 改动（3 canonical + guide）
 

@@ -6,7 +6,7 @@
 | 级别 | R2（治理/文档；不改 AI 代码） |
 | 顺序 | ai-tools-hitl → ai-chat → ai-rag → ai-provider → ai-knowledge → ai-ops-brief |
 | 产物 | 每个模块 `specs/<id>/spec.md` + 命中 ADR + 契约 B |
-| 依据 | `docs/guides/ai-module-backfill.md`；宪法 C4；AGENTS v5.1.0 |
+| 依据 | `docs/guides/ai-module-backfill.md`；宪法 C4；AGENTS v5.2.0 |
 | 不做 | 不启动 AI 实现；不把 `internal/services/ai` 当一个模块；不提交 evidence/review |
 
 ## 启动条件

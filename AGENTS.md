@@ -1,6 +1,6 @@
-# AGENTS.md v5.1.0
+# AGENTS.md v5.2.0
 
-> 2026-12-03 v5.1.0（MINOR：保留 v5 全部章节，追加 §10 作者门/决策权/交付/校准；不删除现行规则）。人类 2026-12-03 批准（GOV-V7-01）。只写操作细节，冲突以宪法 v6.1.0 为准。
+> 2026-12-03 v5.2.0（MINOR：A-B 执行完整性/证据最小化；保留 v5.1 全部章节）。人类 2026-12-03 批准（GOV-AB-MIN-01）。只写操作细节，冲突以宪法 v6.2.0 为准。
 
 ## 0. 读取层级
 
@@ -77,13 +77,12 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 - 运行状态不另建历史 ledger；active board 只记 in-flight。
 - Gate record（Spec §5.9.1）：审查者写当前行，Director/人类批准，作者不写；`ALLOW/BLOCK` 固定枚举；与 Release record 分开。
 
-## 5. 证据
+## 5. 证据（最小化）
 
-- R0/R1：不要执行证据，不得声称测试通过。
-- R2：可选一页命令/HEAD/结果；行为变更的 check ref 至少覆盖一个异常/负例分支。
-- R3 高风险：一页 evidence：变更、命令/HEAD、结果、未覆盖、取舍、已知限制；能复跑必须复跑。
-- 不能复跑：写明原因/未覆盖，取得人类书面豁免；无豁免不得代码阶段 PASS。
-- Evidence 是证明，不是契约；默认不提交，误提交的同一 change 内删除，不要求归档。
+- R0/R1：不执行证据，不声称测试通过。
+- R2：一行命令/结果；行为变更至少一个异常/负例分支。
+- R3 普通：一行 E2E/受影响测试结果；高风险（按宪法 #7：资金/库存/跨服务/迁移/权限/安全/状态机/AC/ADR）另加一个负例或并发；不建 evidence 文件/逐 AC 日志/覆盖率矩阵；B 能复跑就复跑。
+- Evidence 是证明，不是契约；默认不提交，误提交的同一 change 内删除。
 
 ## 6. 提交边界
 
@@ -113,12 +112,10 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 - 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；不默认加载整个 `docs/`。
 - 超预算时先移细节到引用，不加行；删除/归档旧过程材料，不删契约。
 
-## 10. 作者门、决策权与校准（v5.1 追加；细则 `docs/guides/author-check.md`）
+## 10. A-B 执行完整性（v5.2）
 
-- **决策权**：批准 Spec/ADR 内的技术选型由作者定；业务/契约/状态所有权/架构缺陷/不可逆交人类或回 Spec/ADR。人类批准点仍为 Spec+ADR、合入、Release、豁免/KL。
-- **作者门（不过不送审，不是 B）**：①模型表；②矛盾/可达；③`文件:行号`打开；④migration 不可变；⑤check ref 真实；⑥AC 状态留空；⑦旧路径退役/flag；⑧端到端命令；⑨自检结论。细则见 `docs/guides/author-check.md`；自动脚本另立 `AUTHOR-TOOL-01`。
-- **交付批次**：一个 change 一个目标；可内部分阶段，但每个 checkpoint 必须可运行；禁止半接线；代码 B 一次覆盖全部阶段。
-- **DoD**：端到端可运行、旧路径退役/flag、AC ref 真实、负例/并发/故障、迁移回滚语义见 guide、无半接线。
-- **2-FAIL 分类**：fact→修作者门并修当前 change；design→回 Spec/ADR/人类；implementation→代码 B。`1 次 B = 初次 + 一次修复验证`；same issue=同一关闭判据未满足；**reset 仅用于 design**；fact/implementation 在当前 change 修复并复审，不换 change。
-- **指标**：fact/design/implementation blocker、review 轮次、半接线时长、技术问题数、端到端时间；框架变更可一次改多变量，试点后逐变量校准；日常每次一个变量，有 2 个 change 数据；不因一次 FAIL 加轮次，不因薄核心删 invariant。
-- **反绕过**：不得用删除/新 change_id/缩范围/known limitation 绕过 FAIL；实际缺陷不得转 KL。
+- **决策权**：批准 Spec/ADR 内的技术由作者定；业务/契约/状态所有权/架构缺陷/不可逆交人类或回 Spec/ADR；人类批准 Spec+ADR、合入、Release、豁免/KL。
+- **阶段出口**：Spec（EARS/所有权/AC）→Architect（阶段名；状态机/崩溃/备选）→Plan（一个调用方 binary exit/旧路径阻断/stop）→Implement（旧路径不可达+E2E+回滚）→Review-fix（只修 blocker）；gate 是作者出口，不是批准点；代码 B 一次。
+- **作者门**：5 项（模型/矛盾/迁移/旧路径/E2E，见 guide）；不写 citation 表/逐 AC 矩阵/evidence 文件。
+- **工程完整性/2-FAIL**：反自我妥协/Fail-Closed：不得为完成砍复杂逻辑、用 if-else 掩盖或静默吞异常；同一路径同类缺陷反复加条件分支≥2 处时先停并说明为何不能用状态机/模型解决（普通错误/权限/状态分支不算，B 判断）；flag=false/半成品/旧路径在线不算完成；fact→作者门+当前 change，design→Spec/ADR/人类，implementation→代码 B，`1 B=初次+一次修复验证`，reset 仅 design。
+- **进度/反绕过**：只按“调用方切换完成/AC 验证”计，不按 commit/层/测试/round；不得用删除/新 change_id/缩范围/KL 绕过 FAIL。

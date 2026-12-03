@@ -1079,7 +1079,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 
 ## 15. 验收状态表
 
-> 本章是 SPEC-0002 验收状态的**当前值**（宪法 3/5/12（v6.1.0）；本表由 Review 更新，作者不改写）。状态映射：本表直接记录当前状态；历史 `docs/collab/ac-coverage.tsv` 的 `AC-VERIFIED`→已验证、`AC-REF`→有引用、`DEFERRED`→未验证，仅作迁移来源（该文件已归档，不再作为 current authority）。本次不新增证据、不改任何 AC 正文。`检查类型` 按 §9（每条 AC 必须有 `TestAC<NN>`）与历史 tsv 的 `test_type`/reason 归类；DEFERRED 行尚未执行，具体测试落点见 §15.3 的 reason。历史 tsv 已归档；§15.1 不再逐行引用其行号，原行号仅作迁移来源。
+> 本章是 SPEC-0002 验收状态的**当前值**（宪法 3/5/12（v6.2.0）；本表由 Review 更新，作者不改写）。状态映射：本表直接记录当前状态；历史 `docs/collab/ac-coverage.tsv` 的 `AC-VERIFIED`→已验证、`AC-REF`→有引用、`DEFERRED`→未验证，仅作迁移来源（该文件已归档，不再作为 current authority）。本次不新增证据、不改任何 AC 正文。`检查类型` 按 §9（每条 AC 必须有 `TestAC<NN>`）与历史 tsv 的 `test_type`/reason 归类；DEFERRED 行尚未执行，具体测试落点见 §15.3 的 reason。历史 tsv 已归档；§15.1 不再逐行引用其行号，原行号仅作迁移来源。
 >
 > **与 v1.11 正文的关系**：§9 与 `## 改动影响` §5 的“本版不交付 T5 证据矩阵…不声称任何 AC-VERIFIED”是 **2026-11-26 批准时**的状态陈述；原“仍为 DEFERRED/AC-REF”已在本次改为“以 §15 当前值为准”，状态以本表为准。2026-11-27 的实现证据与台账裁决已把这些 AC 推进到本表的状态。本表不构成 Release PASS 或 merge。
 >

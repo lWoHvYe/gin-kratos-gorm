@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v2.1.0
+# 审查任务书（review-task）v2.2.0
 
-> 2026-12-03 v2.1.0（MINOR：保留 v2 全部条款，追加 blocker 分类/作者门边界/2-FAIL 定义；不删除现行审查保障）。人类 2026-12-03 批准（GOV-V7-01）。只写“怎么审”。低于宪法 v6.1.0 与 AGENTS v5.1.0。
+> 2026-12-03 v2.2.0（MINOR：代码 B 判 batch exit/证据最小化；保留 v2.1 全部条款）。人类 2026-12-03 批准（GOV-AB-MIN-01）。只写“怎么审”。低于宪法 v6.2.0 与 AGENTS v5.2.0。
 
 ## 0. 任务书字段
 
@@ -46,7 +46,7 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 ### 3.2 代码 B
 
 - 代码/测试/check refs 与 Spec/ADR 一致；R3 代码 B 核对 plan/tasks 的 baseline_impact/stop_conditions/AC→检查/允许禁止路径；AC 状态由审查者写。
-- R3 高风险：一页 evidence（命令/HEAD/结果/未覆盖/取舍）+ 并发/故障注入或等价负例；不适用须人类书面豁免；能复跑必须复跑；不能复跑须原因/未覆盖 + 人类书面豁免；报告/evidence 不提交，放 `.tmp/review/<change_id>/`。
+- R3：一行 E2E/受影响测试结果；高风险（按宪法 #7：资金/库存/跨服务/迁移/权限/安全/状态机/AC/ADR）另加一个负例/并发；不建 evidence 文件/逐 AC 日志/矩阵；B 能复跑就复跑。
 - R2：check refs + 能跑就复跑；行为变更至少一个异常/负例分支；不要求 evidence 文件。
 - R0/R1：不要求执行证据；不得声称测试通过。
 
@@ -89,9 +89,10 @@ blocker: B1 ...（文件:行号 + 关闭判据）
 - R0/R1：声明范围内无实际缺陷；R2：切片自洽 + check refs 可复跑；R3：模型/相邻 + check refs/oracle + 未决清零。
 - 不追求“零 nit”；证据只记录，不阻断；实际缺陷必须阻断。
 
-## 9. 作者门与 blocker 分类（v2.1 追加）
+## 9. 作者门与 blocker（v2.2）
+- 作者门 5 项（AGENTS §10/guide）是作者前置；B 仍须标 fact blocker，不因门存在放过实际缺陷。
+- blocker 标 `fact|design|implementation`；fact→作者门+当前 change，design→Spec/ADR/人类，implementation→代码 B；2-FAIL 按此分类，reset 仅 design。
+- `1 B=初次+一次修复验证`；same issue=同一关闭判据；复审失败项+diff+受影响状态，不扩无关文本。
 
-- 作者门（AGENTS §10/`docs/guides/author-check.md`）是作者前置；reviewer 不做全文事实核查，但仍须标记实际 fact blocker，不得因作者门存在而放过实际缺陷。
-- blocker 标 `fact|design|implementation`；fact 类不增加 review 轮次，但必须在当前 change 修正并复审。
-- `1 次 B = 初次 + 一次修复验证`；same issue=同一关闭判据未满足；2 次 FAIL 分类：fact→作者门+当前 change 复审；design→Spec/ADR/人类；implementation→代码 B；**reset 仅用于 design**。
-- 复审范围：失败项、diff、受影响状态/相邻迁移/后置条件；不得扩到无关未改文本；根因消除才算关闭。
+## 10. 代码 B 的 batch exit（v2.2）
+- 先判调用方切换、旧路径阻断/退役、E2E 覆盖调用方切换/唯一写者断言；代码实现 FAIL 只 Review-fix（只修 blocker、不加层/不扩范围），design/fact 按 §9。

@@ -115,3 +115,26 @@ func TestCreatePaymentCorrectionCase(t *testing.T) {
 		t.Fatalf("replay: %v", err)
 	}
 }
+
+func TestLegacyResolve(t *testing.T) {
+	db := refundCaseTestDB(t)
+	svc := &Service{db: db}
+	ctx := context.Background()
+	if _, err := svc.CreateLegacyRefundCase(ctx, "O", "LEG-1", 100); err != nil {
+		t.Fatalf("create legacy: %v", err)
+	}
+	// Unresolved legacy has no allocations and cannot execute.
+	if _, err := svc.ExecuteRefundCase(ctx, "LEG-1"); err == nil {
+		t.Fatal("unresolved legacy executed")
+	}
+	got, err := svc.ResolveLegacyPayment(ctx, "LEG-1", "P1", []RefundAllocation{{PaymentNo: "P1", AmountCent: 100}})
+	if err != nil {
+		t.Fatalf("resolve: %v", err)
+	}
+	if got.State != refundCaseAdmitted || got.PaymentNo != "P1" {
+		t.Fatalf("resolved = %+v", got)
+	}
+	if _, err := svc.ExecuteRefundCase(ctx, "LEG-1"); err != nil {
+		t.Fatalf("execute legacy: %v", err)
+	}
+}

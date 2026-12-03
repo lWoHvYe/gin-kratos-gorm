@@ -48,10 +48,11 @@ func (s *Service) SubmitRefundCase(ctx context.Context, c *RefundCase, items []R
 	// TCC_BATCH is a parent aggregate: its items/allocations live on children,
 	// so it may be created before children and carries no child rows here.
 	isTCCParent := c.Kind == refundKindTCCBatch && len(items) == 0 && len(allocations) == 0
-	if !isTCCParent && c.AmountCent > 0 && itemSum != c.AmountCent {
+	allowNoChildren := isTCCParent || (c.Kind == refundKindLegacy && len(items) == 0 && len(allocations) == 0)
+	if !allowNoChildren && c.AmountCent > 0 && itemSum != c.AmountCent {
 		return nil, apperr.Invalid("%s", fmt.Sprintf("refund items sum %d must equal case amount %d", itemSum, c.AmountCent))
 	}
-	if !isTCCParent && c.AmountCent > 0 && allocSum != c.AmountCent {
+	if !allowNoChildren && c.AmountCent > 0 && allocSum != c.AmountCent {
 		return nil, apperr.Invalid("%s", fmt.Sprintf("refund allocations sum %d must equal case amount %d", allocSum, c.AmountCent))
 	}
 	if c.AmountCent == 0 && (itemSum != 0 || allocSum != 0) {
@@ -177,6 +178,74 @@ func (s *Service) CreatePaymentCorrectionCase(ctx context.Context, orderNo, paym
 		return submitted, nil
 	}
 	return s.AutoAdmitRefundCase(ctx, id)
+}
+
+// CreateLegacyRefundCase creates a LEGACY case before its payment_no is
+// resolved; it cannot execute until ResolveLegacyPayment fills allocations.
+func (s *Service) CreateLegacyRefundCase(ctx context.Context, orderNo, refundID string, amount int64) (*RefundCase, error) {
+	if amount <= 0 || strings.TrimSpace(refundID) == "" {
+		return nil, apperr.Invalid("legacy refund requires refund_id and positive amount")
+	}
+	c := &RefundCase{CaseID: refundID, Kind: refundKindLegacy, OrderNo: orderNo, Source: "legacy_expired", AmountCent: amount}
+	return s.SubmitRefundCase(ctx, c, nil, nil)
+}
+
+// ResolveLegacyPayment attaches the resolved payment and allocations, then
+// auto-admits the legacy case. It is idempotent by case_id.
+func (s *Service) ResolveLegacyPayment(ctx context.Context, caseID, paymentNo string, allocations []RefundAllocation) (*RefundCase, error) {
+	if strings.TrimSpace(paymentNo) == "" || len(allocations) == 0 {
+		return nil, apperr.Invalid("payment_no and allocations are required")
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, apperr.Internal("begin legacy resolve", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	c, err := loadRefundCaseTx(ctx, tx, caseID, true)
+	if err != nil {
+		return nil, err
+	}
+	if c.Kind != refundKindLegacy {
+		return nil, apperr.Conflict("REFUND_CASE_KIND: not a legacy case")
+	}
+	if c.State == refundCaseAdmitted {
+		return c, tx.Commit()
+	}
+	if c.State != refundCaseRequested {
+		return nil, apperr.Conflict("REFUND_CASE_STATE: legacy case cannot be resolved from " + c.State)
+	}
+	var sum int64
+	for _, a := range allocations {
+		if a.AmountCent <= 0 || strings.TrimSpace(a.PaymentNo) == "" {
+			return nil, apperr.Invalid("invalid legacy allocation")
+		}
+		sum += a.AmountCent
+		if _, err := tx.ExecContext(ctx, `INSERT INTO refund_allocations
+			(case_id, payment_no, amount_cent, state) VALUES (?,?,?,?)`,
+			caseID, a.PaymentNo, a.AmountCent, "PLANNED"); err != nil {
+			return nil, apperr.Internal("insert legacy allocation", err)
+		}
+	}
+	if sum != c.AmountCent {
+		return nil, apperr.Invalid("legacy allocations must sum to the case amount")
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO refund_items
+		(item_id, case_id, refund_id, group_no, amount_cent, state) VALUES (?,?,?,'',?,?)`,
+		caseID+":item", caseID, caseID, c.AmountCent, "PLANNED"); err != nil {
+		return nil, apperr.Internal("insert legacy item", err)
+	}
+	c.PaymentNo = paymentNo
+	if err := c.Transition(refundCaseAdmitted, "AutoAdmit"); err != nil {
+		return nil, apperr.Conflict(err.Error())
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE refund_cases SET state = ?, payment_no = ?, version = ?, updated_at = NOW(3)
+		WHERE case_id = ? AND version = ?`, c.State, paymentNo, c.Version, caseID, c.Version-1); err != nil {
+		return nil, apperr.Internal("update legacy case", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, apperr.Internal("commit legacy resolve", err)
+	}
+	return c, nil
 }
 
 func (s *Service) CancelRefundCase(ctx context.Context, caseID string) (*RefundCase, error) {

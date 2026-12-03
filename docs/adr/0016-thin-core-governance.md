@@ -1,6 +1,6 @@
 # 0016 — Thin-core governance
 
-> **Superseded by ADR-0029（GOV-V7-01，2026-12-03）for version/process only；Gate record/§5.9.1 continues.**
+> **Superseded by ADR-0029（GOV-V7-01）for version/process only；ADR-0029 was later superseded by GOV-AB-MIN-01 (v6.2). Gate record/§5.9.1 continues.**
 
 
 | 项 | 值 |

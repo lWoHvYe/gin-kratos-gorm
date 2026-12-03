@@ -73,5 +73,6 @@
 
 - 替换 canonical：宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0；去掉“拟议”后缀。
 - `specs/0002:1082`（`## 15` 引言）的“宪法 3/5/12（v6）”更新为“（v6.1；条文编号不变）”。
-- ADR-0016 保留历史；ADR-0029 记录 supersede 版本/流程部分。
+- ADR-0016 保留历史；ADR-0029 批准时改 Accepted、写 Deciders/Date，并在 ADR-0016 加 “Superseded by ADR-0029” 注记（仅版本/流程，不含 Gate record）。
+- `docs/spec-backfill/SPEC-BACKFILL-01/plan.md`、`docs/implementation/AI-BACKFILL-01/plan.md` 的 AGENTS v5/宪法 v6 引用按 R1 同步到 v5.1/v6.1，或标 historical。
 - 不新增角色/状态/审批点；不删除 v6 条款。

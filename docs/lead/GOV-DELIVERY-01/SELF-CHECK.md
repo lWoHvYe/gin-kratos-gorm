@@ -17,7 +17,7 @@
 ## 2. 一致性
 
 - 三件套都删除作者门/阶段链/DoD/if-else 自动停/未自动化指标；补回 KL/豁免、Gate writer、不得静默掩盖、blocker 三类、R3 高风险 plan 控制。
-- WIP=1、outcome、时间盒、非作者 diff 审计、follow-up、暗发布、2-FAIL 人类裁决在宪法 21、AGENTS §8、review-task §3/§4/§7 一致；KL/豁免、Gate writer、blocker 三类已补回。
+- WIP/时间盒/审计/暗发布/2-FAIL 在宪法 21 + AGENTS §8；review-task 只写 outcome/2-FAIL/高风险 plan/Gate；KL/豁免、Gate writer、blocker 三类已补回。
 - 无新增角色/状态；outcome 是 plan 字段；无 `mainline_status`。
 - R0–R3/G0–G2、独立 B、AC check ref、单一写者、迁移/回滚、证据最小化保留。
 - 未改 live/Spec/AC。
@@ -32,4 +32,4 @@
 
 ## 4. 下一步
 
-人类确认初版 → 送独立 R3 → PASS 后替换 live。
+人类已确认；2026-12-04 已送独立 R3；PASS 后替换 live。

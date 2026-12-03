@@ -3,7 +3,7 @@
 ```text
 change_id: GOV-DELIVERY-01; 级别: 治理变更; Spec/ADR: 无
 声称受影响的其他 Spec 的 AC: 无
-base: 811068e; head: WORKTREE（修复提交后）
+base: 811068e; head: GOV-DELIVERY-01-R3（tag）
 阶段: Spec
 风险层: R3
 ```

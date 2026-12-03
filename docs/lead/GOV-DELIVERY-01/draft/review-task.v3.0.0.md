@@ -30,7 +30,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - G2：R0–R3。资金/库存/权限/跨服务/迁移/真实用户不得 G0。
 ## 3. 审查
 
-- 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见；**R3 高风险另查 `baseline_impact/stop_conditions/AC→check`**；Gate 使用处查 writer/ALLOW/BLOCK。
+- 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见且由**非作者**确认；**R3 高风险另查 `baseline_impact/stop_conditions/AC→check`**；Gate 使用处查 writer/ALLOW/BLOCK。
 - 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC 状态由审查者写。
 - **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。
 - R3：一行 E2E/受影响测试；高风险加一个负例/并发；不建 evidence/逐 AC 矩阵；能复跑就复跑。

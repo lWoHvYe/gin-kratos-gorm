@@ -7,8 +7,8 @@
 | status | backfilled (draft/active)；Payment core 契约 B 待审 |
 | owner | lead |
 | version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
-| scope | Payment 的 intent、channel callback、read APIs、outbox 事件字段 |
-| non-goals | 不写 Refund/RefundOrder/RefundBatch 细节（0014）；不写 settlement 生命周期/consumer/TCC（0015）；callback 只创建 settlement task，后续归 0015；不复制 SPEC-0002 跨模块 AC |
+| scope | Payment 的 intent、channel callback、read APIs、succeeded/failed outbox；settlement task 只创建，生命周期见 0015；退款见 0016 |
+| non-goals | 不执行退款（SPEC-0016）；不写 settlement 生命周期/consumer/TCC（SPEC-0015）；callback 只创建 settlement task；不复制 SPEC-0002 跨模块 AC |
 
 ## 1. 核心链路覆盖（不得遗漏）
 

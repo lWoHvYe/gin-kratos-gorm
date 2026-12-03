@@ -75,7 +75,7 @@ UNKNOWN
 终态：SUCCEEDED / FAILED_PERMANENT / CANCELLED / DONE_ZERO
 ```
 
-触发命令：`ConfirmZero`（→DONE_ZERO）、`AdmissionFailed`（→FAILED_PERMANENT）、`MarkUnknown`（EXECUTING→UNKNOWN）、`MarkExecutionFailed`（refund.failed→FAILED_PERMANENT/UNKNOWN）、`CancelCase`（REQUESTED/PENDING_ADMISSION/ADMITTED→CANCELLED）、`AutoAdmit`（correction/legacy resolved→ADMITTED，admission_result=NONE）。
+触发命令：`ConfirmZero`（→DONE_ZERO）、`AdmissionFailed`（→FAILED_PERMANENT）、`MarkUnknown`（EXECUTING→UNKNOWN）、`MarkExecutionFailed`（refund.failed→FAILED_PERMANENT/UNKNOWN）、`CancelCase`（REQUESTED/REVIEW_REQUIRED/PENDING_ADMISSION/ADMITTED→CANCELLED）、`AutoAdmit`（correction/legacy resolved→ADMITTED，admission_result=NONE）。
 - 所有迁移 Order 命令 + version CAS；0 行读回拒绝。
 - EXECUTING 后 re-arm/abandon/cancel 拒绝；SUCCEEDED 后 release 拒绝；FAILED_PERMANENT 重试必须新 case_id。
 - `commitment_state` 独立；release 不改 case state。
@@ -174,30 +174,33 @@ UNKNOWN
 
 | AC | behavior | check type | planned ref | status | 审查者/日期 |
 |---|---|---|---|---|---|
-| AC-F1 | Submit 幂等/同 case 异 source/order/amount 冲突 | test | `order/refund_case_submit_test.go` | 未验证 |
-| AC-F2 | admission PRE/POST/REVIEW 映射 | test | `order/refund_case_admission_test.go` | 未验证 |
-| AC-F3 | REVIEW 不执行/不退款/不释放 | test | `order/refund_case_review_test.go` | 未验证 |
-| AC-F4 | rearm 仅 REVIEW/S6/CAS | test | `order/refund_case_rearm_test.go` | 未验证 |
-| AC-F5 | abandon 0 Payment/owner approval/CAS | test | `order/refund_case_abandon_test.go` | 未验证 |
-| AC-F6 | cancel 仅执行前/0 Payment | test | `order/refund_case_cancel_test.go` | 未验证 |
-| AC-F7 | 零元 DONE_ZERO/不调 Payment | test | `order/refund_case_zero_test.go` | 未验证 |
-| AC-F8 | 正金额缺货正常执行 | test | `order/refund_case_shortage_test.go` | 未验证 |
-| AC-F9 | Execute allocations/items 和/幂等/同 tx outbox | test | `order/refund_case_execute_test.go` | 未验证 |
-| AC-F10 | Payment 单 case 多 payment all-or-none | test | `payment/refund_executor_atomic_test.go` | 未验证 |
-| AC-F11 | executed CAS SUCCEEDED/FAILED | test | `order/refund_case_result_test.go` | 未验证 |
-| AC-F12 | RETRYABLE/TERMINAL/UNKNOWN + ack/DLQ | test | `order/refund_case_failure_test.go` | 未验证 |
-| AC-F13 | UNKNOWN reconcile/refund.failed handler | test | `order/refund_case_reconcile_test.go` | 未验证 |
-| AC-F14 | 无补偿/无二次退款/FAILED 需新 case | test | `order/refund_case_no_compensation_test.go` | 未验证 |
-| AC-F15 | TCC 父+子/逐组部分成功/AC-65 | test | `order/refund_case_tcc_test.go` | 未验证 |
-| AC-F16 | 纠正经 Order/无 Payment 直退 | test | `order/refund_case_correction_test.go` | 未验证 |
-| AC-F17 | legacy 0/多候选/24h/解析后执行 | test | `order/refund_case_legacy_test.go` | 未验证 |
-| AC-F18 | 两阶段授权/阈值/过期/撤销/claim | test | `order/refund_case_auth_test.go` | 未验证 |
-| AC-F19 | 并发 rearm/abandon/cancel/execute/release 一赢家 | test+race | `order/refund_case_race_test.go` | 未验证 |
-| AC-F20 | 迁移映射（含 PROCESSING→ADMITTED）/旧表只读/rollback | test | `order/refund_case_migration_test.go` | 未验证 |
-| AC-F21 | 事件 schema/丢失 reconcile/case_updated 权威 | test | `order/refund_case_event_test.go` | 未验证 |
-| AC-F22 | 单一写者静态检查（无 Payment 直退调用） | arch | `scripts/check-refund-writers.sh` | 未验证 |
-| AC-F23 | 运行时 SLO/backlog/DLQ/人工队列告警 | metric+test | `order/refund_case_metrics_test.go` | 未验证 |
-| AC-F24 | SPEC-0002 AC-39/41/43/44/45/47/55/62/63/65/67/68/69/71 映射保留 | contract | `specs/0016` §12 映射表 | 未验证 |
+| AC-F1 | Submit 幂等/同 case 异 source/order/amount 冲突 | test | `order/refund_case_submit_test.go` | 未验证 | — |
+| AC-F2 | admission PRE/POST/REVIEW 映射 | test | `order/refund_case_admission_test.go` | 未验证 | — |
+| AC-F3 | REVIEW 不执行/不退款/不释放 | test | `order/refund_case_review_test.go` | 未验证 | — |
+| AC-F4 | rearm 仅 REVIEW/S6/CAS | test | `order/refund_case_rearm_test.go` | 未验证 | — |
+| AC-F5 | abandon 0 Payment/owner approval/CAS | test | `order/refund_case_abandon_test.go` | 未验证 | — |
+| AC-F6 | cancel 仅执行前/0 Payment | test | `order/refund_case_cancel_test.go` | 未验证 | — |
+| AC-F7 | 零元 DONE_ZERO/不调 Payment | test | `order/refund_case_zero_test.go` | 未验证 | — |
+| AC-F8 | 正金额缺货正常执行 | test | `order/refund_case_shortage_test.go` | 未验证 | — |
+| AC-F9 | Execute allocations/items 和/幂等/同 tx outbox | test | `order/refund_case_execute_test.go` | 未验证 | — |
+| AC-F10 | Payment 单 case 多 payment all-or-none | test | `payment/refund_executor_atomic_test.go` | 未验证 | — |
+| AC-F11 | executed CAS SUCCEEDED/FAILED | test | `order/refund_case_result_test.go` | 未验证 | — |
+| AC-F12 | RETRYABLE/TERMINAL/UNKNOWN + ack/DLQ | test | `order/refund_case_failure_test.go` | 未验证 | — |
+| AC-F13 | UNKNOWN reconcile/refund.failed handler | test | `order/refund_case_reconcile_test.go` | 未验证 | — |
+| AC-F14 | 无补偿/无二次退款/FAILED 需新 case | test | `order/refund_case_no_compensation_test.go` | 未验证 | — |
+| AC-F15 | TCC 父+子/逐组部分成功/AC-65 | test | `order/refund_case_tcc_test.go` | 未验证 | — |
+| AC-F16 | 纠正经 Order/无 Payment 直退 | test | `order/refund_case_correction_test.go` | 未验证 | — |
+| AC-F17 | legacy 0/多候选/24h/解析后执行 | test | `order/refund_case_legacy_test.go` | 未验证 | — |
+| AC-F18 | 两阶段授权/阈值/过期/撤销/claim | test | `order/refund_case_auth_test.go` | 未验证 | — |
+| AC-F19 | 并发 rearm/abandon/cancel/execute/release 一赢家 | test+race | `order/refund_case_race_test.go` | 未验证 | — |
+| AC-F20 | 迁移映射（含 PROCESSING→ADMITTED）/旧表只读/rollback | test | `order/refund_case_migration_test.go` | 未验证 | — |
+| AC-F21 | 事件 schema/丢失 reconcile/case_updated 权威 | test | `order/refund_case_event_test.go` | 未验证 | — |
+| AC-F22 | 单一写者静态检查（无 Payment 直退调用） | arch | `scripts/check-refund-writers.sh` | 未验证 | — |
+| AC-F23 | 运行时 SLO/backlog/DLQ/人工队列告警 | metric+test | `order/refund_case_metrics_test.go` | 未验证 | — |
+| AC-F24 | SPEC-0002 AC-39/41/43/44/45/47/52/55/56/62/63/65/67/68/69/71 映射保留 | contract | `specs/0016` §12 映射表 | 未验证 | — |
+| AC-F25 | release 只改 commitment/AC-62 触发/TCC 子逐组/SUCCEEDED/EXECUTING/UNKNOWN/ADMITTED 拒绝 | test | `order/refund_case_release_test.go` | 未验证 | — |
+| AC-F26 | TCC 父级门禁：全部活动子 ADMITTED 后才执行；任一 REVIEW/PENDING 零子执行、MANUAL_HOLD 不打款 | test | `order/refund_case_tcc_gate_test.go` | 未验证 | — |
+| AC-F27 | admission/commitment 只读投影、旧 refund_ops_* 迁移、无新双写 | test | `order/refund_case_projection_test.go` | 未验证 | — |
 
 ## 12. SPEC-0002 映射
 

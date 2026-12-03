@@ -36,8 +36,8 @@
 | `amount_cent` | ≥0；父=子之和 |
 | `state` | leaf §3.1；父 §3.2 |
 | `version` | CAS |
-| `admission_result` | PRE/POST/REVIEW_REQUIRED/NONE（父空） |
-| `commitment_state` | RESERVED/RELEASED/SETTLED/NONE（父 NONE） |
+| `admission_result` | PRE/POST/REVIEW_REQUIRED/NONE（父空）；**只读投影**，权威在 `order_refund_admissions` |
+| `commitment_state` | RESERVED/RELEASED/SETTLED/NONE（父 NONE）；**只读投影**，权威在 `order_refund_commitments` |
 | `payment_no` | 子/leaf；LEGACY 可空 |
 | `command_id` | 当前执行命令；重试不变 |
 | `attempts/last_error` | 重试/告警 |
@@ -84,6 +84,7 @@ UNKNOWN
 
 - state：`OPEN`（有子非终态）、`DONE`（全部 SUCCEEDED/DONE_ZERO）、`PARTIAL`（部分成功、部分 FAILED/CANCELLED）、`FAILED`（全部失败/取消）。
 - 父不执行、不写 admission/commitment；每个子独立 admission/commitment/执行，保留 AC-65 逐组部分成功。
+- **父级门禁**：只有父下所有活动子均为 `ADMITTED` 时，才允许任一子 `ExecuteCase`；任一子 `REVIEW_REQUIRED`/`PENDING_ADMISSION` 时，父保持 OPEN，任何子不得执行（MANUAL_HOLD 不得打款）；门禁失败返回 `TCC_BATCH_NOT_READY`，零 Payment。
 - 父状态由子状态聚合，只读派生；父不作为 Payment 命令目标。
 
 ## 4. 命令/事件
@@ -94,7 +95,9 @@ UNKNOWN
 | `CreateBatch` | TCC | 创建父+子；batch_id 幂等 |
 | `AdmissionDecided` | Order | REVIEW_REQUIRED/PENDING_ADMISSION/ADMITTED |
 | `AutoAdmit` | Order | correction/legacy resolved；ADMITTED |
-| `CancelCase` | 用户/发起方/ops | REQUESTED/PENDING/ADMITTED→CANCELLED；0 Payment |
+| `CancelCase` | 用户/发起方/ops | REQUESTED/REVIEW_REQUIRED/PENDING_ADMISSION/ADMITTED→CANCELLED；0 Payment |
+| `AdmissionFailed` | Order | PENDING_ADMISSION→FAILED_PERMANENT（永久拒绝） |
+| `MarkExecutionFailed` | Order worker | 消费 `refund.failed`；retryable→保持 EXECUTING/重试，terminal→FAILED_PERMANENT，unknown→UNKNOWN |
 | `RearmReview` | OPS | REVIEW_REQUIRED→PENDING_ADMISSION；S6/授权/CAS |
 | `AbandonReview` | OPS | REVIEW_REQUIRED→FAILED_PERMANENT；owner approval；0 Payment |
 | `ConfirmZero` | Order | 零元 case→DONE_ZERO |
@@ -151,14 +154,14 @@ UNKNOWN
 ## 9. 迁移/兼容（新账本 cutover）
 
 - 新表：`refund_cases/refund_items/refund_allocations/refund_review_commands/refund_case_claims`（Order）；`payment_refund_executions/payment_refunds`（Payment）。
-- 旧表只读：`refund_applications/refund_batches/refunds/payment_refund_batches`；admission/commitment 继续权威。
+- 旧表只读：`refund_applications/refund_batches/refunds/payment_refund_batches`，以及旧 `refund_ops_authorizations/approvals/actions/refund_ops_task_commands/refund_review_claims`（迁移到新 review 表）；admission/commitment 继续权威。
 - 映射：
   - `refund_applications`：PENDING→REQUESTED/PENDING_ADMISSION（按 admission）；**PROCESSING→ADMITTED**（TCC 已准入，不重准入）；DONE→SUCCEEDED；FAILED_PERMANENT→FAILED_PERMANENT；CANCELLED/REJECTED→CANCELLED；zero DONE→DONE_ZERO。
-  - `refund_batches`：PRECHECKED/FROZEN/ADMITTING→父 OPEN；ADMITTED→子 ADMITTED；PAYING→子 EXECUTING；MANUAL_HOLD→子 REVIEW_REQUIRED；FAILED_PERMANENT→子 FAILED；DONE→子 SUCCEEDED；PRECHECK_FAILED→父 FAILED（无子）。
+  - `refund_batches` 是批级行，**只映射父**；子状态由 `refund_applications`（每组一行）逐条映射，不能把 batch 状态套到单个子：PRECHECKED/FROZEN/ADMITTING→父 OPEN；ADMITTED/PAYING/MANUAL_HOLD/DONE/FAILED_PERMANENT 是父级聚合，子按各自 application 状态映射（PENDING→REVIEW/PENDING，PROCESSING→ADMITTED，DONE→SUCCEEDED，FAILED→FAILED，CANCELLED/REJECTED→CANCELLED）；PRECHECK_FAILED→父 FAILED（无子）。
   - `after_sale_refund_tasks`：PENDING/PROCESSING→case REQUESTED/PENDING_ADMISSION；DONE/FAILED 镜像。
-  - 旧 `refunds/payment_refund_batches`→`payment_refunds/executions` 回填；不重复执行。
+  - 旧 `refunds/payment_refund_batches`→`payment_refunds/executions` 回填：`refunds` 按 `(payment_no, refund_id/idempotency_key)` 对应原 case/子，`payment_refund_batches` 按 `(payment_no,batch_id)` 对应父 case/子；不重复执行；无法对应的人工队列。
 - expand/contract：①建表/双读；②回填/校验；③cutover 写路径（Order only）；④停旧 Payment 写 API；⑤旧表只读。每步门禁/回滚；不双写；in-flight drain/人工映射。
-- 回滚：停新 worker/executor，旧写不恢复；保留新表/审计；人工回退计划；不得删旧事实。
+- 回滚：停新 worker/executor；cutover 前 in-flight 旧 batch/task 先 drain 或映射；旧写不恢复；保留新表/审计；人工回退计划；不得删旧事实。
 
 ## 10. 运行契约
 
@@ -169,8 +172,8 @@ UNKNOWN
 
 ## 11. AC（Spec-first planned；代码未实现）
 
-| AC | behavior | check type | planned ref | status |
-|---|---|---|---|---|
+| AC | behavior | check type | planned ref | status | 审查者/日期 |
+|---|---|---|---|---|---|
 | AC-F1 | Submit 幂等/同 case 异 source/order/amount 冲突 | test | `order/refund_case_submit_test.go` | 未验证 |
 | AC-F2 | admission PRE/POST/REVIEW 映射 | test | `order/refund_case_admission_test.go` | 未验证 |
 | AC-F3 | REVIEW 不执行/不退款/不释放 | test | `order/refund_case_review_test.go` | 未验证 |
@@ -204,6 +207,7 @@ UNKNOWN
 | AC-44（callback idempotency） | 0013 Payment core（保留） |
 | AC-45（settlement） | 0015 保留；执行结果驱动 case |
 | AC-47（D11） | settlement 保留；cancel correction 走 case |
+| AC-52/56（shortage/responsibility） | SHORTAGE 正金额 case；责任/运费仍按 SPEC-0002 |
 | AC-55/62/69/71（review/release） | case REVIEW/abandon/release |
 | AC-63（legacy） | LEGACY case + ResolveLegacy |
 | AC-65（TCC batch） | 父+子 case，逐组部分成功 |

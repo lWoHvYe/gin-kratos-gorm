@@ -1,5 +1,7 @@
 # SPEC-0012 — Payment 退款运维锁（PAY-OPS-LOCK-01）
 
+> **Withdrawn（superseded by SPEC-0016/ADR-0026，待批准）；不再作为 active Spec。**
+
 | 项 | 值 |
 |---|---|
 | 版本 | v0.1（Proposed；R3 契约审查中） |

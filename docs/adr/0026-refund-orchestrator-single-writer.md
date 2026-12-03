@@ -16,7 +16,7 @@
 - **TCC 批 = batch 父 case + 每组子 case**：父只做聚合/审计；子拥有 per-refund_id admission/commitment 与执行；保留 AC-65 逐组部分成功；Payment 按子 case 执行，all-or-none 仅限单个子 case 的 allocations。
 - **Payment 是纯执行器**：只执行 `ExecuteRefundCase(command)`；在一个 Payment tx 内按 allocations 更新多个 intent、写 refund facts、outbox；all-or-none；不决定 review/abandon/release。
 - **支付级纠正也走 Order**：Payment 只发 `payment.succeeded` 事实；Order 消费后识别 mismatch/dup/cancel，创建 `source=PAYMENT_CORRECTION` case；Payment 执行。D-08 的“Payment 直接幂等退款”被废除。
-- **零元/缺货**：Order case `amount=0`，同事务 `DONE_ZERO`，不调 Payment；仍执行 permit/运单/INV-44。
+- **零元/缺货**：仅 `amount=0` 的 ZERO/零元缺货走 `DONE_ZERO`，不调 Payment；**正金额缺货走正常 case/执行/退款**；仍执行 permit/运单/INV-44。
 - **无 DTM Saga、无跨服务锁/fence、无自动补偿**；durable command/outbox + idempotent executor + 明确 RETRYABLE/TERMINAL/UNKNOWN。
 - 旧 `refund_applications/refund_batches/refunds` 迁移后只读；`order_refund_admissions/order_refund_commitments` 继续权威（Order 写），新 case 引用 refund_id；不做双写。
 
@@ -71,7 +71,7 @@ UNKNOWN
 
 `ExecuteRefundCase(case_id, order_no, items[], allocations[], reason, command_id)`：
 - 校验：case 未执行、sum(items)=sum(allocations)=amount、每个 payment 属于 order、captured 上限、无重复 case。
-- Payment 单 tx：`payment_refund_executions` 插入（case_id unique）+ 各 intent 行锁 + refund facts + intent refunded/status + `refund.executed` outbox。
+- Payment 单 tx：`payment_refund_executions` 插入（UNIQUE(case_id,command_id)）+ 各 intent 行锁 + refund facts + intent refunded/status + `refund.executed` outbox。
 - all-or-none：任一 allocation 失败整批回滚；不写部分 refund。
 - 幂等：同 case_id/command_id 返回已持久化结果；`FAILED_PERMANENT` 不再执行；不提供 `Refund/RefundOrder/RefundBatch` 公共写 API。
 - 执行器不做 admission/review/release；只认 Order 命令。
@@ -95,7 +95,7 @@ UNKNOWN
 
 ## 8. v0.3 修正（契约 2/2 FAIL 后）
 
-- **TCC**：父 case（kind=TCC_BATCH，case_id=batch_id）+ 子 case（kind=TCC_GROUP，parent_case_id）；子拥有 admission/commitment/执行，父只聚合；保留 AC-65 逐组部分成功；Payment 按子 case 执行，all-or-none 限于该子 case 的 allocations。
+- **TCC**：父 case（kind=TCC_BATCH，case_id=batch_id）+ 子 case（kind=TCC_GROUP，parent_case_id）；子拥有 admission/commitment/执行，父只聚合；**执行门禁：父下所有活动子必须先 ADMITTED，任一 REVIEW_REQUIRED/PENDING_ADMISSION 时任何子不得 ExecuteCase**；全部准入后才允许逐组部分成功；Payment 按子 case 执行，all-or-none 限于该子 case 的 allocations。
 - **旧权威**：明确 supersede D-07/D-08/A-02/A-04/A-07/A-08/A-13 的“支付级直接退款/旧退款申请账本”部分；**admission/commitment 仍由 Order 的 `order_refund_admissions/order_refund_commitments` 权威**，新 case 只引用，不替代。
 - **正金额缺货**：SHORTAGE amount>0 走正常 case/执行；只有 amount=0 才 DONE_ZERO。
 - **迁移**：`refund_applications.PROCESSING` 是 TCC 已准入态 → 映射 ADMITTED，不是 PENDING_ADMISSION；补 FROZEN/ADMITTING/ADMITTED/PRECHECK_FAILED 映射；旧 refunds/payment_refund_batches 回填 execution facts。

@@ -1,6 +1,6 @@
 # 项目宪法 v7.0.0（初版·瘦身）
 
-> 2026-12-04 v7.0.0（MAJOR：原则/操作分层；WIP=1/outcome/时间盒/独立审计；删除作者门与阶段链；待人类确认后送审）。只写原则与不变量；操作细节在 AGENTS.md。release_status: NOT RELEASE。
+> 2026-12-04 v7.0.0（MAJOR：原则/操作分层；WIP=1/outcome/时间盒/独立审计；待人类确认后送审）。只写原则与不变量；操作细节在 AGENTS.md。release_status: NOT RELEASE。
 ## I. 契约
 
 1. **行为变更先有 Spec。** 新/改行为或 AC：Spec 经独立审查、人类批准后实现；一个 change 一个 outcome，WIP=1。

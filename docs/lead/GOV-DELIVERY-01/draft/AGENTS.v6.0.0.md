@@ -1,6 +1,6 @@
 # AGENTS.md v6.0.0（初版·瘦身）
 
-> 2026-12-04 v6.0.0（MAJOR：交付合同/WIP=1/时间盒/独立审计；删除作者门/阶段链/自证规则；待人类确认后送审）。只写操作细节，冲突以宪法 v7.0.0 为准。
+> 2026-12-04 v6.0.0（MAJOR：交付合同/WIP=1/时间盒/独立审计；待人类确认后送审）。只写操作细节，冲突以宪法 v7.0.0 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR。
@@ -15,7 +15,7 @@
 | 审查者 | 独立审 Spec/ADR/代码/测试；写 AC 状态/裁决 | 改代码/正文；给补丁 |
 | 人类 | 批准 Spec+ADR、合入、Release；裁决/豁免 | 逐条核对文字 |
 
-- 不复活 PO/Architect/QC/Lead/线程；R0–R3/G0–G2 不是角色。
+- 只用作者/审查者/人类；R0–R3/G0–G2 是分类，不是角色/状态/审批点。
 ## 2. 流程
 
 | 变更 | 流程 | B |
@@ -60,7 +60,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - 状态：未验证/有引用/已验证/historical；审查者写；Release record 单独写。
 - AC 不链接 evidence；check ref 指 test/contract/metric/oracle；无 ref 只能有引用/未验证；check ref 失效必须降级。
 - Release record：release_id/批准人/日期/scope/AC 状态/KL；写 Spec/ADR。
-- 不建历史 ledger；active board 只记 in-flight；Gate record：审查者写当前行、人类批准、作者不写；`ALLOW/BLOCK`；与 Release 分开；按 Spec §5.9.1。
+- 运行状态只落 AC/Release/Gate/代码；Gate record：审查者写当前行、人类批准、作者不写；`ALLOW/BLOCK`；与 Release 分开。
 ## 5. 证据
 
 - R0/R1 不执行、不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加一个负例/并发。
@@ -79,11 +79,11 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - `docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
 ## 8. 交付合同
 
-- **WIP=1**：一个作者一个 active change；`next outcome` 由 lead/人类指派，作者不得挑容易的 change；只有 blocker 可插队，且写阻塞哪个 outcome。
+- **WIP=1**：一个作者一个 active change；`next outcome` 由 lead/人类指派，作者按指派执行；只有 blocker 可插队，且写阻塞哪个 outcome。
 - **只做 outcome/blocker**：follow-up（索引/格式/文档/边角测试/额外重构）记录但不做、不计进度；完成前不做。
 - **审计**：由非作者 lead/人类在 1-turn checkpoint 看 diff 是否有 outcome 代码/测试/接线；连续 2 turn 只有边角 → 停；不采用作者自报。
 - **时间盒**：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；>2 服务/3 AC 组需人类例外，否则拆。
-- **暗发布**：默认关、无用户路径、下一批切换允许；半接线线上可达不算完成；flag=false 不自动判未完成。
+- **暗发布**：默认关、无用户路径、下一批切换允许；半接线线上可达不算完成。
 - **2-FAIL**：人类一 turn 裁决；重开最多 1 次；不自动 reset。
 ## 9. 上下文
 

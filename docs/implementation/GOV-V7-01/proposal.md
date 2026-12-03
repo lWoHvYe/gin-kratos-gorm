@@ -7,7 +7,7 @@
 | 治理 diff base/head | `1618c9f..85ad118`（治理文件；REFUND 实现不在本 change） |
 | 目标 | 保留 v6 全部条款，追加作者门/决策权/交付/指标，解决约 3/4 可避免 fact blocker |
 | 指标 | 见 §4；owner lead；分母=blocker 总数/change 数 |
-| 停止 | reviewer 识别的 fact blocker 占比 >20% 连续 2 change，或手工门耗时 >15% 总工时 |
+| 停止 | reviewer 识别的 fact blocker 占比 >20% 连续 2 change（不含耗时项；无 baseline 不采集） |
 | 回滚 | revert 治理 commit；恢复 v6/v5/v2；版本号回退并记录原因 |
 
 ## 1. B1–B9 修复
@@ -62,7 +62,7 @@
 
 1. 退款 batch：按 9 项手工门留证 → 模型/矛盾/迁移/check ref/旧路径/端到端；不测不存在的脚本。
 2. 目标：contract/code B 的 fact blocker=0；旧 Payment 直退退役；端到端可切换。
-3. 达标后立 `AUTHOR-TOOL-01`：owner lead；范围=脚本+10 fixture（迁移 AC 状态/路径/test/旧路径/plan 缺节）；验收=误报<20%、漏报 0、替换 item 9；未达标继续手工门。
+3. 达标后立 `AUTHOR-TOOL-01`：owner lead；范围=脚本+10 fixture（迁移 AC 状态/路径/test/旧路径/plan 缺节）；验收=误报<20%、漏报 0、替换 item 1–8 中可自动化部分；item 9 Author Sign-off 保留；未达标继续手工门。
 4. 不达标按停止/回滚执行。
 
 ## 6. 不做

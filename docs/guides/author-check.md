@@ -7,10 +7,10 @@
 | 1 | 模型表：状态/所有者/迁移/触发/后置/权威/AC | `plan.md` 的 `## Model` 表；每条新句映射 |
 | 2 | 矛盾/可达：状态机/迁移/事件/权限/双写 | `plan.md` 的 `## Contradictions` + 可达性结论 |
 | 3 | `文件:行号` | `plan.md` 的 `## Citations`：逐条勾选/日期 |
-| 4 | migration 不可变 | 新增/修改清单；已应用文件 0 修改；ALTER/backfill 说明 |
+| 4 | migration 不可变 | plan `## Migration`：新增/修改清单；已应用文件 0 修改；ALTER/backfill 说明 |
 | 5 | check ref | AC 表：test/contract/metric/oracle；源码路径不算 test；planned 测试标注 |
 | 6 | AC 状态 | 作者留空 `—`；不预填 |
-| 7 | 旧路径 | 旧 caller/consumer/直退矩阵 + flag/退役计划 |
+| 7 | 旧路径 | plan `## Old Paths`：旧 caller/consumer/直退矩阵 + flag/退役计划 |
 | 8 | 端到端 | 可复制命令 + 预期结果；不是只跑单测 |
 | 9 | 自检结论 | `plan.md` 的 `## Author Sign-off`：签名/日期/未覆盖项；不过不送审 |
 

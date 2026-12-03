@@ -31,18 +31,18 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0012 | payment-lock | withdrawn (superseded by 0016/ADR-0026) | [specs/0012-payment-refund-ops-lock/spec.md](0012-payment-refund-ops-lock/spec.md) | lead |
+| SPEC-0012 | payment-lock | historical (superseded by 0016/ADR-0026) | [specs/0012-payment-refund-ops-lock/spec.md](0012-payment-refund-ops-lock/spec.md) | lead |
 
 ## Module backfill（as-is）
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0013 | payment-core | draft; refund/settlement parts superseded by 0016 pending approval | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
-| SPEC-0014 | payment-refund | draft; superseded by 0016 pending approval | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
-| SPEC-0015 | payment-settlement | draft; superseded by 0016 pending approval | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
+| SPEC-0013 | payment-core | historical (refund/settlement superseded by 0016; core draft) | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
+| SPEC-0014 | payment-refund | historical (superseded by 0016) | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
+| SPEC-0015 | payment-settlement | historical (superseded by 0016) | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
 
 ## Refund domain redesign（Proposed）
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0016 | refund-orchestrator | proposed (spec-first) | [specs/0016-refund-orchestrator/spec.md](0016-refund-orchestrator/spec.md) | lead |
+| SPEC-0016 | refund-orchestrator | approved 1.0 (2026-12-03; code pending) | [specs/0016-refund-orchestrator/spec.md](0016-refund-orchestrator/spec.md) | lead |

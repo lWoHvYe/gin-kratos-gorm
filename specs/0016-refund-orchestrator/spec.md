@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | **Proposed 0.3（Spec-first；契约 reset 后待审）** |
+| status | **approved 1.0（2026-12-03 human；契约 B SCOPED-PASS；代码待实现）** |
 | owner | lead |
 | version/base | v0.3 / design base `8e491f0`（代码重新生成） |
 | ADR | ADR-0026 v0.3 |

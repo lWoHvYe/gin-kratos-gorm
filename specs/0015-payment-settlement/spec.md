@@ -1,6 +1,6 @@
 # Payment Settlement — task / consumer / TCC MarkPaid
 
-> **被 SPEC-0016/ADR-0026 取代（待批准）；本文件保留为历史回填。**
+> **Historical：被 SPEC-0016/ADR-0026 取代（2026-12-03 批准）；本文件保留为历史回填。**
 
 | 项 | 值 |
 |---|---|

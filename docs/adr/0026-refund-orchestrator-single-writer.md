@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **Proposed 0.3（TCC batch 父子 case + 全经 Order + 新账本 cutover；待契约 B + 人类批准）** |
+| Status | **ACCEPTED 1.0（2026-12-03 human；R3 契约 B SCOPED-PASS）** |
 | Change ID | `REFUND-DOMAIN-01` |
 | Tier | L2（资金/状态机/跨服务恢复/权限） |
 | Base | `a3038af`（v0.2 契约 2/2 FAIL 后按人类决策重写） |

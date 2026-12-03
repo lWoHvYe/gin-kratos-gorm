@@ -1,13 +1,13 @@
-# GOV-V7-01 提案 v2：不删条款的增量治理
+# GOV-V7-01 提案 v4：不删条款的增量治理
 
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-V7-01` |
 | 类型 | **MAJOR**（治理文件版本：宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0） |
-| 治理 diff base/head | `1618c9f..560a8f8`（仅 6 个治理文件；REFUND 实现不在本 change） |
+| 治理 diff base/head | `1618c9f..85ad118`（治理文件；REFUND 实现不在本 change） |
 | 目标 | 保留 v6 全部条款，追加作者门/决策权/交付/指标，解决约 3/4 可避免 fact blocker |
 | 指标 | 见 §4；owner lead；分母=blocker 总数/change 数 |
-| 停止 | author-check 误报 >20%（10 个 fixture）或耗时 >15% 总工时；fact blocker >20% 连续 2 change |
+| 停止 | reviewer 识别的 fact blocker 占比 >20% 连续 2 change，或手工门耗时 >15% 总工时 |
 | 回滚 | revert 治理 commit；恢复 v6/v5/v2；版本号回退并记录原因 |
 
 ## 1. B1–B9 修复
@@ -17,7 +17,7 @@
 - **B3 不变量**：v7 保留 v6 全部条款/附录 A–C/Governance；只追加 VII（作者门/薄核心/指标）。v6→v7 invariant map 见 §2。
 - **B4 引用**：保留 AGENTS §4（AC/Release/Gate record）编号；review-task 保留 v2 全部章节，追加 §9；SPEC-0002 §5.9.1 引用不破。
 - **B5 review-task**：保留独立性/风险层/类型边界/输出模板/禁止项/DoD/复审范围；追加 blocker 分类/2-FAIL 定义；reviewer 仍须标 fact blocker。
-- **B6 作者门**：唯一 9 项手工门 + 证据格式（guide）；**本 change 不交付自动脚本**，`AUTHOR-TOOL-01` 试点后再自动化；不声称 `make author-check` 已存在。
+- **B6 作者门**：唯一 9 项手工门 + 证据格式（`docs/guides/author-check.md`）；本 change 不交付自动脚本，`AUTHOR-TOOL-01` 试点后再自动化。
 - **B7 决策权**：批准 Spec/ADR 内技术由作者；业务/契约/状态所有权/架构/不可逆交人类；恢复反绕过（v6 §16 原文保留）。
 - **B8 定义**：1 B=初次+一次修复验证；same issue=同一关闭判据；fact 2-FAIL 修当前 change+复审；design 回 Spec/ADR；implementation 回代码 B；DoD/迁移回滚/半接线判据见 guide。
 - **B9 指标**：baseline 表见 §4（按 review 报告计数，fact/design 分类为人工标注）；脚本/自动化延后，停止条件改用 reviewer 识别的 fact blocker 占比。
@@ -39,7 +39,7 @@
 
 ## 3. 新增内容
 
-- 宪法 VII.27–29；AGENTS §10；review-task §9；`author-check.md` 9 项 + 脚本。
+- 宪法 VII.27–29；AGENTS §10；review-task §9；`docs/guides/author-check.md` 9 项手工门（无脚本）。
 - AGENTS §4/§5/§6 保留；SPEC-0002 Gate record 引用不变。
 - 2-FAIL/交付/决策权定义见 AGENTS §10 + guide。
 
@@ -60,10 +60,10 @@
 
 ## 5. 试点
 
-1. 先用 10 个 fixture 测 author-check 误报/漏报；>20% 先修脚本，不推广。
-2. 退款 batch：按 9 项手工门留证 → 模型/矛盾/迁移/check ref/旧路径/端到端。
-3. 目标：contract/code B 的 fact blocker=0；旧 Payment 直退退役；端到端可切换。
-4. 达标后立 `AUTHOR-TOOL-01` 做自动脚本+fixture；不达标按停止/回滚执行。
+1. 退款 batch：按 9 项手工门留证 → 模型/矛盾/迁移/check ref/旧路径/端到端；不测不存在的脚本。
+2. 目标：contract/code B 的 fact blocker=0；旧 Payment 直退退役；端到端可切换。
+3. 达标后立 `AUTHOR-TOOL-01`：owner lead；范围=脚本+10 fixture（迁移 AC 状态/路径/test/旧路径/plan 缺节）；验收=误报<20%、漏报 0、替换 item 9；未达标继续手工门。
+4. 不达标按停止/回滚执行。
 
 ## 6. 不做
 

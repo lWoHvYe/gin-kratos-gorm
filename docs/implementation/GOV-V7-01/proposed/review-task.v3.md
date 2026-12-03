@@ -93,5 +93,5 @@ blocker: B1 ...（文件:行号 + 关闭判据）
 
 - 作者门（AGENTS §10/`docs/guides/author-check.md`）是作者前置；reviewer 不做全文事实核查，但仍须标记实际 fact blocker，不得因作者门存在而放过实际缺陷。
 - blocker 标 `fact|design|implementation`；fact 类不增加 review 轮次，但必须在当前 change 修正并复审。
-- `1 次 B = 初次 + 一次修复验证`；same issue=同一关闭判据未满足；2 次 FAIL 停止/分类/reset；reset 回设计层（fact 修作者门/当前 change；design 回 Spec/ADR；implementation 回代码 B）。
+- `1 次 B = 初次 + 一次修复验证`；same issue=同一关闭判据未满足；2 次 FAIL 分类：fact→作者门+当前 change 复审；design→Spec/ADR/人类；implementation→代码 B；**reset 仅用于 design**。
 - 复审范围：失败项、diff、受影响状态/相邻迁移/后置条件；不得扩到无关未改文本；根因消除才算关闭。

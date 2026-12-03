@@ -118,7 +118,7 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 - **决策权**：批准 Spec/ADR 内的技术选型由作者定；业务/契约/状态所有权/架构缺陷/不可逆交人类或回 Spec/ADR。人类批准点仍为 Spec+ADR、合入、Release、豁免/KL。
 - **作者门（不过不送审，不是 B）**：①模型表；②矛盾/可达；③`文件:行号`打开；④migration 不可变；⑤check ref 真实；⑥AC 状态留空；⑦旧路径退役/flag；⑧端到端命令；⑨自检结论。细则见 `docs/guides/author-check.md`；自动脚本另立 `AUTHOR-TOOL-01`。
 - **交付批次**：一个 change 一个目标；可内部分阶段，但每个 checkpoint 必须可运行；禁止半接线；代码 B 一次覆盖全部阶段。
-- **DoD**：端到端可运行、旧路径退役/flag、AC ref 真实、负例/并发/故障、迁移可回滚、无半接线。
-- **2-FAIL 分类**：fact→修作者门/自动化并修当前 change；design→回 Spec/ADR/人类；implementation→代码 B。`1 次 B = 初次 + 一次修复验证`；same issue=同一关闭判据未满足；reset 回设计层，不做第三版局部补丁。
-- **指标**：fact/design/implementation blocker、review 轮次、半接线时长、技术问题数、端到端时间；每次只改一个变量，有 2 个 change 数据；不因一次 FAIL 加轮次，不因薄核心删 invariant。
+- **DoD**：端到端可运行、旧路径退役/flag、AC ref 真实、负例/并发/故障、迁移回滚语义见 guide、无半接线。
+- **2-FAIL 分类**：fact→修作者门并修当前 change；design→回 Spec/ADR/人类；implementation→代码 B。`1 次 B = 初次 + 一次修复验证`；same issue=同一关闭判据未满足；**reset 仅用于 design**；fact/implementation 在当前 change 修复并复审，不换 change。
+- **指标**：fact/design/implementation blocker、review 轮次、半接线时长、技术问题数、端到端时间；框架变更可一次改多变量，试点后逐变量校准；日常每次一个变量，有 2 个 change 数据；不因一次 FAIL 加轮次，不因薄核心删 invariant。
 - **反绕过**：不得用删除/新 change_id/缩范围/known limitation 绕过 FAIL；实际缺陷不得转 KL。

@@ -1,10 +1,10 @@
 # Payment Settlement — task / consumer / TCC MarkPaid
 
-> **Historical：被 SPEC-0016/ADR-0026 取代（2026-12-03 批准）；本文件保留为历史回填。**
+> **Active draft：settlement task/consumer/TCC 仍为当前基线；refund case 执行结果由 SPEC-0016 接管。**
 
 | 项 | 值 |
 |---|---|
-| status | backfilled (draft)；契约 B 待审 |
+| status | backfilled (draft/active)；settlement/consumer/TCC 契约 B 待审 |
 | owner | lead |
 | version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
 | scope | settlement task、MarkPaid（TCC/direct）、失败退款链、refund consumer、TCC seckill skip |

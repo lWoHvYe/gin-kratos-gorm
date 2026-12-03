@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | **Proposed（R3 契约；待审/人类批准）** |
+| status | **approved 1.0（2026-12-03 human；契约 B 限定 PASS；代码待实现）** |
 | owner | lead |
 | version/base | v0.2 / `40eac24` |
 | ADR | **ADR-0027**（quote 权威、coupon 状态、promotion stacking、cleanup） |

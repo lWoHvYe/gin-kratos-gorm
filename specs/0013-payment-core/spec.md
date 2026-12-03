@@ -1,10 +1,10 @@
 # Payment Core — intent / callback / read APIs
 
-> **Historical：Refund/settlement 部分已被 SPEC-0016/ADR-0026 取代（2026-12-03 批准）；本文件保留为 Payment core 历史回填。**
+> **Active draft：Payment core（intent/callback/read/outbox）仍为当前基线；refund 执行由 SPEC-0016 取代，settlement 生命周期见 SPEC-0015。**
 
 | 项 | 值 |
 |---|---|
-| status | backfilled (draft)；契约 B 待审 |
+| status | backfilled (draft/active)；Payment core 契约 B 待审 |
 | owner | lead |
 | version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
 | scope | Payment 的 intent、channel callback、read APIs、outbox 事件字段 |

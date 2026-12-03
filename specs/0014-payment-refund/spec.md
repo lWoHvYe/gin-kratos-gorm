@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | backfilled (draft)；契约 B 待审 |
+| status | historical（refund 生命周期由 SPEC-0016 取代，2026-12-03） |
 | owner | lead |
 | version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
 | scope | Payment 退款事实与批量退款：Refund、RefundOrder、RefundBatch、退款读取、退款 outbox |

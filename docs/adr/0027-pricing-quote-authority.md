@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **Proposed（R3 契约；待审/人类批准）** |
+| Status | **ACCEPTED 1.0（2026-12-03 human；R3 契约 B SCOPED-PASS）** |
 | Change ID | `PRICING-SPEC-01` |
 | Tier | **R3**（价格/优惠/跨服务/迁移） |
 | Base | `0a52651` |

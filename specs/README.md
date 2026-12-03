@@ -37,9 +37,9 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0013 | payment-core | historical (refund/settlement superseded by 0016; core draft) | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
+| SPEC-0013 | payment-core | active draft | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
 | SPEC-0014 | payment-refund | historical (superseded by 0016) | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
-| SPEC-0015 | payment-settlement | historical (superseded by 0016) | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
+| SPEC-0015 | payment-settlement | active draft | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
 
 ## Refund domain redesign（Proposed）
 
@@ -47,4 +47,4 @@
 |---|---|---|---|---|
 | SPEC-0016 | refund-orchestrator | approved 1.0 (2026-12-03; code pending) | [specs/0016-refund-orchestrator/spec.md](0016-refund-orchestrator/spec.md) | lead |
 
-| SPEC-0017 | pricing | backfilled draft | [specs/0017-pricing/spec.md](0017-pricing/spec.md) | lead |
+| SPEC-0017 | pricing | approved 1.0 (2026-12-03; code pending) | [specs/0017-pricing/spec.md](0017-pricing/spec.md) | lead |

@@ -123,6 +123,16 @@ type RefundReleaseCompleted struct {
 }
 
 // PaymentRefunded is the canonical payment refund fact consumed by Order.
+// RefundCaseEvent is the refund orchestrator command/result envelope
+// (SPEC-0016). It carries the case identity and command id; allocations/items
+// are nested and validated by the owning service.
+type RefundCaseEvent struct {
+	CaseID    string `json:"case_id"`
+	OrderNo   string `json:"order_no"`
+	CommandID string `json:"command_id"`
+	State     string `json:"state,omitempty"`
+}
+
 type PaymentRefunded struct {
 	PaymentNo           string `json:"payment_no"`
 	OrderNo             string `json:"order_no"`

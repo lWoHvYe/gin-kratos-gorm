@@ -799,6 +799,9 @@ message Intent {
   int64 captured_cent = 8;
   int64 refunded_cent = 9;
   string payment_method = 10;
+  // non_effective marks a duplicate/mismatch capture that is corrected at the
+  // payment level; Order's refund allocation planner excludes it.
+  bool non_effective = 11;
 }
 message CreateIntentRequest {
   string order_no = 1;

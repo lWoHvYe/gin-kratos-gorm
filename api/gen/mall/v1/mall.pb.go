@@ -7763,6 +7763,9 @@ type Intent struct {
 	CapturedCent  int64                  `protobuf:"varint,8,opt,name=captured_cent,json=capturedCent,proto3" json:"captured_cent,omitempty"`
 	RefundedCent  int64                  `protobuf:"varint,9,opt,name=refunded_cent,json=refundedCent,proto3" json:"refunded_cent,omitempty"`
 	PaymentMethod string                 `protobuf:"bytes,10,opt,name=payment_method,json=paymentMethod,proto3" json:"payment_method,omitempty"`
+	// non_effective marks a duplicate/mismatch capture that is corrected at the
+	// payment level; Order's refund allocation planner excludes it.
+	NonEffective  bool `protobuf:"varint,11,opt,name=non_effective,json=nonEffective,proto3" json:"non_effective,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7865,6 +7868,13 @@ func (x *Intent) GetPaymentMethod() string {
 		return x.PaymentMethod
 	}
 	return ""
+}
+
+func (x *Intent) GetNonEffective() bool {
+	if x != nil {
+		return x.NonEffective
+	}
+	return false
 }
 
 type CreateIntentRequest struct {
@@ -17758,7 +17768,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x10cancelled_orders\x18\x04 \x01(\x03R\x0fcancelledOrders\x12\x1b\n" +
 	"\tpaid_cent\x18\x05 \x01(\x03R\bpaidCent\x12\x1b\n" +
 	"\tfrom_unix\x18\x06 \x01(\x03R\bfromUnix\x12\x17\n" +
-	"\ato_unix\x18\a \x01(\x03R\x06toUnix\"\xc7\x02\n" +
+	"\ato_unix\x18\a \x01(\x03R\x06toUnix\"\xec\x02\n" +
 	"\x06Intent\x12\x1d\n" +
 	"\n" +
 	"payment_no\x18\x01 \x01(\tR\tpaymentNo\x12\x19\n" +
@@ -17772,7 +17782,8 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\rcaptured_cent\x18\b \x01(\x03R\fcapturedCent\x12#\n" +
 	"\rrefunded_cent\x18\t \x01(\x03R\frefundedCent\x12%\n" +
 	"\x0epayment_method\x18\n" +
-	" \x01(\tR\rpaymentMethod\"\x84\x01\n" +
+	" \x01(\tR\rpaymentMethod\x12#\n" +
+	"\rnon_effective\x18\v \x01(\bR\fnonEffective\"\x84\x01\n" +
 	"\x13CreateIntentRequest\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1f\n" +

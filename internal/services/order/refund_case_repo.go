@@ -35,6 +35,13 @@ func (s *Service) SubmitRefundCase(ctx context.Context, c *RefundCase, items []R
 	if err := ValidateRefundCase(c); err != nil {
 		return nil, apperr.Invalid("%s", err.Error())
 	}
+	if c.AmountCent > 0 && len(allocations) == 0 && c.Kind != refundKindTCCBatch && c.Kind != refundKindLegacy {
+		planned, err := s.PlanRefundAllocations(ctx, c.OrderNo, c.AmountCent)
+		if err != nil {
+			return nil, err
+		}
+		allocations = planned
+	}
 	var itemSum, allocSum int64
 	for _, it := range items {
 		if it.AmountCent < 0 || strings.TrimSpace(it.RefundID) == "" {

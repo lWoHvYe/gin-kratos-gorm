@@ -234,13 +234,20 @@ func (s *Service) ListOrderIntents(ctx context.Context, req *pb.ListOrderIntents
 	if orderNo == "" {
 		return nil, apperr.Invalid("order_no is required")
 	}
-	intents, err := newRepo(s.db).allIntentsByOrder(ctx, s.db, orderNo)
+	r := newRepo(s.db)
+	intents, err := r.allIntentsByOrder(ctx, s.db, orderNo)
 	if err != nil {
 		return nil, apperr.Internal("list order intents", err)
 	}
+	nonEffective, err := r.nonEffectivePaymentNos(ctx, s.db, orderNo)
+	if err != nil {
+		return nil, err
+	}
 	out := &pb.IntentList{Intents: make([]*pb.Intent, 0, len(intents))}
 	for _, in := range intents {
-		out.Intents = append(out.Intents, in.toPB())
+		p := in.toPB()
+		p.NonEffective = nonEffective[in.PaymentNo]
+		out.Intents = append(out.Intents, p)
 	}
 	return out, nil
 }

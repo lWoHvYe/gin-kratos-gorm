@@ -226,7 +226,7 @@ UNKNOWN
 ### 14.1 Allocation planner
 
 - **Order 是唯一 allocation planner**：caller 只提交 case/金额/items，不提交 allocations。
-- Order 通过 Payment `ListOrderIntents` 的 **per-intent `non_effective` 字段**（来自 `payment_duplicate_captures`）获取 captured/refunded/non-effective；按 intent 创建顺序规划，排除 non-effective/zero/已满额；`GetPaymentByOrder` 只用于聚合校验，不用于规划；`sum=case.amount`，不足拒绝。
+- Order 通过 Payment `ListOrderIntents` 的 **per-intent `non_effective` 字段**（dup/mismatch；cancel 走独立 correction case，不靠该标记）获取 captured/refunded；planner 只纳入 `SUCCEEDED/PARTIALLY_REFUNDED` 且 `captured>0`、非 non-effective、未满额的 intent；`GetPaymentByOrder` 只做聚合校验；`sum=case.amount`，不足拒绝。
 - TCC：batch 父不规划；每个 TCC_GROUP 子按该 group 的 payment_no/金额规划；batch 父只聚合。
 - Payment 不再规划/决定退款；`ExecuteRefundCase` 只执行 Order 传来的 allocations。
 - 规划结果与 case 一起写入/校验；重试复用同一 allocations（按 case_id 幂等）。
@@ -235,7 +235,8 @@ UNKNOWN
 
 | RPC | 用途 |
 |---|---|
-| `SubmitCase` | caller 提交 case（case_id/kind/order/source/amount/items/refund_id；TCC 子另带 group_no/payment_no/group_amount）；Order 规划 allocations；幂等 |
+| `SubmitCase` | caller 提交 leaf case（case_id/kind/order/source/amount/items/refund_id）；Order 规划 allocations；幂等 |
+| `CreateTCCBatch` | 一次提交 batch_id/order_no + `repeated groups{group_no,payment_no,refund_id,amount}`；Order 创建父+全部子并逐子规划；幂等 |
 | `GetCase` | 只读 case/items/allocations/version |
 | `CancelCase` | 执行前取消 |
 | `ClaimCase` | 认领 |
@@ -245,7 +246,7 @@ UNKNOWN
 - 仅内部网络/服务身份；请求带 caller/actor；Order 校验 order 归属/case identity。
 - `SubmitCase` 同步返回 case/state；caller 再调 `AdmitRefund`，Order 以 refund_id 把 admission 结果写回 case（REVIEW_REQUIRED/ADMITTED）。
 - `refund_cases` 增 `refund_id` 唯一索引；SubmitCase 写 refund_id；AdmitRefund 按 refund_id 找 case。`REFUND_CASE_BINDING=strict` 拒绝缺失（cutover 后默认）；`transitional` 创建兼容 case+告警（退出条件：旧 caller 0）。Submit 后崩溃：case 停在 REQUESTED，由 Admission 超时 scanner 取消/告警，caller 可重试 Submit。
-- TCC batch：`SubmitCase(kind=TCC_BATCH)` 创建父+子；子 case_id=`<batch_id>:<group_no>`；组子各自 Allocate/Admit。
+- TCC batch：`CreateTCCBatch` 一次创建父+全部子；子 case_id=`<batch_id>:<group_no>`，每子带 group_no/payment_no/refund_id/amount；组子各自 Allocate/Admit；父只聚合。
 
 ### 14.3 迁移/cutover 顺序
 
@@ -260,7 +261,7 @@ UNKNOWN
 
 | AC | behavior | check | planned ref | status | 审查者/日期 |
 |---|---|---|---|---|---|
-| AC-F28 | Order planner：intent 顺序/排除 non-effective/和校验/不足拒绝 | test | `order/refund_allocation_planner_test.go` | 未验证 | — |
+| AC-F28 | planner：intent 顺序；排除 non-effective/zero/FAILED/未捕获/满额；和校验/不足拒绝 | test | `order/refund_allocation_planner_test.go` | 未验证 | — |
 | AC-F29 | RefundCaseService Submit/Get/Cancel/Claim/Review/Resolve 契约 | test | `order/refund_case_service_test.go` | 未验证 | — |
-| AC-F30 | AdmitRefund 绑定 case；TCC batch 父+子/门禁 | test | `order/refund_case_admission_binding_test.go` | 未验证 | — |
-| AC-F31 | 迁移顺序/旧路径退役/无 Payment 规划 | arch/test | `scripts/check-refund-writers.sh` + migration test | 未验证 | — |
+| AC-F30 | AdmitRefund 绑定 case（投影刷新）；strict/transitional/missing/scanner；CreateTCCBatch 父+子/门禁 | test | `order/refund_case_admission_binding_test.go` | 未验证 | — |
+| AC-F31 | 迁移顺序/旧路径退役/无 Payment 规划；0028 ALTER/backfill | arch/test | `scripts/check-refund-writers.sh` + migration test | 未验证 | — |

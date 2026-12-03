@@ -14,9 +14,9 @@
 2. **Payment 暴露 per-intent 只读事实**：`Intent.non_effective`（来自 `payment_duplicate_captures`）+ `ListOrderIntents`；`GetPaymentByOrder` 保持聚合，不用于规划。
 3. **内部 `RefundCaseService`**：Submit/Get/Cancel/Claim/Review/ResolveLegacy；仅内部网络/服务身份。
 4. **admission 绑定**：`refund_cases` 增 `refund_id` 唯一索引；SubmitCase 写 refund_id；AdmitRefund 按 refund_id 找 case，strict 拒绝缺失/transitional 创建兼容 case+告警（开关 `REFUND_CASE_BINDING`，cutover 后 strict）。
-5. **TCC**：SubmitCase 支持 `group_no/payment_no/group_amount`；batch 父+组子；组子按 payment_no/group amount 规划；父只聚合。
+5. **TCC**：新增 `CreateTCCBatch(batch_id, groups[])`；一次创建父+全部子，组子带 group_no/payment_no/refund_id/amount；逐子规划；父只聚合。
 6. **legacy**：ResolveLegacyPayment 只传 `payment_no`；Order planner 按该 payment 的 intents 规划 allocations，caller 不传 allocations。
-7. **cutover 门禁**：`REFUND_ORCHESTRATOR_ENABLED` 控制旧 Payment 直退/consumer/`refundNonEffective`；cutover 前旧路径只读/停写；每步 gate+回滚。
+7. **cutover 门禁**：`REFUND_ORCHESTRATOR_ENABLED`/`REFUND_CASE_BINDING` 控制旧 Payment 直退/consumer/`refundNonEffective` 与 strict/transitional；0028 迁移 ALTER+backfill；每步 gate+回滚。
 8. **旧 `refundNonEffective`**：settlement 失败在 cutover 后只发 correction 事实，Order 建 case；不得 Payment 直退。
 
 ## 备选

@@ -17,6 +17,7 @@ func refundCaseTestDB(t *testing.T) *sql.DB {
 		}
 	}
 	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
 	for _, table := range []string{"refund_case_claims", "refund_review_commands", "refund_allocations", "refund_items", "refund_cases"} {
 		if _, err := db.Exec("DELETE FROM " + table); err != nil {
 			t.Fatal(err)

@@ -1,7 +1,6 @@
 -- SPEC-0016: unified refund case ledger. Order is the only writer.
 CREATE TABLE IF NOT EXISTS refund_cases (
   case_id VARCHAR(160) NOT NULL,
-  refund_id VARCHAR(128) NOT NULL DEFAULT '',
   parent_case_id VARCHAR(160) NOT NULL DEFAULT '',
   kind VARCHAR(32) NOT NULL,
   order_no VARCHAR(64) NOT NULL,
@@ -24,7 +23,6 @@ CREATE TABLE IF NOT EXISTS refund_cases (
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (case_id),
-  UNIQUE KEY uk_refund_case_refund_id (refund_id),
   KEY idx_refund_cases_parent (parent_case_id),
   KEY idx_refund_cases_order (order_no),
   KEY idx_refund_cases_state (state),

@@ -92,7 +92,7 @@ func (c *RefundCase) Transition(target, command string) error {
 	if !ok {
 		return fmt.Errorf("refund case %s cannot transition %s→%s", c.CaseID, c.State, target)
 	}
-	if command != want {
+	if command != want && !(c.State == refundCaseRequested && target == refundCaseAdmitted && command == "AutoAdmit") {
 		return fmt.Errorf("refund case %s transition %s→%s requires %s, got %s", c.CaseID, c.State, target, want, command)
 	}
 	c.State = target

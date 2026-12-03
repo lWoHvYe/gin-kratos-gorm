@@ -70,3 +70,39 @@ func TestRefundCaseExecutedTerminalFailure(t *testing.T) {
 		t.Fatalf("state = %s", got.State)
 	}
 }
+
+func TestTCCParentGateBlocksUntilAllChildrenAdmitted(t *testing.T) {
+	db := refundCaseTestDB(t)
+	svc := &Service{db: db}
+	ctx := context.Background()
+	parent := &RefundCase{CaseID: "B1", Kind: refundKindTCCBatch, OrderNo: "O", Source: "tcc", AmountCent: 100}
+	if _, err := svc.SubmitRefundCase(ctx, parent, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	for i, id := range []string{"B1:g1", "B1:g2"} {
+		child := &RefundCase{CaseID: id, ParentCaseID: "B1", Kind: refundKindTCCGroup, OrderNo: "O", Source: "tcc", AmountCent: 50}
+		if _, err := svc.SubmitRefundCase(ctx, child, []RefundItem{{ItemID: id + "I", RefundID: id + "R", AmountCent: 50}}, []RefundAllocation{{PaymentNo: "P" + string(rune('1'+i)), AmountCent: 50}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// g2 still REVIEW_REQUIRED: g1 must not execute.
+	if _, err := svc.AdmissionResult(ctx, "B1:g1", "PRE"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AdmissionResult(ctx, "B1:g2", "REVIEW_REQUIRED"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ExecuteRefundCase(ctx, "B1:g1"); err == nil {
+		t.Fatal("child executed while sibling not admitted")
+	}
+	// Re-arm then admit g2; then g1 can execute.
+	if _, err := svc.RearmRefundCase(ctx, "B1:g2"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AdmissionResult(ctx, "B1:g2", "PRE"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ExecuteRefundCase(ctx, "B1:g1"); err != nil {
+		t.Fatalf("execute after gate: %v", err)
+	}
+}

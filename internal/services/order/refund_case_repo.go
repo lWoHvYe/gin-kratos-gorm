@@ -45,10 +45,13 @@ func (s *Service) SubmitRefundCase(ctx context.Context, c *RefundCase, items []R
 		}
 		allocSum += a.AmountCent
 	}
-	if c.AmountCent > 0 && itemSum != c.AmountCent {
+	// TCC_BATCH is a parent aggregate: its items/allocations live on children,
+	// so it may be created before children and carries no child rows here.
+	isTCCParent := c.Kind == refundKindTCCBatch && len(items) == 0 && len(allocations) == 0
+	if !isTCCParent && c.AmountCent > 0 && itemSum != c.AmountCent {
 		return nil, apperr.Invalid("%s", fmt.Sprintf("refund items sum %d must equal case amount %d", itemSum, c.AmountCent))
 	}
-	if c.AmountCent > 0 && allocSum != c.AmountCent {
+	if !isTCCParent && c.AmountCent > 0 && allocSum != c.AmountCent {
 		return nil, apperr.Invalid("%s", fmt.Sprintf("refund allocations sum %d must equal case amount %d", allocSum, c.AmountCent))
 	}
 	if c.AmountCent == 0 && (itemSum != 0 || allocSum != 0) {
@@ -148,6 +151,32 @@ func (s *Service) AdmissionResult(ctx context.Context, caseID, result string) (*
 			WHERE case_id = ?`, result, caseID)
 		return err
 	})
+}
+
+// AutoAdmitRefundCase admits a correction/legacy case without an admission
+// decision (admission_result stays NONE).
+func (s *Service) AutoAdmitRefundCase(ctx context.Context, caseID string) (*RefundCase, error) {
+	return s.applyRefundCaseCommand(ctx, caseID, refundCaseAdmitted, "AutoAdmit", nil)
+}
+
+// CreatePaymentCorrectionCase creates and auto-admits a Payment correction
+// case (mismatch/dup/cancel) with one item/allocation. It never calls Payment.
+func (s *Service) CreatePaymentCorrectionCase(ctx context.Context, orderNo, paymentNo string, amount int64, reason string) (*RefundCase, error) {
+	if amount <= 0 || strings.TrimSpace(paymentNo) == "" {
+		return nil, apperr.Invalid("payment correction requires payment_no and positive amount")
+	}
+	id := "pay:" + paymentNo + ":" + reason
+	c := &RefundCase{CaseID: id, Kind: refundKindCorrection, OrderNo: orderNo, Source: "payment", AmountCent: amount}
+	items := []RefundItem{{ItemID: id + ":item", RefundID: id, AmountCent: amount}}
+	allocs := []RefundAllocation{{PaymentNo: paymentNo, AmountCent: amount}}
+	submitted, err := s.SubmitRefundCase(ctx, c, items, allocs)
+	if err != nil {
+		return nil, err
+	}
+	if submitted.State == refundCaseAdmitted {
+		return submitted, nil
+	}
+	return s.AutoAdmitRefundCase(ctx, id)
 }
 
 func (s *Service) CancelRefundCase(ctx context.Context, caseID string) (*RefundCase, error) {

@@ -59,6 +59,19 @@ func (s *Service) ExecuteRefundCase(ctx context.Context, caseID string) (*Refund
 	if c.State != refundCaseAdmitted {
 		return nil, apperr.Conflict("REFUND_CASE_STATE: only ADMITTED cases can execute")
 	}
+	// TCC parent gate: no child may execute while any sibling is still in
+	// REQUESTED/REVIEW_REQUIRED/PENDING_ADMISSION (AC-65 all-admission-first).
+	if c.ParentCaseID != "" {
+		var blocked int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM refund_cases
+			WHERE parent_case_id = ? AND state IN (?,?,?)`,
+			c.ParentCaseID, refundCaseRequested, refundCaseReviewRequired, refundCasePendingAdmission).Scan(&blocked); err != nil {
+			return nil, apperr.Internal("load tcc batch gate", err)
+		}
+		if blocked > 0 {
+			return nil, apperr.Conflict("TCC_BATCH_NOT_READY: all child cases must be admitted before execution")
+		}
+	}
 	items, err := loadRefundItems(ctx, tx, caseID)
 	if err != nil {
 		return nil, err

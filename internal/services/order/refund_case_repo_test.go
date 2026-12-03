@@ -99,3 +99,19 @@ func TestRearmAbandonRefundCase(t *testing.T) {
 		t.Fatalf("abandon: %v", err)
 	}
 }
+
+func TestCreatePaymentCorrectionCase(t *testing.T) {
+	db := refundCaseTestDB(t)
+	svc := &Service{db: db}
+	got, err := svc.CreatePaymentCorrectionCase(context.Background(), "O1", "P1", 100, "dup")
+	if err != nil {
+		t.Fatalf("correction: %v", err)
+	}
+	if got.State != refundCaseAdmitted || got.Kind != refundKindCorrection {
+		t.Fatalf("case = %+v", got)
+	}
+	// Replay is idempotent (same case id/identity).
+	if _, err := svc.CreatePaymentCorrectionCase(context.Background(), "O1", "P1", 100, "dup"); err != nil {
+		t.Fatalf("replay: %v", err)
+	}
+}

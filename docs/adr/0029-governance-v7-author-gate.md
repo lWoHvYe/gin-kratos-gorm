@@ -2,12 +2,12 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **Proposed（MINOR 治理变更；待独立审查/人类批准；批准时改 Accepted 并写 Deciders/Date）** |
+| Status | **ACCEPTED 1.0（2026-12-03 human；GOV-V7-01）** |
 | Change ID | `GOV-V7-01` |
 | Tier | 治理 |
 | Base | `1618c9f`（治理变更 base） |
-| Date | 2026-12-03（批准时生效） |
-| Deciders | human（批准人/日期写入 Release record） |
+| Date | 2026-12-03 |
+| Deciders | human 2026-12-03 |
 | Supersedes | ADR-0016（GOV-THIN-CORE-01）的版本/流程部分；**不 supersede** SPEC-0002 §5.9.1 Gate record；v6 宪法/AGENTS v5/review-task v2 作为历史基线 |
 | Related | 宪法 v6.1.0、AGENTS v5.1.0、review-task v2.1.0、`docs/guides/author-check.md` |
 

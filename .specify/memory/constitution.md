@@ -1,6 +1,6 @@
-# 项目宪法 v6.0.0
+# 项目宪法 v6.1.0
 
-> 2026-12-02 v6.0.0（MAJOR：薄核心、契约优先、过程材料默认不提交、Greenfield G 轨）；人类 2026-12-02 直接批准落地；R3 review 2/2 FAIL 后人工决定；release_status: NOT RELEASE。只写原则与附录，操作细节在 AGENTS.md。
+> 2026-12-03 v6.1.0（MINOR：保留 v6 全部条款/附录，仅追加作者门、决策权、指标校准；不删除任何现行 invariant）。人类 2026-12-03 批准；GOV-V7-01。只写原则与附录，操作细节在 AGENTS.md。release_status: NOT RELEASE。
 
 ## I. 契约与变更
 
@@ -35,13 +35,19 @@
 
 18. **治理变更先试点；人类可书面直接落地。** 必须写目标、可验证指标（baseline/口径/owner）、停止条件、回滚；无指标不落地。
 19. **不新增角色/状态。** 只用作者/审查者/人类；状态只落 Spec §15（AC）、Spec/ADR（Release）、Spec §5.9.1 Gate record（仅 SHADOW→ON；reviewer 写、人类批准、作者不写；不是历史 ledger）、代码/接口契约；active board 只是 in-flight 索引，不是状态源；不新增状态文件。
-20. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤100 行、AGENTS ≤120、review-task ≤90；细节转引用。
+20. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤105 行、AGENTS ≤125、review-task ≤100；细节转引用。
 
 ## VI. Greenfield
 
 21. **G0 原型。** 仅非生产；1–2 周 timebox；1 页 Spec/pitch + ADR-lite + demo；一次 B + 人类 go/no-go；不建正式 AC/ledger。资金/库存/权限/跨服务/迁移/真实用户不得 G0。
 22. **G1 首个生产。** 补 Spec/AC/ADR、高风险 evidence；契约 B + 代码 B；写 Release record；禁止原型默认晋级，实际缺陷不得转 known limitation。
 23. **G2 生产。** 按 R0–R3。
+
+## VII. 作者门与校准（v7 追加，不删除 v6 条款）
+
+24. **作者门是流程前置，不是审批点。** 送审前必须完成 AGENTS §10/`docs/guides/author-check.md` 的 9 项；不过不送审。它不新增角色/状态/批准点。
+25. **薄核心只减文本，不减验证。** 删除规则不得删除 v6 的 invariant、附录 C、AC/证据/迁移/单一写者约束。
+26. **用指标校准松紧。** fact/design/implementation blocker、review 轮次、半接线时长、技术问题数、端到端时间；框架变更可一次改多变量，试点后逐变量校准；日常每次一个变量，有 2 个 change 数据；治理变更需 baseline/停止/回滚。
 
 ## 附录 A：Spec 最小契约
 
@@ -75,4 +81,4 @@ C5. **技术栈与协议。** 不引入未批准技术栈；无测量不做极�
 
 - 本宪法 > AGENTS；冲突以宪法为准。
 - 修订：作者起草、审查者审查、人类批准；删除/重定义原则为 MAJOR，新增规则为 MINOR，澄清为 PATCH。
-- 版本：v6.0.0 | 2026-12-02 生效（人类直接批准）；release_status: NOT RELEASE。
+- 版本：v6.1.0 | 2026-12-03 生效（人类批准 GOV-V7-01）；release_status: NOT RELEASE。

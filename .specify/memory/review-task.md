@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v2.0.0
+# 审查任务书（review-task）v2.1.0
 
-> 2026-12-02 v2.0.0（MAJOR：薄核心；R0–R3 + G0–G2；AC 不链接 evidence；过程材料默认不提交）；人类 2026-12-02 直接批准落地；低于宪法 v6.0.0 与 AGENTS v5.0.0；只写“怎么审”。
+> 2026-12-03 v2.1.0（MINOR：保留 v2 全部条款，追加 blocker 分类/作者门边界/2-FAIL 定义；不删除现行审查保障）。人类 2026-12-03 批准（GOV-V7-01）。只写“怎么审”。低于宪法 v6.1.0 与 AGENTS v5.1.0。
 
 ## 0. 任务书字段
 
@@ -88,3 +88,10 @@ blocker: B1 ...（文件:行号 + 关闭判据）
 
 - R0/R1：声明范围内无实际缺陷；R2：切片自洽 + check refs 可复跑；R3：模型/相邻 + check refs/oracle + 未决清零。
 - 不追求“零 nit”；证据只记录，不阻断；实际缺陷必须阻断。
+
+## 9. 作者门与 blocker 分类（v3 追加）
+
+- 作者门（AGENTS §10/`docs/guides/author-check.md`）是作者前置；reviewer 不做全文事实核查，但仍须标记实际 fact blocker，不得因作者门存在而放过实际缺陷。
+- blocker 标 `fact|design|implementation`；fact 类不增加 review 轮次，但必须在当前 change 修正并复审。
+- `1 次 B = 初次 + 一次修复验证`；same issue=同一关闭判据未满足；2 次 FAIL 分类：fact→作者门+当前 change 复审；design→Spec/ADR/人类；implementation→代码 B；**reset 仅用于 design**。
+- 复审范围：失败项、diff、受影响状态/相邻迁移/后置条件；不得扩到无关未改文本；根因消除才算关闭。

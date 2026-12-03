@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | backfilled (draft/active)；Payment core 契约 B 待审 |
+| status | **approved 1.0（2026-12-03 human；contract B targeted PASS；代码待实现）** |
 | owner | lead |
 | version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
 | scope | Payment 的 intent、channel callback、read APIs、succeeded/failed outbox；settlement task 只创建，生命周期见 0015；退款见 0016 |

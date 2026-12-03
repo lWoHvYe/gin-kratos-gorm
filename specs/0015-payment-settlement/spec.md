@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | **planned/active draft**；目标行为依赖 SPEC-0016 cutover（代码待实现） |
+| status | **approved 1.0（2026-12-03 human；contract B targeted PASS；目标行为依赖 0016 cutover，代码待实现）** |
 | owner | lead |
 | version/base | v0.3 / 设计对齐 SPEC-0016；代码 base `5652f83` 仍为旧直退，cutover 后生效 |
 | scope | `payment_settlement_tasks`、MarkPaid（TCC/direct）、D11 cancel handling（Order 建 case）、TCC seckill skip、旧 refund consumer 的退役 |

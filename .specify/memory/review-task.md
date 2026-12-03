@@ -89,7 +89,7 @@ blocker: B1 ...（文件:行号 + 关闭判据）
 - R0/R1：声明范围内无实际缺陷；R2：切片自洽 + check refs 可复跑；R3：模型/相邻 + check refs/oracle + 未决清零。
 - 不追求“零 nit”；证据只记录，不阻断；实际缺陷必须阻断。
 
-## 9. 作者门与 blocker 分类（v3 追加）
+## 9. 作者门与 blocker 分类（v2.1 追加）
 
 - 作者门（AGENTS §10/`docs/guides/author-check.md`）是作者前置；reviewer 不做全文事实核查，但仍须标记实际 fact blocker，不得因作者门存在而放过实际缺陷。
 - blocker 标 `fact|design|implementation`；fact 类不增加 review 轮次，但必须在当前 change 修正并复审。

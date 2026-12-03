@@ -43,7 +43,7 @@
 22. **G1 首个生产。** 补 Spec/AC/ADR、高风险 evidence；契约 B + 代码 B；写 Release record；禁止原型默认晋级，实际缺陷不得转 known limitation。
 23. **G2 生产。** 按 R0–R3。
 
-## VII. 作者门与校准（v7 追加，不删除 v6 条款）
+## VII. 作者门与校准（v6.1 追加，不删除 v6 条款）
 
 24. **作者门是流程前置，不是审批点。** 送审前必须完成 AGENTS §10/`docs/guides/author-check.md` 的 9 项；不过不送审。它不新增角色/状态/批准点。
 25. **薄核心只减文本，不减验证。** 删除规则不得删除 v6 的 invariant、附录 C、AC/证据/迁移/单一写者约束。

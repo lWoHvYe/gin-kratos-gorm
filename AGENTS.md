@@ -113,7 +113,7 @@ base: <sha>; head: <sha>; 阶段: Spec | 代码
 - 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；不默认加载整个 `docs/`。
 - 超预算时先移细节到引用，不加行；删除/归档旧过程材料，不删契约。
 
-## 10. 作者门、决策权与校准（v6 追加；细则 `docs/guides/author-check.md`）
+## 10. 作者门、决策权与校准（v5.1 追加；细则 `docs/guides/author-check.md`）
 
 - **决策权**：批准 Spec/ADR 内的技术选型由作者定；业务/契约/状态所有权/架构缺陷/不可逆交人类或回 Spec/ADR。人类批准点仍为 Spec+ADR、合入、Release、豁免/KL。
 - **作者门（不过不送审，不是 B）**：①模型表；②矛盾/可达；③`文件:行号`打开；④migration 不可变；⑤check ref 真实；⑥AC 状态留空；⑦旧路径退役/flag；⑧端到端命令；⑨自检结论。细则见 `docs/guides/author-check.md`；自动脚本另立 `AUTHOR-TOOL-01`。

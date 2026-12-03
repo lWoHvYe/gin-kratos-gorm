@@ -5,7 +5,7 @@
 | 级别 | R2（治理/文档，不改行为） |
 | 批准 | 人类 2026-12-02 批准 SPEC-0004/0005 v1.0.0 作为 backfill baseline；不是 Release |
 | 目标 | 用 seckill（高风险）+ catalog（中风险）验证“模块 Spec 回填”成本/质量；不一次性全仓 |
-| 依据 | `docs/guides/spec-backfill.md`；AGENTS v5.1.0.0.0；宪法 v6.1.0.0.0 |
+| 依据 | `docs/guides/spec-backfill.md`；AGENTS v5.1.0；宪法 v6.1.0 |
 | 产物 | `specs/0004-seckill/spec.md`、`specs/0005-catalog/spec.md`（as-is + AC + owner/未知项）；本 plan/tasks |
 | 不做 | 不改代码/AC 状态；不补 order/payment 等已覆盖模块；不把 evidence/review 提交 |
 

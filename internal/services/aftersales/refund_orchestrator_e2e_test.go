@@ -133,3 +133,77 @@ func TestRefundOrchestratorAfterSaleNoDirectPayment(t *testing.T) {
 		t.Fatalf("direct Payment.RefundOrder called after case completion: %d", payment.refundCalls)
 	}
 }
+
+func TestRefundOrchestratorZeroShortage(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &fakeZeroOrderService{order: zeroTestOrder(), db: db, s19: map[string]*pb.AdmitRefundReply{}}
+	cases := &fakeRefundCaseService{}
+	svc := NewWithOptions(db, nil, &fakePaymentService{captured: 0}, &fakeInventoryService{}, order,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Options{RefundOrchestratorEnabled: true, RefundCases: cases})
+	event := shortageResolvedEvent{
+		OrderNo: "ORD-ZERO", GroupNo: "G1", Status: shortageResolved, Resolution: "REFUND",
+		ReasonCode: "SHORTAGE_DEFAULT",
+		Items: []struct {
+			LineNo   int32 `json:"line_no"`
+			SkuID    int64 `json:"sku_id"`
+			Quantity int32 `json:"quantity"`
+		}{{LineNo: 1, SkuID: 1, Quantity: 1}},
+	}
+	if err := svc.createSystemRefund(context.Background(), event); err != nil {
+		t.Fatalf("shortage create: %v", err)
+	}
+	var afterSaleNo string
+	if err := db.QueryRow(`SELECT after_sale_no FROM after_sales WHERE order_no='ORD-ZERO'`).Scan(&afterSaleNo); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.processRefundTask(context.Background(), afterSaleNo); err != nil {
+		t.Fatalf("worker: %v", err)
+	}
+	if cases.submitCalls != 1 || cases.confirmCalls != 1 || cases.kind != "ZERO" {
+		t.Fatalf("zero shortage case = %d/%d/%s", cases.submitCalls, cases.confirmCalls, cases.kind)
+	}
+	assertZeroRefunded(t, db, afterSaleNo)
+}
+
+func TestRefundOrchestratorPositiveShortage(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &fakeOrderService{order: positiveTestOrder(), db: db}
+	payment := &fakePaymentService{captured: 1000}
+	cases := &fakeRefundCaseService{}
+	svc := NewWithOptions(db, nil, payment, &fakeInventoryService{}, order,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Options{RefundOrchestratorEnabled: true, RefundCases: cases})
+	event := shortageResolvedEvent{
+		OrderNo: "ORD-POS", GroupNo: "G1", Status: shortageResolved, Resolution: "REFUND",
+		ReasonCode: "SHORTAGE_DEFAULT",
+		Items: []struct {
+			LineNo   int32 `json:"line_no"`
+			SkuID    int64 `json:"sku_id"`
+			Quantity int32 `json:"quantity"`
+		}{{LineNo: 1, SkuID: 1, Quantity: 1}},
+	}
+	if err := svc.createSystemRefund(context.Background(), event); err != nil {
+		t.Fatalf("shortage create: %v", err)
+	}
+	var afterSaleNo string
+	if err := db.QueryRow(`SELECT after_sale_no FROM after_sales WHERE order_no='ORD-POS' AND source='system'`).Scan(&afterSaleNo); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.processRefundTask(context.Background(), afterSaleNo); err != nil {
+		t.Fatalf("worker: %v", err)
+	}
+	if cases.submitCalls != 1 || cases.amount <= 0 {
+		t.Fatalf("positive shortage case = %d/%d", cases.submitCalls, cases.amount)
+	}
+	if payment.refundCalls != 0 {
+		t.Fatalf("direct payment = %d", payment.refundCalls)
+	}
+	var state string
+	if err := db.QueryRow(`SELECT status FROM after_sales WHERE after_sale_no=?`, afterSaleNo).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != statusRefunding {
+		t.Fatalf("positive shortage status = %s", state)
+	}
+}

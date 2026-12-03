@@ -71,3 +71,24 @@ func TestRefundCaseServiceTCCBatchAndReview(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRefundCaseServiceConfirmZero(t *testing.T) {
+	svc, _ := refundCaseService(t)
+	ctx := context.Background()
+	reply, err := svc.SubmitCase(ctx, &pb.RefundCaseSubmitRequest{
+		CaseId: "Z-RPC", Kind: "ZERO", OrderNo: "O", Source: "system_zero", AmountCent: 0,
+	})
+	if err != nil {
+		t.Fatalf("submit: %v", err)
+	}
+	if reply.GetState() != refundCaseRequested {
+		t.Fatalf("state = %s", reply.GetState())
+	}
+	got, err := svc.ConfirmZeroCase(ctx, &pb.RefundCaseGetRequest{CaseId: "Z-RPC"})
+	if err != nil {
+		t.Fatalf("confirm: %v", err)
+	}
+	if got.GetState() != refundCaseDoneZero {
+		t.Fatalf("confirmed state = %s", got.GetState())
+	}
+}

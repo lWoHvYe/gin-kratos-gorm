@@ -7,7 +7,7 @@
 | status | **planned/active draft**；目标行为依赖 SPEC-0016 cutover（代码待实现） |
 | owner | lead |
 | version/base | v0.3 / 设计对齐 SPEC-0016；代码 base `5652f83` 仍为旧直退，cutover 后生效 |
-| scope | `payment_settlement_tasks`、MarkPaid（TCC/direct）、D11 cancel signal、TCC seckill skip、旧 refund consumer 的退役 |
+| scope | `payment_settlement_tasks`、MarkPaid（TCC/direct）、D11 cancel handling（Order 建 case）、TCC seckill skip、旧 refund consumer 的退役 |
 | non-goals | 不执行退款、不创建/推进 refund case（SPEC-0016）；不写 Order 状态机 |
 
 ## 1. 核心链路
@@ -35,12 +35,12 @@
 
 | AC | behavior | check type | check ref | status | 审查者/日期 |
 |---|---|---|---|---|---|
-| AC-S1 | settlement claim/finish/lease/attempts | test | `settlement_task_integration_test.go` | 未验证 | — |
-| AC-S2 | MarkPaid 失败重试/永久失败 | test | `t5_ac43_test.go`；`settlement_task_integration_test.go` | 未验证 | — |
-| AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case | test | 新 `settlement_no_direct_refund_test.go`（planned） | 未验证 | — |
-| AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case | test | 新 `settlement_d11_no_refund_test.go`（旧 ac47 断言直退，与目标相反） | 未验证 | — |
-| AC-S5 | TCC seckill skip/fallback/失败映射 | test | `tcc.go` 无行为测试（未验证） | 未验证 | — |
-| AC-S6 | 旧 refund consumer 退役、无 Payment 直退 | arch/test | planned `scripts/check-refund-writers.sh` + 退役测试（不存在） | 未验证 | — |
+| AC-S1 | settlement claim/finish/lease/attempts | test | `settlement_task_integration_test.go` | — | — |
+| AC-S2 | MarkPaid 失败重试/永久失败 | test | `t5_ac43_test.go`；`settlement_task_integration_test.go` | — | — |
+| AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case | test | 新 `settlement_no_direct_refund_test.go`（planned） | — | — |
+| AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case | test | 新 `settlement_d11_no_refund_test.go`（旧 ac47 断言直退，与目标相反） | — | — |
+| AC-S5 | TCC seckill skip/fallback/失败映射 | test | `tcc.go` 无行为测试（未验证） | — | — |
+| AC-S6 | 旧 refund consumer 退役、无 Payment 直退 | arch/test | planned `scripts/check-refund-writers.sh` + 退役测试（不存在） | — | — |
 
 ## 4. 所有权
 

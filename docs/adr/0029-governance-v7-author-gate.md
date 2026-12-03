@@ -37,7 +37,7 @@ v5 thin-core 删除了 v4.4.1 的作者送审前自检门，导致本会话约 3
 
 ## 验证
 
-- 审查者核对 v6→v7 invariant map、AGENTS §4/Gate record/SPEC-0002 引用、作者门 9 项、2-FAIL/DoD/回滚。
+- 审查者核对 v6→v6.1 invariant map、AGENTS §4/Gate record/SPEC-0002 引用、作者门 9 项、2-FAIL/DoD/回滚。
 - 试点：退款 batch 手工门；fact blocker=0；旧 Payment 直退退役；端到端可切换。
 - 指标：baseline 见 GOV-V7-01 proposal §4；停止/回滚见 proposal。
 

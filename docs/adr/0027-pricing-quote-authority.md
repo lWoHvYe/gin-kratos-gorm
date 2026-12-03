@@ -13,7 +13,7 @@
 
 1. **Quote 是绑定价格输入，不是 advisory**：Quote 有效期内 Order 必须按 quote 的 total/discount/freight/pay 下单，不重新定价；Quote 必须绑定 `user_id`，Order 校验 quote 属于当前用户；过期/hash 不匹配拒绝下单。
 2. **Allocation hash 持久化**：`quotes.allocation_hash` 必须写入/读回；Order 以非空 hash 校验 stale preview。当前代码计算但未落库，作为 bug 修复，不是行为。
-3. **Coupon 状态机**：`AVAILABLE -> LOCKED -> USED`；unlock 仅 LOCKED→AVAILABLE；consume 仅 LOCKED→USED；重复 lock 幂等；sweeper 仅释放 LOCKED（TTL 30m）；锁以 coupon 行 `id + status + order_no` 的 CAS 实现（coupon 行唯一，不需要额外唯一键；当前缺 version CAS，修复）。
+3. **Coupon 状态机**：`AVAILABLE -> LOCKED -> USED`；unlock 仅 LOCKED→AVAILABLE；consume 仅 LOCKED→USED；重复 lock 幂等；sweeper 仅释放 LOCKED（TTL 30m）；锁以 coupon 行 `id + status + version` 的 CAS 实现（coupon 行唯一，不需要额外唯一键；当前缺 version CAS，修复）。
 4. **Promotion stacking**：
    - priority 模式：按 priority 顺序选，`allow_with_coupon=false` 时 coupon 已用则拒绝；`stack_group` 同组互斥；exclusive 不混；最多 10 条。
    - best 模式：候选 >12 时回退 priority；否则枚举所有合法子集，选 score=`discount+shipping` 最高；exclusive 只能单独（不与任何其他规则组合），但**不因 exclusive 而优先**；per-campaign `stack_mode=EXCLUSIVE` 同 campaign 只选一条；并列保留先枚举者。
@@ -34,20 +34,21 @@
 
 ## 2. 后果
 
-- Quote proto/Order 校验需增加 user_id/绑定；quote hash 落库；coupon 锁唯一键；cleanup 删 groups；promotion 语义/测试补齐；TCC 状态机收紧。
-- 迁移：pricing 0001–0011（0004 DROP dtm_barrier 破坏性）；新增列/唯一键需 expand/contract。
+- Quote proto/Order 校验需增加 user_id/绑定；quote hash 落库；coupon 行 CAS；cleanup 删 groups；promotion 语义/测试补齐；TCC 状态机收紧。
+- 迁移：pricing 0001–0011（0004 DROP dtm_barrier 破坏性）；新增列/Quote proto 字段需 expand/contract；coupon 行 CAS 不涉及 schema。
 - 代码后续实现/审查；本 ADR 不声称已实现。
 
 ## 3. Verification
 
+- AC-Q1/Q2/Q6：`create_quote_test.go`（必填/上限）、`quote_groups_test.go`（拆分 2/3 上限）、`quote_discount_arbitration_test.go`（coupon/promotion 封顶）；当前未实现，标未验证。
 - AC-Q3/Q4/Q5：`quote_groups_test.go` 的 AC38/AC04/AC05 可复跑 PASS；Q4 需补“有折扣跨门槛”。
 - AC-Q7：`promotion_test.go` 的 select 单元 + 新 Evaluate/stack/12 回退测试；exclusive 不得优先于更高分组合。
 - AC-Q8/Q10：新 coupon/TCC 状态测试，覆盖 LOCKED/USED/Confirm/Cancel/Query no-coupon。
-- AC-Q9/Q11/Q12/Q13：新 reservation/authority/cleanup/migration 测试。
+- AC-Q9/Q11/Q12/Q13/Q14：新 reservation/authority/cleanup/migration/schema upgrade 测试；Q14 只覆盖 allocation_hash + Quote user_id 的 expand/contract。
 - 所有 AC 状态由审查者写；作者不预填。
 
 ## 4. Rollback
 
-- `quotes.allocation_hash`/coupon CAS/Quote user_id 采用 expand/contract：先加列/字段并双读，回填/校验，再切 Order 校验，最后旧代码不写；回滚停新校验，旧列保留。
-- 迁移 0004 `DROP dtm_barrier` 不可回滚；0008/0010/0011 增量可保留；新增列/唯一键失败时回滚到上一迁移并保留数据。
+- `quotes.allocation_hash`/Quote user_id 采用 expand/contract：先加列/字段并双读，回填/校验，再切 Order 校验，最后旧代码不写；回滚停新校验，旧列保留。
+- 迁移 0004 `DROP dtm_barrier` 不可回滚；0008/0010/0011 增量可保留；新增列/字段失败时回滚到上一迁移并保留数据。
 - Coupon/TCC 修复回滚：停 sweeper/consumer，保留状态；不得把 USED 回退成 AVAILABLE。

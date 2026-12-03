@@ -23,7 +23,7 @@
 - 金额整数分；行金额溢出/总价溢出拒绝。
 - `CreateQuote`：正 user/quantity；SKU `ENABLED/ON_SALE`；Catalog 失败 Unavailable；无 coupon/promotion 时仍生成 quote。
 - **Quote 是绑定价格输入**：有效期内 Order 必须按 quote 的 total/discount/freight/pay 下单；Quote 绑定 `user_id`，Order 校验归属；过期/hash 不匹配拒绝下单（ADR-0027）。
-- Coupon：`AVAILABLE→LOCKED→USED`；unlock 仅 LOCKED→AVAILABLE；consume 仅 LOCKED→USED；重复 lock 幂等；sweeper 只释放过期 LOCKED；锁唯一键/version CAS。
+- Coupon：`AVAILABLE→LOCKED→USED`；unlock 仅 LOCKED→AVAILABLE；consume 仅 LOCKED→USED；重复 lock 幂等；sweeper 只释放过期 LOCKED；锁 coupon 行 `id+status+version` CAS。
 - Promotion：
   - priority：按 priority 顺序；`allow_with_coupon=false` 且 coupon 已用则拒绝；`stack_group` 同组互斥；exclusive 不混；最多 10 条。
   - best：候选 >12 回退 priority；否则枚举所有合法子集，score=`discount+shipping` 最高；exclusive 只能单独、**不优先**；per-campaign `stack_mode=EXCLUSIVE` 同 campaign 只选一条；priority 按 `priority DESC,id ASC`。
@@ -51,11 +51,11 @@
 | AC-Q7 | promotion priority/best/exclusive/allow_with_coupon/stack_group/10/12 回退 | test | `promotion_test.go` + 新 stacking/Evaluate 测试 | — | — |
 | AC-Q8 | coupon AVAILABLE/LOCKED/USED/unlock/consume/sweeper | test | 新 `coupon_state_test.go`（含并发 lock） | — | — |
 | AC-Q9 | promotion reserve/confirm/release/expiry | test | 新 `promotion_reservation_test.go` | — | — |
-| AC-Q10 | TCC Try/Confirm/Cancel/Query 状态 | test | 新 `tcc_consume_test.go` | — | — |
+| AC-Q10 | TCC Try(LOCKED/USED)/Confirm(LOCKED)/Cancel(LOCKED)/Query(no coupon=false) | test | 新 `tcc_consume_test.go` | — | — |
 | AC-Q11 | quote 权威/user 绑定/过期/hash 校验 | test | 新 `quote_authority_test.go` + Order 校验 | — | — |
 | AC-Q12 | cleanup 删除 quotes/lines/groups；30 天内保留 | test | `quote_cleanup_integration_test.go` 扩展 groups/负例 | — | — |
 | AC-Q13 | 迁移/回滚（0004 DROP dtm_barrier、0010/0011） | test | 新 `pricing_migration_test.go` | — | — |
-| AC-Q14 | 新增 allocation_hash/coupon CAS/Quote user_id 的 expand/contract/回滚 | test | 新 `pricing_schema_upgrade_test.go` | — | — |
+| AC-Q14 | 新增 allocation_hash/Quote user_id 的 expand/contract/回滚 | test | 新 `pricing_schema_upgrade_test.go` | — | — |
 
 > AC 状态/审查者/日期由契约 B 审查者填写；作者不预填。
 
@@ -74,15 +74,15 @@
 ## 5. 异常/恢复
 
 - Catalog 不可用 → CreateQuote Unavailable，不生成 quote。
-- Coupon 并发 → 唯一键/version CAS；重复 lock 幂等；sweeper 只释放过期 LOCKED。
+- Coupon 并发 → coupon 行 `id+status+version` CAS；重复 lock 幂等；sweeper 只释放过期 LOCKED。
 - Promotion reserve/confirm/release 幂等；过期释放；consumer 重试。
 - Cleanup 失败重试/告警；只删过期 >30d；groups 同步删除。
-- TCC 重复 Try → LOCKED；Confirm/Cancel 状态机拒绝非法迁移。
+- TCC 重复 Try → LOCKED/USED 幂等；Confirm/Cancel 状态机拒绝非法迁移。
 - Order 下单时 quote 过期/hash 空或不匹配/用户不符 → 拒绝。
 
 ## 6. 迁移/兼容
 
-- pricing 0001–0011；0004 `DROP dtm_barrier` 破坏性，0008 coupon_locked_at，0010 quote_warehouse，0011 split_money；新增列/唯一键用 expand/contract。
+- pricing 0001–0011；0004 `DROP dtm_barrier` 破坏性，0008 coupon_locked_at，0010 quote_warehouse，0011 split_money；新增列/Quote proto 字段用 expand/contract；coupon 行 CAS 不涉及 schema。
 - 回滚停 consumer/sweeper/cleanup；quote 快照保留；不回滚已消费 coupon/已确认 promotion。
 
 ## 7. 缺口/冲突
@@ -90,9 +90,9 @@
 | # | 缺口 | owner/expiry |
 |---|---|---|
 | P1 | allocation_hash 当前未落库，Order stale-preview 校验被绕过 | lead/2026-12-31（修复项） |
-| P2 | coupon 锁无唯一键，并发双锁风险 | lead/2026-12-31 |
+| P2 | coupon 锁缺 version CAS，并发双锁风险 | lead/2026-12-31 |
 | P3 | cleanup 未删 quote_groups，且“已使用”无标记 | lead/2026-12-31 |
-| P4 | TCC Confirm 未校验 LOCKED；Cancel 可回退 USED | lead/2026-12-31 |
+| P4 | TCC Confirm 未校验 LOCKED；Cancel 可回退 USED；无 coupon Query 返回 true | lead/2026-12-31 |
 | P5 | Quote 无 user_id 字段/Order 未校验归属 | lead/2026-12-31（契约修复） |
 | P6 | coupon/promotion/TCC 行为测试不足 | lead/2026-12-31 |
 | P7 | 折扣仲裁/运费门槛边界无测试 | lead/2026-12-31 |

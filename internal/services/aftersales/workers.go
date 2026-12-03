@@ -866,6 +866,22 @@ func (s *Service) processZeroRefundTask(ctx context.Context, afterSaleNo, owner 
 		s.releaseRefundTask(ctx, afterSaleNo, owner, err)
 		return apperr.Unavailable("zero-amount refund admission", err)
 	}
+	if s.refundOrchestratorEnabled && s.refundCases != nil {
+		rep, cerr := s.refundCases.SubmitCase(ctx, &pb.RefundCaseSubmitRequest{
+			CaseId: afterSaleNo, RefundId: afterSaleNo, Kind: "ZERO",
+			OrderNo: row.orderNo, Source: zeroAfterSaleSource, AmountCent: 0,
+		})
+		if cerr != nil {
+			s.releaseRefundTask(ctx, afterSaleNo, owner, cerr)
+			return apperr.Unavailable("submit zero refund case", cerr)
+		}
+		if rep.GetState() != "DONE_ZERO" {
+			if _, cerr := s.refundCases.ConfirmZeroCase(ctx, &pb.RefundCaseGetRequest{CaseId: afterSaleNo}); cerr != nil {
+				s.releaseRefundTask(ctx, afterSaleNo, owner, cerr)
+				return apperr.Unavailable("confirm zero refund case", cerr)
+			}
+		}
+	}
 	if reply.GetState() != zeroRefundApplicationDone || reply.GetAmountCent() != 0 {
 		// AC-68: S19 must be DONE before AfterSales becomes REFUNDED.
 		err := apperr.Failed("zero-amount refund admission is not DONE").

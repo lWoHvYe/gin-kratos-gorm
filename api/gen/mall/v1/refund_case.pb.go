@@ -889,7 +889,7 @@ const file_mall_v1_refund_case_proto_rawDesc = "" +
 	"\x14LegacyResolveRequest\x12\x17\n" +
 	"\acase_id\x18\x01 \x01(\tR\x06caseId\x12\x1d\n" +
 	"\n" +
-	"payment_no\x18\x02 \x01(\tR\tpaymentNo2\xb6\x06\n" +
+	"payment_no\x18\x02 \x01(\tR\tpaymentNo2\x82\a\n" +
 	"\x11RefundCaseService\x12H\n" +
 	"\n" +
 	"SubmitCase\x12 .mall.v1.RefundCaseSubmitRequest\x1a\x18.mall.v1.RefundCaseReply\x12J\n" +
@@ -902,7 +902,8 @@ const file_mall_v1_refund_case_proto_rawDesc = "" +
 	"\x14ApproveReviewCommand\x12$.mall.v1.RefundReviewDecisionRequest\x1a\x1a.mall.v1.RefundReviewReply\x12^\n" +
 	"\x1aSecondApproveReviewCommand\x12$.mall.v1.RefundReviewDecisionRequest\x1a\x1a.mall.v1.RefundReviewReply\x12V\n" +
 	"\x14ExecuteReviewCommand\x12$.mall.v1.RefundReviewDecisionRequest\x1a\x18.mall.v1.RefundCaseReply\x12O\n" +
-	"\x14ResolveLegacyPayment\x12\x1d.mall.v1.LegacyResolveRequest\x1a\x18.mall.v1.RefundCaseReplyB(Z&gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
+	"\x14ResolveLegacyPayment\x12\x1d.mall.v1.LegacyResolveRequest\x1a\x18.mall.v1.RefundCaseReply\x12J\n" +
+	"\x0fConfirmZeroCase\x12\x1d.mall.v1.RefundCaseGetRequest\x1a\x18.mall.v1.RefundCaseReplyB(Z&gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
 
 var (
 	file_mall_v1_refund_case_proto_rawDescOnce sync.Once
@@ -943,18 +944,20 @@ var file_mall_v1_refund_case_proto_depIdxs = []int32{
 	8,  // 9: mall.v1.RefundCaseService.SecondApproveReviewCommand:input_type -> mall.v1.RefundReviewDecisionRequest
 	8,  // 10: mall.v1.RefundCaseService.ExecuteReviewCommand:input_type -> mall.v1.RefundReviewDecisionRequest
 	10, // 11: mall.v1.RefundCaseService.ResolveLegacyPayment:input_type -> mall.v1.LegacyResolveRequest
-	2,  // 12: mall.v1.RefundCaseService.SubmitCase:output_type -> mall.v1.RefundCaseReply
-	2,  // 13: mall.v1.RefundCaseService.CreateTCCBatch:output_type -> mall.v1.RefundCaseReply
-	2,  // 14: mall.v1.RefundCaseService.GetCase:output_type -> mall.v1.RefundCaseReply
-	2,  // 15: mall.v1.RefundCaseService.CancelCase:output_type -> mall.v1.RefundCaseReply
-	2,  // 16: mall.v1.RefundCaseService.ClaimCase:output_type -> mall.v1.RefundCaseReply
-	9,  // 17: mall.v1.RefundCaseService.CreateReviewCommand:output_type -> mall.v1.RefundReviewReply
-	9,  // 18: mall.v1.RefundCaseService.ApproveReviewCommand:output_type -> mall.v1.RefundReviewReply
-	9,  // 19: mall.v1.RefundCaseService.SecondApproveReviewCommand:output_type -> mall.v1.RefundReviewReply
-	2,  // 20: mall.v1.RefundCaseService.ExecuteReviewCommand:output_type -> mall.v1.RefundCaseReply
-	2,  // 21: mall.v1.RefundCaseService.ResolveLegacyPayment:output_type -> mall.v1.RefundCaseReply
-	12, // [12:22] is the sub-list for method output_type
-	2,  // [2:12] is the sub-list for method input_type
+	3,  // 12: mall.v1.RefundCaseService.ConfirmZeroCase:input_type -> mall.v1.RefundCaseGetRequest
+	2,  // 13: mall.v1.RefundCaseService.SubmitCase:output_type -> mall.v1.RefundCaseReply
+	2,  // 14: mall.v1.RefundCaseService.CreateTCCBatch:output_type -> mall.v1.RefundCaseReply
+	2,  // 15: mall.v1.RefundCaseService.GetCase:output_type -> mall.v1.RefundCaseReply
+	2,  // 16: mall.v1.RefundCaseService.CancelCase:output_type -> mall.v1.RefundCaseReply
+	2,  // 17: mall.v1.RefundCaseService.ClaimCase:output_type -> mall.v1.RefundCaseReply
+	9,  // 18: mall.v1.RefundCaseService.CreateReviewCommand:output_type -> mall.v1.RefundReviewReply
+	9,  // 19: mall.v1.RefundCaseService.ApproveReviewCommand:output_type -> mall.v1.RefundReviewReply
+	9,  // 20: mall.v1.RefundCaseService.SecondApproveReviewCommand:output_type -> mall.v1.RefundReviewReply
+	2,  // 21: mall.v1.RefundCaseService.ExecuteReviewCommand:output_type -> mall.v1.RefundCaseReply
+	2,  // 22: mall.v1.RefundCaseService.ResolveLegacyPayment:output_type -> mall.v1.RefundCaseReply
+	2,  // 23: mall.v1.RefundCaseService.ConfirmZeroCase:output_type -> mall.v1.RefundCaseReply
+	13, // [13:24] is the sub-list for method output_type
+	2,  // [2:13] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
 	2,  // [2:2] is the sub-list for extension extendee
 	0,  // [0:2] is the sub-list for field type_name

@@ -13,14 +13,48 @@ import (
 
 type fakeRefundCaseService struct {
 	pb.RefundCaseServiceClient
-	submitCalls int
-	amount      int64
+	submitCalls  int
+	confirmCalls int
+	amount       int64
+	kind         string
 }
 
 func (f *fakeRefundCaseService) SubmitCase(_ context.Context, in *pb.RefundCaseSubmitRequest, _ ...grpc.CallOption) (*pb.RefundCaseReply, error) {
 	f.submitCalls++
 	f.amount = in.GetAmountCent()
+	f.kind = in.GetKind()
 	return &pb.RefundCaseReply{CaseId: in.GetCaseId(), RefundId: in.GetRefundId(), State: "REQUESTED", AmountCent: in.GetAmountCent()}, nil
+}
+
+func (f *fakeRefundCaseService) ConfirmZeroCase(_ context.Context, in *pb.RefundCaseGetRequest, _ ...grpc.CallOption) (*pb.RefundCaseReply, error) {
+	f.confirmCalls++
+	return &pb.RefundCaseReply{CaseId: in.GetCaseId(), State: "DONE_ZERO"}, nil
+}
+
+func TestRefundOrchestratorZeroCase(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &fakeZeroOrderService{order: zeroTestOrder(), db: db, s19: map[string]*pb.AdmitRefundReply{}}
+	cases := &fakeRefundCaseService{}
+	svc := NewWithOptions(db, nil, &fakePaymentService{captured: 0}, &fakeInventoryService{}, order,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Options{RefundOrchestratorEnabled: true, RefundCases: cases})
+	created, err := svc.CreateAfterSale(context.Background(), &pb.CreateAfterSaleRequest{
+		OrderNo: "ORD-ZERO", UserId: 1, Type: typeRefundOnly, AmountCent: 0, Reason: "zero",
+		Items: []*pb.AfterSaleItem{{SkuId: 1, Quantity: 1, LineNo: 1, GroupNo: "G1"}},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := svc.Approve(context.Background(), &pb.ApproveRequest{AfterSaleNo: created.GetAfterSaleNo(), Approved: true}); err != nil {
+		t.Fatalf("approve: %v", err)
+	}
+	if _, err := svc.Refund(context.Background(), &pb.RefundAfterSaleRequest{AfterSaleNo: created.GetAfterSaleNo()}); err != nil {
+		t.Fatalf("refund: %v", err)
+	}
+	if cases.submitCalls != 1 || cases.confirmCalls != 1 || cases.kind != "ZERO" || cases.amount != 0 {
+		t.Fatalf("case = %d/%d/%s/%d", cases.submitCalls, cases.confirmCalls, cases.kind, cases.amount)
+	}
+	assertZeroRefunded(t, db, created.GetAfterSaleNo())
 }
 
 func TestRefundOrchestratorAfterSaleNoDirectPayment(t *testing.T) {

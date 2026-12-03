@@ -95,6 +95,14 @@ func (s *Service) ExecuteReviewCommand(ctx context.Context, req *pb.RefundReview
 	return refundCaseReply(c), nil
 }
 
+func (s *Service) ConfirmZeroCase(ctx context.Context, req *pb.RefundCaseGetRequest) (*pb.RefundCaseReply, error) {
+	c, err := s.ConfirmZeroRefundCase(ctx, req.GetCaseId())
+	if err != nil {
+		return nil, err
+	}
+	return refundCaseReply(c), nil
+}
+
 func (s *Service) ResolveLegacyPayment(ctx context.Context, req *pb.LegacyResolveRequest) (*pb.RefundCaseReply, error) {
 	c, err := s.LoadRefundCase(ctx, req.GetCaseId())
 	if err != nil {

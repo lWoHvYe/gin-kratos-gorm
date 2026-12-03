@@ -29,6 +29,7 @@ const (
 	RefundCaseService_SecondApproveReviewCommand_FullMethodName = "/mall.v1.RefundCaseService/SecondApproveReviewCommand"
 	RefundCaseService_ExecuteReviewCommand_FullMethodName       = "/mall.v1.RefundCaseService/ExecuteReviewCommand"
 	RefundCaseService_ResolveLegacyPayment_FullMethodName       = "/mall.v1.RefundCaseService/ResolveLegacyPayment"
+	RefundCaseService_ConfirmZeroCase_FullMethodName            = "/mall.v1.RefundCaseService/ConfirmZeroCase"
 )
 
 // RefundCaseServiceClient is the client API for RefundCaseService service.
@@ -48,6 +49,7 @@ type RefundCaseServiceClient interface {
 	SecondApproveReviewCommand(ctx context.Context, in *RefundReviewDecisionRequest, opts ...grpc.CallOption) (*RefundReviewReply, error)
 	ExecuteReviewCommand(ctx context.Context, in *RefundReviewDecisionRequest, opts ...grpc.CallOption) (*RefundCaseReply, error)
 	ResolveLegacyPayment(ctx context.Context, in *LegacyResolveRequest, opts ...grpc.CallOption) (*RefundCaseReply, error)
+	ConfirmZeroCase(ctx context.Context, in *RefundCaseGetRequest, opts ...grpc.CallOption) (*RefundCaseReply, error)
 }
 
 type refundCaseServiceClient struct {
@@ -158,6 +160,16 @@ func (c *refundCaseServiceClient) ResolveLegacyPayment(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *refundCaseServiceClient) ConfirmZeroCase(ctx context.Context, in *RefundCaseGetRequest, opts ...grpc.CallOption) (*RefundCaseReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RefundCaseReply)
+	err := c.cc.Invoke(ctx, RefundCaseService_ConfirmZeroCase_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RefundCaseServiceServer is the server API for RefundCaseService service.
 // All implementations must embed UnimplementedRefundCaseServiceServer
 // for forward compatibility.
@@ -175,6 +187,7 @@ type RefundCaseServiceServer interface {
 	SecondApproveReviewCommand(context.Context, *RefundReviewDecisionRequest) (*RefundReviewReply, error)
 	ExecuteReviewCommand(context.Context, *RefundReviewDecisionRequest) (*RefundCaseReply, error)
 	ResolveLegacyPayment(context.Context, *LegacyResolveRequest) (*RefundCaseReply, error)
+	ConfirmZeroCase(context.Context, *RefundCaseGetRequest) (*RefundCaseReply, error)
 	mustEmbedUnimplementedRefundCaseServiceServer()
 }
 
@@ -214,6 +227,9 @@ func (UnimplementedRefundCaseServiceServer) ExecuteReviewCommand(context.Context
 }
 func (UnimplementedRefundCaseServiceServer) ResolveLegacyPayment(context.Context, *LegacyResolveRequest) (*RefundCaseReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ResolveLegacyPayment not implemented")
+}
+func (UnimplementedRefundCaseServiceServer) ConfirmZeroCase(context.Context, *RefundCaseGetRequest) (*RefundCaseReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ConfirmZeroCase not implemented")
 }
 func (UnimplementedRefundCaseServiceServer) mustEmbedUnimplementedRefundCaseServiceServer() {}
 func (UnimplementedRefundCaseServiceServer) testEmbeddedByValue()                           {}
@@ -416,6 +432,24 @@ func _RefundCaseService_ResolveLegacyPayment_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RefundCaseService_ConfirmZeroCase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RefundCaseGetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RefundCaseServiceServer).ConfirmZeroCase(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RefundCaseService_ConfirmZeroCase_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RefundCaseServiceServer).ConfirmZeroCase(ctx, req.(*RefundCaseGetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RefundCaseService_ServiceDesc is the grpc.ServiceDesc for RefundCaseService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -462,6 +496,10 @@ var RefundCaseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveLegacyPayment",
 			Handler:    _RefundCaseService_ResolveLegacyPayment_Handler,
+		},
+		{
+			MethodName: "ConfirmZeroCase",
+			Handler:    _RefundCaseService_ConfirmZeroCase_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

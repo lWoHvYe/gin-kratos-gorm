@@ -4,9 +4,10 @@
 |---|---|
 | change_id | `REFUND-IMPLEMENT-01` |
 | outcome | flag on 时 AfterSales/TCC/legacy 全走 RefundCase；旧直退/旧 consumer 不可达；回填对平；E2E；可回滚 |
-| deadline | 3 个执行 turn：T1 TCC；T2 legacy+Payment 旧路径；T3 cutover/backfill/E2E+AC |
+| deadline | T0 zero/shortage 已完成；T1 TCC；T2 legacy+Payment；T3 cutover/backfill/E2E+AC |
 | done_when | ① 旧 `RefundOrder/RefundBatch/Refund` 调用 0；② TCC 父+子/AC-65 门禁；③ legacy LEGACY/Resolve；④ 旧 consumer/`refundNonEffective` 停；⑤ 回填双读对平、旧表只读；⑥ E2E 三 caller；⑦ rollback flag off |
 | blockers | TCC 既有 batch 账本迁移；legacy 解析/Resolve；旧表→新账本映射；AC-F1..F27 证据 |
+| T0 | AfterSales zero/shortage：zero 走 ZERO case+ConfirmZero；positive shortage 走正常 case；zero shortage 走 zero 路径；测试通过 |
 | follow_ups | 无；本 outcome 完成前不做索引/格式/边角 |
 | 治理 | 不再 amend；按 v7.0.0/AGENTS v6.0.0/review-task v3.0.0 |
 

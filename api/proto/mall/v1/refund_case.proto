@@ -15,6 +15,7 @@ service RefundCaseService {
   rpc SecondApproveReviewCommand (RefundReviewDecisionRequest) returns (RefundReviewReply);
   rpc ExecuteReviewCommand (RefundReviewDecisionRequest) returns (RefundCaseReply);
   rpc ResolveLegacyPayment (LegacyResolveRequest) returns (RefundCaseReply);
+  rpc ConfirmZeroCase (RefundCaseGetRequest) returns (RefundCaseReply);
 }
 
 message RefundCaseItem {

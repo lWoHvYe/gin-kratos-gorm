@@ -220,3 +220,46 @@ UNKNOWN
 ## 13. 未决
 
 0（人类 2026-12-03 已定：统一 Order、新账本、单一 executor、TCC 父子、纠正全经 Order、cutover）。
+
+## 14. REFUND-API-01 amendment（2026-12-03，人类选择）
+
+### 14.1 Allocation planner
+
+- **Order 是唯一 allocation planner**：caller 只提交 case/金额/items，不提交 allocations。
+- Order 通过 Payment 只读 `ListOrderIntents`/`GetPaymentByOrder` 获取 order 的 captured/refunded/non-effective；按 intent 创建顺序规划 allocations，排除 non-effective/zero/已满额 intent，`sum(allocations)=case.amount`；不足则拒绝，不得部分执行。
+- TCC：batch 父不规划；每个 TCC_GROUP 子按该 group 的 payment_no/金额规划；batch 父只聚合。
+- Payment 不再规划/决定退款；`ExecuteRefundCase` 只执行 Order 传来的 allocations。
+- 规划结果与 case 一起写入/校验；重试复用同一 allocations（按 case_id 幂等）。
+
+### 14.2 Order `RefundCaseService`（内部 gRPC）
+
+| RPC | 用途 |
+|---|---|
+| `SubmitCase` | caller 提交 case（case_id/kind/order/source/amount/items）；Order 规划 allocations；幂等 |
+| `GetCase` | 只读 case/items/allocations/version |
+| `CancelCase` | 执行前取消 |
+| `ClaimCase` | 认领 |
+| `CreateReviewCommand/ApproveReviewCommand/SecondApproveReviewCommand/ExecuteReviewCommand` | OPS |
+| `ResolveLegacyPayment` | legacy 解析后提交 allocations |
+
+- 仅内部网络/服务身份；请求带 caller/actor；Order 校验 order 归属/case identity。
+- `SubmitCase` 同步返回 case/state；caller 再调 `AdmitRefund`，Order 以 refund_id 把 admission 结果写回 case（REVIEW_REQUIRED/ADMITTED）。
+- 若 `AdmitRefund` 找不到对应 case：按 source 拒绝（cutover 后）或创建兼容 case（仅 transitional，有开关/告警）。
+- TCC batch：`SubmitCase(kind=TCC_BATCH)` 创建父+子；子 case_id=`<batch_id>:<group_no>`；组子各自 Allocate/Admit。
+
+### 14.3 迁移/cutover 顺序
+
+1. 发布 `RefundCaseService` + allocation planner + case admission binding（旧路径仍在线）。
+2. AfterSales 改为 SubmitCase → AdmitRefund；旧 `Payment.RefundOrder` 停用。
+3. TCC 改为 batch 父+组子；旧 `Payment.RefundBatch` 停用。
+4. legacy 改为 LEGACY case + Resolve；旧 `Payment.Refund`/consumer 停用。
+5. 回填旧表 → 双读校验 → 旧表只读；任何一步失败停止，不双写。
+
+### 14.4 新增 AC
+
+| AC | behavior | check | planned ref | status | 审查者/日期 |
+|---|---|---|---|---|---|
+| AC-F28 | Order planner：intent 顺序/排除 non-effective/和校验/不足拒绝 | test | `order/refund_allocation_planner_test.go` | 未验证 | — |
+| AC-F29 | RefundCaseService Submit/Get/Cancel/Claim/Review/Resolve 契约 | test | `order/refund_case_service_test.go` | 未验证 | — |
+| AC-F30 | AdmitRefund 绑定 case；TCC batch 父+子/门禁 | test | `order/refund_case_admission_binding_test.go` | 未验证 | — |
+| AC-F31 | 迁移顺序/旧路径退役/无 Payment 规划 | arch/test | `scripts/check-refund-writers.sh` + migration test | 未验证 | — |

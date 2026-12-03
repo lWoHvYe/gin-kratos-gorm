@@ -4,7 +4,7 @@
 |---|---|
 | 状态 | 完成并批准（6 份 Spec v1.0.0、ADR Accepted，2026-12-03） |
 | 级别 | R2（治理/文档；不改 AI 代码） |
-| 顺序 | ai-tools-hitl → ai-chat → ai-rag → ai-provider → ai-ops-brief |
+| 顺序 | ai-tools-hitl → ai-chat → ai-rag → ai-provider → ai-knowledge → ai-ops-brief |
 | 产物 | 每个模块 `specs/<id>/spec.md` + 命中 ADR + 契约 B |
 | 依据 | `docs/guides/ai-module-backfill.md`；宪法 C4；AGENTS v5.0.0 |
 | 不做 | 不启动 AI 实现；不把 `internal/services/ai` 当一个模块；不提交 evidence/review |
@@ -20,8 +20,9 @@
 1. **ai-tools-hitl**（高）：工具注册、cart draft、写确认、HITL 状态机。
 2. **ai-chat**（高）：Chat/SSE、会话/上下文、token budget、agent 选择。
 3. **ai-rag**（中高）：索引/检索/RRF、consumer、lease、reconcile。
-4. **ai-provider**（中）：DeepSeek adapter、breaker、limiter、usage/quality/preferences。
-5. **ai-ops-brief**（低）：ops brief、scheduler、webhook 签名。
+4. **ai-provider**（中）：DeepSeek adapter、breaker、limiter、usage。
+5. **ai-knowledge**（中）：quality/policy/preferences/feedback。
+6. **ai-ops-brief**（低）：ops brief、scheduler、webhook 签名。
 
 ## 估算
 
@@ -31,6 +32,7 @@
 | ai-chat | 1–1.5 人日 |
 | ai-rag | 0.5–1.5 人日 |
 | ai-provider | 0.5–1 人日 |
+| ai-knowledge | 0.5–1 人日 |
 | ai-ops-brief | 0.5 人日 |
 
 ## 退出/停止

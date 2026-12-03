@@ -11,7 +11,8 @@
 | **ai-tools-hitl** | tools/cart_draft_tool/cart_draft_store/adk_hitl/adk_agent | 3 | **高** | 工具注册、购物车 draft、写操作确认、HITL 状态机；不负责 chat/stream/RAG |
 | **ai-chat** | service/session/context/tool_stream/agent | 3（service/agent/eval） | **高** | Chat RPC/SSE、会话/上下文、token budget、admin agent 选择；调用 tools/RAG/provider |
 | **ai-rag** | rag/rag_consumer/rag_reconcile/lazy_rag | 4 | 中高 | 索引/检索/RRF/消费者/租约/对账；不写 catalog 主数据 |
-| **ai-provider** | provider/breaker/limiter/usage/quality/policy/preferences/feedback | 5 | 中 | DeepSeek adapter、熔断、限流、用量/质量/偏好；不做 chat 编排 |
+| **ai-provider** | provider/breaker/limiter/usage | 4 | 中 | DeepSeek adapter、熔断、限流、用量；不做 chat 编排 |
+| **ai-knowledge** | quality/policy/preferences/feedback | 4 | 中 | quality/policy/preferences/feedback；不碰 provider/chat 编排 |
 | **ai-ops-brief** | ops_brief/ops_brief_scheduler | 1 | 低 | 运营简报/调度/webhook 签名；不碰对话主链路 |
 
 ## 2. 顺序
@@ -19,15 +20,17 @@
 1. **ai-tools-hitl**：写操作安全最高；先定“只读默认 / draft→人工确认→RPC / 身份只来自服务端 / 幂等”。
 2. **ai-chat**：对话主链路；依赖 tools/rag/provider，必须在 tools 契约后。
 3. **ai-rag**：索引/检索/消费者；依赖 catalog 事件，边界清晰。
-4. **ai-provider**：模型适配/熔断/限流/用量；横向能力，最后独立成 Spec。
-5. **ai-ops-brief**：低风险，可最后。
+4. **ai-provider**：模型适配/熔断/限流/用量；横向能力。
+5. **ai-knowledge**：quality/policy/preferences/feedback；依赖 RAG/chat 边界。
+6. **ai-ops-brief**：低风险，可最后。
 
 ## 3. 每个模块的非目标
 
 - **ai-tools-hitl**：不定义 chat SSE/模型；不定义 RAG；不直接写 order/payment；写操作只通过 draft + 人工确认 + 既有 RPC。
 - **ai-chat**：不定义工具实现；不定义 RAG 索引；不定义模型供应商协议。
 - **ai-rag**：不定义 catalog 主数据写入；不定义 checkout；不把投影当权威。
-- **ai-provider**：不定义业务工具/对话；不定义模型质量策略（quality 只记录）。
+- **ai-provider**：不定义业务工具/对话；不定义 quality/policy/preferences/feedback（归 ai-knowledge）。
+- **ai-knowledge**：不定义 provider/chat 编排；只做知识面/偏好/反馈。
 - **ai-ops-brief**：不定义对话/工具；只做简报/调度/签名。
 
 ## 4. 必须延续的 AI 不变量（宪法 C4）
@@ -60,6 +63,7 @@
 | ai-chat | 2–3h | 3–4h | 1–2h | 1–1.5 人日 |
 | ai-rag | 2–3h | 2–3h | 1–2h | 0.5–1.5 人日 |
 | ai-provider | 1–2h | 1–2h | 1h | 0.5–1 人日 |
+| ai-knowledge | 1–2h | 1–2h | 1h | 0.5–1 人日 |
 | ai-ops-brief | 1h | 1h | 1h | 0.5 人日 |
 
 ## 8. 停止/调整

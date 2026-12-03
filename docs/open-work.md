@@ -9,7 +9,7 @@
 ## 0. 一句话现状
 
 - **Spec**：SPEC-0002 active v1.13（AC-50 已验证；AC-62/69/71/61 有引用）；**T5 已解冻**（`T5-UNFREEZE-01`），E/T 18 条已由 `PAY-T5-01` 绑定证据（B4 6/6 SCOPED-PASS）；SPEC-0001 historical v1.7（AC-27 整体 **SCOPED-PASS**，不是 AC-VERIFIED）；`sdd-struct-align-01` historical。
-- **AI**：Phase 1–5/7 done；**6/8/9 partial**；Phase 10 deferred；P3 AI（Turn/Action、版本化 RAG）被 Spec/ADR 门禁阻塞。**2026-11-29 人类决定 `AI-READY-UAT-01`：AI 生产就绪 = UAT；指标适度，无硬门槛；6/8/9 partial 与 hardening #1-5 作观察项。**
+- **AI**：Phase 1–5/7 done；**6/8/9 partial**；Phase 10 deferred；P3 AI（Turn/Action、版本化 RAG）被 Spec/ADR 门禁阻塞。**2026-11-29 人类决定 `AI-READY-UAT-01`：AI 生产就绪 = UAT；指标适度，无硬门槛；6/8/9 partial 与 hardening #1-5 作观察项。** **2026-12-03：AI 模块 Spec/ADR baseline approved（SPEC-0006..0011/ADR-0019..0024）；不等于 P3/Release 完成。**
 - **UAT 可信**：`UAT-TRUST-01`（R2 2/2 PASS）→ `mall-uat` rev 8；权限矩阵落地、`check-ai-mesh.sh` 4/4；AI/RAG 已开（mock+hash）。
 - **AI live drill**：`AI-RAG-LIVE-01`（R3 1/2 PASS）→ UAT crash/restart + build + rollback，hit@5 5/5。
 - **A-B 试点**：`PAY-AC58-CHAIN-01`（R3 code-only，SCOPED-PASS）已记录于 [ab-mode-observation](implementation/ab-mode-observation.md)；R0/R1/R2 待做。

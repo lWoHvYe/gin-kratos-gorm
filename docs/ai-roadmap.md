@@ -1,4 +1,5 @@
 # AI roadmap
+> **2026-12-03 AI module spec baseline**：SPEC-0006..0011 v1.0.0 approved；ADR-0019..0024 Accepted。仅表示 Spec/ADR 基线，不改变本表 Phase 状态，也不代表 P3/Release 已完成。
 
 > **2026-11-29 人类决定（AI-READY-UAT-01）：生产就绪 = UAT。** 本文的“production-ready”以此为口径；>500 docs、真实 embedding/全量真实模型、13/13 benchmark 等不再作为硬门槛；Phase 6/8/9 的 partial 与 ai-hardening #1-5 作为**观察项**，不阻断 UAT。指标按 UAT 适度，不设硬目标；不改变已批准 Spec 的 AC/Release。
 

@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **Proposed（R3 契约 round 2；待审/人类批准）** |
+| Status | **Superseded by ADR-0026（2026-12-03）；不再实现** |
 | Change ID | `PAY-OPS-LOCK-01` |
 | Tier | L2（资金/跨服务并发/权限） |
 | Base | `7453457`（SPEC-0012 草稿） |

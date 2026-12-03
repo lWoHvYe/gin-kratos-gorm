@@ -16,6 +16,7 @@
 - **P0–P3**：P0–P2 基本 done（生产备份/恢复 deferred）；P3-0 done；P3 implementation blocked。
 - **未来计划**：frontend、seckill S4、HA/Ambient、phase-legacy 均有半成品；cost-reduction 已撤回。
 - **未 Release**；9 个 commit 未推送（T5 已合入 origin）。
+- **2026-12-03 Payment 设计状态**：`REFUND-DOMAIN-01`/SPEC-0016/ADR-0026 approved（Order 单一退款写者、Payment 纯执行器）；**代码待实现**；SPEC-0012/0013–0015 refund/settlement 已 historical；ADR-0025 superseded。不是 Release。
 
 ## 1. P0 — 人类/收尾（先做）
 

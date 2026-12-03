@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 	ordersvc "gin-kratos-gorm/internal/services/order"
 
 	"google.golang.org/grpc"
@@ -306,5 +307,169 @@ func TestRefundOrchestratorRealOrderZeroCase(t *testing.T) {
 	}
 	if state != "DONE_ZERO" {
 		t.Fatalf("real case state = %s", state)
+	}
+}
+
+type orderPaymentFake struct {
+	intents []*pb.Intent
+}
+
+func (f *orderPaymentFake) GetIntent(_ context.Context, req *pb.GetIntentRequest, _ ...grpc.CallOption) (*pb.Intent, error) {
+	for _, in := range f.intents {
+		if in.GetPaymentNo() == req.GetPaymentNo() {
+			return in, nil
+		}
+	}
+	return nil, apperr.NotFound("intent not found")
+}
+func (f *orderPaymentFake) ListOrderIntents(_ context.Context, _ *pb.ListOrderIntentsRequest, _ ...grpc.CallOption) (*pb.IntentList, error) {
+	return &pb.IntentList{Intents: f.intents}, nil
+}
+func (f *orderPaymentFake) GetRefundByKey(context.Context, *pb.GetRefundByKeyRequest, ...grpc.CallOption) (*pb.Refund, error) {
+	return nil, apperr.NotFound("refund not found")
+}
+func (f *orderPaymentFake) RefundBatch(context.Context, *pb.RefundBatchRequest, ...grpc.CallOption) (*pb.RefundBatchReply, error) {
+	return nil, apperr.Unavailable("not configured", nil)
+}
+func (f *orderPaymentFake) Refund(context.Context, *pb.RefundRequest, ...grpc.CallOption) (*pb.Empty, error) {
+	return nil, apperr.Unavailable("not configured", nil)
+}
+
+func newRealOrderCase(t *testing.T, db *sql.DB, paymentNo string, captured int64) (*ordersvc.Service, *realOrderCaseClient) {
+	t.Helper()
+	applyOrderRefundCaseSchema(t, db)
+	osvc := ordersvc.New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	osvc.EnableSettlementClients(&orderPaymentFake{intents: []*pb.Intent{{
+		PaymentNo: paymentNo, Status: "SUCCEEDED", AmountCent: captured, CapturedCent: captured,
+	}}}, nil)
+	return osvc, &realOrderCaseClient{svc: osvc}
+}
+
+func TestRefundOrchestratorRealOrderPositiveCase(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &fakeOrderService{order: &pb.Order{
+		OrderNo: "ORD-AS", UserId: 1, Status: "PAID", PaidCent: 1000, RefundState: "NONE",
+		SettlementPaymentNo: "PAY-1",
+		Items:               []*pb.OrderItem{{SkuId: 1, Quantity: 1, LineNo: 1, GroupNo: "G1", PriceCent: 600, LinePaidCent: 600, UnitPaidCent: 600, WarehouseId: 1}},
+	}}
+	payment := &fakePaymentService{captured: 1000}
+	_, cases := newRealOrderCase(t, db, "PAY-1", 1000)
+	svc := NewWithOptions(db, nil, payment, &fakeInventoryService{}, order,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Options{RefundOrchestratorEnabled: true, RefundCases: cases})
+	as, err := svc.CreateAfterSale(context.Background(), &pb.CreateAfterSaleRequest{
+		OrderNo: "ORD-AS", UserId: 1, Type: typeRefundOnly, AmountCent: 600, Reason: "test",
+		Items: []*pb.AfterSaleItem{{SkuId: 1, Quantity: 1, LineNo: 1, GroupNo: "G1"}},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := svc.Approve(context.Background(), &pb.ApproveRequest{AfterSaleNo: as.GetAfterSaleNo(), Approved: true}); err != nil {
+		t.Fatalf("approve: %v", err)
+	}
+	if _, err := svc.Refund(context.Background(), &pb.RefundAfterSaleRequest{AfterSaleNo: as.GetAfterSaleNo()}); err != nil {
+		t.Fatalf("refund: %v", err)
+	}
+	if payment.refundCalls != 0 {
+		t.Fatalf("direct payment = %d", payment.refundCalls)
+	}
+	var state string
+	var amount int64
+	if err := db.QueryRow(`SELECT state, amount_cent FROM refund_cases WHERE case_id=?`, as.GetAfterSaleNo()).Scan(&state, &amount); err != nil {
+		t.Fatalf("load case: %v", err)
+	}
+	if state != "REQUESTED" || amount != 600 {
+		t.Fatalf("case = %s/%d", state, amount)
+	}
+	var alloc int64
+	if err := db.QueryRow(`SELECT SUM(amount_cent) FROM refund_allocations WHERE case_id=?`, as.GetAfterSaleNo()).Scan(&alloc); err != nil {
+		t.Fatal(err)
+	}
+	if alloc != 600 {
+		t.Fatalf("allocation = %d", alloc)
+	}
+	if _, err := cases.svc.AdmissionResult(context.Background(), as.GetAfterSaleNo(), "PRE"); err != nil {
+		t.Fatalf("admission: %v", err)
+	}
+	if _, err := cases.svc.ExecuteRefundCase(context.Background(), as.GetAfterSaleNo()); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if err := db.QueryRow(`SELECT state FROM refund_cases WHERE case_id=?`, as.GetAfterSaleNo()).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "EXECUTING" {
+		t.Fatalf("case state = %s", state)
+	}
+	if payment.refundCalls != 0 {
+		t.Fatalf("direct payment after execute = %d", payment.refundCalls)
+	}
+}
+
+func TestRefundOrchestratorRealOrderZeroShortage(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &fakeZeroOrderService{order: zeroTestOrder(), db: db, s19: map[string]*pb.AdmitRefundReply{}}
+	_, cases := newRealOrderCase(t, db, "PAY-ZERO", 0)
+	svc := NewWithOptions(db, nil, &fakePaymentService{captured: 0}, &fakeInventoryService{}, order,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Options{RefundOrchestratorEnabled: true, RefundCases: cases})
+	event := shortageResolvedEvent{OrderNo: "ORD-ZERO", GroupNo: "G1", Status: shortageResolved, Resolution: "REFUND",
+		Items: []struct {
+			LineNo   int32 `json:"line_no"`
+			SkuID    int64 `json:"sku_id"`
+			Quantity int32 `json:"quantity"`
+		}{{LineNo: 1, SkuID: 1, Quantity: 1}}}
+	if err := svc.createSystemRefund(context.Background(), event); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	var afterSaleNo string
+	if err := db.QueryRow(`SELECT after_sale_no FROM after_sales WHERE order_no='ORD-ZERO'`).Scan(&afterSaleNo); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.processRefundTask(context.Background(), afterSaleNo); err != nil {
+		t.Fatalf("worker: %v", err)
+	}
+	var state string
+	if err := db.QueryRow(`SELECT state FROM refund_cases WHERE case_id=?`, afterSaleNo).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "DONE_ZERO" {
+		t.Fatalf("state = %s", state)
+	}
+}
+
+func TestRefundOrchestratorRealOrderPositiveShortage(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &fakeOrderService{order: positiveTestOrder(), db: db}
+	payment := &fakePaymentService{captured: 1000}
+	_, cases := newRealOrderCase(t, db, "PAY-1", 1000)
+	svc := NewWithOptions(db, nil, payment, &fakeInventoryService{}, order,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Options{RefundOrchestratorEnabled: true, RefundCases: cases})
+	event := shortageResolvedEvent{OrderNo: "ORD-POS", GroupNo: "G1", Status: shortageResolved, Resolution: "REFUND",
+		Items: []struct {
+			LineNo   int32 `json:"line_no"`
+			SkuID    int64 `json:"sku_id"`
+			Quantity int32 `json:"quantity"`
+		}{{LineNo: 1, SkuID: 1, Quantity: 1}}}
+	if err := svc.createSystemRefund(context.Background(), event); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	var afterSaleNo string
+	if err := db.QueryRow(`SELECT after_sale_no FROM after_sales WHERE order_no='ORD-POS' AND source='system'`).Scan(&afterSaleNo); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.processRefundTask(context.Background(), afterSaleNo); err != nil {
+		t.Fatalf("worker: %v", err)
+	}
+	if payment.refundCalls != 0 {
+		t.Fatalf("direct payment = %d", payment.refundCalls)
+	}
+	var state string
+	var amount int64
+	if err := db.QueryRow(`SELECT state, amount_cent FROM refund_cases WHERE case_id=?`, afterSaleNo).Scan(&state, &amount); err != nil {
+		t.Fatalf("case: %v", err)
+	}
+	if state != "REQUESTED" || amount <= 0 {
+		t.Fatalf("case = %s/%d", state, amount)
 	}
 }

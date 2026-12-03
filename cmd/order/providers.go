@@ -121,10 +121,11 @@ func provideDTMClient(cfg *config.Config) *dtm.Client {
 
 func provideOrderService(cfg *config.Config, database *sql.DB, client *mq.Client, logger *slog.Logger, dtmClient *dtm.Client, pricing pb.PricingServiceClient, inventory pb.InventoryServiceClient, promotion pb.PromotionServiceClient, payments pb.PaymentServiceClient, fulfillment pb.FulfillmentServiceClient) *order.Service {
 	svc := order.NewWithOptions(database, client, logger, dtmClient, pricing, inventory, promotion, order.Options{
-		WarehouseSplitEnabled: cfg.WarehouseSplitEnabled,
-		ShortageCaseEnabled:   cfg.ShortageCaseEnabled,
-		RequireInventory:      true,
-		RefundOpsTokens:       newRefundOpsTokenParser(cfg),
+		WarehouseSplitEnabled:     cfg.WarehouseSplitEnabled,
+		ShortageCaseEnabled:       cfg.ShortageCaseEnabled,
+		RequireInventory:          true,
+		RefundOpsTokens:           newRefundOpsTokenParser(cfg),
+		RefundOrchestratorEnabled: os.Getenv("REFUND_ORCHESTRATOR_ENABLED") == "true",
 	})
 	svc.EnableSettlementClients(payments, fulfillment)
 	return svc

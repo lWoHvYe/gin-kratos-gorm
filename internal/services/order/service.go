@@ -61,16 +61,17 @@ type Service struct {
 	pb.UnimplementedRefundOpsServiceServer
 	pb.UnimplementedRefundCaseServiceServer
 
-	db              *sql.DB
-	mq              *mq.Client
-	log             *slog.Logger
-	dtm             *dtm.Client
-	pricing         pricingPort
-	inventory       inventoryPort
-	payments        paymentPort
-	fulfillment     fulfillmentPort
-	promotion       pb.PromotionServiceClient
-	refundOpsTokens RefundOpsTokenParser
+	db                        *sql.DB
+	mq                        *mq.Client
+	log                       *slog.Logger
+	dtm                       *dtm.Client
+	pricing                   pricingPort
+	inventory                 inventoryPort
+	payments                  paymentPort
+	refundOrchestratorEnabled bool
+	fulfillment               fulfillmentPort
+	promotion                 pb.PromotionServiceClient
+	refundOpsTokens           RefundOpsTokenParser
 
 	inventoryDTM          string
 	orderDTM              string
@@ -101,6 +102,8 @@ type Options struct {
 	// RefundOpsTokens authenticates the refund-ops admin RPCs. Nil means the
 	// admin surface is closed (fail-closed).
 	RefundOpsTokens RefundOpsTokenParser
+	// RefundOrchestratorEnabled routes TCC/legacy callers through RefundCase.
+	RefundOrchestratorEnabled bool
 }
 
 // RefundOpsClaims is the authenticated actor for the refund-ops admin RPCs.
@@ -127,20 +130,21 @@ func NewWithOptions(database *sql.DB, client *mq.Client, logger *slog.Logger, dt
 		logger = slog.Default()
 	}
 	return &Service{
-		warehouseSplitEnabled: opts.WarehouseSplitEnabled,
-		shortageCaseEnabled:   opts.ShortageCaseEnabled,
-		requireInventory:      opts.RequireInventory,
-		db:                    database,
-		mq:                    client,
-		log:                   logger,
-		dtm:                   dtmClient,
-		refundOpsTokens:       opts.RefundOpsTokens,
-		pricing:               pricing,
-		inventory:             inventory,
-		promotion:             promotion,
-		inventoryDTM:          strings.TrimRight(env("INVENTORY_DTM_URL", defaultInventoryDTMURL), "/"),
-		orderDTM:              strings.TrimRight(env("ORDER_DTM_URL", defaultOrderDTMURL), "/"),
-		now:                   time.Now,
+		warehouseSplitEnabled:     opts.WarehouseSplitEnabled,
+		shortageCaseEnabled:       opts.ShortageCaseEnabled,
+		requireInventory:          opts.RequireInventory,
+		db:                        database,
+		mq:                        client,
+		log:                       logger,
+		dtm:                       dtmClient,
+		refundOpsTokens:           opts.RefundOpsTokens,
+		refundOrchestratorEnabled: opts.RefundOrchestratorEnabled,
+		pricing:                   pricing,
+		inventory:                 inventory,
+		promotion:                 promotion,
+		inventoryDTM:              strings.TrimRight(env("INVENTORY_DTM_URL", defaultInventoryDTMURL), "/"),
+		orderDTM:                  strings.TrimRight(env("ORDER_DTM_URL", defaultOrderDTMURL), "/"),
+		now:                       time.Now,
 	}
 }
 

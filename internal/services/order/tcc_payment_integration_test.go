@@ -689,3 +689,51 @@ func TestTccRefundBatchRefusesNonAdmittedBatch(t *testing.T) {
 
 // Compile-time guard: the fake used by this file must satisfy the C-04 port.
 var _ paymentPort = (*fakePaymentPort)(nil)
+
+func TestTccOrchestratorCreatesChildCasesWithoutRefundBatch(t *testing.T) {
+	db := orderTestDB(t)
+	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
+	payments := &fakePaymentPort{captured: 10000}
+	svc := tccTestService(t, db, payments)
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-CASE-OK", 10000, 10000, 0, 0, "PAY-CASE-OK")
+	seedTccGroup(t, db, "ORD-CASE-OK", "G1", 1, 0)
+	seedTccGroup(t, db, "ORD-CASE-OK", "G2", 2, 0)
+	seedTccLine(t, db, "ORD-CASE-OK", 1, "G1", 6000)
+	seedTccLine(t, db, "ORD-CASE-OK", 2, "G2", 4000)
+	if _, err := svc.TccCancelMarkPaid(ctx, &pb.TccPaymentRequest{
+		OrderNo: "ORD-CASE-OK", PaymentNo: "PAY-CASE-OK", PaidCent: 10000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(payments.batchCalls) != 0 {
+		t.Fatalf("RefundBatch calls = %d", len(payments.batchCalls))
+	}
+	batch := loadTccBatchRow(t, db, "ORD-CASE-OK", "PAY-CASE-OK")
+	if batch.State != refundBatchPaying {
+		t.Fatalf("batch = %s", batch.State)
+	}
+	var count, total int64
+	if err := db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(amount_cent),0) FROM refund_cases
+		WHERE kind='TCC_GROUP' AND order_no='ORD-CASE-OK'`).Scan(&count, &total); err != nil {
+		t.Fatal(err)
+	}
+	if count != 2 || total != 10000 {
+		t.Fatalf("child cases = %d/%d", count, total)
+	}
+	var admitted, alloc int64
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_cases WHERE kind='TCC_GROUP' AND order_no='ORD-CASE-OK' AND state='ADMITTED'`).Scan(&admitted); err != nil {
+		t.Fatal(err)
+	}
+	if admitted != 2 {
+		t.Fatalf("admitted = %d", admitted)
+	}
+	if err := db.QueryRow(`SELECT COALESCE(SUM(amount_cent),0) FROM refund_allocations WHERE case_id LIKE ?`, batch.BatchID+":%").Scan(&alloc); err != nil {
+		t.Fatal(err)
+	}
+	if alloc != 10000 {
+		t.Fatalf("alloc = %d", alloc)
+	}
+}

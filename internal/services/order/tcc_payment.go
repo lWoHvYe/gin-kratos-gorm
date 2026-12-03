@@ -304,6 +304,12 @@ func (s *Service) payTccBatch(ctx context.Context, orderNo, paymentNo string) er
 			RefundId: application.RefundID, AmountCent: application.AmountCent,
 		})
 	}
+	if s.refundOrchestratorEnabled {
+		if err := s.submitTccGroupCases(ctx, batch, pre.Pending); err != nil {
+			return err
+		}
+		return nil
+	}
 	request := &pb.RefundBatchRequest{
 		PaymentNo:         batch.PaymentNo,
 		BatchId:           batch.BatchID,
@@ -326,6 +332,36 @@ func (s *Service) payTccBatch(ctx context.Context, orderNo, paymentNo string) er
 	// The payment.refunded events close the ledger; a lost event is repaired by
 	// the GetRefundByKey preflight on the next retry. Never mark DONE here.
 	return s.convergeTccBatch(ctx, batch.BatchID)
+}
+
+func (s *Service) submitTccGroupCases(ctx context.Context, batch *tccRefundBatch, pending []*tccRefundAssessment) error {
+	groups := make([]*pb.TCCBatchGroup, 0, len(pending))
+	for _, assessment := range pending {
+		app := assessment.Candidate.Application
+		groups = append(groups, &pb.TCCBatchGroup{
+			GroupNo: app.GroupNo, PaymentNo: batch.PaymentNo,
+			RefundId: app.RefundID, AmountCent: app.AmountCent,
+		})
+	}
+	if _, err := s.CreateTCCBatch(ctx, &pb.TCCBatchCreateRequest{
+		BatchId: batch.BatchID, OrderNo: batch.OrderNo, Source: "tcc", Groups: groups,
+	}); err != nil {
+		return err
+	}
+	for _, assessment := range pending {
+		app := assessment.Candidate.Application
+		caseID := batch.BatchID + ":" + app.GroupNo
+		existing, err := s.LoadRefundCase(ctx, caseID)
+		if err != nil {
+			return err
+		}
+		if existing.State == refundCaseRequested {
+			if _, err := s.AdmissionResult(ctx, caseID, refundCaseAdmissionResult(app.AdmissionResult)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // planTccRefundCandidates validates EVERY group before any remote call. A

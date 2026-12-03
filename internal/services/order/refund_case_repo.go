@@ -258,6 +258,22 @@ func (s *Service) ResolveLegacyRefundPayment(ctx context.Context, caseID, paymen
 	return c, nil
 }
 
+// refundCaseAdmissionResult maps Order's long admission results onto the case
+// contract (PRE/POST/REVIEW_REQUIRED). Without this, a real AdmitRefund reply
+// (PRE_SHIP_REVOKED/POST_SHIP_ALLOWED) would never transition the case.
+func refundCaseAdmissionResult(result string) string {
+	switch result {
+	case refundResultPre:
+		return "PRE"
+	case refundResultPost:
+		return "POST"
+	case refundReviewRequired:
+		return "REVIEW_REQUIRED"
+	default:
+		return result
+	}
+}
+
 // bindRefundCaseAdmissionTx materializes the admission result onto the case by
 // refund_id. It is called inside the admission transaction; the authority is
 // order_refund_admissions.
@@ -265,8 +281,9 @@ func bindRefundCaseAdmissionTx(ctx context.Context, tx *sql.Tx, refundID, result
 	if strings.TrimSpace(refundID) == "" {
 		return nil
 	}
+	mapped := refundCaseAdmissionResult(result)
 	target := ""
-	switch result {
+	switch mapped {
 	case "PRE", "POST":
 		target = refundCaseAdmitted
 	case refundReviewRequired:
@@ -280,7 +297,7 @@ func bindRefundCaseAdmissionTx(ctx context.Context, tx *sql.Tx, refundID, result
 		}
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE refund_cases
-		SET admission_result = ?, updated_at = NOW(3) WHERE refund_id = ?`, result, refundID); err != nil {
+		SET admission_result = ?, updated_at = NOW(3) WHERE refund_id = ?`, mapped, refundID); err != nil {
 		return apperr.Internal("bind refund case admission", err)
 	}
 	return nil

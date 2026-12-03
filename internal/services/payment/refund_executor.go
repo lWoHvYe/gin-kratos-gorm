@@ -1,0 +1,113 @@
+package payment
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"gin-kratos-gorm/internal/platform/apperr"
+	"gin-kratos-gorm/internal/platform/events"
+	"gin-kratos-gorm/internal/platform/id"
+	"gin-kratos-gorm/internal/platform/outbox"
+)
+
+const topicRefundExecuted = "shop.refund.executed.v1"
+
+// RefundCaseCommand is the Order→Payment executor command (SPEC-0016).
+type RefundCaseCommand struct {
+	CaseID      string
+	OrderNo     string
+	CommandID   string
+	Reason      string
+	Allocations []RefundCaseAllocation
+}
+
+type RefundCaseAllocation struct {
+	PaymentNo  string
+	AmountCent int64
+}
+
+// ExecuteRefundCase executes all allocations in one Payment transaction. It is
+// all-or-none and idempotent by (case_id, command_id); it never touches the
+// Order case lifecycle.
+func (s *Service) ExecuteRefundCase(ctx context.Context, cmd RefundCaseCommand) error {
+	if strings.TrimSpace(cmd.CaseID) == "" || strings.TrimSpace(cmd.OrderNo) == "" || strings.TrimSpace(cmd.CommandID) == "" {
+		return apperr.Invalid("case_id, order_no and command_id are required")
+	}
+	if len(cmd.Allocations) == 0 {
+		return apperr.Invalid("allocations are required")
+	}
+	var total int64
+	for _, a := range cmd.Allocations {
+		if strings.TrimSpace(a.PaymentNo) == "" || a.AmountCent <= 0 {
+			return apperr.Invalid("allocation requires payment_no and positive amount")
+		}
+		total += a.AmountCent
+	}
+	r := newRepo(s.db)
+	now := s.now()
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		var state string
+		err := tx.QueryRowContext(ctx, `SELECT state FROM payment_refund_executions
+			WHERE case_id = ? AND command_id = ?`, cmd.CaseID, cmd.CommandID).Scan(&state)
+		if err == nil {
+			if state == "SUCCEEDED" {
+				return nil
+			}
+			return apperr.Conflict("REFUND_EXECUTION_NOT_RETRYABLE: " + state)
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return apperr.Internal("load refund execution", err)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO payment_refund_executions
+			(execution_id, case_id, command_id, state, attempts) VALUES (?,?,?,?,1)`,
+			id.New("RFX"), cmd.CaseID, cmd.CommandID, "PENDING"); err != nil {
+			return apperr.Internal("create refund execution", err)
+		}
+		for _, a := range cmd.Allocations {
+			in, err := r.intentByNo(ctx, tx, a.PaymentNo, true)
+			if errors.Is(err, sql.ErrNoRows) {
+				return apperr.NotFound("payment intent not found: " + a.PaymentNo)
+			}
+			if err != nil {
+				return err
+			}
+			if in.Status != statusSucceeded && in.Status != statusPartiallyRefunded {
+				return apperr.Failed(fmt.Sprintf("payment intent %s is %s; only captured payments can be refunded", a.PaymentNo, in.Status))
+			}
+			captured := capturedCent(in)
+			if in.RefundedCent+a.AmountCent > captured {
+				return apperr.Invalid("%s", fmt.Sprintf("refund amount %d exceeds remaining %d for %s", a.AmountCent, captured-in.RefundedCent, a.PaymentNo))
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO payment_refunds
+				(refund_no, case_id, command_id, payment_no, amount_cent)
+				VALUES (?,?,?,?,?)`, id.New("RFD"), cmd.CaseID, cmd.CommandID, a.PaymentNo, a.AmountCent); err != nil {
+				return apperr.Internal("insert payment refund fact", err)
+			}
+			totalRefunded := in.RefundedCent + a.AmountCent
+			if err := r.updateIntentRefund(ctx, tx, a.PaymentNo, totalRefunded,
+				refundedIntentStatus(totalRefunded, captured), now); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE payment_refund_executions
+			SET state = 'SUCCEEDED', updated_at = NOW(3) WHERE case_id = ? AND command_id = ?`,
+			cmd.CaseID, cmd.CommandID); err != nil {
+			return apperr.Internal("complete refund execution", err)
+		}
+		payload, err := json.Marshal(events.RefundCaseEvent{
+			CaseID: cmd.CaseID, OrderNo: cmd.OrderNo, CommandID: cmd.CommandID, State: "SUCCEEDED",
+		})
+		if err != nil {
+			return apperr.Internal("encode refund executed", err)
+		}
+		return outbox.Append(ctx, tx, outbox.Event{
+			Topic: topicRefundExecuted, AggregateType: "refund_case", AggregateID: cmd.CaseID,
+			EventType: "refund.executed", Payload: payload,
+		})
+	})
+	return err
+}

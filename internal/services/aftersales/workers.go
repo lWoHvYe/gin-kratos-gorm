@@ -497,11 +497,25 @@ func (s *Service) processRefundTask(ctx context.Context, afterSaleNo string) err
 	// Refund admission is a remote Order call; do it before opening the local
 	// line-ledger transaction. It is idempotent by after_sale_no, so the
 	// ordinary Refund path and this worker converge on one admission result.
+	orchestrated := s.refundOrchestratorEnabled && s.refundCases != nil
 	if s.orders != nil {
 		admissionReq, aerr := s.refundAdmissionRequest(ctx, afterSaleNo, row, groupNo)
 		if aerr != nil {
 			s.releaseRefundTask(ctx, afterSaleNo, owner, aerr)
 			return aerr
+		}
+		if orchestrated && admissionReq.GetAmountCent() > 0 {
+			if _, err := s.refundCases.SubmitCase(ctx, &pb.RefundCaseSubmitRequest{
+				CaseId: afterSaleNo, RefundId: afterSaleNo, Kind: "AFTERSALE",
+				OrderNo: row.orderNo, Source: "aftersale", AmountCent: admissionReq.GetAmountCent(),
+				Items: []*pb.RefundCaseItem{{
+					ItemId: afterSaleNo + ":item", RefundId: afterSaleNo,
+					GroupNo: groupNo, AmountCent: admissionReq.GetAmountCent(),
+				}},
+			}); err != nil {
+				s.releaseRefundTask(ctx, afterSaleNo, owner, err)
+				return apperr.Unavailable("submit refund case", err)
+			}
 		}
 		if _, err := s.orders.AdmitRefund(ctx, admissionReq); err != nil {
 			if reason, review := refundReviewReason(err); review {
@@ -611,6 +625,34 @@ func (s *Service) processRefundTask(ctx context.Context, afterSaleNo string) err
 		if freightCent < 0 {
 			freightCent = 0
 		}
+	}
+	if orchestrated {
+		refundsJSON, jerr := json.Marshal(refunds)
+		if jerr != nil {
+			return apperr.Internal("encode pending refund breakdown", jerr)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO after_sale_refund_cases
+			(after_sale_no, case_id, state, refund_cent, goods_cent, freight_cent, rule_id, refunds_json)
+			VALUES (?, ?, 'PENDING', ?, ?, ?, ?, ?)
+			ON DUPLICATE KEY UPDATE case_id=VALUES(case_id), state='PENDING',
+			 refund_cent=VALUES(refund_cent), goods_cent=VALUES(goods_cent),
+			 freight_cent=VALUES(freight_cent), rule_id=VALUES(rule_id), refunds_json=VALUES(refunds_json)`,
+			afterSaleNo, afterSaleNo, refundCent, goodsCent, freightCent, ruleID, refundsJSON); err != nil {
+			return apperr.Internal("persist pending refund breakdown", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE after_sales SET status = ?, version = version + 1 WHERE id = ?`,
+			statusRefunding, current.id); err != nil {
+			return apperr.Internal("mark after sale awaiting refund case", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
+			SET status = ?, last_error = ?, lease_owner = ?, lease_until = DATE_ADD(NOW(3), INTERVAL 24 HOUR), updated_at = NOW(3)
+			WHERE after_sale_no = ?`, taskProcessing, "awaiting refund case", owner, afterSaleNo); err != nil {
+			return apperr.Internal("mark refund task awaiting case", err)
+		}
+		if err := tx.Commit(); err != nil {
+			return apperr.Internal("commit waiting refund case", err)
+		}
+		return nil
 	}
 	reply, err := s.payments.RefundOrder(ctx, &pb.RefundOrderRequest{
 		OrderNo: current.orderNo, AmountCent: refundCent, Reason: "after-sale " + afterSaleNo,

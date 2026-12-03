@@ -78,12 +78,14 @@ const aggregateAfterSale = "after_sale"
 type Service struct {
 	pb.UnimplementedRefundTaskCommandServiceServer
 	pb.UnimplementedAfterSalesServiceServer
-	db        *sql.DB
-	mq        *mq.Client
-	payments  pb.PaymentServiceClient
-	inventory pb.InventoryServiceClient
-	orders    pb.OrderServiceClient
-	log       *slog.Logger
+	db                        *sql.DB
+	mq                        *mq.Client
+	payments                  pb.PaymentServiceClient
+	inventory                 pb.InventoryServiceClient
+	orders                    pb.OrderServiceClient
+	refundCases               pb.RefundCaseServiceClient
+	refundOrchestratorEnabled bool
+	log                       *slog.Logger
 	// freightResponsibilityEnabled gates responsibility/holds; off keeps the
 	// legacy unshipped-full/otherwise-none behavior.
 	freightResponsibilityEnabled bool
@@ -92,6 +94,8 @@ type Service struct {
 // Options gates ADR 0005 §13.1 behavior.
 type Options struct {
 	FreightResponsibilityEnabled bool
+	RefundOrchestratorEnabled    bool
+	RefundCases                  pb.RefundCaseServiceClient
 }
 
 func New(db *sql.DB, client *mq.Client, payments pb.PaymentServiceClient, inventory pb.InventoryServiceClient, orders pb.OrderServiceClient, logger *slog.Logger) *Service {
@@ -101,6 +105,8 @@ func New(db *sql.DB, client *mq.Client, payments pb.PaymentServiceClient, invent
 func NewWithOptions(db *sql.DB, client *mq.Client, payments pb.PaymentServiceClient, inventory pb.InventoryServiceClient, orders pb.OrderServiceClient, logger *slog.Logger, opts Options) *Service {
 	return &Service{
 		db: db, mq: client, payments: payments, inventory: inventory, orders: orders, log: logger,
+		refundCases:                  opts.RefundCases,
+		refundOrchestratorEnabled:    opts.RefundOrchestratorEnabled,
 		freightResponsibilityEnabled: opts.FreightResponsibilityEnabled,
 	}
 }

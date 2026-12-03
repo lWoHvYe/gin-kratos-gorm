@@ -79,8 +79,11 @@ func main() {
 	}
 	defer func() { _ = orderConn.Close() }()
 	orders := pb.NewOrderServiceClient(orderConn)
+	refundCases := pb.NewRefundCaseServiceClient(orderConn)
 	svc := aftersales.NewWithOptions(database, client, payments, inventory, orders, logger, aftersales.Options{
 		FreightResponsibilityEnabled: cfg.FreightResponsibilityEnabled,
+		RefundOrchestratorEnabled:    os.Getenv("REFUND_ORCHESTRATOR_ENABLED") == "true",
+		RefundCases:                  refundCases,
 	})
 	workers.Go(func(ctx context.Context) { aftersales.RunShortageConsumer(ctx, client, svc, logger) })
 	workers.Go(func(ctx context.Context) { aftersales.RunDisputeConsumer(ctx, client, svc, logger) })

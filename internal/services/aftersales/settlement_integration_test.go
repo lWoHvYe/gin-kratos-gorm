@@ -45,7 +45,7 @@ func afterSaleTestDB(t *testing.T) *sql.DB {
 	t.Cleanup(func() { _ = db.Close() })
 	for _, table := range []string{"after_sale_items", "after_sale_restock_tasks", "after_sale_line_ledger",
 		"after_sale_refund_breakdowns", "restock_exception_authorizations", "after_sale_freight_holds",
-		"after_sale_legacy_amount_adjustments", "after_sale_refund_tasks", "after_sale_amount_versions",
+		"after_sale_legacy_amount_adjustments", "after_sale_refund_tasks", "after_sale_refund_cases", "after_sale_amount_versions",
 		"after_sale_amount_ledger", "after_sale_logs", "after_sales", "outbox_events"} {
 		if _, err := db.Exec("DROP TABLE IF EXISTS " + table); err != nil {
 			t.Fatal(err)
@@ -115,6 +115,13 @@ func afterSaleTestDB(t *testing.T) *sql.DB {
 			lease_owner VARCHAR(128) NOT NULL DEFAULT '', lease_until DATETIME(3) NULL,
 			created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 			updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3))`,
+		`CREATE TABLE IF NOT EXISTS after_sale_refund_cases (
+			after_sale_no VARCHAR(64) NOT NULL PRIMARY KEY, case_id VARCHAR(160) NOT NULL,
+			state VARCHAR(16) NOT NULL DEFAULT 'PENDING', refund_cent BIGINT NOT NULL,
+			goods_cent BIGINT NOT NULL, freight_cent BIGINT NOT NULL, rule_id VARCHAR(64) NOT NULL DEFAULT '',
+			refunds_json JSON NOT NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+			updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+			KEY idx_refund_case_pending (state, updated_at))`,
 		`CREATE TABLE IF NOT EXISTS after_sale_line_ledger (
 			order_no VARCHAR(64) NOT NULL, line_no INT NOT NULL,
 			refunded_quantity BIGINT NOT NULL DEFAULT 0, refunded_amount_cent BIGINT NOT NULL DEFAULT 0,
@@ -166,7 +173,7 @@ func afterSaleTestDB(t *testing.T) *sql.DB {
 			t.Fatalf("create after-sales test table: %v", err)
 		}
 	}
-	for _, table := range []string{"after_sale_restock_tasks", "after_sale_refund_tasks", "after_sale_amount_versions",
+	for _, table := range []string{"after_sale_restock_tasks", "after_sale_refund_tasks", "after_sale_refund_cases", "after_sale_amount_versions",
 		"after_sale_amount_ledger", "after_sale_line_ledger", "after_sale_refund_breakdowns",
 		"after_sale_freight_holds", "after_sale_legacy_amount_adjustments",
 		"restock_exception_authorizations", "after_sale_items", "after_sale_logs", "after_sales", "outbox_events"} {

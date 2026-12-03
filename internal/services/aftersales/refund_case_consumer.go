@@ -10,6 +10,7 @@ import (
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/consumer"
 	"gin-kratos-gorm/internal/platform/mq"
+	"gin-kratos-gorm/internal/platform/outbox"
 
 	"github.com/nats-io/nats.go"
 )
@@ -60,10 +61,10 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 		return apperr.Internal("begin refund case result", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	var status string
+	var status, orderNo string
 	var effective int64
-	if err := tx.QueryRowContext(ctx, `SELECT status, effective_amount_cent FROM after_sales
-		WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo).Scan(&status, &effective); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT status, effective_amount_cent, order_no FROM after_sales
+		WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo).Scan(&status, &effective, &orderNo); err != nil {
 		if err == sql.ErrNoRows {
 			return apperr.NotFound("after sale not found")
 		}
@@ -78,9 +79,54 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 		if len(refundNos) > 0 {
 			refundNo = refundNos[0]
 		}
+		refundCent := effective
+		var pendingState string
+		var pendingRefund, goods, freight int64
+		var ruleID string
+		var refundsJSON []byte
+		err := tx.QueryRowContext(ctx, `SELECT state, refund_cent, goods_cent, freight_cent, rule_id, refunds_json
+			FROM after_sale_refund_cases WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo).
+			Scan(&pendingState, &pendingRefund, &goods, &freight, &ruleID, &refundsJSON)
+		if err != nil && err != sql.ErrNoRows {
+			return apperr.Internal("load pending refund breakdown", err)
+		}
+		if err == nil && pendingState == "PENDING" {
+			refundCent = pendingRefund
+			var refunds []lineRefund
+			if uerr := json.Unmarshal(refundsJSON, &refunds); uerr != nil {
+				return apperr.Internal("decode pending refund breakdown", uerr)
+			}
+			for _, refund := range refunds {
+				if refund.LineNo <= 0 {
+					continue
+				}
+				if err := s.recordLineRefundTx(ctx, tx, orderNo, refund); err != nil {
+					return err
+				}
+				if err := s.clearPendingLineTx(ctx, tx, orderNo, refund.LineNo, refund.Quantity); err != nil {
+					return err
+				}
+				payload, _ := json.Marshal(map[string]any{
+					"after_sale_no": afterSaleNo, "order_no": orderNo, "line_no": refund.LineNo,
+					"quantity": refund.Quantity, "refunded_amount_cent": refund.AmountCent,
+				})
+				if err := outbox.Append(ctx, tx, outbox.Event{
+					Topic: "shop.aftersale.line_refunded.v1", AggregateType: "after_sale",
+					AggregateID: afterSaleNo, EventType: "aftersale.line_refunded", Payload: payload,
+				}); err != nil {
+					return apperr.Internal("append line refunded from case", err)
+				}
+			}
+			if err := s.recordRefundBreakdownTx(ctx, tx, afterSaleNo, goods, freight, ruleID); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_cases SET state='APPLIED' WHERE after_sale_no=?`, afterSaleNo); err != nil {
+				return apperr.Internal("apply pending refund breakdown", err)
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sales
 			SET status = ?, refund_no = ?, refunded_cent = ?, amount_state = ?, version = version + 1
-			WHERE after_sale_no = ?`, statusRefunded, refundNo, effective, amountConsumed, afterSaleNo); err != nil {
+			WHERE after_sale_no = ?`, statusRefunded, refundNo, refundCent, amountConsumed, afterSaleNo); err != nil {
 			return apperr.Internal("mark after sale refunded from case", err)
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
@@ -89,6 +135,9 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 			return apperr.Internal("complete refund task from case", err)
 		}
 	case "FAILED_PERMANENT", "FAILED":
+		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_cases SET state='FAILED' WHERE after_sale_no=?`, afterSaleNo); err != nil {
+			return apperr.Internal("fail pending refund breakdown", err)
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
 			SET status = ?, last_error = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
 			WHERE after_sale_no = ?`, taskFailed, "refund case failed permanently", afterSaleNo); err != nil {

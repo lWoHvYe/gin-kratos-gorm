@@ -27,13 +27,13 @@ func TestReviewCommandApproveExecute(t *testing.T) {
 	reviewCase(t, svc, "RV1", 100)
 	cmd := &RefundReviewCommand{CommandID: "CMD1", CaseID: "RV1", Action: "REARM", AmountCent: 100,
 		OperatorID: 10, Ticket: "RVW:RV1", ExpiresAt: time.Now().Add(time.Hour)}
-	if err := svc.CreateReviewCommand(ctx, cmd); err != nil {
+	if err := svc.CreateRefundReviewCommand(ctx, cmd); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.ApproveReviewCommand(ctx, "CMD1", 20); err != nil {
+	if err := svc.ApproveRefundReviewCommand(ctx, "CMD1", 20); err != nil {
 		t.Fatal(err)
 	}
-	c, err := svc.ExecuteReviewCommand(ctx, "CMD1", 10)
+	c, err := svc.ExecuteRefundReviewCommand(ctx, "CMD1", 10)
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -49,22 +49,22 @@ func TestReviewCommandHighAmountSecondApproval(t *testing.T) {
 	reviewCase(t, svc, "RV2", 100000)
 	cmd := &RefundReviewCommand{CommandID: "CMD2", CaseID: "RV2", Action: "ABANDON", AmountCent: 100000,
 		OperatorID: 10, Ticket: "RVW:RV2", OwnerApprovalRef: "OWNER", ExpiresAt: time.Now().Add(time.Hour)}
-	if err := svc.CreateReviewCommand(ctx, cmd); err != nil {
+	if err := svc.CreateRefundReviewCommand(ctx, cmd); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.ApproveReviewCommand(ctx, "CMD2", 20); err != nil {
+	if err := svc.ApproveRefundReviewCommand(ctx, "CMD2", 20); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.ExecuteReviewCommand(ctx, "CMD2", 10); !apperr.IsCode(err, apperr.CodeConflict) {
+	if _, err := svc.ExecuteRefundReviewCommand(ctx, "CMD2", 10); !apperr.IsCode(err, apperr.CodeConflict) {
 		t.Fatalf("execute without second approval = %v", err)
 	}
-	if err := svc.SecondApproveReviewCommand(ctx, "CMD2", 20); !apperr.IsCode(err, apperr.CodeConflict) {
+	if err := svc.SecondApproveRefundReviewCommand(ctx, "CMD2", 20); !apperr.IsCode(err, apperr.CodeConflict) {
 		t.Fatalf("same reviewer/authorizer = %v", err)
 	}
-	if err := svc.SecondApproveReviewCommand(ctx, "CMD2", 30); err != nil {
+	if err := svc.SecondApproveRefundReviewCommand(ctx, "CMD2", 30); err != nil {
 		t.Fatalf("second approve: %v", err)
 	}
-	if _, err := svc.ExecuteReviewCommand(ctx, "CMD2", 10); err != nil {
+	if _, err := svc.ExecuteRefundReviewCommand(ctx, "CMD2", 10); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
 }
@@ -75,7 +75,7 @@ func TestReviewCommandAbandonRequiresOwner(t *testing.T) {
 	reviewCase(t, svc, "RV3", 100)
 	cmd := &RefundReviewCommand{CommandID: "CMD3", CaseID: "RV3", Action: "ABANDON", AmountCent: 100,
 		OperatorID: 10, Ticket: "RVW:RV3", ExpiresAt: time.Now().Add(time.Hour)}
-	if err := svc.CreateReviewCommand(context.Background(), cmd); !apperr.IsCode(err, apperr.CodeInvalidArgument) {
+	if err := svc.CreateRefundReviewCommand(context.Background(), cmd); !apperr.IsCode(err, apperr.CodeInvalidArgument) {
 		t.Fatalf("abandon without owner = %v", err)
 	}
 }

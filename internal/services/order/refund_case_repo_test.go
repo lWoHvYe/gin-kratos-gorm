@@ -134,7 +134,7 @@ func TestLegacyResolve(t *testing.T) {
 	if _, err := svc.ExecuteRefundCase(ctx, "LEG-1"); err == nil {
 		t.Fatal("unresolved legacy executed")
 	}
-	got, err := svc.ResolveLegacyPayment(ctx, "LEG-1", "P1", []RefundAllocation{{PaymentNo: "P1", AmountCent: 100}})
+	got, err := svc.ResolveLegacyRefundPayment(ctx, "LEG-1", "P1", []RefundAllocation{{PaymentNo: "P1", AmountCent: 100}})
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
 	}

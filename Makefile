@@ -155,7 +155,8 @@ proto:
 		--go_out=api/gen --go_opt=paths=source_relative \
 		--go-grpc_out=api/gen --go-grpc_opt=paths=source_relative \
 		api/proto/mall/v1/mall.proto \
-		api/proto/mall/v1/refund_ops.proto
+		api/proto/mall/v1/refund_ops.proto \
+		api/proto/mall/v1/refund_case.proto
 
 lint:
 	golangci-lint run --config .golangci.yml ./...

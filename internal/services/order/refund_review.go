@@ -38,7 +38,7 @@ type RefundReviewCommand struct {
 }
 
 // CreateReviewCommand validates and stores a DRAFT review command.
-func (s *Service) CreateReviewCommand(ctx context.Context, cmd *RefundReviewCommand) error {
+func (s *Service) CreateRefundReviewCommand(ctx context.Context, cmd *RefundReviewCommand) error {
 	if cmd == nil || strings.TrimSpace(cmd.CommandID) == "" || strings.TrimSpace(cmd.CaseID) == "" {
 		return apperr.Invalid("command_id and case_id are required")
 	}
@@ -132,16 +132,16 @@ func (s *Service) approveReviewCommand(ctx context.Context, commandID string, us
 	return tx.Commit()
 }
 
-func (s *Service) ApproveReviewCommand(ctx context.Context, commandID string, userID int64) error {
+func (s *Service) ApproveRefundReviewCommand(ctx context.Context, commandID string, userID int64) error {
 	return s.approveReviewCommand(ctx, commandID, userID, false)
 }
 
-func (s *Service) SecondApproveReviewCommand(ctx context.Context, commandID string, userID int64) error {
+func (s *Service) SecondApproveRefundReviewCommand(ctx context.Context, commandID string, userID int64) error {
 	return s.approveReviewCommand(ctx, commandID, userID, true)
 }
 
 // ExecuteReviewCommand applies the approved command to the case in one tx.
-func (s *Service) ExecuteReviewCommand(ctx context.Context, commandID string, operatorID int64) (*RefundCase, error) {
+func (s *Service) ExecuteRefundReviewCommand(ctx context.Context, commandID string, operatorID int64) (*RefundCase, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, apperr.Internal("begin review execute", err)

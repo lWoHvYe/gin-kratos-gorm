@@ -202,7 +202,7 @@ func (s *Service) CreateLegacyRefundCase(ctx context.Context, orderNo, refundID 
 
 // ResolveLegacyPayment attaches the resolved payment and allocations, then
 // auto-admits the legacy case. It is idempotent by case_id.
-func (s *Service) ResolveLegacyPayment(ctx context.Context, caseID, paymentNo string, allocations []RefundAllocation) (*RefundCase, error) {
+func (s *Service) ResolveLegacyRefundPayment(ctx context.Context, caseID, paymentNo string, allocations []RefundAllocation) (*RefundCase, error) {
 	if strings.TrimSpace(paymentNo) == "" || len(allocations) == 0 {
 		return nil, apperr.Invalid("payment_no and allocations are required")
 	}

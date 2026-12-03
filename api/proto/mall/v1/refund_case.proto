@@ -1,0 +1,83 @@
+syntax = "proto3";
+package mall.v1;
+option go_package = "gin-kratos-gorm/api/gen/mall/v1;mallv1";
+
+// RefundCaseService is the internal Order surface for the unified refund
+// orchestrator (SPEC-0016/ADR-0028). Callers submit before AdmitRefund.
+service RefundCaseService {
+  rpc SubmitCase (RefundCaseSubmitRequest) returns (RefundCaseReply);
+  rpc CreateTCCBatch (TCCBatchCreateRequest) returns (RefundCaseReply);
+  rpc GetCase (RefundCaseGetRequest) returns (RefundCaseReply);
+  rpc CancelCase (RefundCaseGetRequest) returns (RefundCaseReply);
+  rpc ClaimCase (RefundCaseClaimRequest) returns (RefundCaseReply);
+  rpc CreateReviewCommand (RefundReviewCreateRequest) returns (RefundReviewReply);
+  rpc ApproveReviewCommand (RefundReviewDecisionRequest) returns (RefundReviewReply);
+  rpc SecondApproveReviewCommand (RefundReviewDecisionRequest) returns (RefundReviewReply);
+  rpc ExecuteReviewCommand (RefundReviewDecisionRequest) returns (RefundCaseReply);
+  rpc ResolveLegacyPayment (LegacyResolveRequest) returns (RefundCaseReply);
+}
+
+message RefundCaseItem {
+  string item_id = 1;
+  string refund_id = 2;
+  string group_no = 3;
+  int64 amount_cent = 4;
+}
+
+message RefundCaseSubmitRequest {
+  string case_id = 1;
+  string parent_case_id = 2;
+  string refund_id = 3;
+  string kind = 4;
+  string order_no = 5;
+  string source = 6;
+  int64 amount_cent = 7;
+  string payment_no = 8;
+  repeated RefundCaseItem items = 9;
+}
+
+message RefundCaseReply {
+  string case_id = 1;
+  string refund_id = 2;
+  string state = 3;
+  int64 version = 4;
+  int64 amount_cent = 5;
+  string payment_no = 6;
+  string admission_result = 7;
+}
+
+message RefundCaseGetRequest { string case_id = 1; }
+message RefundCaseClaimRequest { string case_id = 1; int64 owner_id = 2; string ticket = 3; }
+
+message TCCBatchGroup {
+  string group_no = 1;
+  string payment_no = 2;
+  string refund_id = 3;
+  int64 amount_cent = 4;
+}
+message TCCBatchCreateRequest {
+  string batch_id = 1;
+  string order_no = 2;
+  string source = 3;
+  repeated TCCBatchGroup groups = 4;
+}
+
+message RefundReviewCreateRequest {
+  string command_id = 1;
+  string case_id = 2;
+  string action = 3;
+  int64 amount_cent = 4;
+  int64 operator_id = 5;
+  string ticket = 6;
+  string owner_approval_ref = 7;
+  string evidence_ref = 8;
+  string reason_code = 9;
+  string expires_at = 10;
+}
+message RefundReviewDecisionRequest {
+  string command_id = 1;
+  int64 user_id = 2;
+}
+message RefundReviewReply { string command_id = 1; string state = 2; int64 version = 3; }
+
+message LegacyResolveRequest { string case_id = 1; string payment_no = 2; }

@@ -134,6 +134,7 @@ func provideGRPCServer(cfg *config.Config, logger *slog.Logger, svc *order.Servi
 	gs := grpcx.NewServer(cfg, logger)
 	pb.RegisterOrderServiceServer(gs, svc)
 	pb.RegisterRefundOpsServiceServer(gs, svc)
+	pb.RegisterRefundCaseServiceServer(gs, svc)
 	return gs
 }
 

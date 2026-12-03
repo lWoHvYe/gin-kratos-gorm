@@ -59,6 +59,7 @@ const (
 type Service struct {
 	pb.UnimplementedOrderServiceServer
 	pb.UnimplementedRefundOpsServiceServer
+	pb.UnimplementedRefundCaseServiceServer
 
 	db              *sql.DB
 	mq              *mq.Client

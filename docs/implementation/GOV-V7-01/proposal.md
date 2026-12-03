@@ -4,7 +4,7 @@
 |---|---|
 | change_id | `GOV-V7-01` |
 | 类型 | **MAJOR**（治理文件版本：宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0） |
-| 治理 diff base/head | `1618c9f..132a342`（治理文件；REFUND 实现不在本 change） |
+| 治理 diff base/head | `1618c9f..22286e7`（治理文件；REFUND 实现不在本 change） |
 | 目标 | 保留 v6 全部条款，追加作者门/决策权/交付/指标，解决约 3/4 可避免 fact blocker |
 | 指标 | 见 §4；owner lead；分母=blocker 总数/change 数 |
 | 停止 | reviewer 识别的 fact blocker 占比 >20% 连续 2 change（不含耗时项；无 baseline 不采集） |
@@ -15,7 +15,7 @@
 - **B1 边界**：治理只含 `docs/implementation/GOV-V7-01`；base `1618c9f`，不含 REFUND 提交。
 - **B2 定级**：MAJOR；三份文件唯一版本号 v7.0.0/v6.0.0/v3.0.0；不再叫 PATCH/v2。
 - **B3 不变量**：v7 保留 v6 全部条款/附录 A–C/Governance；只追加 VII（作者门/薄核心/指标）。v6→v7 invariant map 见 §2。
-- **B4 引用**：保留 AGENTS §4（AC/Release/Gate record）编号；review-task 保留 v2 全部章节，追加 §9；SPEC-0002 §5.9.1 引用不破。
+- **B4 引用**：保留 AGENTS §4（AC/Release/Gate record）编号；review-task v3 保留 v2 全部章节，追加 §9；SPEC-0002 §5.9.1 引用不破。
 - **B5 review-task**：保留独立性/风险层/类型边界/输出模板/禁止项/DoD/复审范围；追加 blocker 分类/2-FAIL 定义；reviewer 仍须标 fact blocker。
 - **B6 作者门**：唯一 9 项手工门 + 证据格式（`docs/guides/author-check.md`）；本 change 不交付自动脚本，`AUTHOR-TOOL-01` 试点后再自动化。
 - **B7 决策权**：批准 Spec/ADR 内技术由作者；业务/契约/状态所有权/架构/不可逆交人类；恢复反绕过（v6 §16 原文保留）。
@@ -33,14 +33,14 @@
 | V.18–V.20 治理/状态/预算 | 保留；预算 100→105 |
 | VI.21–VI.23 Greenfield | 原样保留 |
 | 附录 A/B/C | 原样保留 |
-| 新增 | VII.27 作者门；28 薄核心不减验证；29 指标校准 |
+| 新增 | VII.24 作者门；25 薄核心不减验证；26 指标校准 |
 
 结论：无删除/降级；MAJOR 仅因新增原则与预算调整。
 
 ## 3. 新增内容
 
-- 宪法 VII.27–29；AGENTS §10；review-task §9；`docs/guides/author-check.md` 9 项手工门（无脚本）。
-- AGENTS §4/§5/§6 保留；SPEC-0002 Gate record 引用不变。
+- 宪法 VII.24–26；AGENTS §10；review-task §9；`docs/guides/author-check.md` 9 项手工门（无脚本）。
+- AGENTS §4/§5/§6 保留；SPEC-0002 Gate record 引用不变；ADR-0016 由 ADR-0029 supersede（仅治理版本/作者门）。
 - 2-FAIL/交付/决策权定义见 AGENTS §10 + guide。
 
 ## 4. 指标 baseline（估计，待试点校准）

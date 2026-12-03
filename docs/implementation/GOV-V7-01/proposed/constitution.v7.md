@@ -45,9 +45,9 @@
 
 ## VII. 作者门与校准（v7 追加，不删除 v6 条款）
 
-27. **作者门是流程前置，不是审批点。** 送审前必须完成 AGENTS §10/`docs/guides/author-check.md` 的 9 项；不过不送审。它不新增角色/状态/批准点。
-28. **薄核心只减文本，不减验证。** 删除规则不得删除 v6 的 invariant、附录 C、AC/证据/迁移/单一写者约束。
-29. **用指标校准松紧。** fact/design/implementation blocker、review 轮次、半接线时长、技术问题数、端到端时间；框架变更可一次改多变量，试点后逐变量校准；日常每次一个变量，有 2 个 change 数据；治理变更需 baseline/停止/回滚。
+24. **作者门是流程前置，不是审批点。** 送审前必须完成 AGENTS §10/`docs/guides/author-check.md` 的 9 项；不过不送审。它不新增角色/状态/批准点。
+25. **薄核心只减文本，不减验证。** 删除规则不得删除 v6 的 invariant、附录 C、AC/证据/迁移/单一写者约束。
+26. **用指标校准松紧。** fact/design/implementation blocker、review 轮次、半接线时长、技术问题数、端到端时间；框架变更可一次改多变量，试点后逐变量校准；日常每次一个变量，有 2 个 change 数据；治理变更需 baseline/停止/回滚。
 
 ## 附录 A：Spec 最小契约
 

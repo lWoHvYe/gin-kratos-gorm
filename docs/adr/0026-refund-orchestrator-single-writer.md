@@ -2,22 +2,23 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **Proposed 0.2（Spec-first 重设计；待契约 B + 人类批准）** |
+| Status | **Proposed 0.3（TCC batch 父子 case + 全经 Order + 新账本 cutover；待契约 B + 人类批准）** |
 | Change ID | `REFUND-DOMAIN-01` |
 | Tier | L2（资金/状态机/跨服务恢复/权限） |
-| Base | `ce2e574`（v0.1 契约 FAIL 后重写） |
-| Human decisions | 2026-12-03：**所有退款统一进 Order**（含支付级纠正）；**新建 operations 账本**；**单一 ExecuteRefundCase**；代码可重新生成 |
-| Supersedes | **ADR-0007 D-08/A-02/A-07/§4.2/§5.9 的退款分类与账本**；ADR-0015、ADR-0025、SPEC-0012；SPEC-0013–0015 的 refund/settlement 部分 |
+| Base | `a3038af`（v0.2 契约 2/2 FAIL 后按人类决策重写） |
+| Human decisions | 2026-12-03：所有退款统一进 Order；新 operations 账本；单一 ExecuteRefundCase；**TCC 保留 AC-65 逐组部分成功（batch 父 + 每组子 case）**；支付级纠正全经 Order；新账本 cutover；代码可重新生成 |
+| Supersedes | **ADR-0007 D-07/D-08/A-02/A-04/A-07/A-08/A-13/§4.2/§5.9 的退款分类与退款申请账本**；ADR-0015/0025、SPEC-0012；0013–0015 refund/settlement 部分。**`order_refund_admissions/order_refund_commitments` 继续权威**（Order 写），新 case 只编排/执行。 |
 | Spec | `specs/0016-refund-orchestrator/spec.md` |
 
 ## 0. 决策摘要
 
 - **Order 是唯一退款写者**：`refund_cases`/`refund_items`/`refund_allocations`/review/ops 全部 Order 拥有；Payment 不再有 `Refund/RefundOrder/RefundBatch` 生命周期 API。
+- **TCC 批 = batch 父 case + 每组子 case**：父只做聚合/审计；子拥有 per-refund_id admission/commitment 与执行；保留 AC-65 逐组部分成功；Payment 按子 case 执行，all-or-none 仅限单个子 case 的 allocations。
 - **Payment 是纯执行器**：只执行 `ExecuteRefundCase(command)`；在一个 Payment tx 内按 allocations 更新多个 intent、写 refund facts、outbox；all-or-none；不决定 review/abandon/release。
 - **支付级纠正也走 Order**：Payment 只发 `payment.succeeded` 事实；Order 消费后识别 mismatch/dup/cancel，创建 `source=PAYMENT_CORRECTION` case；Payment 执行。D-08 的“Payment 直接幂等退款”被废除。
 - **零元/缺货**：Order case `amount=0`，同事务 `DONE_ZERO`，不调 Payment；仍执行 permit/运单/INV-44。
 - **无 DTM Saga、无跨服务锁/fence、无自动补偿**；durable command/outbox + idempotent executor + 明确 RETRYABLE/TERMINAL/UNKNOWN。
-- 旧 `refund_applications/refund_batches/refunds` 保留为历史/执行事实；新账本迁移后旧表只读，不允许双写。
+- 旧 `refund_applications/refund_batches/refunds` 迁移后只读；`order_refund_admissions/order_refund_commitments` 继续权威（Order 写），新 case 引用 refund_id；不做双写。
 
 ## 1. 为什么统一
 
@@ -63,8 +64,8 @@ UNKNOWN
 
 - `commitment_state` 独立（RESERVED/RELEASED/SETTLED）；release 不改 case state，只改 commitment；SUCCEEDED/EXECUTING 拒绝 release。
 - `EXECUTING` 后 rearm/abandon 拒绝；FAILED_PERMANENT 后重试必须新 case_id/refund_id。
-- TCC batch 是一个 case（case_id=batch_id），多个 items/allocations；all-or-none。
-- 普通售后/legacy 是一个 case；多 payment 用多个 allocations，仍 all-or-none。
+- TCC batch 是父 case + 每个 group 一个子 case；父 state=OPEN/DONE/PARTIAL/FAILED（派生）；子各自执行/结算，保留 AC-65 部分成功。
+- 普通售后/legacy/纠正是一个 case；多 payment 用多个 allocations，case 内 all-or-none。
 
 ## 4. 单一执行入口
 
@@ -91,3 +92,12 @@ UNKNOWN
 ## 7. 未决
 
 0（字段/AC 见 Spec-0016 v0.2）。
+
+## 8. v0.3 修正（契约 2/2 FAIL 后）
+
+- **TCC**：父 case（kind=TCC_BATCH，case_id=batch_id）+ 子 case（kind=TCC_GROUP，parent_case_id）；子拥有 admission/commitment/执行，父只聚合；保留 AC-65 逐组部分成功；Payment 按子 case 执行，all-or-none 限于该子 case 的 allocations。
+- **旧权威**：明确 supersede D-07/D-08/A-02/A-04/A-07/A-08/A-13 的“支付级直接退款/旧退款申请账本”部分；**admission/commitment 仍由 Order 的 `order_refund_admissions/order_refund_commitments` 权威**，新 case 只引用，不替代。
+- **正金额缺货**：SHORTAGE amount>0 走正常 case/执行；只有 amount=0 才 DONE_ZERO。
+- **迁移**：`refund_applications.PROCESSING` 是 TCC 已准入态 → 映射 ADMITTED，不是 PENDING_ADMISSION；补 FROZEN/ADMITTING/ADMITTED/PRECHECK_FAILED 映射；旧 refunds/payment_refund_batches 回填 execution facts。
+- **事件**：`refund.failed` 有 `MarkExecutionFailed` handler；`case_updated` 是发起方镜像权威，`payment.refunded` 只做资金投影；ADMITTED→EXECUTING+allocations+outbox 同事务。
+- **运行**：Order 退款 command p99 ≤2s、case 创建 p99 ≤300ms；backlog >100/5min 告警、DLQ >0 立即告警、人工队列 24h 首响/7d 处置；owner lead/ops。

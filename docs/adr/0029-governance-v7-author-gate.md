@@ -1,22 +1,22 @@
-# ADR-0029 — 治理 v7：作者门、决策权与指标校准
+# ADR-0029 — 治理 v6.1：作者门、决策权与指标校准
 
 | 项 | 值 |
 |---|---|
-| Status | **Proposed（治理变更；待独立审查/人类批准）** |
+| Status | **Proposed（MINOR 治理变更；待独立审查/人类批准）** |
 | Change ID | `GOV-V7-01` |
 | Tier | 治理 |
-| Base | `22286e7`（治理提案 v5） |
-| Supersedes | ADR-0016（GOV-THIN-CORE-01）的版本/流程部分；v6 宪法/AGENTS v5/review-task v2 继续作为历史基线 |
-| Related | 宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0、`docs/guides/author-check.md` |
+| Base | `1618c9f`（治理变更 base） |
+| Supersedes | ADR-0016（GOV-THIN-CORE-01）的版本/流程部分；**不 supersede** SPEC-0002 §5.9.1 Gate record；v6 宪法/AGENTS v5/review-task v2 作为历史基线 |
+| Related | 宪法 v6.1.0、AGENTS v5.1.0、review-task v2.1.0、`docs/guides/author-check.md` |
 
 ## 决策
 
-1. **保留 v6 全部条款/附录 A–C/Governance**；v7 只追加 VII.24–26（作者门/薄核心不减验证/指标校准），预算 100→105。
-2. **作者门**：9 项手工门 + 证据落点（plan Model/Contradictions/Citations/Migration/E2E/Author Sign-off）；不是 B/审批点；自动脚本另立 `AUTHOR-TOOL-01`。
+1. **保留 v6 全部条款/附录 A–C/Governance**；v6.1 只追加 VII.24–26（作者门/薄核心不减验证/指标校准），预算 100/120/90→105/125/100。
+2. **作者门**：9 项手工门 + 证据落点（plan Model/Contradictions/Citations/Migration/Old Paths/E2E/Author Sign-off）；不是 B/审批点；自动脚本另立 `AUTHOR-TOOL-01`。
 3. **决策权**：批准 Spec/ADR 内技术由作者；业务/契约/状态所有权/架构/不可逆交人类；反绕过保留。
 4. **交付**：一个 change 一目标；checkpoint 必须可运行；禁止半接线；代码 B 一次；DoD/迁移回滚/半接线判据见 guide。
 5. **2-FAIL**：fact→作者门+当前 change；design→Spec/ADR/人类；implementation→代码 B；reset 仅 design。
-6. **版本**：宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0；ADR-0016 保留历史，由本 ADR supersede 版本/流程部分。
+6. **版本**：宪法 v6.1.0、AGENTS v5.1.0、review-task v2.1.0；ADR-0016 保留历史，由本 ADR supersede 版本/流程部分（不含 Gate record）。
 
 ## 验证
 

@@ -1,10 +1,10 @@
-# GOV-V7-01 提案 v4：不删条款的增量治理
+# GOV-V7-01 提案 v5：不删条款的增量治理
 
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-V7-01` |
 | 类型 | **MAJOR**（治理文件版本：宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0） |
-| 治理 diff base/head | `1618c9f..85ad118`（治理文件；REFUND 实现不在本 change） |
+| 治理 diff base/head | `1618c9f..132a342`（治理文件；REFUND 实现不在本 change） |
 | 目标 | 保留 v6 全部条款，追加作者门/决策权/交付/指标，解决约 3/4 可避免 fact blocker |
 | 指标 | 见 §4；owner lead；分母=blocker 总数/change 数 |
 | 停止 | reviewer 识别的 fact blocker 占比 >20% 连续 2 change（不含耗时项；无 baseline 不采集） |

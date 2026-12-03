@@ -1,10 +1,10 @@
-# GOV-V7-01 提案 v5：不删条款的增量治理
+# GOV-V7-01 提案 v6：不删条款的增量治理
 
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-V7-01` |
 | 类型 | **MAJOR**（治理文件版本：宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0） |
-| 治理 diff base/head | `1618c9f..22286e7`（治理文件；REFUND 实现不在本 change） |
+| 治理 diff base/head | `1618c9f..8936ef6`（治理文件；REFUND 实现不在本 change） |
 | 目标 | 保留 v6 全部条款，追加作者门/决策权/交付/指标，解决约 3/4 可避免 fact blocker |
 | 指标 | 见 §4；owner lead；分母=blocker 总数/change 数 |
 | 停止 | reviewer 识别的 fact blocker 占比 >20% 连续 2 change（不含耗时项；无 baseline 不采集） |
@@ -68,3 +68,10 @@
 ## 6. 不做
 
 - 不删 v6 条款/附录；不新增角色/状态/审批点；不放宽 2-FAIL/资金/迁移/AC；不让 reviewer 做作者 QA。
+
+## 7. 批准后同步（R1/文档）
+
+- 替换 canonical：宪法 v7.0.0、AGENTS v6.0.0、review-task v3.0.0；去掉“拟议”后缀。
+- `specs/0002` §15.2 的“宪法 3/5/12（v6）”更新为“（v7；条文编号不变）”。
+- ADR-0016 保留历史；ADR-0029 记录 supersede 版本/流程部分。
+- 不新增角色/状态/审批点；不删除 v6 条款。

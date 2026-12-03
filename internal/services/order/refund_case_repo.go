@@ -29,6 +29,9 @@ type RefundAllocation struct {
 // idempotent by case_id: a replay with the same identity returns the existing
 // case; a different source/order/amount/kind conflicts.
 func (s *Service) SubmitRefundCase(ctx context.Context, c *RefundCase, items []RefundItem, allocations []RefundAllocation) (*RefundCase, error) {
+	if strings.TrimSpace(c.RefundID) == "" {
+		c.RefundID = c.CaseID
+	}
 	if err := ValidateRefundCase(c); err != nil {
 		return nil, apperr.Invalid("%s", err.Error())
 	}
@@ -81,10 +84,10 @@ func (s *Service) SubmitRefundCase(ctx context.Context, c *RefundCase, items []R
 	}
 
 	if _, err := tx.ExecContext(ctx, `INSERT INTO refund_cases
-		(case_id, parent_case_id, kind, order_no, source, amount_cent, state, version,
+		(case_id, refund_id, parent_case_id, kind, order_no, source, amount_cent, state, version,
 		 admission_result, commitment_state, payment_no, command_id, last_error)
-		VALUES (?,?,?,?,?,?,?,1,'NONE','NONE',?, '', '')`,
-		c.CaseID, c.ParentCaseID, c.Kind, c.OrderNo, c.Source, c.AmountCent, refundCaseRequested, c.PaymentNo); err != nil {
+		VALUES (?,?,?,?,?,?,?,?,1,'NONE','NONE',?, '', '')`,
+		c.CaseID, c.RefundID, c.ParentCaseID, c.Kind, c.OrderNo, c.Source, c.AmountCent, refundCaseRequested, c.PaymentNo); err != nil {
 		if isDuplicateKey(err) {
 			return nil, apperr.Conflict("REFUND_CASE_DUPLICATE: case_id already exists")
 		}
@@ -117,14 +120,14 @@ func (s *Service) LoadRefundCase(ctx context.Context, caseID string) (*RefundCas
 func loadRefundCaseTx(ctx context.Context, q interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }, caseID string, forUpdate bool) (*RefundCase, error) {
-	query := `SELECT case_id, parent_case_id, kind, order_no, source, amount_cent, state, version,
+	query := `SELECT case_id, refund_id, parent_case_id, kind, order_no, source, amount_cent, state, version,
 		admission_result, commitment_state, payment_no, command_id
 		FROM refund_cases WHERE case_id = ?`
 	if forUpdate {
 		query += " FOR UPDATE"
 	}
 	var c RefundCase
-	if err := q.QueryRowContext(ctx, query, caseID).Scan(&c.CaseID, &c.ParentCaseID, &c.Kind, &c.OrderNo,
+	if err := q.QueryRowContext(ctx, query, caseID).Scan(&c.CaseID, &c.RefundID, &c.ParentCaseID, &c.Kind, &c.OrderNo,
 		&c.Source, &c.AmountCent, &c.State, &c.Version, &c.AdmissionResult, &c.CommitmentState,
 		&c.PaymentNo, &c.CommandID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

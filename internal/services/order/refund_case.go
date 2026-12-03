@@ -71,6 +71,7 @@ var refundCaseTransitions = map[string]map[string]string{
 // Transition.
 type RefundCase struct {
 	CaseID          string
+	RefundID        string
 	ParentCaseID    string
 	Kind            string
 	OrderNo         string

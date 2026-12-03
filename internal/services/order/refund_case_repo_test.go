@@ -11,6 +11,11 @@ import (
 func refundCaseTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db := orderTestDB(t)
+	for _, table := range []string{"refund_case_claims", "refund_review_commands", "refund_allocations", "refund_items", "refund_cases"} {
+		if _, err := db.Exec("DROP TABLE IF EXISTS " + table); err != nil {
+			t.Fatal(err)
+		}
+	}
 	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
 	for _, table := range []string{"refund_case_claims", "refund_review_commands", "refund_allocations", "refund_items", "refund_cases"} {
 		if _, err := db.Exec("DELETE FROM " + table); err != nil {

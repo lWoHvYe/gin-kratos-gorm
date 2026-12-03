@@ -47,3 +47,4 @@
 ## T6 — 复盘
 
 - [x] 实际耗时/AC 覆盖/unknown；见 [RETRO.md](RETRO.md)。
+- [x] 人类批准 6 份 Spec/ADR（2026-12-03）；见 [APPROVAL.md](APPROVAL.md)。

@@ -20,12 +20,12 @@
 |---|---|---|---|---|
 | SPEC-0004 | seckill | approved v1.0.0（backfill） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
 | SPEC-0005 | catalog | approved v1.0.0（backfill） | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |
-| SPEC-0006 | ai-tools-hitl | draft/backfill | [specs/0006-ai-tools-hitl/spec.md](0006-ai-tools-hitl/spec.md) | lead |
-| SPEC-0007 | ai-chat | draft/backfill | [specs/0007-ai-chat/spec.md](0007-ai-chat/spec.md) | lead |
-| SPEC-0008 | ai-rag | draft/backfill | [specs/0008-ai-rag/spec.md](0008-ai-rag/spec.md) | lead |
-| SPEC-0009 | ai-provider | draft/backfill | [specs/0009-ai-provider/spec.md](0009-ai-provider/spec.md) | lead |
-| SPEC-0010 | ai-ops-brief | draft/backfill | [specs/0010-ai-ops-brief/spec.md](0010-ai-ops-brief/spec.md) | lead |
-| SPEC-0011 | ai-knowledge | draft/backfill | [specs/0011-ai-knowledge/spec.md](0011-ai-knowledge/spec.md) | lead |
+| SPEC-0006 | ai-tools-hitl | approved v1.0.0（backfill） | [specs/0006-ai-tools-hitl/spec.md](0006-ai-tools-hitl/spec.md) | lead |
+| SPEC-0007 | ai-chat | approved v1.0.0（backfill） | [specs/0007-ai-chat/spec.md](0007-ai-chat/spec.md) | lead |
+| SPEC-0008 | ai-rag | approved v1.0.0（backfill） | [specs/0008-ai-rag/spec.md](0008-ai-rag/spec.md) | lead |
+| SPEC-0009 | ai-provider | approved v1.0.0（backfill） | [specs/0009-ai-provider/spec.md](0009-ai-provider/spec.md) | lead |
+| SPEC-0010 | ai-ops-brief | approved v1.0.0（backfill） | [specs/0010-ai-ops-brief/spec.md](0010-ai-ops-brief/spec.md) | lead |
+| SPEC-0011 | ai-knowledge | approved v1.0.0（backfill） | [specs/0011-ai-knowledge/spec.md](0011-ai-knowledge/spec.md) | lead |
 
 ## Payment refund-ops lock（Proposed）
 

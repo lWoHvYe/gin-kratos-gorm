@@ -2,8 +2,8 @@
 
 | 项 | 值 |
 |---|---|
-| Status | Proposed 2026-12-02（backfill 回填；待契约 B/人类批准） |
-| Deciders | lead（backfill）；human 待批 |
+| Status | Accepted 2026-12-03（backfill；human approved） |
+| Deciders | Human；lead（backfill） |
 | Related | SPEC-0006；宪法 C4；AGENTS v5.0.0 |
 | Supersedes | 无 |
 

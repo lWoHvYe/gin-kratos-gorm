@@ -35,11 +35,9 @@
 | AIP-03 | breaker threshold/cooldown/success | `breaker_test.go:TestCircuitBreakerOpensAndRecovers` | 有引用 |
 | AIP-04 | limiter per-user/window；Redis nil -> noop；Redis error fail-closed | `limiter.go`；**无直接测试** | 未验证 |
 | AIP-05 | usage per-user/global；日 key/48h TTL | `usage_test.go:TestRedisUsageStore`（需 Redis） | 有引用 |
-| AIP-06 | quality SearchKnowledge：rag nil -> Unavailable；空 query -> Invalid；limit 默认5/上限8 | `quality.go`；**无直接测试** | 未验证 |
-| AIP-07 | policy curated FAQ 检索/格式化 | `tools_test.go:TestPolicyToolAnswersFromCuratedText` | 有引用 |
-| AIP-08 | preferences 校验/180d/prompt/attribution | `preferences_test.go`/`preferences_integration_test.go` | 有引用 |
-| AIP-09 | feedback rating±1/comment≤500/日汇总 | `feedback.go`；**无直接测试** | 未验证 |
 | AIP-10 | provider/limits/usage 失败不影响 chat/主链路降级 | 架构不变量；**无测试** | 未验证 |
+
+> AIP-06..09（quality/policy/preferences/feedback）已移入 SPEC-0011 ai-knowledge，不在 0009 范围。
 
 ## 4. 未知/待裁决
 

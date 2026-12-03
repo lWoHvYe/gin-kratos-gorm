@@ -1,13 +1,13 @@
 ---
 id: SPEC-0011
 title: ai-knowledge
-status: draft              # backfill；待契约 B/人类批准
-version: 0.1.0
-updated_at: 2026-12-02
+status: approved           # backfill baseline；人类 2026-12-03 批准
+version: 1.0.0
+updated_at: 2026-12-03
 owner: lead
 change_id: AI-BACKFILL-01
-approved_by: null
-approved_at: null
+approved_by: human
+approved_at: 2026-12-03
 domain: ai
 backfill: true
 adr: [0024]
@@ -15,7 +15,7 @@ adr: [0024]
 
 # SPEC-0011 — ai-knowledge（as-is module contract，backfilled）
 
-> 模块回填草案；不是 Release PASS，不声称 AC-VERIFIED。AC 状态由审查者在契约 B 更新；作者只填 `有引用/未验证`。
+> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
 
 ## 1. 目标/非目标
 
@@ -54,8 +54,8 @@ adr: [0024]
 | AC-AIK-02 | policy curated FAQ 检索/格式化 | 测试 | `tools_test.go:TestPolicyToolAnswersFromCuratedText` | 有引用 |
 | AC-AIK-03 | preferences 校验/180d/prompt/attribution | 测试 | `preferences_test.go`；`preferences_integration_test.go` | 有引用 |
 | AC-AIK-04 | feedback rating±1/comment≤500 校验 | 测试 | `feedback_test.go:TestFeedbackValidatesWithoutStorage` | 有引用 |
-| AC-AIK-06 | feedback Redis 日 list/90d/summary 上限 | 契约检查 | `feedback.go`；**无直接测试** | 未验证 |
 | AC-AIK-05 | 知识面失败不影响 chat/主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
+| AC-AIK-06 | feedback Redis 日 list/90d/summary 上限 | 契约检查 | `feedback.go`；**无直接测试** | 未验证 |
 
 ## 5. 状态所有权
 

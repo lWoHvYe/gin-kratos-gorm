@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | 完成（契约 B PASS；6 份 Spec 仍 draft、ADR Proposed；待人类批准） |
+| 状态 | 完成并批准（6 份 Spec v1.0.0、ADR Accepted，2026-12-03） |
 | 级别 | R2（治理/文档；不改 AI 代码） |
 | 顺序 | ai-tools-hitl → ai-chat → ai-rag → ai-provider → ai-ops-brief |
 | 产物 | 每个模块 `specs/<id>/spec.md` + 命中 ADR + 契约 B |

@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | 契约 B PASS；Spec 仍 draft；ADR 仍 Proposed；待人类批准 |
+| 状态 | 契约 B PASS；Spec v1.0.0；ADR Accepted（2026-12-03） |
 | 测试 | `go test ./internal/services/ai` PASS；Redis Stack 下 **61 PASS / 0 SKIP**；普通 Redis 59/2；无 Redis 49/12（Redis-gated skip） |
 | 改动 | 只加 Spec/ADR/测试/索引；未改 AI 业务实现 |
 | 审查 | tools/chat/rag/provider/knowledge/ops brief 均 PASS；报告在 `.tmp/review/AI-BACKFILL-01/` |

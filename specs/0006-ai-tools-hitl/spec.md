@@ -1,13 +1,13 @@
 ---
 id: SPEC-0006
 title: ai-tools-hitl
-status: draft              # backfill；待契约 B/人类批准
-version: 0.1.0
-updated_at: 2026-12-02
+status: approved           # backfill baseline；人类 2026-12-03 批准
+version: 1.0.0
+updated_at: 2026-12-03
 owner: lead
 change_id: AI-BACKFILL-01
-approved_by: null
-approved_at: null
+approved_by: human
+approved_at: 2026-12-03
 domain: ai
 backfill: true
 adr: [0019]
@@ -15,7 +15,7 @@ adr: [0019]
 
 # SPEC-0006 — ai-tools-hitl（as-is module contract，backfilled）
 
-> 模块回填草案；不是 Release PASS，不声称 AC-VERIFIED。AC 状态由审查者在契约 B 更新；作者只填 `有引用/未验证`。
+> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
 
 ## 1. 目标/非目标
 

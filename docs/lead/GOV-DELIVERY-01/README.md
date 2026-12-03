@@ -16,6 +16,7 @@
 - `draft/review-task.v3.0.0.md`
 - `SELF-CHECK.md`
 - `GUIDE-CONSOLIDATION.md`
+- `REVIEW-TASK.md`：R3 任务书（已送审）
 
 ## 边界
 

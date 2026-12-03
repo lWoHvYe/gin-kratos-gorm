@@ -38,6 +38,7 @@
 | 暗发布 | 默认关、无用户路径、下一批切换允许；半接线线上可达 FAIL |
 | review must-fix | blocker 标 must-fix-now/follow-up；只有 must-fix 阻断；扩范围须写“阻塞 outcome” |
 | 2-FAIL | 人类一 turn 裁决；重开最多 1 次 |
+| 补回 | KL/豁免、Gate writer、不得静默掩盖、blocker 三类、R3 高风险 plan 控制 |
 
 ## 4. 为什么不是 Mainline Lock
 

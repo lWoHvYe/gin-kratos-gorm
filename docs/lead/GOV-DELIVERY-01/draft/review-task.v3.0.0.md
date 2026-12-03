@@ -41,7 +41,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。
 - 2 次 FAIL 人类一 turn 裁决：继续/缩范围/放弃/重开；重开最多 1 次；不自动 reset。
-- 复审：失败项/diff/受影响状态/相邻迁移/后置；不扩无关文本；仅症状不算关闭。
+- blocker 标 `fact|design|implementation`；design→Spec/ADR/人类，implementation→代码，fact→当前 change；复审：失败项/diff/相邻状态；不扩无关文本；仅症状不算关闭。
 ## 5. AC/Release
 
 - AC 状态/检查引用按宪法/AGENTS；只有审查者写；无 check ref 不能“已验证”；check ref 失效降级。

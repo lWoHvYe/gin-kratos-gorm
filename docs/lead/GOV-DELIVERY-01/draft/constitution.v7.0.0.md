@@ -17,7 +17,7 @@
 10. **PASS/Release。** SCOPED-PASS 列未覆盖；Release 只人类；`release_status: PASS` 不是 Release；高危未覆盖无豁免不得 PASS。
 ## III. 人类与记录
 
-11. **人类批准。** Spec+ADR（同批一次）、合入、Release、豁免/KL；不逐条核对文字。
+11. **人类批准。** Spec+ADR（同批一次）、合入、Release；KL/豁免必须人类书面，写 owner/expiry/范围/INV，放 Spec/ADR；实际缺陷不得转 KL，到期裁决。
 12. **作者不得自行决定。** 业务取舍、契约/状态所有权、架构缺陷交人类/Spec/ADR；不得用删除/新 change_id/缩范围/KL 绕过 FAIL。
 13. **提交边界。** 只提交 Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体；evidence/review/active board 放 `.tmp/review` 或 PR/CI，不提交。
 14. **运行契约。** 生产功能有 SLO/告警/人工队列/owner/runbook；放 `docs/ops.md`/runbook。
@@ -25,7 +25,7 @@
 
 15. **治理变更。** 先试点；人类可书面直接落地；写目标/指标/停止/回滚；无指标不落地。
 16. **三角色/状态。** 作者/审查者/人类；状态只落 AC、Release、Gate record、代码/接口契约；不新增状态文件。
-17. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤70、AGENTS ≤90、review-task ≤60。
+17. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤75、AGENTS ≤100、review-task ≤65。
 ## V. Greenfield
 
 18. **G0 原型。** 仅非生产；1–2 周 timebox；1 页 Spec/pitch + ADR-lite + demo；一次 B + 人类 go/no-go；资金/库存/权限/跨服务/迁移/真实用户不得 G0。

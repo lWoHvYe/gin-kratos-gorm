@@ -6,7 +6,7 @@
 - **必读**：本文件、宪法、目标 Spec/ADR。
 - **运行命令前**：读 `docs/development.md` §1。
 - **审查者**：另读 `review-task.md`；不默认加载整个 `docs/`。
-- **预算**：常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤70、AGENTS ≤90、review-task ≤60。
+- **预算**：常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤75、AGENTS ≤100、review-task ≤65。
 ## 1. 角色
 
 | 角色 | 做 | 不做 |
@@ -34,7 +34,7 @@
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
 2. 契约 B：AC、状态所有权、兼容/回滚、未决。
 3. 人类批准 Spec+ADR（一次）。
-4. plan：`outcome/done_when/deadline/blockers/follow_ups`；一页，不是独立 B 门。
+4. plan：`outcome/done_when/deadline/blockers/follow_ups`；一页，不是独立 B 门；R3 高风险另写 `baseline_impact/stop_conditions/AC→check`，普通不强制。
 5. 代码/测试/check refs；高风险一行 evidence。
 6. 代码 B：核对 outcome 是否在 diff；plan/tasks 不是独立 PASS。
 7. 人类合入/Release；Release record 写 Spec/ADR。
@@ -60,12 +60,13 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - 状态：未验证/有引用/已验证/historical；审查者写；Release record 单独写。
 - AC 不链接 evidence；check ref 指 test/contract/metric/oracle；无 ref 只能有引用/未验证；check ref 失效必须降级。
 - Release record：release_id/批准人/日期/scope/AC 状态/KL；写 Spec/ADR。
-- 不建历史 ledger；active board 只记 in-flight；Gate record 按 Spec §5.9.1。
+- 不建历史 ledger；active board 只记 in-flight；Gate record：审查者写当前行、人类批准、作者不写；`ALLOW/BLOCK`；与 Release 分开；按 Spec §5.9.1。
 ## 5. 证据
 
 - R0/R1 不执行、不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加一个负例/并发。
 - 不建 evidence 文件/逐 AC 矩阵；B 能复跑就复跑；不能复跑写原因/未覆盖 + 人类书面豁免。
-- Evidence 默认不提交；误提交同 change 删。
+- Evidence 是证明不是契约；默认不提交；误提交同 change 删。
+- 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
 ## 6. 提交边界
 
 - 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体（`specs/<id>/spec.md/plan.md/tasks.md` 及辅助文件）。
@@ -78,10 +79,10 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - `docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
 ## 8. 交付合同
 
-- **WIP=1**：一个作者一个 active change；一个 outcome；只有 blocker 可插队，且写阻塞哪个 outcome。
+- **WIP=1**：一个作者一个 active change；`next outcome` 由 lead/人类指派，作者不得挑容易的 change；只有 blocker 可插队，且写阻塞哪个 outcome。
 - **只做 outcome/blocker**：follow-up（索引/格式/文档/边角测试/额外重构）记录但不做、不计进度；完成前不做。
-- **审计**：lead/人类每 1–2 turn 只看 diff 是否有 outcome 代码/测试/接线；连续 2 turn 只有边角 → 停；不采用作者自报。
-- **时间盒**：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；>2 服务/3 AC 组 → 拆。
+- **审计**：由非作者 lead/人类在 1-turn checkpoint 看 diff 是否有 outcome 代码/测试/接线；连续 2 turn 只有边角 → 停；不采用作者自报。
+- **时间盒**：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；>2 服务/3 AC 组需人类例外，否则拆。
 - **暗发布**：默认关、无用户路径、下一批切换允许；半接线线上可达不算完成；flag=false 不自动判未完成。
 - **2-FAIL**：人类一 turn 裁决；重开最多 1 次；不自动 reset。
 ## 9. 上下文

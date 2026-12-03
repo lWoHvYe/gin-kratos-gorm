@@ -578,6 +578,9 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		refundID, orderNo, groupNo, result, state, req.GetAmountCent()); err != nil {
 		return nil, apperr.Internal("insert refund admission", err)
 	}
+	if err := bindRefundCaseAdmissionTx(ctx, tx, refundID, result); err != nil {
+		return nil, err
+	}
 	if err := insertRefundCommitmentTx(ctx, tx, orderNo, groupNo, refundID, req.GetAmountCent(), composition); err != nil {
 		return nil, err
 	}
@@ -1091,6 +1094,9 @@ func (s *Service) writeAdmissionTx2(ctx context.Context, row *refundAdmissionRow
 	if affected == 0 {
 		_ = tx.Rollback()
 		return s.readBackAdmissionTx2(ctx, row)
+	}
+	if err := bindRefundCaseAdmissionTx(ctx, tx, row.RefundID, result); err != nil {
+		return nil, err
 	}
 	if result == refundResultPre || result == refundResultPost {
 		if err := s.upsertRefundApplicationTx(ctx, tx, row.RefundID, row.OrderNo, row.GroupNo, source, batchID, row.AmountCent, result); err != nil {

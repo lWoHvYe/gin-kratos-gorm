@@ -145,3 +145,33 @@ func TestLegacyResolve(t *testing.T) {
 		t.Fatalf("execute legacy: %v", err)
 	}
 }
+
+func TestBindRefundCaseAdmissionTx(t *testing.T) {
+	db := refundCaseTestDB(t)
+	svc := &Service{db: db}
+	ctx := context.Background()
+	c := &RefundCase{CaseID: "BIND", RefundID: "RID", Kind: refundKindAfterSale, OrderNo: "O", Source: "aftersale", AmountCent: 10}
+	if _, err := svc.SubmitRefundCase(ctx, c, []RefundItem{{ItemID: "I", RefundID: "RID", AmountCent: 10}}, []RefundAllocation{{PaymentNo: "P", AmountCent: 10}}); err != nil {
+		t.Fatal(err)
+	}
+	tx, _ := db.BeginTx(ctx, nil)
+	if err := bindRefundCaseAdmissionTx(ctx, tx, "RID", refundReviewRequired); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := svc.LoadRefundCase(ctx, "BIND")
+	if got.State != refundCaseReviewRequired || got.AdmissionResult != refundReviewRequired {
+		t.Fatalf("case = %+v", got)
+	}
+	tx, _ = db.BeginTx(ctx, nil)
+	if err := bindRefundCaseAdmissionTx(ctx, tx, "RID", "PRE"); err != nil {
+		t.Fatal(err)
+	}
+	_ = tx.Commit()
+	got, _ = svc.LoadRefundCase(ctx, "BIND")
+	if got.AdmissionResult != "PRE" {
+		t.Fatalf("admission = %s", got.AdmissionResult)
+	}
+}

@@ -258,6 +258,34 @@ func (s *Service) ResolveLegacyRefundPayment(ctx context.Context, caseID, paymen
 	return c, nil
 }
 
+// bindRefundCaseAdmissionTx materializes the admission result onto the case by
+// refund_id. It is called inside the admission transaction; the authority is
+// order_refund_admissions.
+func bindRefundCaseAdmissionTx(ctx context.Context, tx *sql.Tx, refundID, result string) error {
+	if strings.TrimSpace(refundID) == "" {
+		return nil
+	}
+	target := ""
+	switch result {
+	case "PRE", "POST":
+		target = refundCaseAdmitted
+	case refundReviewRequired:
+		target = refundCaseReviewRequired
+	}
+	if target != "" {
+		if _, err := tx.ExecContext(ctx, `UPDATE refund_cases
+			SET state = ?, version = version + 1, updated_at = NOW(3)
+			WHERE refund_id = ? AND state = ?`, target, refundID, refundCaseRequested); err != nil {
+			return apperr.Internal("bind refund case state", err)
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE refund_cases
+		SET admission_result = ?, updated_at = NOW(3) WHERE refund_id = ?`, result, refundID); err != nil {
+		return apperr.Internal("bind refund case admission", err)
+	}
+	return nil
+}
+
 func (s *Service) CancelRefundCase(ctx context.Context, caseID string) (*RefundCase, error) {
 	return s.applyRefundCaseCommand(ctx, caseID, refundCaseCancelled, "Cancel", nil)
 }

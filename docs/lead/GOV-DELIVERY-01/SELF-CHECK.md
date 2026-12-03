@@ -10,15 +10,14 @@
 
 | 文件 | 行数 / 预算 |
 |---|---|
-| constitution.v7.0.0 | 86 / ≤105 |
-| AGENTS.v6.0.0 | 124 / ≤125 |
-| review-task.v3.0.0 | 100 / ≤100 |
-| delivery-contract | 72（非规范） |
+| constitution.v7.0.0 | 70 / ≤70 |
+| AGENTS.v6.0.0 | 90 / ≤90 |
+| review-task.v3.0.0 | 60 / ≤60 |
 
 ## 2. 一致性
 
 - 三件套都删除作者门/阶段链/DoD/if-else 自动停/未自动化指标。
-- WIP=1、outcome、时间盒、diff 审计、follow-up、暗发布、2-FAIL 人类裁决在宪法 24–28、AGENTS §10、review-task §3.2/§4/§7 一致。
+- WIP=1、outcome、时间盒、diff 审计、follow-up、暗发布、2-FAIL 人类裁决在宪法 21–25、AGENTS §8、review-task §3/§4/§7 一致。
 - 无新增角色/状态；outcome 是 plan 字段；无 `mainline_status`。
 - R0–R3/G0–G2、独立 B、AC check ref、单一写者、迁移/回滚、证据最小化保留。
 - 未改 live/Spec/AC。

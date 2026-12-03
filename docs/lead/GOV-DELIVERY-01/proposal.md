@@ -60,7 +60,7 @@
 
 1. 人类确认初版后，送独立 R3 审查（治理变更）。
 2. PASS 后替换 live 三件套；`author-check.md` 标 retired/删除。
-3. 更新 `docs/guides/README`：加 `delivery-contract.md`，移除 author-check。
+3. 按 `GUIDE-CONSOLIDATION.md` 删除/合并 guides；不新增 `delivery-contract.md`。
 4. 现有 change 的 plan/tasks 不改写，只在下一 change 使用新四行；in-flight 不切换。
 5. 试点 3 个 change（R2、R3、blocked），记录 turns/time-to-first-code/time-to-outcome/边角占比；无改善则回滚。
 

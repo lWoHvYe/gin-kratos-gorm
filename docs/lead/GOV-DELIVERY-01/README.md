@@ -14,8 +14,8 @@
 - `draft/constitution.v7.0.0.md`
 - `draft/AGENTS.v6.0.0.md`
 - `draft/review-task.v3.0.0.md`
-- `draft/delivery-contract.md`
 - `SELF-CHECK.md`
+- `GUIDE-CONSOLIDATION.md`
 
 ## 边界
 

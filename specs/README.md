@@ -46,3 +46,5 @@
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
 | SPEC-0016 | refund-orchestrator | approved 1.0 (2026-12-03; code pending) | [specs/0016-refund-orchestrator/spec.md](0016-refund-orchestrator/spec.md) | lead |
+
+| SPEC-0017 | pricing | backfilled draft | [specs/0017-pricing/spec.md](0017-pricing/spec.md) | lead |

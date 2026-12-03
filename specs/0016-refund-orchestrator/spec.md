@@ -2,10 +2,10 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0（2026-12-03 human；契约 B SCOPED-PASS；代码待实现）** |
+| status | **approved 1.0 + REFUND-API-01 amendment proposed（契约 B 待审；代码待实现）** |
 | owner | lead |
 | version/base | v0.3 / design base `8e491f0`（代码重新生成） |
-| ADR | ADR-0026 v0.3 |
+| ADR | ADR-0026 v0.3 + ADR-0028（API/planner/cutover） |
 | supersedes | ADR-0007 D-07/D-08/A-02/A-04/A-07/A-08/A-13 的退款分类/退款申请账本；ADR-0015/0025、SPEC-0012；0013–15 refund/settlement 部分。**admission/commitment 仍由 Order 的 `order_refund_admissions/order_refund_commitments` 权威。** |
 | non-goals | 不改 admission/permit/commitment 语义；不设计真实渠道 SDK；不做 BFF/UI |
 
@@ -226,7 +226,7 @@ UNKNOWN
 ### 14.1 Allocation planner
 
 - **Order 是唯一 allocation planner**：caller 只提交 case/金额/items，不提交 allocations。
-- Order 通过 Payment 只读 `ListOrderIntents`/`GetPaymentByOrder` 获取 order 的 captured/refunded/non-effective；按 intent 创建顺序规划 allocations，排除 non-effective/zero/已满额 intent，`sum(allocations)=case.amount`；不足则拒绝，不得部分执行。
+- Order 通过 Payment `ListOrderIntents` 的 **per-intent `non_effective` 字段**（来自 `payment_duplicate_captures`）获取 captured/refunded/non-effective；按 intent 创建顺序规划，排除 non-effective/zero/已满额；`GetPaymentByOrder` 只用于聚合校验，不用于规划；`sum=case.amount`，不足拒绝。
 - TCC：batch 父不规划；每个 TCC_GROUP 子按该 group 的 payment_no/金额规划；batch 父只聚合。
 - Payment 不再规划/决定退款；`ExecuteRefundCase` 只执行 Order 传来的 allocations。
 - 规划结果与 case 一起写入/校验；重试复用同一 allocations（按 case_id 幂等）。
@@ -235,16 +235,16 @@ UNKNOWN
 
 | RPC | 用途 |
 |---|---|
-| `SubmitCase` | caller 提交 case（case_id/kind/order/source/amount/items）；Order 规划 allocations；幂等 |
+| `SubmitCase` | caller 提交 case（case_id/kind/order/source/amount/items/refund_id；TCC 子另带 group_no/payment_no/group_amount）；Order 规划 allocations；幂等 |
 | `GetCase` | 只读 case/items/allocations/version |
 | `CancelCase` | 执行前取消 |
 | `ClaimCase` | 认领 |
 | `CreateReviewCommand/ApproveReviewCommand/SecondApproveReviewCommand/ExecuteReviewCommand` | OPS |
-| `ResolveLegacyPayment` | legacy 解析后提交 allocations |
+| `ResolveLegacyPayment` | legacy 解析后只提交 payment_no；Order planner 规划 allocations（caller 不传 allocations） |
 
 - 仅内部网络/服务身份；请求带 caller/actor；Order 校验 order 归属/case identity。
 - `SubmitCase` 同步返回 case/state；caller 再调 `AdmitRefund`，Order 以 refund_id 把 admission 结果写回 case（REVIEW_REQUIRED/ADMITTED）。
-- 若 `AdmitRefund` 找不到对应 case：按 source 拒绝（cutover 后）或创建兼容 case（仅 transitional，有开关/告警）。
+- `refund_cases` 增 `refund_id` 唯一索引；SubmitCase 写 refund_id；AdmitRefund 按 refund_id 找 case。`REFUND_CASE_BINDING=strict` 拒绝缺失（cutover 后默认）；`transitional` 创建兼容 case+告警（退出条件：旧 caller 0）。Submit 后崩溃：case 停在 REQUESTED，由 Admission 超时 scanner 取消/告警，caller 可重试 Submit。
 - TCC batch：`SubmitCase(kind=TCC_BATCH)` 创建父+子；子 case_id=`<batch_id>:<group_no>`；组子各自 Allocate/Admit。
 
 ### 14.3 迁移/cutover 顺序
@@ -254,6 +254,7 @@ UNKNOWN
 3. TCC 改为 batch 父+组子；旧 `Payment.RefundBatch` 停用。
 4. legacy 改为 LEGACY case + Resolve；旧 `Payment.Refund`/consumer 停用。
 5. 回填旧表 → 双读校验 → 旧表只读；任何一步失败停止，不双写。
+6. `REFUND_ORCHESTRATOR_ENABLED` 控制旧 Payment 直退/consumer/`refundNonEffective`：cutover 前只读/停写，每步有 gate（旧 caller=0、backfill 对平）与回滚。
 
 ### 14.4 新增 AC
 

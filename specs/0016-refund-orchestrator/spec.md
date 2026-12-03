@@ -36,7 +36,7 @@
 | `amount_cent` | ≥0；父=子之和 |
 | `state` | leaf §3.1；父 §3.2 |
 | `version` | CAS |
-| `admission_result` | PRE/POST/REVIEW_REQUIRED/NONE（父空）；**只读投影**，权威在 `order_refund_admissions` |
+| `admission_result` | PRE/POST/REVIEW_REQUIRED/NONE（父空）；**materialized projection**：唯一刷新者=Order Admission writer，与 `AdmitRefund`/`AdmissionResult` 同 tx 写；权威仍是 `order_refund_admissions`；不一致时以权威为准并由 reconcile 修复 |
 | `commitment_state` | RESERVED/RELEASED/SETTLED/NONE（父 NONE）；**只读投影**，权威在 `order_refund_commitments` |
 | `payment_no` | 子/leaf；LEGACY 可空 |
 | `command_id` | 当前执行命令；重试不变 |

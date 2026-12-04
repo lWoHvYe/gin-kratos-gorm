@@ -3,6 +3,8 @@ package order
 import (
 	"context"
 	"database/sql"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -994,7 +996,15 @@ func TestTccOrchestratorMissingApplicationDoesNotAdvanceParent(t *testing.T) {
 
 func TestNoHistoryCutoverTCCNewPathFromEmptyOldTables(t *testing.T) {
 	db := orderTestDB(t)
-	for _, stmt := range []string{"TRUNCATE TABLE refund_applications", "TRUNCATE TABLE refund_batches"} {
+	raw, err := os.ReadFile("../../../scripts/refund-cutover-empty-order.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range strings.Split(string(raw), ";") {
+		stmt = strings.TrimSpace(stmt)
+		if stmt == "" || strings.HasPrefix(stmt, "--") {
+			continue
+		}
 		if _, err := db.Exec(stmt); err != nil {
 			t.Fatalf("%s: %v", stmt, err)
 		}

@@ -448,7 +448,16 @@ func (s *Service) payLegacyCompensationCase(ctx context.Context, record *orderRe
 	case refundCaseRequested:
 		_, err := s.ResolveLegacyRefundPayment(ctx, caseID, refunds[0].paymentNo, allocs)
 		return err
-	case refundCaseAdmitted, refundCaseExecuting, refundCaseSucceeded, refundCaseUnknown:
+	case refundCaseSucceeded:
+		return s.finalizeLegacyCase(ctx, existing)
+	case refundCaseFailed, refundCaseFailedParent:
+		if _, err := s.db.ExecContext(ctx, `UPDATE refund_applications SET state='FAILED_PERMANENT', last_error='legacy refund case failed'
+			WHERE order_no = ? AND source='legacy_expired' AND state IN ('PENDING','PROCESSING')`, record.OrderNo); err != nil {
+			return apperr.Internal("fail legacy refund applications", err)
+		}
+		return s.terminalLegacyResolution(ctx, record.OrderNo, legacyResolutionStateExpiredFinance,
+			"EXPIRED_FINANCE", "FINANCE_HOLD", "")
+	case refundCaseAdmitted, refundCaseExecuting, refundCaseUnknown:
 		return nil
 	default:
 		return apperr.Conflict("legacy refund case is not resolvable from " + existing.State)

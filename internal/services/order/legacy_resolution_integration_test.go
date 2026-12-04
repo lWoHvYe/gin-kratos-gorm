@@ -3,6 +3,7 @@ package order
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"sync"
@@ -484,8 +485,8 @@ func TestLegacyDuplicateCaptureUsesCorrectionCase(t *testing.T) {
 	if _, err := svc.RefundCaseExecuted(ctx, caseID, exec.CommandID, true, true, "RFD-DUP"); err != nil {
 		t.Fatalf("result: %v", err)
 	}
-	if _, err := svc.db.ExecContext(ctx, `UPDATE refund_applications SET state='DONE' WHERE refund_id=?`, caseID); err != nil {
-		t.Fatal(err)
+	if err := svc.refundOtherLegacyCaptures(ctx, "ORD-LD", "PAY-EFF", intents); err != nil {
+		t.Fatalf("replay duplicate capture: %v", err)
 	}
 	var state string
 	if err := db.QueryRow(`SELECT state FROM refund_applications WHERE refund_id=?`, caseID).Scan(&state); err != nil {
@@ -493,5 +494,195 @@ func TestLegacyDuplicateCaptureUsesCorrectionCase(t *testing.T) {
 	}
 	if state != "DONE" {
 		t.Fatalf("app = %s", state)
+	}
+}
+
+func seedLegacyWorkerRelease(t *testing.T, db *sql.DB, orderNo string) {
+	t.Helper()
+	if _, err := db.Exec(`INSERT INTO refund_release_receipts (release_id, refund_id, order_no, state)
+		VALUES (?,?,?,'RELEASED')`, "rel:"+orderNo, "rel:"+orderNo, orderNo); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLegacyWorkerUsesCaseAndConsumer(t *testing.T) {
+	db := legacyTestDB(t)
+	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
+	payments := &fakePaymentPort{intents: []*pb.Intent{
+		legacyIntent("PAY-LW-A", "ORD-LW", "SUCCEEDED", 6000, 0),
+		legacyIntent("PAY-LW-B", "ORD-LW", "SUCCEEDED", 4000, 0),
+	}}
+	svc := legacyService(db)
+	svc.payments = payments
+	svc.fulfillment = &fakeFulfillmentPort{}
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-LW", 10000, 10000, 0, 0, "")
+	seedTccGroup(t, db, "ORD-LW", "G1", 1, 0)
+	if _, err := db.Exec(`INSERT INTO order_shipping_permits (order_no, fulfillment_group_no, state)
+		VALUES ('ORD-LW','G1','NONE')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.enqueueLegacyResolution(ctx, "ORD-LW", 2, 10000); err != nil {
+		t.Fatal(err)
+	}
+	seedLegacyWorkerRelease(t, db, "ORD-LW")
+	if err := svc.processExpiredLegacyResolution(ctx, "ORD-LW"); err != nil {
+		t.Fatalf("worker: %v", err)
+	}
+	if len(payments.refundCalls) != 0 {
+		t.Fatalf("direct refunds = %d", len(payments.refundCalls))
+	}
+	caseID := "legacy:ORD-LW:expired"
+	c, err := svc.LoadRefundCase(ctx, caseID)
+	if err != nil || c.State != refundCaseAdmitted {
+		t.Fatalf("case = %+v, %v", c, err)
+	}
+	exec, err := svc.ExecuteRefundCase(ctx, caseID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, _ := json.Marshal(map[string]any{"case_id": caseID, "order_no": "ORD-LW",
+		"command_id": exec.CommandID, "state": "SUCCEEDED", "refund_nos": []string{"RFD-LW"}})
+	if err := handleRefundExecuted(ctx, svc, payload); err != nil {
+		t.Fatalf("consumer: %v", err)
+	}
+	var state string
+	if err := db.QueryRow(`SELECT state FROM legacy_payment_resolution WHERE order_no='ORD-LW'`).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "EXPIRED_REFUND" {
+		t.Fatalf("resolution = %s", state)
+	}
+	var apps int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE order_no='ORD-LW' AND state='DONE'`).Scan(&apps); err != nil {
+		t.Fatal(err)
+	}
+	if apps != 2 {
+		t.Fatalf("apps = %d", apps)
+	}
+	if len(payments.refundCalls) != 0 {
+		t.Fatalf("direct refunds after = %d", len(payments.refundCalls))
+	}
+}
+
+func TestLegacyWorkerFinalizesExistingSucceededCase(t *testing.T) {
+	db := legacyTestDB(t)
+	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
+	payments := &fakePaymentPort{intents: []*pb.Intent{
+		legacyIntent("PAY-LR2-A", "ORD-LR2", "SUCCEEDED", 10000, 0),
+	}}
+	svc := legacyService(db)
+	svc.payments = payments
+	svc.fulfillment = &fakeFulfillmentPort{}
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-LR2", 10000, 10000, 0, 0, "")
+	seedTccGroup(t, db, "ORD-LR2", "G1", 1, 0)
+	if _, err := db.Exec(`INSERT INTO order_shipping_permits (order_no, fulfillment_group_no, state)
+		VALUES ('ORD-LR2','G1','NONE')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.enqueueLegacyResolution(ctx, "ORD-LR2", 1, 10000); err != nil {
+		t.Fatal(err)
+	}
+	seedLegacyWorkerRelease(t, db, "ORD-LR2")
+	if err := svc.processExpiredLegacyResolution(ctx, "ORD-LR2"); err != nil {
+		t.Fatal(err)
+	}
+	caseID := "legacy:ORD-LR2:expired"
+	exec, err := svc.ExecuteRefundCase(ctx, caseID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RefundCaseExecuted(ctx, caseID, exec.CommandID, true, true, "RFD-LR2"); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate lost result: finalize did not run; resolution/apps still pending.
+	if _, err := db.Exec(`UPDATE legacy_payment_resolution SET state='COMPENSATING' WHERE order_no='ORD-LR2'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE refund_applications SET state='PENDING' WHERE order_no='ORD-LR2'`); err != nil {
+		t.Fatal(err)
+	}
+	record, _ := findOrder(ctx, db, "ORD-LR2")
+	refunds := legacyCapturedRefunds(record, payments.intents)
+	if err := svc.payLegacyCompensationCase(ctx, record, refunds); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	var state string
+	if err := db.QueryRow(`SELECT state FROM legacy_payment_resolution WHERE order_no='ORD-LR2'`).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "EXPIRED_REFUND" {
+		t.Fatalf("resolution = %s", state)
+	}
+	var apps int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE order_no='ORD-LR2' AND state='DONE'`).Scan(&apps); err != nil {
+		t.Fatal(err)
+	}
+	if apps != 1 {
+		t.Fatalf("apps = %d", apps)
+	}
+	if len(payments.refundCalls) != 0 {
+		t.Fatalf("direct refunds = %d", len(payments.refundCalls))
+	}
+}
+
+func TestLegacyWorkerFailedCaseConvergesFinance(t *testing.T) {
+	db := legacyTestDB(t)
+	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
+	payments := &fakePaymentPort{intents: []*pb.Intent{
+		legacyIntent("PAY-LF-A", "ORD-LF", "SUCCEEDED", 10000, 0),
+	}}
+	svc := legacyService(db)
+	svc.payments = payments
+	svc.fulfillment = &fakeFulfillmentPort{}
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-LF", 10000, 10000, 0, 0, "")
+	seedTccGroup(t, db, "ORD-LF", "G1", 1, 0)
+	if _, err := db.Exec(`INSERT INTO order_shipping_permits (order_no, fulfillment_group_no, state)
+		VALUES ('ORD-LF','G1','NONE')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.enqueueLegacyResolution(ctx, "ORD-LF", 1, 10000); err != nil {
+		t.Fatal(err)
+	}
+	seedLegacyWorkerRelease(t, db, "ORD-LF")
+	if err := svc.processExpiredLegacyResolution(ctx, "ORD-LF"); err != nil {
+		t.Fatal(err)
+	}
+	caseID := "legacy:ORD-LF:expired"
+	exec, err := svc.ExecuteRefundCase(ctx, caseID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, _ := json.Marshal(map[string]any{"case_id": caseID, "order_no": "ORD-LF",
+		"command_id": exec.CommandID, "state": "FAILED_PERMANENT"})
+	if err := handleRefundExecuted(ctx, svc, payload); err != nil {
+		t.Fatal(err)
+	}
+	record, _ := findOrder(ctx, db, "ORD-LF")
+	refunds := legacyCapturedRefunds(record, payments.intents)
+	if err := svc.payLegacyCompensationCase(ctx, record, refunds); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	var state string
+	if err := db.QueryRow(`SELECT state FROM legacy_payment_resolution WHERE order_no='ORD-LF'`).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "EXPIRED_FINANCE" {
+		t.Fatalf("resolution = %s", state)
+	}
+	var failed int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE order_no='ORD-LF' AND state='FAILED_PERMANENT'`).Scan(&failed); err != nil {
+		t.Fatal(err)
+	}
+	if failed != 1 {
+		t.Fatalf("failed apps = %d", failed)
 	}
 }

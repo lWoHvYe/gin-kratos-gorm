@@ -170,37 +170,37 @@ UNKNOWN
 - Payment executor all-or-none 失败率、锁竞争、事务时延 metric；每日 case/execution/refund fact 对账，差异告警。
 - Order 单点：故障时停止新执行，保留只读/人工队列；不自动降级为 Payment 直退。
 
-## 11. AC（Spec-first planned；代码未实现）
+## 11. AC（Spec-first planned；代码已实现，AC 状态由 reviewer 写）
 
 | AC | behavior | check type | planned ref | status | 审查者/日期 |
 |---|---|---|---|---|---|
-| AC-F1 | Submit 幂等/同 case 异 source/order/amount 冲突 | test | `order/refund_case_submit_test.go` | 未验证 | — |
-| AC-F2 | admission PRE/POST/REVIEW 映射 | test | `order/refund_case_admission_test.go` | 未验证 | — |
-| AC-F3 | REVIEW 不执行/不退款/不释放 | test | `order/refund_case_review_test.go` | 未验证 | — |
-| AC-F4 | rearm 仅 REVIEW/S6/CAS | test | `order/refund_case_rearm_test.go` | 未验证 | — |
-| AC-F5 | abandon 0 Payment/owner approval/CAS | test | `order/refund_case_abandon_test.go` | 未验证 | — |
-| AC-F6 | cancel 仅执行前/0 Payment | test | `order/refund_case_cancel_test.go` | 未验证 | — |
-| AC-F7 | 零元 DONE_ZERO/不调 Payment | test | `order/refund_case_zero_test.go` | 未验证 | — |
-| AC-F8 | 正金额缺货正常执行 | test | `order/refund_case_shortage_test.go` | 未验证 | — |
-| AC-F9 | Execute allocations/items 和/幂等/同 tx outbox | test | `order/refund_case_execute_test.go` | 未验证 | — |
-| AC-F10 | Payment 单 case 多 payment all-or-none | test | `payment/refund_executor_atomic_test.go` | 未验证 | — |
-| AC-F11 | executed CAS SUCCEEDED/FAILED | test | `order/refund_case_result_test.go` | 未验证 | — |
-| AC-F12 | RETRYABLE/TERMINAL/UNKNOWN + ack/DLQ | test | `order/refund_case_failure_test.go` | 未验证 | — |
-| AC-F13 | UNKNOWN reconcile/refund.failed handler | test | `order/refund_case_reconcile_test.go` | 未验证 | — |
-| AC-F14 | 无补偿/无二次退款/FAILED 需新 case | test | `order/refund_case_no_compensation_test.go` | 未验证 | — |
-| AC-F15 | TCC 父+子/逐组部分成功/AC-65 | test | `order/refund_case_tcc_test.go` | 未验证 | — |
-| AC-F16 | 纠正经 Order/无 Payment 直退 | test | `order/refund_case_correction_test.go` | 未验证 | — |
-| AC-F17 | legacy 0/多候选/24h/解析后执行 | test | `order/refund_case_legacy_test.go` | 未验证 | — |
-| AC-F18 | 两阶段授权/阈值/过期/撤销/claim | test | `order/refund_case_auth_test.go` | 未验证 | — |
-| AC-F19 | 并发 rearm/abandon/cancel/execute/release 一赢家 | test+race | `order/refund_case_race_test.go` | 未验证 | — |
-| AC-F20 | 迁移映射（含 PROCESSING→ADMITTED）/旧表只读/rollback | test | `order/refund_case_migration_test.go` | 未验证 | — |
-| AC-F21 | 事件 schema/丢失 reconcile/case_updated 权威 | test | `order/refund_case_event_test.go` | 未验证 | — |
-| AC-F22 | 单一写者静态检查（无 Payment 直退调用） | arch | `scripts/check-refund-writers.sh` | 未验证 | — |
-| AC-F23 | 运行时 SLO/backlog/DLQ/人工队列告警 | metric+test | `order/refund_case_metrics_test.go` | 未验证 | — |
-| AC-F24 | SPEC-0002 AC-39/41/43/44/45/47/52/55/56/62/63/65/67/68/69/71 映射保留 | contract | `specs/0016` §12 映射表 | 未验证 | — |
-| AC-F25 | release 只改 commitment/AC-62 触发/TCC 子逐组/SUCCEEDED/EXECUTING/UNKNOWN/ADMITTED 拒绝 | test | `order/refund_case_release_test.go` | 未验证 | — |
-| AC-F26 | TCC 父级门禁：全部活动子 ADMITTED 后才执行；任一 REVIEW/PENDING 零子执行、MANUAL_HOLD 不打款 | test | `order/refund_case_tcc_gate_test.go` | 未验证 | — |
-| AC-F27 | admission/commitment 只读投影、旧 refund_ops_* 迁移、无新双写 | test | `order/refund_case_projection_test.go` | 未验证 | — |
+| AC-F1 | Submit 幂等/同 case 异 source/order/amount 冲突 | test | `order/refund_case_submit_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F2 | admission PRE/POST/REVIEW 映射 | test | `order/refund_case_admission_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F3 | REVIEW 不执行/不退款/不释放 | test | `order/refund_case_review_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F4 | rearm 仅 REVIEW/S6/CAS | test | `order/refund_case_rearm_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F5 | abandon 0 Payment/owner approval/CAS | test | `order/refund_case_abandon_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F6 | cancel 仅执行前/0 Payment | test | `order/refund_case_cancel_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F7 | 零元 DONE_ZERO/不调 Payment | test | `order/refund_case_zero_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F8 | 正金额缺货正常执行 | test | `order/refund_case_shortage_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F9 | Execute allocations/items 和/幂等/同 tx outbox | test | `order/refund_case_execute_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F10 | Payment 单 case 多 payment all-or-none | test | `payment/refund_executor_atomic_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F11 | executed CAS SUCCEEDED/FAILED | test | `order/refund_case_result_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F12 | RETRYABLE/TERMINAL/UNKNOWN + ack/DLQ | test | `order/refund_case_failure_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F13 | UNKNOWN reconcile/refund.failed handler | test | `order/refund_case_reconcile_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F14 | 无补偿/无二次退款/FAILED 需新 case | test | `order/refund_case_no_compensation_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F15 | TCC 父+子/逐组部分成功/AC-65 | test | `order/refund_case_tcc_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F16 | 纠正经 Order/无 Payment 直退 | test | `order/refund_case_correction_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F17 | legacy 0/多候选/24h/解析后执行 | test | `order/refund_case_legacy_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F18 | 两阶段授权/阈值/过期/撤销/claim | test | `order/refund_case_auth_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F19 | 并发 rearm/abandon/cancel/execute/release 一赢家 | test+race | `order/refund_case_race_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F20 | 迁移映射（含 PROCESSING→ADMITTED）/旧表只读/rollback | test | `order/refund_case_migration_test.go` | historical | reviewer-refund-domain 2026-12-04 |
+| AC-F21 | 事件 schema/丢失 reconcile/case_updated 权威 | test | `order/refund_case_event_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F22 | 单一写者静态检查（无 Payment 直退调用） | arch | `scripts/check-refund-writers.sh` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F23 | 运行时 SLO/backlog/DLQ/人工队列告警 | metric+test | `order/refund_case_metrics_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F24 | SPEC-0002 AC-39/41/43/44/45/47/52/55/56/62/63/65/67/68/69/71 映射保留 | contract | `specs/0016` §12 映射表 | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F25 | release 只改 commitment/AC-62 触发/TCC 子逐组/SUCCEEDED/EXECUTING/UNKNOWN/ADMITTED 拒绝 | test | `order/refund_case_release_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F26 | TCC 父级门禁：全部活动子 ADMITTED 后才执行；任一 REVIEW/PENDING 零子执行、MANUAL_HOLD 不打款 | test | `order/refund_case_tcc_gate_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F27 | admission/commitment 只读投影、旧 refund_ops_* 迁移、无新双写 | test | `order/refund_case_projection_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 
 ## 12. SPEC-0002 映射
 
@@ -261,7 +261,7 @@ UNKNOWN
 
 | AC | behavior | check | planned ref | status | 审查者/日期 |
 |---|---|---|---|---|---|
-| AC-F28 | planner：intent 顺序；排除 non-effective/zero/FAILED/未捕获/满额；和校验/不足拒绝 | test | `order/refund_allocation_planner_test.go` | 未验证 | — |
-| AC-F29 | RefundCaseService Submit/Get/Cancel/Claim/Review/Resolve 契约 | test | `order/refund_case_service_test.go` | 未验证 | — |
-| AC-F30 | AdmitRefund 绑定 case（投影刷新）；strict/transitional/missing/scanner；CreateTCCBatch 父+子/门禁 | test | `order/refund_case_admission_binding_test.go` | 未验证 | — |
-| AC-F31 | 迁移顺序/旧路径退役/无 Payment 规划；0028 ALTER/backfill | arch/test | `scripts/check-refund-writers.sh` + migration test | 未验证 | — |
+| AC-F28 | planner：intent 顺序；排除 non-effective/zero/FAILED/未捕获/满额；和校验/不足拒绝 | test | `order/refund_allocation_planner_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F29 | RefundCaseService Submit/Get/Cancel/Claim/Review/Resolve 契约 | test | `order/refund_case_service_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F30 | AdmitRefund 绑定 case（投影刷新）；strict/transitional/missing/scanner；CreateTCCBatch 父+子/门禁 | test | `order/refund_case_repo_test.go` + `order/refund_case_executor_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-F31 | 迁移顺序/旧路径退役/无 Payment 规划；no-history cutover（无 backfill） | arch/test | `scripts/check-refund-writers.sh` + `scripts/refund-cutover-empty-order.sql`/`-payment.sql` | 有引用 | reviewer-refund-domain 2026-12-04 |

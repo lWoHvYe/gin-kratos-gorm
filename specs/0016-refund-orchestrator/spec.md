@@ -151,17 +151,14 @@ UNKNOWN
 - UNKNOWN/TERMINAL 回写人工队列；超时告警；旧 `payment.refunded` 不再驱动镜像。
 - 发起方不得直接调 Payment 退款；cutover 后旧调用拒绝。
 
-## 9. 迁移/兼容（新账本 cutover）
+## 9. 迁移/兼容（no-history cutover）
 
 - 新表：`refund_cases/refund_items/refund_allocations/refund_review_commands/refund_case_claims`（Order）；`payment_refund_executions/payment_refunds`（Payment）。
-- 旧表只读：`refund_applications/refund_batches/refunds/payment_refund_batches`，以及旧 `refund_ops_authorizations/approvals/actions/refund_ops_task_commands/refund_review_claims`（迁移到新 review 表）；admission/commitment 继续权威。
-- 映射：
-  - `refund_applications`：PENDING→REQUESTED/PENDING_ADMISSION（按 admission）；**PROCESSING→ADMITTED**（TCC 已准入，不重准入）；DONE→SUCCEEDED；FAILED_PERMANENT→FAILED_PERMANENT；CANCELLED/REJECTED→CANCELLED；zero DONE→DONE_ZERO。
-  - `refund_batches` 是批级行，**只映射父**；子状态由 `refund_applications`（每组一行）逐条映射，不能把 batch 状态套到单个子：PRECHECKED/FROZEN/ADMITTING→父 OPEN；ADMITTED/PAYING/MANUAL_HOLD/DONE/FAILED_PERMANENT 是父级聚合，子按各自 application 状态映射（PENDING→REVIEW/PENDING，PROCESSING→ADMITTED，DONE→SUCCEEDED，FAILED→FAILED，CANCELLED/REJECTED→CANCELLED）；PRECHECK_FAILED→父 FAILED（无子）。
-  - `after_sale_refund_tasks`：PENDING/PROCESSING→case REQUESTED/PENDING_ADMISSION；DONE/FAILED 镜像。
-  - 旧 `refunds/payment_refund_batches`→`payment_refunds/executions` 回填：`refunds` 按 `(payment_no, refund_id/idempotency_key)` 对应原 case/子，`payment_refund_batches` 按 `(payment_no,batch_id)` 对应父 case/子；不重复执行；无法对应的人工队列。
-- expand/contract：①建表/双读；②回填/校验；③cutover 写路径（Order only）；④停旧 Payment 写 API；⑤旧表只读。每步门禁/回滚；不双写；in-flight drain/人工映射。
-- 回滚：停新 worker/executor；cutover 前 in-flight 旧 batch/task 先 drain 或映射；旧写不恢复；保留新表/审计；人工回退计划；不得删旧事实。
+- **人类 2026-12-04 决定**：旧表无历史/非正式数据；**不做 backfill/parity/旧表只读**。
+- 旧表（`refund_applications/refund_batches/refunds`）在 cutover 时由 split 脚本清空；之后仅作为新路径 projection 写入目标，不是 authority。
+- 不映射旧状态、不迁移旧 in-flight；旧 `refund_ops_*` 只保留历史读取，不双写。
+- cutover 顺序：flag on → drain 旧 caller → Order/Payment split TRUNCATE → 新路径 E2E → 观察。
+- 回滚：不恢复旧 authority；flag off + 维护窗口，新 cases 保留（旧表为空，无历史数据可恢复）。
 
 ## 10. 运行契约
 
@@ -254,8 +251,8 @@ UNKNOWN
 2. AfterSales 改为 SubmitCase → AdmitRefund；旧 `Payment.RefundOrder` 停用。
 3. TCC 改为 batch 父+组子；旧 `Payment.RefundBatch` 停用。
 4. legacy 改为 LEGACY case + Resolve；旧 `Payment.Refund`/consumer 停用。
-5. 回填旧表 → 双读校验 → 旧表只读；任何一步失败停止，不双写。
-6. `REFUND_ORCHESTRATOR_ENABLED` 控制旧 Payment 直退/consumer/`refundNonEffective`：cutover 前只读/停写，每步有 gate（旧 caller=0、backfill 对平）与回滚。
+5. 人类 no-history：不 backfill/双读/旧表只读；split 脚本清空旧表，旧表仅 projection。
+6. `REFUND_ORCHESTRATOR_ENABLED` 控制旧 Payment 直退/consumer/`refundNonEffective`：cutover 前旧 API 不可达；每步 gate（旧 caller=0、新 E2E）与维护窗口回滚（不回旧 authority）。
 
 ### 14.4 新增 AC
 
@@ -265,3 +262,14 @@ UNKNOWN
 | AC-F29 | RefundCaseService Submit/Get/Cancel/Claim/Review/Resolve 契约 | test | `order/refund_case_service_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-F30 | AdmitRefund 绑定 case（投影刷新）；strict/transitional/missing/scanner；CreateTCCBatch 父+子/门禁 | test | `order/refund_case_repo_test.go` + `order/refund_case_executor_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-F31 | 迁移顺序/旧路径退役/无 Payment 规划；no-history cutover（无 backfill） | arch/test | `scripts/check-refund-writers.sh` + `scripts/refund-cutover-empty-order.sql`/`-payment.sql` | 有引用 | reviewer-refund-domain 2026-12-04 |
+
+## 15. Human acceptance / known limitations（2026-12-04）
+
+人类 2026-12-04 接受 REFUND-IMPLEMENT-01 的 SCOPED-PASS 与以下 known limitations：
+
+- AC F1–F31：`有引用`（F20 `historical`）；**无 `已验证`**，R3 无独立 oracle；Release record 不得写已验证。
+- no-history：无 backfill/parity/旧表只读；旧表仅 projection，回滚不回旧 authority。
+- 生产 cutover 未执行：flag 默认关；Order/Payment split 脚本需在 flag on/drain 后执行。
+- 非阻塞缺口：Payment C1/C2/C7/C8、S3/S4 的 settlement-specific 负例、旧 ac47 断言切换；owner lead/expiry 2026-12-31。
+- 指标/告警未在生产验证；`docs/ops.md` 已记录 owner/阈值。
+- Release 仍由人类决定；本记录不是 Release record。

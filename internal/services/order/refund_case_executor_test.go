@@ -106,3 +106,37 @@ func TestTCCParentGateBlocksUntilAllChildrenAdmitted(t *testing.T) {
 		t.Fatalf("execute after gate: %v", err)
 	}
 }
+
+func TestFailedRefundCaseDoesNotCompensateOrRetryPayment(t *testing.T) {
+	db := refundCaseTestDB(t)
+	svc := &Service{db: db}
+	ctx := context.Background()
+	c := &RefundCase{CaseID: "NOCOMP", Kind: refundKindAfterSale, OrderNo: "O", Source: "aftersale", AmountCent: 10}
+	if _, err := svc.SubmitRefundCase(ctx, c, []RefundItem{{ItemID: "NI", RefundID: "NR", AmountCent: 10}}, []RefundAllocation{{PaymentNo: "P", AmountCent: 10}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AdmissionResult(ctx, "NOCOMP", "PRE"); err != nil {
+		t.Fatal(err)
+	}
+	exec, err := svc.ExecuteRefundCase(ctx, "NOCOMP")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RefundCaseExecuted(ctx, "NOCOMP", exec.CommandID, false, true); err != nil {
+		t.Fatal(err)
+	}
+	var executeEvents, refunded int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM outbox_events WHERE aggregate_id='NOCOMP' AND event_type='refund.execute'`).Scan(&executeEvents); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM outbox_events WHERE aggregate_id='NOCOMP' AND event_type='refund.case_updated'`).Scan(&refunded); err != nil {
+		t.Fatal(err)
+	}
+	if executeEvents != 1 || refunded != 1 {
+		t.Fatalf("execute/case_updated = %d/%d", executeEvents, refunded)
+	}
+	got, err := svc.LoadRefundCase(ctx, "NOCOMP")
+	if err != nil || got.State != refundCaseFailed {
+		t.Fatalf("case = %+v, %v", got, err)
+	}
+}

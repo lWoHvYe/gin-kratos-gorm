@@ -1,6 +1,6 @@
 # Open work — 剩余工作总览（快照，非权威）
 
-> **快照**：2026-11-29 17:55，`HEAD` = 本快照提交（`git log -1`），领先 `origin/main` 9 个 commit（含本快照）；工作树干净。
+> **快照**：2026-12-05 07:00，`HEAD` = 本快照提交（Release record 之后），`origin/main` = `c353acc`，领先 2 个 commit；工作树干净。
 >
 > **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md)、[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) 为准；运行/裁决/冻结以 [review-tracking](review-tracking.md) 为准；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
 >
@@ -9,23 +9,24 @@
 ## 0. 一句话现状
 
 - **Spec**：SPEC-0002 active v1.13（AC-50 已验证；AC-62/69/71/61 有引用）；**T5 已解冻**（`T5-UNFREEZE-01`），E/T 18 条已由 `PAY-T5-01` 绑定证据（B4 6/6 SCOPED-PASS）；SPEC-0001 historical v1.7（AC-27 整体 **SCOPED-PASS**，不是 AC-VERIFIED）；`sdd-struct-align-01` historical。
+- **Refund**：`REFUND-IMPLEMENT-01` UAT **RELEASED (SCOPED-PASS)**（release_id `REFUND-IMPLEMENT-01-RELEASE-2026-12-05`，commit `c353acc`，CI success）；Order 单一 RefundCase/Payment executor；no-history cutover 已在 UAT 执行；生产 cutover 未执行，`REFUND_ORCHESTRATOR_ENABLED` 默认关。AC F1–F31 `有引用`/F20 `historical`，无 `已验证`。
 - **AI**：Phase 1–5/7 done；**6/8/9 partial**；Phase 10 deferred；P3 AI（Turn/Action、版本化 RAG）被 Spec/ADR 门禁阻塞。**2026-11-29 人类决定 `AI-READY-UAT-01`：AI 生产就绪 = UAT；指标适度，无硬门槛；6/8/9 partial 与 hardening #1-5 作观察项。** **2026-12-03：AI 模块 Spec/ADR baseline approved（SPEC-0006..0011/ADR-0019..0024）；不等于 P3/Release 完成。**
 - **UAT 可信**：`UAT-TRUST-01`（R2 2/2 PASS）→ `mall-uat` rev 8；权限矩阵落地、`check-ai-mesh.sh` 4/4；AI/RAG 已开（mock+hash）。
 - **AI live drill**：`AI-RAG-LIVE-01`（R3 1/2 PASS）→ UAT crash/restart + build + rollback，hit@5 5/5。
 - **A-B 试点**：`PAY-AC58-CHAIN-01`（R3 code-only，SCOPED-PASS）已记录于 [ab-mode-observation](implementation/ab-mode-observation.md)；R0/R1/R2 待做。
 - **P0–P3**：P0–P2 基本 done（生产备份/恢复 deferred）；P3-0 done；P3 implementation blocked。
 - **未来计划**：frontend、seckill S4、HA/Ambient、phase-legacy 均有半成品；cost-reduction 已撤回。
-- **未 Release**；9 个 commit 未推送（T5 已合入 origin）。
-- **2026-12-03 Payment 设计状态**：`REFUND-DOMAIN-01`/SPEC-0016/ADR-0026 approved（Order 单一退款写者、Payment 纯执行器）；**代码待实现**；SPEC-0012/0013–0015 refund/settlement 已 historical；ADR-0025 superseded。不是 Release。
+- **UAT Refund Release 已记录**；全仓仍 **NOT RELEASE**（生产 cutover/Release 未做）；1 个 commit 未推送（Release record）。
+- **2026-12-05 Payment 状态**：`REFUND-DOMAIN-01`/SPEC-0016/ADR-0026 已实现并在 UAT SCOPED-PASS；SPEC-0013/0015 approved + code implemented（AC C1–C8/S1–S6 `有引用`，无已验证）；SPEC-0012/0014 historical；ADR-0025 superseded。不是全仓 Release。
 
 ## 1. P0 — 人类/收尾（先做）
 
 | # | 事项 | 来源 | 状态 | 下一步 | 谁 |
 |---|---|---|---|---|---|
-| P0-1 | **合入/推送 8 个 commit** | `git log origin/main..HEAD` | 未推送 | merge/push；Release 另议 | 人类 |
+| P0-1 | **推送 Release record 1 个 commit** | `git log origin/main..HEAD` | 未推送（`08fc59b`） | push；CI 复跑 | 人类 |
 | P0-2 | ~~v5 治理草案决策~~ | [PROMOTED](archive/2026-11-29-v5-draft/PROMOTED.md) | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
 | P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**（2026-11-29 `T5-UNFREEZE-01`）；`PAY-T5-01` 已补 E/T 证据 | 人类合入；AC-62/69/71 仍“有引用” | 人类 |
-| P0-4 | **Release** | 台账 | `NOT RELEASE` | 当前不满足（AC-27 SCOPED-PASS；AC-62/69/71/61 有引用；T5 E/T 已收口但 AC-62 仍有引用） | 人类 |
+| P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；全仓 `NOT RELEASE` | 生产 refund cutover/记录另立；全仓仍受 AC-27/62/69/71/61 有引用限制 | 人类 |
 
 ## 2. P1 — 高优先（spec/AI 收口）
 
@@ -34,6 +35,8 @@
 | P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；[T5 plan](implementation/PAY-T5-01/plan.md) | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；**AC-58 跨服务边界** `PAY-AC58-CHAIN-01` SCOPED-PASS（receipt 半段；因果边未覆盖）；AC-62/69/71 仍“有引用” | 人类合入；F/B 12 条与 AC-58 因果边按 owner/expiry 跟踪 |
 | P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | open：只“未关闭”，无告警路径 | code/test（读模型告警）；独立 change |
 | P1-3 | **explicit `Refund` RPC 重开 `FAILED_PERMANENT`** | ADR-0007 §4.1；B-2 | ADR 无代码 guard；人类接受 known limitation | 另立 R3 代码 change（拒绝重开/要求新 refund_id）；同步 ADR/AC |
+| P1-7 | **生产 refund cutover** | SPEC-0016 §9/Release record | UAT only；flag 默认关 | 生产 flag on/drain + split TRUNCATE + E2E + 生产 Release record |
+| P1-8 | **Payment refund AC 补证** | SPEC-0013/0015 | C1/C2/C7/C8、S3/S4 仍 known gap；S5 有引用 | 补幂等/冲突/outbox 全字段/不直退负例；owner lead/2026-12-31 |
 | P1-4 | **AI hardening #1：RAG Job/CronJob UAT crash/restart drill** | [ai-hardening-review](ai-hardening-review.md) | **done**：`AI-RAG-LIVE-01` R3 PASS（crash/restart + build + rollback） | 人类合入；失败 build/并发 build 仍为观察项 |
 | P1-5 | **AI hardening #2：浏览器 E2E** | 同上 | 观察项；UAT 已有 handler/Redis 测试 | 补 Playwright E2E（可选） |
 | P1-6 | **AI Phase 6 剩余：指标 + 质量 + rollback** | [ai-roadmap](ai-roadmap.md) Phase 6 | rollback drill 已做（`AI-RAG-LIVE-01`）；指标/质量仍 UAT 观察 | 指标按 UAT 适度；`ai-rag-live-check` 硬化 backlog |
@@ -84,7 +87,7 @@
 5. **Seckill S4**：HA/load/WAF/自动对账。
 6. **Frontend C-end**：支付/售后 UI。
 7. **v5 草案**：未跟踪、未生效。
-8. **33 个 commit 未推送**。
+8. **1 个 commit 未推送**（Release record）。
 9. **AI Phase 8/9**、`INV-44`、`EARS`、`adr-0005` 残余。
 
 ## 6. 已知限制（不得据此升级状态）
@@ -94,6 +97,7 @@
 - AI 评估是 13/13 单次 + 15/15（含 grounded/refusal），不是生产准确率基准；缺成本预算/admin 权限边界/大 golden set。
 - KL-1（pre-abandon admission re-arm）已接受；explicit Refund RPC 重开已接受为 known limitation；部署式 LIVE 未做。
 - 生产备份/恢复 deferred；`INV-44` deferred；AC-25/26 EARS 债 deferred。
+- Refund UAT Release = UAT SCOPED-PASS，不是生产 Release；AC 无 `已验证`；UAT 首个旧 case 做过一次人工 projection/ledger 修复。
 
 ## 7. 来源与再核对
 
@@ -116,7 +120,7 @@ git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD | 
 
 ## 8. 建议顺序（不替代来源）
 
-1. P0-1 人类合入/推送 8 个 commit（含 `UAT-TRUST-01`、`AI-RAG-LIVE-01`）。
-2. P1-5 AI hardening #2（浏览器 E2E）或 P1-6 Phase 6 指标（UAT 口径，各自独立 change）。
-3. P1-2/P1-3 AC-27 P1（T5 已收口；二者各自独立 change）。
+1. P0-1 推送 Release record 1 个 commit；CI 复跑。
+2. P1-7 生产 refund cutover（若生产目标就绪）；否则 P1-3 explicit Refund RPC guard（高风险、小 R3）。
+3. P1-8 Payment refund AC 补证（C1/C2/C7/C8、S3/S4）与 P1-2 AC-27A 告警。
 4. P2 的 AC-61/部署 LIVE/Seckill S4/Frontend/`aftersales-0012`；P3 的 P3 deferred。

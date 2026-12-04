@@ -1337,3 +1337,13 @@ grpcurl ... .../ResolveLegacyResolution \
   to the higher authorizer and keep the row `EXPIRED_FINANCE` (no auto-close).
 - Every action: ticket + named operator/authorizer + evidence ref; Reviewer
   verifies the original evidence. No technical non-repudiation is claimed.
+
+## Refund case SLO / alerts (SPEC-0016)
+
+| Signal | Alert | Owner |
+|---|---|---|
+| `mall_refund_case_backlog{state=~"REQUESTED|REVIEW_REQUIRED|PENDING_ADMISSION|ADMITTED|EXECUTING|UNKNOWN"}` | >0 for 15m | order |
+| `mall_refund_case_oldest_seconds` | >900s | order |
+| `mall_consumer_messages_total{subject="shop.refund.execute.v1",result="dlq"}` | >0 | payment |
+| `mall_refund_review_backlog` | >0 for 15m | order/ops |
+| stuck manual queue | `refund_review_commands` EXPIRED/UNKNOWN or TCC MANUAL_HOLD | ops |

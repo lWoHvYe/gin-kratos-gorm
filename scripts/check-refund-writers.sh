@@ -3,6 +3,7 @@
 # the legacy fallback files (all gated by REFUND_ORCHESTRATOR_ENABLED). Any new
 # file calling Refund/RefundOrder/RefundBatch fails this scan.
 set -eu
+root=${REFUND_WRITERS_ROOT:-internal/services}
 allowed="
 internal/services/aftersales/workers.go
 internal/services/aftersales/responsibility.go
@@ -16,15 +17,18 @@ internal/services/payment/settlement.go
 internal/services/payment/tcc.go
 internal/services/admin/orders_handlers.go
 "
-hits=$(grep -RInE '\.(Refund|RefundOrder|RefundBatch)\(' internal/services \
+hits=$(grep -RInE '\.(Refund|RefundOrder|RefundBatch)\(' "$root" \
   --include='*.go' | grep -v '_test.go' || true)
-bad=""
+tmp=$(mktemp)
+printf '%s\n' "$hits" > "$tmp"
+bad=0
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
   file=${hit%%:*}
-  if ! echo "$allowed" | grep -qxF "$file"; then
-    bad="$bad$hit
-"
+  if ! printf '%s\n' "$allowed" | grep -qxF "$file"; then
+    echo "unexpected Payment direct-refund call: $hit"
+    bad=1
   fi
-done <<EOF
-$hits
+done < "$tmp"
+rm -f "$tmp"
+exit "$bad"

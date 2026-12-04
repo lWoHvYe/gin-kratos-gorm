@@ -14,13 +14,13 @@
 | F10 Payment 单 case 多 payment all-or-none | `TestExecuteRefundCase`（需补多 payment 失败回滚） | **partial** |
 | F11 executed CAS | `TestHandleRefundExecuted` | covered |
 | F12 RETRYABLE/TERMINAL/UNKNOWN + ack/DLQ | 无 dedicated DLQ/retry test | **gap** |
-| F13 UNKNOWN reconcile/refund.failed | `MarkRefundUnknown` 存在；无 reconcile worker/test | **gap（代码+测试）** |
+| F13 UNKNOWN reconcile/refund.failed | `RunRefundCaseReconciler` + `GetRefundExecutions` + `TestReconcileUnknownRefundCase` | covered（refund.failed handler 仍缺） |
 | F14 无补偿/无二次退款 | 无静态/行为测试 | **gap** |
 | F15 TCC 父+子/部分成功 | `TestTccOrchestrator*` 7 个 | covered |
 | F16 correction 经 Order/无直退 | `TestLegacyDuplicateCaptureUsesCorrectionCase`、Payment guard tests | covered |
 | F17 legacy 0/多候选/24h | `TestLegacyWorker*`、`TestLegacyExpiryUsesRefundCase` | **partial**（0/多候选 admission 未覆盖） |
 | F18 两阶段/阈值/过期/claim | `TestReviewCommand*`、`TestClaim...` | **partial**（claim/expiry 未单测） |
-| F19 并发一赢家 | 无 `-race` 并发测试 | **gap** |
+| F19 并发一赢家 | `TestConcurrentExecuteRefundCaseSingleWinner`（仅 execute） | **partial**（rearm/abandon/cancel/release 未覆盖） |
 | F20 迁移映射/旧表只读 | 人类 2026-12-04：无历史数据，backfill/只读取消 | **historical/N/A** |
 | F21 事件 schema/丢失/case_updated | `TestHandleRefundExecutedSuccessEmitsCaseUpdated`、NATS tests | **partial**（丢失/重放未覆盖） |
 | F22 单一写者静态检查 | 无 `check-refund-writers.sh` | **gap** |
@@ -32,6 +32,6 @@
 
 ## 结论
 
-- 可进入 T9 code B 的 AC：F2/F5/F7/F8/F11/F15/F16/F26。
-- 代码缺口（不是补测试）：F12/F13/F14/F19/F22/F23/F25。
+- 可进入 T9 code B 的 AC：F2/F5/F7/F8/F11/F13/F15/F16/F26。
+- 代码缺口（不是补测试）：F12/F14/F22/F23/F25；F19 partial。
 - T8 不能标完成；AC 状态保持“未验证/有引用”，由 reviewer 写。

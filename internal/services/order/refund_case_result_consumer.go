@@ -109,7 +109,7 @@ func projectAfterSaleRefund(ctx context.Context, svc *Service, c *RefundCase) er
 	var paymentNo string
 	_ = svc.db.QueryRowContext(ctx, `SELECT payment_no FROM refund_allocations WHERE case_id = ? LIMIT 1`, c.CaseID).Scan(&paymentNo)
 	return applyPaymentRefunded(ctx, svc, paymentRefundedEvent{
-		OrderNo: c.OrderNo, PaymentNo: paymentNo, AmountCent: c.AmountCent,
-		RefundedCent: c.AmountCent, OrderRefundedCent: total, CapturedCent: paid,
+		OrderNo: c.OrderNo, PaymentNo: paymentNo, RefundID: c.RefundID,
+		AmountCent: c.AmountCent, RefundedCent: c.AmountCent, OrderRefundedCent: total, CapturedCent: paid,
 	})
 }

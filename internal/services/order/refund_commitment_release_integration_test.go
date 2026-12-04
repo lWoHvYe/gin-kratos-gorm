@@ -347,3 +347,31 @@ func TestReleaseCommitmentRejectsActiveCaseStates(t *testing.T) {
 		})
 	}
 }
+
+func TestReleaseCommitmentTCCChildPerGroup(t *testing.T) {
+	db := orderTestDB(t)
+	svc := legacyService(db)
+	ctx := context.Background()
+	for _, tc := range []struct {
+		refundID string
+		state    string
+		allowed  bool
+	}{
+		{"TCC-CHILD-FAILED", refundCaseFailed, true},
+		{"TCC-CHILD-SUCCEEDED", refundCaseSucceeded, false},
+	} {
+		seedReleaseCommitment(t, db, "ORD-REL", "G1", tc.refundID, 1000, commitmentReserved)
+		if _, err := db.Exec(`INSERT INTO refund_cases
+			(case_id, refund_id, parent_case_id, kind, order_no, source, amount_cent, state, version)
+			VALUES (?,?,?,?,?,?,?,?,1)`, tc.refundID, tc.refundID, "TCC-PARENT", refundKindTCCGroup, "ORD-REL", "tcc", 1000, tc.state); err != nil {
+			t.Fatal(err)
+		}
+		_, err := svc.ReleaseRefundCommitment(ctx, releaseRequest(tc.refundID, 1000))
+		if tc.allowed && err != nil {
+			t.Fatalf("%s release: %v", tc.refundID, err)
+		}
+		if !tc.allowed && err == nil {
+			t.Fatalf("%s release must be rejected", tc.refundID)
+		}
+	}
+}

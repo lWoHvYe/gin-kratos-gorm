@@ -2,6 +2,7 @@ package order
 
 import (
 	"context"
+	"database/sql"
 	"sync"
 	"testing"
 
@@ -50,5 +51,51 @@ func TestConcurrentExecuteRefundCaseSingleWinner(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatalf("execute outbox = %d", count)
+	}
+}
+
+func concurrentCaseCommand(t *testing.T, db *sql.DB, caseID, reviewState string, fn func(context.Context, string) (*RefundCase, error)) int {
+	t.Helper()
+	svc := &Service{db: db}
+	ctx := context.Background()
+	c := &RefundCase{CaseID: caseID, Kind: refundKindAfterSale, OrderNo: "O", Source: "aftersale", AmountCent: 10}
+	if _, err := svc.SubmitRefundCase(ctx, c, []RefundItem{{ItemID: caseID + "-I", RefundID: caseID + "-R", AmountCent: 10}}, []RefundAllocation{{PaymentNo: "P", AmountCent: 10}}); err != nil {
+		t.Fatal(err)
+	}
+	if reviewState != "" {
+		if _, err := svc.AdmissionResult(ctx, caseID, reviewState); err != nil {
+			t.Fatal(err)
+		}
+	}
+	results := make([]error, 2)
+	var wg sync.WaitGroup
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			_, results[i] = fn(ctx, caseID)
+		}(i)
+	}
+	wg.Wait()
+	success := 0
+	for _, err := range results {
+		if err == nil {
+			success++
+		}
+	}
+	return success
+}
+
+func TestConcurrentRearmAbandonCancelSingleWinner(t *testing.T) {
+	db := refundCaseTestDB(t)
+	svc := &Service{db: db}
+	if got := concurrentCaseCommand(t, db, "REARM", refundReviewRequired, svc.RearmRefundCase); got != 1 {
+		t.Fatalf("rearm winners = %d", got)
+	}
+	if got := concurrentCaseCommand(t, db, "ABANDON", refundReviewRequired, svc.AbandonRefundCase); got != 1 {
+		t.Fatalf("abandon winners = %d", got)
+	}
+	if got := concurrentCaseCommand(t, db, "CANCEL", "", svc.CancelRefundCase); got != 1 {
+		t.Fatalf("cancel winners = %d", got)
 	}
 }

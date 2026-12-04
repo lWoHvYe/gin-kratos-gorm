@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0（2026-12-03 human；code implemented 2026-12-04；REFUND-IMPLEMENT-01 SCOPED-PASS；AC 状态 reviewer 已写：S1–S4/S6 有引用，S5 未验证）** |
+| status | **approved 1.0（2026-12-03 human；code implemented 2026-12-04；REFUND-IMPLEMENT-01 SCOPED-PASS；AC 状态 reviewer 已写：S1–S6 有引用）** |
 | owner | lead |
 | version/base | v0.4 / 代码 `e5a0de0`；flag/cutover 2026-12-04；旧直退 flag on 不可达 |
 | scope | `payment_settlement_tasks`、MarkPaid（TCC/direct）、D11 cancel handling（Order 建 case）、TCC seckill skip、旧 refund consumer 的退役 |
@@ -40,7 +40,7 @@
 | AC-S2 | MarkPaid 失败重试/永久失败 | test | `t5_ac43_test.go`；`settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case | test | `payment/refund_orchestrator_guard_test.go`（correction fact）；settlement-specific 负例仍缺 | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case | test | `payment/refund_orchestrator_guard_test.go`（cancel fact）；旧 ac47 断言待切换 | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-S5 | TCC seckill skip/fallback/失败映射 | test | `tcc.go` 无行为测试（未验证） | 未验证 | reviewer-refund-domain 2026-12-04 |
+| AC-S5 | TCC seckill skip/fallback/失败映射 | test | `tcc_behavior_test.go`（seckill 跳过 pricing；regular 走 pricing；mapOrderError 映射） | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-S6 | 旧 refund consumer 退役、无 Payment 直退 | arch/test | `scripts/check-refund-writers.sh`；`TestPaymentOldRefundAPIsDisabled`；`TestRunRefundConsumerFlagOnDoesNotSubscribe` | 有引用 | reviewer-refund-domain 2026-12-04 |
 
 ## 4. 所有权

@@ -39,7 +39,7 @@
 |---|---|---|---|---|
 | SPEC-0013 | payment-core | approved 1.0; code implemented 2026-12-04; AC 有引用 (C1–C8) | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
 | SPEC-0014 | payment-refund | historical (superseded by 0016) | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
-| SPEC-0015 | payment-settlement | approved 1.0; code implemented 2026-12-04; AC 有引用 (S1–S4/S6); S5 未验证 | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
+| SPEC-0015 | payment-settlement | approved 1.0; code implemented 2026-12-04; AC 有引用 (S1–S6) | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
 
 ## Refund domain redesign（Proposed）
 

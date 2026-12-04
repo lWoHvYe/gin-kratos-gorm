@@ -991,3 +991,46 @@ func TestTccOrchestratorMissingApplicationDoesNotAdvanceParent(t *testing.T) {
 		t.Fatalf("refunded = %d", refunded)
 	}
 }
+
+func TestNoHistoryCutoverTCCNewPathFromEmptyOldTables(t *testing.T) {
+	db := orderTestDB(t)
+	for _, stmt := range []string{"TRUNCATE TABLE refund_applications", "TRUNCATE TABLE refund_batches"} {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	payments := &fakePaymentPort{captured: 10000}
+	svc := tccTestService(t, db, payments)
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-CUT", 10000, 10000, 0, 0, "PAY-CUT")
+	seedTccGroup(t, db, "ORD-CUT", "G1", 1, 0)
+	seedTccGroup(t, db, "ORD-CUT", "G2", 2, 0)
+	seedTccLine(t, db, "ORD-CUT", 1, "G1", 6000)
+	seedTccLine(t, db, "ORD-CUT", 2, "G2", 4000)
+	if _, err := svc.TccCancelMarkPaid(ctx, &pb.TccPaymentRequest{
+		OrderNo: "ORD-CUT", PaymentNo: "PAY-CUT", PaidCent: 10000,
+	}); err != nil {
+		t.Fatalf("pay: %v", err)
+	}
+	if len(payments.batchCalls) != 0 {
+		t.Fatalf("RefundBatch = %d", len(payments.batchCalls))
+	}
+	var children int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_cases WHERE kind='TCC_GROUP' AND order_no='ORD-CUT'`).Scan(&children); err != nil {
+		t.Fatal(err)
+	}
+	if children != 2 {
+		t.Fatalf("children = %d", children)
+	}
+	var batch, apps int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_batches WHERE order_no='ORD-CUT'`).Scan(&batch); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE order_no='ORD-CUT'`).Scan(&apps); err != nil {
+		t.Fatal(err)
+	}
+	if batch != 1 || apps != 2 {
+		t.Fatalf("projection batch/apps = %d/%d", batch, apps)
+	}
+}

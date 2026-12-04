@@ -89,6 +89,7 @@ func main() {
 	workers.Go(func(ctx context.Context) { aftersales.RunDisputeConsumer(ctx, client, svc, logger) })
 	workers.Go(func(ctx context.Context) { aftersales.RunRestockWorker(ctx, database, svc, logger, 5*time.Second) })
 	workers.Go(func(ctx context.Context) { aftersales.RunRefundWorker(ctx, database, svc, logger, 5*time.Second) })
+	workers.Go(func(ctx context.Context) { aftersales.RunRefundCaseConsumer(ctx, client, svc, logger) })
 	workers.Go(func(ctx context.Context) { aftersales.RunFreightHoldWorker(ctx, database, svc, logger, time.Minute) })
 	gs := grpcx.NewServer(cfg, logger)
 	pb.RegisterAfterSalesServiceServer(gs, svc)

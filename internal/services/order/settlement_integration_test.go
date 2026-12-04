@@ -194,6 +194,8 @@ func orderTestDB(t *testing.T) *sql.DB {
 			t.Fatal(err)
 		}
 	}
+	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
 	return db
 }
 

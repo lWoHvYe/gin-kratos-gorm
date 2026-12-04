@@ -180,6 +180,12 @@ func (s *Service) RefundCaseExecuted(ctx context.Context, caseID, commandID stri
 	default:
 		target, command = refundCaseUnknown, "MarkUnknown"
 	}
+	if c.State == target {
+		// Idempotent replay: a prior result commit may have succeeded while a
+		// downstream projection failed. Return the durable case so the consumer
+		// can converge projection/ledger without a duplicate transition/outbox.
+		return c, nil
+	}
 	if err := c.Transition(target, command); err != nil {
 		return nil, apperr.Conflict(err.Error())
 	}

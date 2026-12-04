@@ -94,12 +94,32 @@ func (s *Service) finalizeLegacyCase(ctx context.Context, c *RefundCase) error {
 // projectAfterSaleRefund writes the order-level refund projection for the new
 // case path. The legacy payment.refunded consumer is retired at cutover, so
 // without this the order detail keeps refunded_cent=0 after a case succeeds.
+type refundTotalQueryer interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+// orderSucceededRefundTotal is the single order-level sum for effective refund
+// sources. It counts succeeded leaf cases; TCC_BATCH parent and CORRECTION are
+// aggregates/payment-level facts, not order refunds.
+func orderSucceededRefundTotal(ctx context.Context, q refundTotalQueryer, orderNo string) (int64, error) {
+	var total int64
+	err := q.QueryRowContext(ctx, `SELECT COALESCE(SUM(amount_cent),0) FROM (
+		SELECT refund_id, amount_cent FROM refund_cases
+		WHERE order_no = ? AND state = ? AND kind IN (?, ?)
+		UNION
+		SELECT refund_id, amount_cent FROM order_refund_commitments
+		WHERE order_no = ? AND state = ?
+	) effective`, orderNo, refundCaseSucceeded, refundKindAfterSale, refundKindTCCGroup,
+		orderNo, commitmentSettled).Scan(&total)
+	return total, err
+}
+
 func projectAfterSaleRefund(ctx context.Context, svc *Service, c *RefundCase) error {
-	var total, paid int64
-	if err := svc.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(amount_cent),0) FROM refund_cases
-		WHERE order_no = ? AND kind = ? AND state = ?`, c.OrderNo, refundKindAfterSale, refundCaseSucceeded).Scan(&total); err != nil {
+	total, err := orderSucceededRefundTotal(ctx, svc.db, c.OrderNo)
+	if err != nil {
 		return err
 	}
+	var paid int64
 	if err := svc.db.QueryRowContext(ctx, `SELECT paid_cent FROM orders WHERE order_no = ?`, c.OrderNo).Scan(&paid); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil

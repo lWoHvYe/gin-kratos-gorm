@@ -437,11 +437,9 @@ func (s *Service) convergeTccBatchTx(ctx context.Context, tx *sql.Tx, batch *tcc
 // double count. While any TCC batch is not DONE/PRECHECK_FAILED the order stays
 // REFUNDING; otherwise it is derived from refunded_cent vs paid_cent.
 func (s *Service) projectTccReconcileOrderTx(ctx context.Context, tx *sql.Tx, locked *orderRecord, batch *tccRefundBatch) error {
-	var settledCent int64
-	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(amount_cent), 0)
-		FROM order_refund_commitments WHERE order_no = ? AND state = ?`,
-		locked.OrderNo, commitmentSettled).Scan(&settledCent); err != nil {
-		return apperr.Internal("sum settled tcc commitments", err)
+	settledCent, err := orderSucceededRefundTotal(ctx, tx, locked.OrderNo)
+	if err != nil {
+		return apperr.Internal("sum succeeded refund cases", err)
 	}
 	nextRefunded := locked.RefundedCent
 	if settledCent > nextRefunded {

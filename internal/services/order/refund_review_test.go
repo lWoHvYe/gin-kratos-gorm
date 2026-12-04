@@ -88,3 +88,21 @@ func TestClaimRefundCase(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestReviewCommandExpiredRejected(t *testing.T) {
+	db := refundCaseTestDB(t)
+	svc := &Service{db: db, now: time.Now}
+	ctx := context.Background()
+	reviewCase(t, svc, "RVE", 100)
+	cmd := &RefundReviewCommand{CommandID: "CMDE", CaseID: "RVE", Action: "REARM", AmountCent: 100,
+		OperatorID: 10, Ticket: "RVW:RVE", ExpiresAt: time.Now().Add(time.Hour)}
+	if err := svc.CreateRefundReviewCommand(ctx, cmd); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE refund_review_commands SET expires_at = DATE_SUB(NOW(3), INTERVAL 1 MINUTE) WHERE command_id='CMDE'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.ApproveRefundReviewCommand(ctx, "CMDE", 20); !apperr.IsCode(err, apperr.CodeFailedPrecondition) && !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("expired approve = %v", err)
+	}
+}

@@ -13,7 +13,7 @@
 | F9 Execute allocations/items/outbox | `TestExecuteAndResultRefundCase`、`TestRunRefundCaseOnce` | **partial**（和/幂等/同 tx 未全断言） |
 | F10 Payment 单 case 多 payment all-or-none | `TestExecuteRefundCase`（需补多 payment 失败回滚） | **partial** |
 | F11 executed CAS | `TestHandleRefundExecuted` | covered |
-| F12 RETRYABLE/TERMINAL/UNKNOWN + ack/DLQ | 无 dedicated DLQ/retry test | **gap** |
+| F12 RETRYABLE/TERMINAL/UNKNOWN + ack/DLQ | `TestRefundExecutePermanentFailureGoesToDLQ`（permanent DLQ）；retry/terminal 未覆盖 | **partial** |
 | F13 UNKNOWN reconcile/refund.failed | `RunRefundCaseReconciler` + `GetRefundExecutions` + `TestReconcileUnknownRefundCase` | covered（refund.failed handler 仍缺） |
 | F14 无补偿/无二次退款 | 无静态/行为测试 | **gap** |
 | F15 TCC 父+子/部分成功 | `TestTccOrchestrator*` 7 个 | covered |
@@ -33,5 +33,5 @@
 ## 结论
 
 - 可进入 T9 code B 的 AC：F2/F5/F7/F8/F11/F13/F15/F16/F26。
-- 代码缺口（不是补测试）：F12/F14/F22/F23；F19/F25 partial。
+- 代码缺口（不是补测试）：F14/F22/F23；F12/F19/F25 partial。
 - T8 不能标完成；AC 状态保持“未验证/有引用”，由 reviewer 写。

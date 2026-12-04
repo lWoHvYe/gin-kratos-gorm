@@ -36,8 +36,8 @@
 
 | AC | behavior | check type | check ref | status | 审查者/日期 |
 |---|---|---|---|---|---|
-| AC-C1 | intent 必填/Order 金额校验 | test | `create_intent_test.go`；`service_test.go`（必填校验，幂等/并发未验证） | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-C2 | callback 去重/重复 no-op/异 payment 冲突 | test | `internal/services/payment/ac44_test.go`；`service_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C1 | intent 必填/Order 金额校验 | test | `create_intent_test.go`；`service_test.go`（必填校验）；`payment_idempotency_test.go`（幂等/并发/channel 区分） | 有引用 | reviewer-refund-domain 2026-12-04；reviewer-pay-idem-01 2026-12-05 |
+| AC-C2 | callback 去重/重复 no-op/异 payment 冲突 | test | `internal/services/payment/ac44_test.go`；`service_test.go`；`payment_idempotency_test.go`（异 payment 冲突/0 副作用） | 有引用 | reviewer-refund-domain 2026-12-04；reviewer-pay-idem-01 2026-12-05 |
 | AC-C3 | callback 迁移含 FAILED→SUCCEEDED | test | `service_test.go`（TestAdvance/TestNormalizeStatus） | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-C4 | 成功 callback 建 settlement task + outbox | test | `ac44_test.go`；`settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-C5 | GetPaymentByOrder 聚合/排除 non-effective；cutover 后 refunded 以 `payment_refunds` 为准，旧 intent 投影只读 | test | `settlement_integration_test.go`；`refund_executor_test.go`；`ac39_mismatch_test.go`（旧直退 refs，cutover 后需重验） | 有引用 | reviewer-refund-domain 2026-12-04 |
@@ -72,8 +72,8 @@
 
 | # | 缺口 | owner/expiry |
 |---|---|---|
-| C1 | `CreateIntent` 幂等/并发无直接测试；AC-C1 仅覆盖必填/金额 | lead/2026-12-31 |
-| C2 | 异 payment event_id 冲突无测试（AC-C2 部分） | lead/2026-12-31 |
+| C1 | ~~`CreateIntent` 幂等/并发无直接测试；AC-C1 仅覆盖必填/金额~~ **已关闭 2026-12-05（`PAY-IDEM-EVIDENCE-01`）**：`payment_idempotency_test.go` 覆盖幂等/并发/channel 区分 | — |
+| C2 | ~~异 payment event_id 冲突无测试（AC-C2 部分）~~ **已关闭 2026-12-05（`PAY-IDEM-EVIDENCE-01`）**：`payment_idempotency_test.go` 覆盖冲突且 0 settle/outbox 副作用 | — |
 | C3 | GetIntent/VerifyPayment 行为测试仍缺（AC-C8）；AC-C7 全字段仍缺 | lead/2026-12-31 |
 | C4 | `orders==nil` 测试模式跳过 Order 校验；生产 cmd 必注入 | lead/2026-12-31 |
 | C5 | dev/mock secret 可空；非 dev 已强制 | lead/2026-12-31 |

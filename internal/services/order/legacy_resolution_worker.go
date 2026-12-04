@@ -383,6 +383,9 @@ func (s *Service) payLegacyCompensation(ctx context.Context, record *orderRecord
 	if len(refunds) == 0 {
 		return errLegacyCompensationBlocked
 	}
+	if s.refundOrchestratorEnabled {
+		return s.payLegacyCompensationCase(ctx, record, refunds)
+	}
 	for _, refund := range refunds {
 		if _, err := s.payments.Refund(ctx, &pb.RefundRequest{
 			PaymentNo: refund.paymentNo, AmountCent: refund.amount,
@@ -405,6 +408,51 @@ func (s *Service) payLegacyCompensation(ctx context.Context, record *orderRecord
 		return err
 	}
 	return s.terminalLegacyResolution(ctx, record.OrderNo, "EXPIRED_REFUND", "EXPIRED_REFUND", "UNSHIPPED_GROUPS_AND_REFUND", "")
+}
+
+func (s *Service) payLegacyCompensationCase(ctx context.Context, record *orderRecord, refunds []legacyCapturedRefund) error {
+	var total int64
+	allocs := make([]RefundAllocation, 0, len(refunds))
+	for _, refund := range refunds {
+		total += refund.amount
+		allocs = append(allocs, RefundAllocation{PaymentNo: refund.paymentNo, AmountCent: refund.amount})
+	}
+	if total <= 0 {
+		return errLegacyCompensationBlocked
+	}
+	if err := db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
+		for _, refund := range refunds {
+			if err := ensureLegacyRefundApplicationTx(ctx, tx, record, refund); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	caseID := "legacy:" + record.OrderNo + ":expired"
+	existing, err := s.LoadRefundCase(ctx, caseID)
+	if err != nil && !apperr.IsCode(err, apperr.CodeNotFound) {
+		return err
+	}
+	if err != nil {
+		if _, err := s.CreateLegacyRefundCase(ctx, record.OrderNo, caseID, total); err != nil {
+			return err
+		}
+		if _, err := s.ResolveLegacyRefundPayment(ctx, caseID, refunds[0].paymentNo, allocs); err != nil {
+			return err
+		}
+		return nil
+	}
+	switch existing.State {
+	case refundCaseRequested:
+		_, err := s.ResolveLegacyRefundPayment(ctx, caseID, refunds[0].paymentNo, allocs)
+		return err
+	case refundCaseAdmitted, refundCaseExecuting, refundCaseSucceeded, refundCaseUnknown:
+		return nil
+	default:
+		return apperr.Conflict("legacy refund case is not resolvable from " + existing.State)
+	}
 }
 
 func (s *Service) terminalLegacyResolution(ctx context.Context, orderNo, state, kind, scope, paymentNo string) error {

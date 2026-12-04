@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/consumer"
 	"gin-kratos-gorm/internal/platform/mq"
 
@@ -44,13 +45,41 @@ func handleRefundExecuted(ctx context.Context, svc *Service, data []byte) error 
 	}
 	switch strings.ToUpper(strings.TrimSpace(ev.State)) {
 	case "SUCCEEDED":
-		_, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, true, false, ev.RefundNos...)
-		return err
+		c, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, true, false, ev.RefundNos...)
+		if err != nil {
+			return err
+		}
+		if c.Kind == refundKindLegacy {
+			return svc.finalizeLegacyCase(ctx, c)
+		}
+		if c.Kind == refundKindCorrection {
+			_, err := svc.db.ExecContext(ctx, `UPDATE refund_applications SET state='DONE' WHERE refund_id=?`, c.CaseID)
+			return err
+		}
+		return nil
 	case "FAILED_PERMANENT", "FAILED":
-		_, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, false, true, ev.RefundNos...)
-		return err
+		c, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, false, true, ev.RefundNos...)
+		if err != nil {
+			return err
+		}
+		if c.Kind == refundKindCorrection {
+			_, err := svc.db.ExecContext(ctx, `UPDATE refund_applications SET state='FAILED_PERMANENT' WHERE refund_id=?`, c.CaseID)
+			return err
+		}
+		return nil
 	default:
 		_, err := svc.MarkRefundUnknown(ctx, ev.CaseID)
 		return err
 	}
+}
+
+func (s *Service) finalizeLegacyCase(ctx context.Context, c *RefundCase) error {
+	if c.Kind != refundKindLegacy {
+		return nil
+	}
+	if _, err := s.db.ExecContext(ctx, `UPDATE refund_applications SET state='DONE'
+		WHERE order_no = ? AND source='legacy_expired' AND state IN ('PENDING','PROCESSING')`, c.OrderNo); err != nil {
+		return apperr.Internal("finalize legacy refund applications", err)
+	}
+	return s.terminalLegacyResolution(ctx, c.OrderNo, "EXPIRED_REFUND", "EXPIRED_REFUND", "UNSHIPPED_GROUPS_AND_REFUND", "")
 }

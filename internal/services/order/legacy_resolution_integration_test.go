@@ -381,3 +381,117 @@ func TestLegacyResolutionBlocksAdmissionAndShipping(t *testing.T) {
 	}
 	assertQueueRow(t, db, "ORD-LR-GATE2", 0, 10000)
 }
+
+func TestLegacyExpiryUsesRefundCase(t *testing.T) {
+	db := legacyTestDB(t)
+	payments := &fakePaymentPort{}
+	svc := legacyService(db)
+	svc.payments = payments
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-LC", 10000, 10000, 0, 0, "")
+	record, err := findOrder(ctx, db, "ORD-LC")
+	if err != nil || record == nil {
+		t.Fatalf("order: %v", err)
+	}
+	if _, err := svc.enqueueLegacyResolution(ctx, "ORD-LC", 2, 10000); err != nil {
+		t.Fatal(err)
+	}
+	intents := []*pb.Intent{
+		legacyIntent("PAY-LC-A", "ORD-LC", "SUCCEEDED", 6000, 0),
+		legacyIntent("PAY-LC-B", "ORD-LC", "SUCCEEDED", 4000, 0),
+	}
+	if err := svc.payLegacyCompensation(ctx, record, intents); err != nil {
+		t.Fatalf("pay legacy: %v", err)
+	}
+	if len(payments.refundCalls) != 0 {
+		t.Fatalf("direct refunds = %d", len(payments.refundCalls))
+	}
+	caseID := "legacy:ORD-LC:expired"
+	c, err := svc.LoadRefundCase(ctx, caseID)
+	if err != nil {
+		t.Fatalf("case: %v", err)
+	}
+	if c.Kind != refundKindLegacy || c.State != refundCaseAdmitted || c.AmountCent != 10000 {
+		t.Fatalf("case = %+v", c)
+	}
+	var alloc int64
+	if err := db.QueryRow(`SELECT SUM(amount_cent) FROM refund_allocations WHERE case_id=?`, caseID).Scan(&alloc); err != nil {
+		t.Fatal(err)
+	}
+	if alloc != 10000 {
+		t.Fatalf("alloc = %d", alloc)
+	}
+	exec, err := svc.ExecuteRefundCase(ctx, caseID)
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if _, err := svc.RefundCaseExecuted(ctx, caseID, exec.CommandID, true, true, "RFD-LC"); err != nil {
+		t.Fatalf("result: %v", err)
+	}
+	if err := svc.finalizeLegacyCase(ctx, exec); err != nil {
+		t.Fatalf("finalize: %v", err)
+	}
+	var state string
+	if err := db.QueryRow(`SELECT state FROM legacy_payment_resolution WHERE order_no='ORD-LC'`).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "EXPIRED_REFUND" {
+		t.Fatalf("resolution = %s", state)
+	}
+	var pending int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE order_no='ORD-LC' AND state='DONE'`).Scan(&pending); err != nil {
+		t.Fatal(err)
+	}
+	if pending != 2 {
+		t.Fatalf("done apps = %d", pending)
+	}
+	if len(payments.refundCalls) != 0 {
+		t.Fatalf("direct refund after case = %d", len(payments.refundCalls))
+	}
+}
+
+func TestLegacyDuplicateCaptureUsesCorrectionCase(t *testing.T) {
+	db := legacyTestDB(t)
+	payments := &fakePaymentPort{}
+	svc := legacyService(db)
+	svc.payments = payments
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-LD", 10000, 10000, 0, 0, "PAY-EFF")
+	intents := []*pb.Intent{
+		legacyIntent("PAY-EFF", "ORD-LD", "SUCCEEDED", 10000, 0),
+		legacyIntent("PAY-DUP", "ORD-LD", "SUCCEEDED", 500, 0),
+	}
+	if err := svc.refundOtherLegacyCaptures(ctx, "ORD-LD", "PAY-EFF", intents); err != nil {
+		t.Fatalf("duplicate capture: %v", err)
+	}
+	if len(payments.refundCalls) != 0 {
+		t.Fatalf("direct refunds = %d", len(payments.refundCalls))
+	}
+	caseID := "pay:PAY-DUP:dup"
+	c, err := svc.LoadRefundCase(ctx, caseID)
+	if err != nil {
+		t.Fatalf("case: %v", err)
+	}
+	if c.Kind != refundKindCorrection || c.State != refundCaseAdmitted {
+		t.Fatalf("case = %+v", c)
+	}
+	exec, err := svc.ExecuteRefundCase(ctx, caseID)
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if _, err := svc.RefundCaseExecuted(ctx, caseID, exec.CommandID, true, true, "RFD-DUP"); err != nil {
+		t.Fatalf("result: %v", err)
+	}
+	if _, err := svc.db.ExecContext(ctx, `UPDATE refund_applications SET state='DONE' WHERE refund_id=?`, caseID); err != nil {
+		t.Fatal(err)
+	}
+	var state string
+	if err := db.QueryRow(`SELECT state FROM refund_applications WHERE refund_id=?`, caseID).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "DONE" {
+		t.Fatalf("app = %s", state)
+	}
+}

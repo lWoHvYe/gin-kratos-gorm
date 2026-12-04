@@ -184,7 +184,8 @@ func (s *Service) CreatePaymentCorrectionCase(ctx context.Context, orderNo, paym
 	if err != nil {
 		return nil, err
 	}
-	if submitted.State == refundCaseAdmitted {
+	switch submitted.State {
+	case refundCaseAdmitted, refundCaseExecuting, refundCaseSucceeded, refundCaseFailed, refundCaseUnknown:
 		return submitted, nil
 	}
 	return s.AutoAdmitRefundCase(ctx, id)

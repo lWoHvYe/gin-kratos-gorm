@@ -305,6 +305,13 @@ func (s *Service) refundOtherLegacyCaptures(ctx context.Context, orderNo, effect
 		if done {
 			continue
 		}
+		if s.refundOrchestratorEnabled {
+			if _, err := s.CreatePaymentCorrectionCase(ctx, orderNo, paymentNo, amount, "dup"); err != nil {
+				_ = s.setRefundApplicationError(ctx, refundID, err.Error())
+				return apperr.Unavailable("create duplicate capture correction case", err)
+			}
+			continue
+		}
 		if _, err := s.payments.Refund(ctx, &pb.RefundRequest{
 			PaymentNo: paymentNo, AmountCent: amount, Reason: "duplicate capture",
 			IdempotencyKey: refundID, NonEffectiveCapture: true,

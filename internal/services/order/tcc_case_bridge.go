@@ -3,6 +3,7 @@ package order
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"gin-kratos-gorm/internal/platform/apperr"
 )
@@ -21,16 +22,26 @@ func (s *Service) applyTccChildCaseTx(ctx context.Context, tx *sql.Tx, c *Refund
 	if locked == nil {
 		return apperr.NotFound("order not found for tcc case bridge")
 	}
-	batch, err := findActiveTccBatch(ctx, tx, c.OrderNo, c.PaymentNo)
+	batch, err := findTccBatchByID(ctx, tx, c.ParentCaseID)
 	if err != nil {
 		return err
+	}
+	if batch == nil {
+		return nil
 	}
 	if success {
 		if _, err := s.settleTccRefundFactTx(ctx, tx, c.OrderNo, c.RefundID, c.AmountCent); err != nil {
 			return err
 		}
-		if _, err := s.markTccApplicationDoneTx(ctx, tx, c.RefundID); err != nil {
+		updated, err := s.markTccApplicationDoneTx(ctx, tx, c.RefundID)
+		if err != nil {
 			return err
+		}
+		if !updated {
+			// Do not advance parent/batch/order when the legacy application
+			// cannot be proven DONE (missing or human-terminal). The child
+			// result is still committed; human reconciliation owns the rest.
+			return nil
 		}
 	} else {
 		if _, err := tx.ExecContext(ctx, `UPDATE refund_applications
@@ -105,4 +116,20 @@ func (s *Service) recomputeTccParentTx(ctx context.Context, tx *sql.Tx, parentCa
 		return apperr.Internal("update tcc parent case", err)
 	}
 	return nil
+}
+
+func findTccBatchByID(ctx context.Context, q querier, batchID string) (*tccRefundBatch, error) {
+	batch := &tccRefundBatch{}
+	err := q.QueryRowContext(ctx, `SELECT batch_id, order_no, payment_no, attempt_seq, state,
+		captured_snapshot_cent, refunded_snapshot_cent, sum_group_cap_cent, remaining_captured_cent, version
+		FROM refund_batches WHERE batch_id = ?`, batchID).Scan(&batch.BatchID, &batch.OrderNo, &batch.PaymentNo,
+		&batch.AttemptSeq, &batch.State, &batch.CapturedSnapshotCent, &batch.RefundedSnapshotCent,
+		&batch.SumGroupCapCent, &batch.RemainingCapturedCent, &batch.Version)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, apperr.Internal("load tcc batch for case bridge", err)
+	}
+	return batch, nil
 }

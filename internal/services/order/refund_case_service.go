@@ -129,11 +129,23 @@ func (s *Service) CreateTCCBatch(ctx context.Context, req *pb.TCCBatchCreateRequ
 	}
 	parent := &RefundCase{CaseID: req.GetBatchId(), Kind: refundKindTCCBatch, OrderNo: req.GetOrderNo(),
 		Source: req.GetSource(), AmountCent: total}
-	if _, err := s.SubmitRefundCase(ctx, parent, nil, nil); err != nil {
-		return nil, err
-	}
-	if _, err := s.OpenTCCBatchCase(ctx, req.GetBatchId()); err != nil {
-		return nil, err
+	existingParent, perr := s.LoadRefundCase(ctx, req.GetBatchId())
+	switch {
+	case apperr.IsCode(perr, apperr.CodeNotFound):
+		if _, err := s.SubmitRefundCase(ctx, parent, nil, nil); err != nil {
+			return nil, err
+		}
+		if _, err := s.OpenTCCBatchCase(ctx, req.GetBatchId()); err != nil {
+			return nil, err
+		}
+	case perr != nil:
+		return nil, perr
+	case existingParent.State == refundCaseRequested:
+		if _, err := s.OpenTCCBatchCase(ctx, req.GetBatchId()); err != nil {
+			return nil, err
+		}
+	case existingParent.Kind != refundKindTCCBatch:
+		return nil, apperr.Conflict("TCC_BATCH_ID_COLLISION: existing case is not a TCC batch")
 	}
 	for _, g := range req.GetGroups() {
 		childID := req.GetBatchId() + ":" + g.GetGroupNo()

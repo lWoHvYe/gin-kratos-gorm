@@ -863,3 +863,131 @@ func TestTccOrchestratorChildFailureIsPartial(t *testing.T) {
 		t.Fatalf("apps = %d done/%d failed", done, failed)
 	}
 }
+
+func tccCaseScenario(t *testing.T, orderNo, paymentNo string) (*Service, *sql.DB, tccBatchRow) {
+	t.Helper()
+	db := orderTestDB(t)
+	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
+	payments := &fakePaymentPort{captured: 10000}
+	svc := tccTestService(t, db, payments)
+	svc.refundOrchestratorEnabled = true
+	seedTccOrder(t, db, orderNo, 10000, 10000, 0, 0, paymentNo)
+	seedTccGroup(t, db, orderNo, "G1", 1, 0)
+	seedTccGroup(t, db, orderNo, "G2", 2, 0)
+	seedTccLine(t, db, orderNo, 1, "G1", 6000)
+	seedTccLine(t, db, orderNo, 2, "G2", 4000)
+	if _, err := svc.TccCancelMarkPaid(context.Background(), &pb.TccPaymentRequest{
+		OrderNo: orderNo, PaymentNo: paymentNo, PaidCent: 10000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return svc, db, loadTccBatchRow(t, db, orderNo, paymentNo)
+}
+
+func executeTccChild(t *testing.T, svc *Service, caseID string, success bool) {
+	t.Helper()
+	c, err := svc.ExecuteRefundCase(context.Background(), caseID)
+	if err != nil {
+		t.Fatalf("execute %s: %v", caseID, err)
+	}
+	if _, err := svc.RefundCaseExecuted(context.Background(), caseID, c.CommandID, success, true); err != nil {
+		t.Fatalf("result %s: %v", caseID, err)
+	}
+}
+
+func TestTccOrchestratorFailureFirstThenSuccess(t *testing.T) {
+	svc, db, batch := tccCaseScenario(t, "ORD-FF", "PAY-FF")
+	executeTccChild(t, svc, batch.BatchID+":G1", false)
+	executeTccChild(t, svc, batch.BatchID+":G2", true)
+	var parent, batchState string
+	if err := db.QueryRow(`SELECT state FROM refund_cases WHERE case_id=?`, batch.BatchID).Scan(&parent); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT state FROM refund_batches WHERE batch_id=?`, batch.BatchID).Scan(&batchState); err != nil {
+		t.Fatal(err)
+	}
+	if parent != refundCasePartial || batchState != refundBatchManualHold {
+		t.Fatalf("parent/batch = %s/%s", parent, batchState)
+	}
+	var done, failed int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE batch_id=? AND state=?`, batch.BatchID, refundApplicationDone).Scan(&done); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE batch_id=? AND state='FAILED_PERMANENT'`, batch.BatchID).Scan(&failed); err != nil {
+		t.Fatal(err)
+	}
+	if done != 1 || failed != 1 {
+		t.Fatalf("apps = %d/%d", done, failed)
+	}
+	var refunded int64
+	if err := db.QueryRow(`SELECT refunded_cent FROM orders WHERE order_no='ORD-FF'`).Scan(&refunded); err != nil {
+		t.Fatal(err)
+	}
+	if refunded != 4000 {
+		t.Fatalf("refunded = %d", refunded)
+	}
+}
+
+func TestTccOrchestratorAllFailedParent(t *testing.T) {
+	svc, db, batch := tccCaseScenario(t, "ORD-AF", "PAY-AF")
+	executeTccChild(t, svc, batch.BatchID+":G1", false)
+	executeTccChild(t, svc, batch.BatchID+":G2", false)
+	var parent string
+	if err := db.QueryRow(`SELECT state FROM refund_cases WHERE case_id=?`, batch.BatchID).Scan(&parent); err != nil {
+		t.Fatal(err)
+	}
+	if parent != refundCaseFailedParent {
+		t.Fatalf("parent = %s", parent)
+	}
+	var failed int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE batch_id=? AND state='FAILED_PERMANENT'`, batch.BatchID).Scan(&failed); err != nil {
+		t.Fatal(err)
+	}
+	if failed != 2 {
+		t.Fatalf("failed apps = %d", failed)
+	}
+}
+
+func TestTccOrchestratorCreateBatchIdempotent(t *testing.T) {
+	svc, _, batch := tccCaseScenario(t, "ORD-IDEM", "PAY-IDEM")
+	req := &pb.TCCBatchCreateRequest{BatchId: batch.BatchID, OrderNo: "ORD-IDEM", Source: "tcc",
+		Groups: []*pb.TCCBatchGroup{
+			{GroupNo: "G1", PaymentNo: "PAY-IDEM", RefundId: tccGroupRefundID("PAY-IDEM", "G1"), AmountCent: 6000},
+			{GroupNo: "G2", PaymentNo: "PAY-IDEM", RefundId: tccGroupRefundID("PAY-IDEM", "G2"), AmountCent: 4000},
+		}}
+	for i := 0; i < 2; i++ {
+		if _, err := svc.CreateTCCBatch(context.Background(), req); err != nil {
+			t.Fatalf("replay %d: %v", i, err)
+		}
+	}
+	var parent string
+	if err := svc.db.QueryRow(`SELECT state FROM refund_cases WHERE case_id=?`, batch.BatchID).Scan(&parent); err != nil {
+		t.Fatal(err)
+	}
+	if parent != refundCaseOpen && parent != refundCaseAdmitted {
+		t.Fatalf("parent = %s", parent)
+	}
+}
+
+func TestTccOrchestratorMissingApplicationDoesNotAdvanceParent(t *testing.T) {
+	svc, db, batch := tccCaseScenario(t, "ORD-MISS", "PAY-MISS")
+	if _, err := db.Exec(`DELETE FROM refund_applications WHERE batch_id=? AND group_no='G1'`, batch.BatchID); err != nil {
+		t.Fatal(err)
+	}
+	executeTccChild(t, svc, batch.BatchID+":G1", true)
+	var parent string
+	if err := db.QueryRow(`SELECT state FROM refund_cases WHERE case_id=?`, batch.BatchID).Scan(&parent); err != nil {
+		t.Fatal(err)
+	}
+	if parent != refundCaseOpen {
+		t.Fatalf("parent = %s", parent)
+	}
+	var refunded int64
+	if err := db.QueryRow(`SELECT refunded_cent FROM orders WHERE order_no='ORD-MISS'`).Scan(&refunded); err != nil {
+		t.Fatal(err)
+	}
+	if refunded != 0 {
+		t.Fatalf("refunded = %d", refunded)
+	}
+}

@@ -74,13 +74,15 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 		if err := tcc.CallBranch(req, inventoryTry+"/TccTryConfirm", s.tcc.inventoryURL+"/TccConfirm", s.tcc.inventoryURL+"/TccCancelConfirm", &pb.Empty{}); err != nil {
 			return err
 		}
-		// Seckill orders have no pricing quote: price is fixed and coupons and
-		// promotion stacking are intentionally bypassed. The order/inventory
-		// branches remain mandatory.
-		if strings.HasPrefix(order.GetQuoteId(), "seckill:") {
-			return nil
+		for _, branch := range tccBranchNames(order) {
+			switch branch {
+			case "pricing":
+				if err := tcc.CallBranch(req, pricingTry+"/TccTryConsume", s.tcc.pricingURL+"/TccConfirmConsume", s.tcc.pricingURL+"/TccCancelConsume", &pb.Empty{}); err != nil {
+					return err
+				}
+			}
 		}
-		return tcc.CallBranch(req, pricingTry+"/TccTryConsume", s.tcc.pricingURL+"/TccConfirmConsume", s.tcc.pricingURL+"/TccCancelConsume", &pb.Empty{})
+		return nil
 	})
 	if err != nil {
 		s.log.Error("payment tcc failed", "payment_no", in.PaymentNo, "order_no", in.OrderNo, "error", err)
@@ -102,6 +104,16 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 		return apperr.Unavailable("payment confirmation tcc failed", err)
 	}
 	return nil
+}
+
+// tccBranchNames is the policy for payment-confirm TCC branches. Seckill
+// orders have no pricing quote: price is fixed and coupons/promotion stacking
+// are bypassed; order and inventory remain mandatory.
+func tccBranchNames(order *pb.Order) []string {
+	if strings.HasPrefix(order.GetQuoteId(), "seckill:") {
+		return []string{"order", "inventory"}
+	}
+	return []string{"order", "inventory", "pricing"}
 }
 
 func (s *Service) markPaidDirect(ctx context.Context, in *intent) error {

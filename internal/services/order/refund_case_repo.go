@@ -315,6 +315,10 @@ func (s *Service) AbandonRefundCase(ctx context.Context, caseID string) (*Refund
 	return s.applyRefundCaseCommand(ctx, caseID, refundCaseFailed, "Abandon", nil)
 }
 
+func (s *Service) OpenTCCBatchCase(ctx context.Context, caseID string) (*RefundCase, error) {
+	return s.applyRefundCaseCommand(ctx, caseID, refundCaseOpen, "Open", nil)
+}
+
 func (s *Service) ConfirmZeroRefundCase(ctx context.Context, caseID string) (*RefundCase, error) {
 	return s.applyRefundCaseCommand(ctx, caseID, refundCaseDoneZero, "ConfirmZero", func(tx *sql.Tx, c *RefundCase) error {
 		if c.AmountCent != 0 {

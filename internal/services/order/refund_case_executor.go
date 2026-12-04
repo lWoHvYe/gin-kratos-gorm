@@ -202,6 +202,11 @@ func (s *Service) RefundCaseExecuted(ctx context.Context, caseID, commandID stri
 	if _, err := tx.ExecContext(ctx, `UPDATE refund_allocations SET state = ? WHERE case_id = ?`, allocState, caseID); err != nil {
 		return nil, apperr.Internal("update refund allocations", err)
 	}
+	if terminal && c.Kind == refundKindTCCGroup {
+		if err := s.applyTccChildCaseTx(ctx, tx, c, success); err != nil {
+			return nil, err
+		}
+	}
 	if terminal {
 		payload, err := json.Marshal(events.RefundCaseEvent{
 			CaseID: caseID, OrderNo: c.OrderNo, CommandID: commandID, State: c.State, RefundNos: refundNos, Kind: c.Kind,

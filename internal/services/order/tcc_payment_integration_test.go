@@ -736,4 +736,130 @@ func TestTccOrchestratorCreatesChildCasesWithoutRefundBatch(t *testing.T) {
 	if alloc != 10000 {
 		t.Fatalf("alloc = %d", alloc)
 	}
+	// AC-65: no child may execute while a sibling is not ADMITTED.
+	childG2 := batch.BatchID + ":G2"
+	if _, err := db.Exec(`UPDATE refund_cases SET state='REQUESTED' WHERE case_id=?`, childG2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ExecuteRefundCase(ctx, batch.BatchID+":G1"); err == nil {
+		t.Fatal("expected TCC_BATCH_NOT_READY")
+	}
+	if _, err := db.Exec(`UPDATE refund_cases SET state='ADMITTED' WHERE case_id=?`, childG2); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTccOrchestratorChildResultsAggregateParent(t *testing.T) {
+	db := orderTestDB(t)
+	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
+	payments := &fakePaymentPort{captured: 10000}
+	svc := tccTestService(t, db, payments)
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-AGG-OK", 10000, 10000, 0, 0, "PAY-AGG-OK")
+	seedTccGroup(t, db, "ORD-AGG-OK", "G1", 1, 0)
+	seedTccGroup(t, db, "ORD-AGG-OK", "G2", 2, 0)
+	seedTccLine(t, db, "ORD-AGG-OK", 1, "G1", 6000)
+	seedTccLine(t, db, "ORD-AGG-OK", 2, "G2", 4000)
+	if _, err := svc.TccCancelMarkPaid(ctx, &pb.TccPaymentRequest{
+		OrderNo: "ORD-AGG-OK", PaymentNo: "PAY-AGG-OK", PaidCent: 10000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	batch := loadTccBatchRow(t, db, "ORD-AGG-OK", "PAY-AGG-OK")
+	for _, group := range []string{"G1", "G2"} {
+		caseID := batch.BatchID + ":" + group
+		c, err := svc.ExecuteRefundCase(ctx, caseID)
+		if err != nil {
+			t.Fatalf("execute %s: %v", group, err)
+		}
+		if _, err := svc.RefundCaseExecuted(ctx, caseID, c.CommandID, true, true, "RFD-"+group); err != nil {
+			t.Fatalf("result %s: %v", group, err)
+		}
+	}
+	var parent, batchState string
+	if err := db.QueryRow(`SELECT state FROM refund_cases WHERE case_id=?`, batch.BatchID).Scan(&parent); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT state FROM refund_batches WHERE batch_id=?`, batch.BatchID).Scan(&batchState); err != nil {
+		t.Fatal(err)
+	}
+	if parent != refundCaseDone || batchState != refundBatchDone {
+		t.Fatalf("parent/batch = %s/%s", parent, batchState)
+	}
+	var apps int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE batch_id=? AND state=?`, batch.BatchID, refundApplicationDone).Scan(&apps); err != nil {
+		t.Fatal(err)
+	}
+	if apps != 2 {
+		t.Fatalf("done apps = %d", apps)
+	}
+	var refunded int64
+	if err := db.QueryRow(`SELECT refunded_cent FROM orders WHERE order_no='ORD-AGG-OK'`).Scan(&refunded); err != nil {
+		t.Fatal(err)
+	}
+	if refunded != 10000 {
+		t.Fatalf("refunded = %d", refunded)
+	}
+}
+
+func TestTccOrchestratorChildFailureIsPartial(t *testing.T) {
+	db := orderTestDB(t)
+	applyOrderTestMigration(t, db, "0027_refund_cases.sql")
+	applyOrderTestMigration(t, db, "0028_refund_case_refund_id.sql")
+	payments := &fakePaymentPort{captured: 10000}
+	svc := tccTestService(t, db, payments)
+	svc.refundOrchestratorEnabled = true
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-AGG-PART", 10000, 10000, 0, 0, "PAY-AGG-PART")
+	seedTccGroup(t, db, "ORD-AGG-PART", "G1", 1, 0)
+	seedTccGroup(t, db, "ORD-AGG-PART", "G2", 2, 0)
+	seedTccLine(t, db, "ORD-AGG-PART", 1, "G1", 6000)
+	seedTccLine(t, db, "ORD-AGG-PART", 2, "G2", 4000)
+	if _, err := svc.TccCancelMarkPaid(ctx, &pb.TccPaymentRequest{
+		OrderNo: "ORD-AGG-PART", PaymentNo: "PAY-AGG-PART", PaidCent: 10000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	batch := loadTccBatchRow(t, db, "ORD-AGG-PART", "PAY-AGG-PART")
+	for i, group := range []string{"G1", "G2"} {
+		caseID := batch.BatchID + ":" + group
+		c, err := svc.ExecuteRefundCase(ctx, caseID)
+		if err != nil {
+			t.Fatalf("execute %s: %v", group, err)
+		}
+		if i == 0 {
+			if _, err := svc.RefundCaseExecuted(ctx, caseID, c.CommandID, true, true, "RFD-"+group); err != nil {
+				t.Fatalf("success %s: %v", group, err)
+			}
+			continue
+		}
+		if _, err := svc.RefundCaseExecuted(ctx, caseID, c.CommandID, false, true, "RFD-"+group); err != nil {
+			t.Fatalf("failure %s: %v", group, err)
+		}
+	}
+	var parent, batchState string
+	if err := db.QueryRow(`SELECT state FROM refund_cases WHERE case_id=?`, batch.BatchID).Scan(&parent); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT state FROM refund_batches WHERE batch_id=?`, batch.BatchID).Scan(&batchState); err != nil {
+		t.Fatal(err)
+	}
+	if parent != refundCasePartial {
+		t.Fatalf("parent = %s", parent)
+	}
+	if batchState != refundBatchManualHold {
+		t.Fatalf("batch = %s", batchState)
+	}
+	var done, failed int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE batch_id=? AND state=?`, batch.BatchID, refundApplicationDone).Scan(&done); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refund_applications WHERE batch_id=? AND state='FAILED_PERMANENT'`, batch.BatchID).Scan(&failed); err != nil {
+		t.Fatal(err)
+	}
+	if done != 1 || failed != 1 {
+		t.Fatalf("apps = %d done/%d failed", done, failed)
+	}
 }

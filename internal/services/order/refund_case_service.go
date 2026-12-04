@@ -132,6 +132,9 @@ func (s *Service) CreateTCCBatch(ctx context.Context, req *pb.TCCBatchCreateRequ
 	if _, err := s.SubmitRefundCase(ctx, parent, nil, nil); err != nil {
 		return nil, err
 	}
+	if _, err := s.OpenTCCBatchCase(ctx, req.GetBatchId()); err != nil {
+		return nil, err
+	}
 	for _, g := range req.GetGroups() {
 		childID := req.GetBatchId() + ":" + g.GetGroupNo()
 		child := &RefundCase{CaseID: childID, ParentCaseID: req.GetBatchId(), RefundID: g.GetRefundId(),

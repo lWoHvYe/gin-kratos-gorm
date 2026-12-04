@@ -33,6 +33,7 @@ const (
 
 var refundCaseTransitions = map[string]map[string]string{
 	refundCaseRequested: {
+		refundCaseOpen:             "Open",
 		refundCaseReviewRequired:   "Admission",
 		refundCasePendingAdmission: "Admission",
 		refundCaseAdmitted:         "Admission",
@@ -58,6 +59,11 @@ var refundCaseTransitions = map[string]map[string]string{
 		refundCaseSucceeded: "Executed",
 		refundCaseFailed:    "MarkFailed",
 		refundCaseUnknown:   "MarkUnknown",
+	},
+	refundCaseOpen: {
+		refundCaseDone:         "Complete",
+		refundCasePartial:      "Partial",
+		refundCaseFailedParent: "Fail",
 	},
 	refundCaseUnknown: {
 		refundCaseExecuting: "Reconcile",
@@ -103,7 +109,8 @@ func (c *RefundCase) Transition(target, command string) error {
 
 func (c *RefundCase) Terminal() bool {
 	switch c.State {
-	case refundCaseSucceeded, refundCaseFailed, refundCaseCancelled, refundCaseDoneZero:
+	case refundCaseSucceeded, refundCaseFailed, refundCaseCancelled, refundCaseDoneZero,
+		refundCaseDone, refundCasePartial, refundCaseFailedParent:
 		return true
 	default:
 		return false

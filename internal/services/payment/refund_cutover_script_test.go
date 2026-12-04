@@ -22,3 +22,9 @@ func TestRefundCutoverPaymentScript(t *testing.T) {
 		}
 	}
 }
+
+func TestNoLegacyCombinedCutoverScript(t *testing.T) {
+	if _, err := os.Stat("../../../scripts/refund-cutover-empty.sql"); err == nil {
+		t.Fatal("legacy cross-DB cutover script must not exist")
+	}
+}

@@ -273,3 +273,20 @@ UNKNOWN
 - 非阻塞缺口：Payment C1/C2/C7/C8、S3/S4 的 settlement-specific 负例、旧 ac47 断言切换；owner lead/expiry 2026-12-31。
 - 指标/告警未在生产验证；`docs/ops.md` 已记录 owner/阈值。
 - Release 仍由人类决定；本记录不是 Release record。
+
+## 16. Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `REFUND-IMPLEMENT-01-RELEASE-2026-12-05` |
+| 批准人 | human（2026-12-05 确认 SCOPED-PASS/KL 并 push） |
+| 日期 | 2026-12-05 |
+| scope | UAT 退款编排 SCOPED-PASS（AfterSales/TCC/legacy/correction 统一 RefundCase；Payment executor；no-history cutover） |
+| commit | `c353acc`（CI success） |
+| AC | F1–F19、F21–F31 `有引用`；F20 `historical`；**无 `已验证`**（R3 无独立 oracle） |
+| UAT 证据 | 新订单 AfterSale refund：case SUCCEEDED、commitment SETTLED、application DONE、`payment_refunds` 1 行、order 1234/PARTIALLY_REFUNDED、AfterSales REFUNDED；旧 `refunds/refund_batches` 0 |
+| KL-1 | UAT 首个旧 case 做过一次人工 projection/ledger 修复；生产需确认无同类旧 case 或保留人工对账 owner |
+| KL-2 | no-history：无 backfill/parity/旧表只读；旧表仅 projection；回滚不回旧 authority |
+| KL-3 | 生产 cutover 未执行；`REFUND_ORCHESTRATOR_ENABLED` 默认关；UAT only |
+| KL-4 | Payment C1/C2/C7/C8、S3/S4 settlement-specific 负例仍为 known gap（owner lead/2026-12-31） |
+| 状态 | `RELEASED (UAT SCOPED-PASS)`；生产 Release 仍需单独 cutover 与记录 |

@@ -3,6 +3,7 @@ package order
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -27,5 +28,33 @@ func TestHandleRefundExecuted(t *testing.T) {
 	got, _ := svc.LoadRefundCase(ctx, "RC1")
 	if got.State != refundCaseSucceeded {
 		t.Fatalf("state = %s", got.State)
+	}
+}
+
+func TestHandleRefundExecutedSuccessEmitsCaseUpdated(t *testing.T) {
+	svc, _ := refundCaseService(t)
+	ctx := context.Background()
+	c := &RefundCase{CaseID: "EVT-OK", Kind: refundKindCorrection, OrderNo: "O", Source: "payment", AmountCent: 100}
+	if _, err := svc.SubmitRefundCase(ctx, c, []RefundItem{{ItemID: "EVT-I", RefundID: "EVT-OK", AmountCent: 100}},
+		[]RefundAllocation{{PaymentNo: "P", AmountCent: 100}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AdmissionResult(ctx, "EVT-OK", "PRE"); err != nil {
+		t.Fatal(err)
+	}
+	exec, err := svc.ExecuteRefundCase(ctx, "EVT-OK")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := []byte(`{"case_id":"EVT-OK","order_no":"O","command_id":"` + exec.CommandID + `","state":"SUCCEEDED"}`)
+	if err := handleRefundExecuted(ctx, svc, payload); err != nil {
+		t.Fatal(err)
+	}
+	var state string
+	if err := svc.db.QueryRow(`SELECT payload FROM outbox_events WHERE event_type='refund.case_updated' AND aggregate_id='EVT-OK'`).Scan(&state); err != nil {
+		t.Fatalf("case_updated missing: %v", err)
+	}
+	if !strings.Contains(state, `"SUCCEEDED"`) {
+		t.Fatalf("payload = %s", state)
 	}
 }

@@ -45,7 +45,7 @@ func handleRefundExecuted(ctx context.Context, svc *Service, data []byte) error 
 	}
 	switch strings.ToUpper(strings.TrimSpace(ev.State)) {
 	case "SUCCEEDED":
-		c, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, true, false, ev.RefundNos...)
+		c, err := svc.RefundCaseExecuted(ctx, ev.CaseID, ev.CommandID, true, true, ev.RefundNos...)
 		if err != nil {
 			return err
 		}

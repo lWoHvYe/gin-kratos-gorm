@@ -2,7 +2,9 @@ package order
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"strings"
 
@@ -52,6 +54,11 @@ func handleRefundExecuted(ctx context.Context, svc *Service, data []byte) error 
 		if c.Kind == refundKindLegacy {
 			return svc.finalizeLegacyCase(ctx, c)
 		}
+		if c.Kind == refundKindAfterSale {
+			if err := projectAfterSaleRefund(ctx, svc, c); err != nil {
+				return err
+			}
+		}
 		if c.Kind == refundKindCorrection {
 			_, err := svc.db.ExecContext(ctx, `UPDATE refund_applications SET state='DONE' WHERE refund_id=?`, c.CaseID)
 			return err
@@ -82,4 +89,27 @@ func (s *Service) finalizeLegacyCase(ctx context.Context, c *RefundCase) error {
 		return apperr.Internal("finalize legacy refund applications", err)
 	}
 	return s.terminalLegacyResolution(ctx, c.OrderNo, "EXPIRED_REFUND", "EXPIRED_REFUND", "UNSHIPPED_GROUPS_AND_REFUND", "")
+}
+
+// projectAfterSaleRefund writes the order-level refund projection for the new
+// case path. The legacy payment.refunded consumer is retired at cutover, so
+// without this the order detail keeps refunded_cent=0 after a case succeeds.
+func projectAfterSaleRefund(ctx context.Context, svc *Service, c *RefundCase) error {
+	var total, paid int64
+	if err := svc.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(amount_cent),0) FROM refund_cases
+		WHERE order_no = ? AND kind = ? AND state = ?`, c.OrderNo, refundKindAfterSale, refundCaseSucceeded).Scan(&total); err != nil {
+		return err
+	}
+	if err := svc.db.QueryRowContext(ctx, `SELECT paid_cent FROM orders WHERE order_no = ?`, c.OrderNo).Scan(&paid); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
+	var paymentNo string
+	_ = svc.db.QueryRowContext(ctx, `SELECT payment_no FROM refund_allocations WHERE case_id = ? LIMIT 1`, c.CaseID).Scan(&paymentNo)
+	return applyPaymentRefunded(ctx, svc, paymentRefundedEvent{
+		OrderNo: c.OrderNo, PaymentNo: paymentNo, AmountCent: c.AmountCent,
+		RefundedCent: c.AmountCent, OrderRefundedCent: total, CapturedCent: paid,
+	})
 }

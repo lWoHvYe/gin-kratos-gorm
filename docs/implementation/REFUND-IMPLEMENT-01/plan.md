@@ -17,7 +17,7 @@
 | T4 | legacy case | LEGACY Submit/Resolve/AutoAdmit；`Refund` guard；测试 |
 | T5 | legacy 收敛 | legacy worker/resolution 全走 case；零/过期/对平；E2E |
 | T6 | Payment 旧路径退役 | flag on：`RunRefundConsumer`/`refundNonEffective`/`Refund`/`RefundBatch` 不可达；correction→Order |
-| T7 | 回填/cutover | 旧表→新账本回填；双读对平；旧表只读；flag/rollback |
+| T7 | no-history cutover | 无历史数据，不做回填；旧 API/consumer 关闭；旧表 TRUNCATE；新路径 E2E；flag/rollback |
 | T8 | E2E + AC | 三 caller E2E；AC-F1..F27 测试/负例；旧直退 0 |
 | T9 | code B | 独立 code B；fix；AC 状态由 reviewer 写；Release 仍人类 |
 

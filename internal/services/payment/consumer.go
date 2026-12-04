@@ -52,6 +52,10 @@ type refundCommandExecutor interface {
 // atomic RefundBatch path. Unknown/foreign order.refund_requested events are
 // observed and acked, never refunded.
 func RunRefundConsumer(ctx context.Context, client *mq.Client, svc *Service, logger *slog.Logger) {
+	if svc.refundOrchestratorEnabled {
+		logger.Info("legacy refund consumer disabled; Order RefundCase owns refunds")
+		return
+	}
 	err := consumer.Subscribe(ctx, client, logger, consumer.Config{
 		Subject: "shop.order.refund_requested.v1",
 		Durable: "payment-order-refund",

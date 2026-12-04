@@ -97,6 +97,9 @@ func (r refundBatchItemResult) toPB() *pb.RefundBatchItemResult {
 
 // RefundBatch atomically refunds every item in the batch (C-04).
 func (s *Service) RefundBatch(ctx context.Context, req *pb.RefundBatchRequest) (*pb.RefundBatchReply, error) {
+	if s.refundOrchestratorEnabled {
+		return nil, apperr.Failed("PAYMENT_REFUND_DISABLED: use Order RefundCase")
+	}
 	paymentNo, batchID, reason, items, err := normalizeRefundBatch(req)
 	if err != nil {
 		return nil, err

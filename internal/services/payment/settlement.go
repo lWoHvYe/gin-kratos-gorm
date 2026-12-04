@@ -9,8 +9,10 @@ import (
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	"gin-kratos-gorm/internal/platform/events"
 	"gin-kratos-gorm/internal/platform/id"
 	"gin-kratos-gorm/internal/platform/inventoryfail"
+	"gin-kratos-gorm/internal/platform/outbox"
 )
 
 const (
@@ -234,6 +236,30 @@ func (s *Service) refundNonEffective(ctx context.Context, in *intent, reason str
 		return nil
 	}
 	key := "pay:" + in.PaymentNo + ":" + reason
+	if s.refundOrchestratorEnabled {
+		tx, err := s.db.BeginTx(ctx, nil)
+		if err != nil {
+			return apperr.Internal("begin correction fact", err)
+		}
+		defer func() { _ = tx.Rollback() }()
+		if reason == "dup" || reason == "mismatch" {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO payment_duplicate_captures
+				(payment_no, order_no, amount_cent, refund_id, state, version)
+				VALUES (?, ?, ?, ?, 'PENDING', 1)
+				ON DUPLICATE KEY UPDATE refund_id = refund_id`,
+				in.PaymentNo, in.OrderNo, amount, key); err != nil {
+				return apperr.Internal("record duplicate capture fact", err)
+			}
+		}
+		if err := outbox.Append(ctx, tx, outbox.Event{
+			Topic: "shop.refund.correction_requested.v1", AggregateType: "payment",
+			AggregateID: in.PaymentNo, EventType: "payment.correction_requested",
+			Payload: events.PaymentCorrectionEvent{PaymentNo: in.PaymentNo, OrderNo: in.OrderNo, AmountCent: amount, Reason: reason},
+		}); err != nil {
+			return apperr.Internal("append correction fact", err)
+		}
+		return tx.Commit()
+	}
 	if reason == "dup" || reason == "mismatch" {
 		if _, err := s.db.ExecContext(ctx, `INSERT INTO payment_duplicate_captures
 			(payment_no, order_no, amount_cent, refund_id, state, version)

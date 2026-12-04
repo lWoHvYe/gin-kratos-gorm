@@ -1,0 +1,59 @@
+package payment
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"testing"
+
+	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
+)
+
+func TestPaymentOldRefundAPIsDisabled(t *testing.T) {
+	db := paymentTestDB(t)
+	svc := New(db, nil, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	svc.EnableRefundOrchestrator()
+	ctx := context.Background()
+	if _, err := svc.Refund(ctx, &pb.RefundRequest{PaymentNo: "PAY-G", AmountCent: 10, Reason: "x"}); !apperr.IsCode(err, apperr.CodeFailedPrecondition) {
+		t.Fatalf("Refund = %v", err)
+	}
+	if _, err := svc.RefundOrder(ctx, &pb.RefundOrderRequest{OrderNo: "ORD-G", AmountCent: 10}); !apperr.IsCode(err, apperr.CodeFailedPrecondition) {
+		t.Fatalf("RefundOrder = %v", err)
+	}
+	if _, err := svc.RefundBatch(ctx, &pb.RefundBatchRequest{PaymentNo: "PAY-G", BatchId: "B", ExpectedTotalCent: 10}); !apperr.IsCode(err, apperr.CodeFailedPrecondition) {
+		t.Fatalf("RefundBatch = %v", err)
+	}
+}
+
+func TestPaymentNonEffectiveEmitsCorrectionFact(t *testing.T) {
+	db := paymentTestDB(t)
+	svc := New(db, nil, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	svc.EnableRefundOrchestrator()
+	ctx := context.Background()
+	in := &intent{PaymentNo: "PAY-COR", OrderNo: "ORD-COR", CapturedCent: 100, AmountCent: 100}
+	if err := svc.refundNonEffective(ctx, in, "dup"); err != nil {
+		t.Fatalf("non-effective: %v", err)
+	}
+	var refunded int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM outbox_events WHERE event_type='payment.refunded'`).Scan(&refunded); err != nil {
+		t.Fatal(err)
+	}
+	if refunded != 0 {
+		t.Fatalf("payment.refunded = %d", refunded)
+	}
+	var state string
+	if err := db.QueryRow(`SELECT state FROM payment_duplicate_captures WHERE payment_no='PAY-COR'`).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "PENDING" {
+		t.Fatalf("capture state = %s", state)
+	}
+	var payload []byte
+	if err := db.QueryRow(`SELECT payload FROM outbox_events WHERE event_type='payment.correction_requested' AND aggregate_id='PAY-COR'`).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if len(payload) == 0 {
+		t.Fatal("missing correction fact")
+	}
+}

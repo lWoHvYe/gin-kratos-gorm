@@ -92,3 +92,19 @@ func TestRefundCaseServiceConfirmZero(t *testing.T) {
 		t.Fatalf("confirmed state = %s", got.GetState())
 	}
 }
+
+func TestPaymentCorrectionConsumerCreatesCase(t *testing.T) {
+	svc, _ := refundCaseService(t)
+	ctx := context.Background()
+	payload := []byte(`{"payment_no":"PAY-COR","order_no":"O","amount_cent":100,"reason":"dup"}`)
+	if err := handlePaymentCorrection(ctx, svc, payload); err != nil {
+		t.Fatalf("correction: %v", err)
+	}
+	c, err := svc.LoadRefundCase(ctx, "pay:PAY-COR:dup")
+	if err != nil {
+		t.Fatalf("case: %v", err)
+	}
+	if c.Kind != refundKindCorrection || c.State != refundCaseAdmitted {
+		t.Fatalf("case = %+v", c)
+	}
+}

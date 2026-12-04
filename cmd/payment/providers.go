@@ -88,6 +88,9 @@ func providePaymentService(database *sql.DB, client *mq.Client, order *orderConn
 		logger.Warn("payment callbacks are unverified: mock mode without PAYMENT_SECRET; disable it outside dev")
 	}
 	svc := payment.New(database, pb.NewOrderServiceClient(order.ClientConn), cfg.PaymentSecret, logger)
+	if os.Getenv("REFUND_ORCHESTRATOR_ENABLED") == "true" {
+		svc.EnableRefundOrchestrator()
+	}
 	svc.SetReconciliationClients(pb.NewInventoryServiceClient(inventory.ClientConn), pb.NewPricingServiceClient(pricing.ClientConn))
 	svc.EnableTCC(dtm.New(cfg),
 		envOr("ORDER_TCC_URL", "order:9006"),

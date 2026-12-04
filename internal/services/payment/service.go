@@ -59,14 +59,15 @@ var _ pb.PaymentServiceServer = (*Service)(nil)
 type Service struct {
 	pb.UnimplementedPaymentServiceServer
 
-	db        *sql.DB
-	orders    orderPort
-	inventory pb.InventoryServiceClient
-	pricing   pb.PricingServiceClient
-	secret    string
-	log       *slog.Logger
-	now       func() time.Time
-	tcc       *tccConfig
+	db                        *sql.DB
+	orders                    orderPort
+	inventory                 pb.InventoryServiceClient
+	pricing                   pb.PricingServiceClient
+	secret                    string
+	log                       *slog.Logger
+	now                       func() time.Time
+	tcc                       *tccConfig
+	refundOrchestratorEnabled bool
 }
 
 // New builds the payment service. orders may be nil, in which case MarkPaid is
@@ -77,6 +78,8 @@ type Service struct {
 func (s *Service) SetReconciliationClients(inventory pb.InventoryServiceClient, pricing pb.PricingServiceClient) {
 	s.inventory, s.pricing = inventory, pricing
 }
+
+func (s *Service) EnableRefundOrchestrator() { s.refundOrchestratorEnabled = true }
 
 func New(database *sql.DB, orders orderPort, secret string, logger *slog.Logger) *Service {
 	if logger == nil {
@@ -358,6 +361,9 @@ func (s *Service) Callback(ctx context.Context, req *pb.CallbackRequest) (*pb.Ca
 // Refund refunds a successful payment. It is idempotent by
 // (payment_no, amount_cent, reason) and emits shop.payment.refunded.v1.
 func (s *Service) Refund(ctx context.Context, req *pb.RefundRequest) (*pb.Empty, error) {
+	if s.refundOrchestratorEnabled {
+		return nil, apperr.Failed("PAYMENT_REFUND_DISABLED: use Order RefundCase")
+	}
 	paymentNo := strings.TrimSpace(req.GetPaymentNo())
 	if paymentNo == "" {
 		return nil, apperr.Invalid("payment_no is required")
@@ -601,6 +607,9 @@ func payURL(paymentNo string) string {
 // RefundOrder refunds the settled payment for an order. It is used by
 // aftersales, where only order_no and the approved amount are known.
 func (s *Service) RefundOrder(ctx context.Context, req *pb.RefundOrderRequest) (*pb.RefundOrderReply, error) {
+	if s.refundOrchestratorEnabled {
+		return nil, apperr.Failed("PAYMENT_REFUND_DISABLED: use Order RefundCase")
+	}
 	orderNo := strings.TrimSpace(req.GetOrderNo())
 	if orderNo == "" {
 		return nil, apperr.Invalid("order_no is required")

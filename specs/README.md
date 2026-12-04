@@ -37,14 +37,14 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0013 | payment-core | approved 1.0 (2026-12-03; code pending) | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
+| SPEC-0013 | payment-core | approved 1.0; code implemented 2026-12-04; AC 有引用 (C1–C8) | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
 | SPEC-0014 | payment-refund | historical (superseded by 0016) | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
-| SPEC-0015 | payment-settlement | approved 1.0 (2026-12-03; code pending) | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
+| SPEC-0015 | payment-settlement | approved 1.0; code implemented 2026-12-04; AC 有引用 (S1–S4/S6); S5 未验证 | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
 
 ## Refund domain redesign（Proposed）
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0016 | refund-orchestrator | approved 1.0 (2026-12-03; code pending) | [specs/0016-refund-orchestrator/spec.md](0016-refund-orchestrator/spec.md) | lead |
+| SPEC-0016 | refund-orchestrator | approved 1.0; SCOPED-PASS; AC 有引用/historical | [specs/0016-refund-orchestrator/spec.md](0016-refund-orchestrator/spec.md) | lead |
 
 | SPEC-0017 | pricing | approved 1.0 (2026-12-03; code pending) | [specs/0017-pricing/spec.md](0017-pricing/spec.md) | lead |

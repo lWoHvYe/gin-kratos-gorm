@@ -1,4 +1,7 @@
 ---
+
+> **Refund execution errata（2026-12-04, REFUND-IMPLEMENT-01）**：退款执行/correction 已由 SPEC-0016 + ADR-0026 接管；`REFUND_ORCHESTRATOR_ENABLED=true` 时旧 `Refund`/`RefundBatch`/旧 consumer 退役，`refundNonEffective` 只发 correction fact。本文 AC/INV 保留为 0002 基线；退款执行/旧直退退役由 0016/0015 接管，不新增/改写本文 AC 状态，避免双权威。
+
 id: SPEC-0002
 title: 支付结算与履约准入
 status: approved         # v1.13.2 gate record（post-apply review；人类 2026-12-02 批准）

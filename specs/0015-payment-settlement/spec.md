@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0（2026-12-03 human；contract B targeted PASS；目标行为依赖 0016 cutover，代码待实现）** |
+| status | **approved 1.0（2026-12-03 human；code implemented 2026-12-04；REFUND-IMPLEMENT-01 SCOPED-PASS；AC 状态 reviewer 已写：S1–S4/S6 有引用，S5 未验证）** |
 | owner | lead |
-| version/base | v0.3 / 设计对齐 SPEC-0016；代码 base `5652f83` 仍为旧直退，cutover 后生效 |
+| version/base | v0.4 / 代码 `e5a0de0`；flag/cutover 2026-12-04；旧直退 flag on 不可达 |
 | scope | `payment_settlement_tasks`、MarkPaid（TCC/direct）、D11 cancel handling（Order 建 case）、TCC seckill skip、旧 refund consumer 的退役 |
 | non-goals | 不执行退款、不创建/推进 refund case（SPEC-0016）；不写 Order 状态机 |
 
@@ -16,6 +16,7 @@
 2. worker lease claim → intent 非 SUCCEEDED 释放 → MarkPaid（TCC/direct）→ DONE/重试/FAILED_PERMANENT。
 3. MarkPaid 永久失败/订单取消/另一 payment 生效：**不直接退款**；Payment 只保留 `payment.succeeded/failed` 事实，Order 消费后建 PAYMENT_CORRECTION case（无独立 correction signal）。
 4. D11：库存确认超时 → Order CancelOrder；取消成功 → Order 自行建 cancel correction case（Order 发起，不需要 Payment signal）；Payment 不退款。
+   - 实现：`REFUND_ORCHESTRATOR_ENABLED=true` 时 `refundNonEffective` 只写 `payment.correction_requested`；旧 `RunRefundConsumer` 停订阅。
 5. TCC：Order/Inventory/Pricing；seckill 跳过 Pricing；失败映射保留 task。
 6. 旧 refund consumer（`order.refund_requested` → Payment.Refund）**退役**；由 SPEC-0016 的 Order case 接管。
 
@@ -35,12 +36,12 @@
 
 | AC | behavior | check type | check ref | status | 审查者/日期 |
 |---|---|---|---|---|---|
-| AC-S1 | settlement claim/finish/lease/attempts | test | `settlement_task_integration_test.go` | — | — |
-| AC-S2 | MarkPaid 失败重试/永久失败 | test | `t5_ac43_test.go`；`settlement_task_integration_test.go` | — | — |
-| AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case | test | 新 `settlement_no_direct_refund_test.go`（planned） | — | — |
-| AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case | test | 新 `settlement_d11_no_refund_test.go`（旧 ac47 断言直退，与目标相反） | — | — |
-| AC-S5 | TCC seckill skip/fallback/失败映射 | test | `tcc.go` 无行为测试（未验证） | — | — |
-| AC-S6 | 旧 refund consumer 退役、无 Payment 直退 | arch/test | planned `scripts/check-refund-writers.sh` + 退役测试（不存在） | — | — |
+| AC-S1 | settlement claim/finish/lease/attempts | test | `settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-S2 | MarkPaid 失败重试/永久失败 | test | `t5_ac43_test.go`；`settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case | test | `payment/refund_orchestrator_guard_test.go`（correction fact）；settlement-specific 负例仍缺 | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case | test | `payment/refund_orchestrator_guard_test.go`（cancel fact）；旧 ac47 断言待切换 | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-S5 | TCC seckill skip/fallback/失败映射 | test | `tcc.go` 无行为测试（未验证） | 未验证 | reviewer-refund-domain 2026-12-04 |
+| AC-S6 | 旧 refund consumer 退役、无 Payment 直退 | arch/test | `scripts/check-refund-writers.sh`；`TestPaymentOldRefundAPIsDisabled`；`TestRunRefundConsumerFlagOnDoesNotSubscribe` | 有引用 | reviewer-refund-domain 2026-12-04 |
 
 ## 4. 所有权
 
@@ -70,9 +71,9 @@
 | # | 缺口 | owner/expiry |
 |---|---|---|
 | S1 | TCC MarkPaid/seckill skip/fallback 无行为测试 | lead/2026-12-31 |
-| S2 | 不直退/cutover 行为未实现；旧 consumer 仍在 | lead/2026-12-31 |
+| S2 | S3/S4 的 settlement-specific 负例仍缺；旧 ac47 断言需切换 | lead/2026-12-31 |
 | S3 | D11 阈值/取消失败窗口证据有限 | lead/2026-12-31 |
-| S4 | 旧 consumer 退役与 0016 cutover 需同一窗口；旧 ac47 断言与目标相反 | lead/2026-12-31 |
+| S4 | 旧 consumer/cutover 已实现；旧 ac47 断言与目标相反，测试待切 | lead/2026-12-31 |
 
 ## 8. ADR
 

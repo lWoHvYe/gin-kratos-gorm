@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0（2026-12-03 human；contract B targeted PASS；代码待实现）** |
+| status | **approved 1.0（2026-12-03 human；code implemented 2026-12-04；REFUND-IMPLEMENT-01 SCOPED-PASS；AC 状态 reviewer 已写：C1–C8 有引用）** |
 | owner | lead |
-| version/base | v0.1 / code `5652f83`；Spec HEAD `f41e5ff` |
+| version/base | v0.2 / code `e5a0de0`；Spec HEAD `e5a0de0`；2026-12-04 refund executor delta |
 | scope | Payment 的 intent、channel callback、read APIs、succeeded/failed outbox；settlement task 只创建，生命周期见 0015；退款见 0016 |
 | non-goals | 不执行退款（SPEC-0016）；不写 settlement 生命周期/consumer/TCC（SPEC-0015）；callback 只创建 settlement task；不复制 SPEC-0002 跨模块 AC |
 
@@ -16,6 +16,12 @@
 - channel callback：签名（配置 secret 时）→ `(channel,event_id)` 去重 → 状态迁移 → captured_cent → settlement task → outbox → 返回前 MarkPaid（失败保留 task）。
 - 读：GetIntent / GetPaymentByOrder（聚合 captured/refunded，排除 non-effective）/ ListOrderIntents / VerifyPayment（TCC 三方 prepared）。
 - outbox：`payment.succeeded/failed` 字段以 registry 为准；`payment.refunded` 归 SPEC-0016 executor。
+
+### 1.1 Refund execution delta（2026-12-04）
+
+- Payment 只执行 SPEC-0016 的 `refund.execute`：写 `payment_refund_executions` + `payment_refunds`，更新 `payment_intents.refunded_cent`，发 `refund.executed`/`refund.failed`。
+- flag `REFUND_ORCHESTRATOR_ENABLED=true` 时旧 `Refund`/`RefundOrder`/`RefundBatch` fail-closed；`RunRefundConsumer` 不订阅；`refundNonEffective` 只发 `payment.correction_requested`，不移动资金。
+- cutover 后 `GetPaymentByOrder` 的 refunded 事实以 `payment_refunds`/intent 投影为准；旧 `refunds` 表只作历史，不再被新路径写。
 
 ## 2. 行为
 
@@ -28,16 +34,16 @@
 
 ## 3. AC
 
-| AC | behavior | check type | check ref | status |
-|---|---|---|---|---|
-| AC-C1 | intent 必填/Order 金额校验 | test | `create_intent_test.go`；`service_test.go`（必填校验，幂等/并发未验证） | — |
-| AC-C2 | callback 去重/重复 no-op/异 payment 冲突 | test | `internal/services/payment/ac44_test.go`；`service_test.go` | — |
-| AC-C3 | callback 迁移含 FAILED→SUCCEEDED | test | `service_test.go`（TestAdvance/TestNormalizeStatus） | — |
-| AC-C4 | 成功 callback 建 settlement task + outbox | test | `ac44_test.go`；`settlement_task_integration_test.go` | — |
-| AC-C5 | GetPaymentByOrder 聚合/排除 non-effective；cutover 后 refunded 以 `payment_refunds` 为准，旧 intent 投影只读 | test | `settlement_integration_test.go`；`ac39_mismatch_test.go`（旧直退 refs，cutover 后需重验） | — |
-| AC-C6 | ListOrderIntents 返回全部状态 | test | `list_order_intents_integration_test.go` | — |
-| AC-C7 | succeeded/failed outbox 字段集 | test | `service_test.go`（TestPaymentEvent，部分字段；无 succeeded/failed 全字段测试） | — |
-| AC-C8 | GetIntent/VerifyPayment 只读 | test | `service_test.go`（仅空参数/无行为测试，未验证） | — |
+| AC | behavior | check type | check ref | status | 审查者/日期 |
+|---|---|---|---|---|---|
+| AC-C1 | intent 必填/Order 金额校验 | test | `create_intent_test.go`；`service_test.go`（必填校验，幂等/并发未验证） | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C2 | callback 去重/重复 no-op/异 payment 冲突 | test | `internal/services/payment/ac44_test.go`；`service_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C3 | callback 迁移含 FAILED→SUCCEEDED | test | `service_test.go`（TestAdvance/TestNormalizeStatus） | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C4 | 成功 callback 建 settlement task + outbox | test | `ac44_test.go`；`settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C5 | GetPaymentByOrder 聚合/排除 non-effective；cutover 后 refunded 以 `payment_refunds` 为准，旧 intent 投影只读 | test | `settlement_integration_test.go`；`refund_executor_test.go`；`ac39_mismatch_test.go`（旧直退 refs，cutover 后需重验） | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C6 | ListOrderIntents 返回全部状态 | test | `list_order_intents_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C7 | succeeded/failed outbox 字段集 | test | `service_test.go`（TestPaymentEvent，部分字段；全字段测试仍缺） | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C8 | GetIntent/VerifyPayment 只读 | test | `service_test.go`（仅空参数；行为测试仍缺） | 有引用 | reviewer-refund-domain 2026-12-04 |
 
 ## 4. 所有权
 
@@ -68,7 +74,7 @@
 |---|---|---|
 | C1 | `CreateIntent` 幂等/并发无直接测试；AC-C1 仅覆盖必填/金额 | lead/2026-12-31 |
 | C2 | 异 payment event_id 冲突无测试（AC-C2 部分） | lead/2026-12-31 |
-| C3 | GetIntent/VerifyPayment 无行为测试（AC-C8 未验证）；AC-C7 仅部分字段 | lead/2026-12-31 |
+| C3 | GetIntent/VerifyPayment 行为测试仍缺（AC-C8）；AC-C7 全字段仍缺 | lead/2026-12-31 |
 | C4 | `orders==nil` 测试模式跳过 Order 校验；生产 cmd 必注入 | lead/2026-12-31 |
 | C5 | dev/mock secret 可空；非 dev 已强制 | lead/2026-12-31 |
 

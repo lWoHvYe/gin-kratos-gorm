@@ -65,6 +65,10 @@ spec:
               value: {{ $.Values.appEnv | quote }}
             - name: LOG_LEVEL
               value: {{ $.Values.logLevel | quote }}
+            {{- if or (eq $name "order") (eq $name "payment") (eq $name "aftersales") }}
+            - name: REFUND_ORCHESTRATOR_ENABLED
+              value: {{ $.Values.refundOrchestratorEnabled | quote }}
+            {{- end }}
             {{- if $.Values.mysql.credentialsSecret }}
             - name: MYSQL_USER
               value: {{ $.Values.mysql.user | quote }}

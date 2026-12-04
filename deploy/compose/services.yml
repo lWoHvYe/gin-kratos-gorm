@@ -26,6 +26,7 @@ x-service-env: &service-env
   # Empty disables tracing. With the tracing profile enabled use tempo:4317.
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
   OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1}
+  REFUND_ORCHESTRATOR_ENABLED: ${REFUND_ORCHESTRATOR_ENABLED:-false}
 
 # Infrastructure every gRPC service relies on.
 x-deps-core: &deps-core

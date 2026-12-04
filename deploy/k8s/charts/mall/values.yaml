@@ -29,6 +29,9 @@ warehouseMode: ""
 # fails startup without WAREHOUSE_MODE=split, so the chart injects both into
 # inventory and refuses to render the broken combination.
 quantitySplitEnabled: false
+# Refund orchestrator (SPEC-0016): route Order/Payment/AfterSales through
+# RefundCase and disable legacy Payment refund APIs. Default false until cutover.
+refundOrchestratorEnabled: false
 # fulfillment: controlled carrier registry admission.
 carrierRegistryEnabled: false
 # fulfillment: T+1/T+7 receipt auto-confirm worker.

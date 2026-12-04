@@ -47,5 +47,9 @@ func handleRefundExecute(ctx context.Context, svc *Service, data []byte) error {
 	for _, a := range ev.Allocations {
 		cmd.Allocations = append(cmd.Allocations, RefundCaseAllocation{PaymentNo: a.PaymentNo, AmountCent: a.AmountCent})
 	}
-	return svc.ExecuteRefundCase(ctx, cmd)
+	err := svc.ExecuteRefundCase(ctx, cmd)
+	if err != nil && terminalRefundError(err) {
+		return nil // terminal failure fact is emitted by the executor
+	}
+	return err
 }

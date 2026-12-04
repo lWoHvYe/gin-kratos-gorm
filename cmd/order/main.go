@@ -44,6 +44,12 @@ func main() {
 		order.RunRefundCaseResultConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger)
 	})
 	workers.Go(func(ctx context.Context) {
+		order.RunRefundFailedConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger)
+	})
+	workers.Go(func(ctx context.Context) {
+		order.RunRefundCaseReconciler(ctx, bundle.DB, bundle.Service, bundle.Logger, time.Minute)
+	})
+	workers.Go(func(ctx context.Context) {
 		order.RunRefundReleaseAckConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger)
 	})
 	workers.Go(func(ctx context.Context) {

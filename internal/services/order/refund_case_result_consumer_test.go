@@ -58,3 +58,27 @@ func TestHandleRefundExecutedSuccessEmitsCaseUpdated(t *testing.T) {
 		t.Fatalf("payload = %s", state)
 	}
 }
+
+func TestHandleRefundFailedMarksCaseFailed(t *testing.T) {
+	svc, _ := refundCaseService(t)
+	ctx := context.Background()
+	c := &RefundCase{CaseID: "FAIL-EVT", Kind: refundKindAfterSale, OrderNo: "O", Source: "aftersale", AmountCent: 10}
+	if _, err := svc.SubmitRefundCase(ctx, c, []RefundItem{{ItemID: "FI", RefundID: "FR", AmountCent: 10}}, []RefundAllocation{{PaymentNo: "P", AmountCent: 10}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AdmissionResult(ctx, "FAIL-EVT", "PRE"); err != nil {
+		t.Fatal(err)
+	}
+	exec, err := svc.ExecuteRefundCase(ctx, "FAIL-EVT")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := []byte(`{"case_id":"FAIL-EVT","order_no":"O","command_id":"` + exec.CommandID + `","state":"FAILED_PERMANENT"}`)
+	if err := handleRefundFailed(ctx, svc, payload); err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.LoadRefundCase(ctx, "FAIL-EVT")
+	if err != nil || got.State != refundCaseFailed {
+		t.Fatalf("case = %+v, %v", got, err)
+	}
+}

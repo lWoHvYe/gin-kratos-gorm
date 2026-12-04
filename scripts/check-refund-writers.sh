@@ -16,16 +16,15 @@ internal/services/payment/settlement.go
 internal/services/payment/tcc.go
 internal/services/admin/orders_handlers.go
 "
-fail=0
 hits=$(grep -RInE '\.(Refund|RefundOrder|RefundBatch)\(' internal/services \
   --include='*.go' | grep -v '_test.go' || true)
-echo "$hits" | while IFS= read -r hit; do
+bad=""
+while IFS= read -r hit; do
   [ -n "$hit" ] || continue
   file=${hit%%:*}
   if ! echo "$allowed" | grep -qxF "$file"; then
-    echo "unexpected Payment direct-refund call: $hit"
-    fail=1
+    bad="$bad$hit
+"
   fi
-done
-
-exit "$fail"
+done <<EOF
+$hits

@@ -114,7 +114,43 @@ func (s *Service) ExecuteRefundCase(ctx context.Context, cmd RefundCaseCommand) 
 			EventType: "refund.executed", Payload: payload,
 		})
 	})
+	if err != nil && terminalRefundError(err) {
+		_ = s.recordRefundFailure(ctx, cmd, err)
+	}
 	return err
+}
+
+func terminalRefundError(err error) bool {
+	return apperr.IsCode(err, apperr.CodeInvalidArgument) ||
+		apperr.IsCode(err, apperr.CodeNotFound) ||
+		apperr.IsCode(err, apperr.CodeFailedPrecondition)
+}
+
+func (s *Service) recordRefundFailure(ctx context.Context, cmd RefundCaseCommand, cause error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `INSERT INTO payment_refund_executions
+		(execution_id, case_id, command_id, state, attempts, last_error)
+		VALUES (?,?,?,?,1,?)
+		ON DUPLICATE KEY UPDATE state='FAILED_PERMANENT', last_error=VALUES(last_error), updated_at=NOW(3)`,
+		id.New("RFX"), cmd.CaseID, cmd.CommandID, "FAILED_PERMANENT", cause.Error()); err != nil {
+		return err
+	}
+	payload, err := json.Marshal(events.RefundCaseEvent{CaseID: cmd.CaseID, OrderNo: cmd.OrderNo,
+		CommandID: cmd.CommandID, State: "FAILED_PERMANENT", Reason: cause.Error()})
+	if err != nil {
+		return err
+	}
+	if err := outbox.Append(ctx, tx, outbox.Event{
+		Topic: "shop.refund.failed.v1", AggregateType: "refund_case", AggregateID: cmd.CaseID,
+		EventType: "refund.failed", Payload: payload,
+	}); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // GetRefundExecutions is the read-only fact surface for Order's UNKNOWN

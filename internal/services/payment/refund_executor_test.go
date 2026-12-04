@@ -101,14 +101,17 @@ func TestExecuteRefundCaseRollsBackAllOnOneFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("over-refund unexpectedly succeeded")
 	}
-	var refunds, execs int
+	var refunds, execs, failedEvents int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM payment_refunds WHERE case_id='C2'`).Scan(&refunds); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.QueryRow(`SELECT COUNT(*) FROM payment_refund_executions WHERE case_id='C2'`).Scan(&execs); err != nil {
+	if err := db.QueryRow(`SELECT COUNT(*) FROM payment_refund_executions WHERE case_id='C2' AND state='FAILED_PERMANENT'`).Scan(&execs); err != nil {
 		t.Fatal(err)
 	}
-	if refunds != 0 || execs != 0 {
-		t.Fatalf("partial write: refunds=%d execs=%d", refunds, execs)
+	if err := db.QueryRow(`SELECT COUNT(*) FROM outbox_events WHERE aggregate_id='C2' AND event_type='refund.failed'`).Scan(&failedEvents); err != nil {
+		t.Fatal(err)
+	}
+	if refunds != 0 || execs != 1 || failedEvents != 1 {
+		t.Fatalf("refunds=%d failed_execs=%d failed_events=%d", refunds, execs, failedEvents)
 	}
 }

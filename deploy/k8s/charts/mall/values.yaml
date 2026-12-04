@@ -460,6 +460,11 @@ authz:
     - name: order
       sources: [gateway, admin, payment, aftersales, fulfillment, dtm, seckill]
       paths: ["/mall.v1.OrderService/*"]
+    # SPEC-0016: AfterSales/TCC/admin submit refund cases to Order; this is a
+    # separate gRPC service from OrderService and needs its own ALLOW.
+    - name: refund-case
+      sources: [gateway, admin, aftersales, seckill]
+      paths: ["/mall.v1.RefundCaseService/*"]
     - name: order-ai-read
       sources: [ai]
       paths:

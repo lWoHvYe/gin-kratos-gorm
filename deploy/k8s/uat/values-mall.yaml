@@ -36,3 +36,4 @@ warehouseMode: split
 payment:
   mockEnabled: "true"
 refundOrchestratorEnabled: true
+quantitySplitEnabled: true

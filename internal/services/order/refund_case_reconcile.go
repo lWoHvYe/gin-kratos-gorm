@@ -7,6 +7,7 @@ import (
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/metrics"
 
 	"google.golang.org/grpc"
 )
@@ -36,6 +37,7 @@ func RunRefundCaseReconciler(ctx context.Context, db *sql.DB, svc *Service, logg
 }
 
 func runRefundCaseReconcileOnce(ctx context.Context, db *sql.DB, svc *Service, logger *slog.Logger) error {
+	refreshRefundCaseMetrics(ctx, db)
 	reader, ok := svc.payments.(refundExecutionReader)
 	if !ok {
 		return nil
@@ -97,4 +99,29 @@ func runRefundCaseReconcileOnce(ctx context.Context, db *sql.DB, svc *Service, l
 		}
 	}
 	return nil
+}
+
+func refreshRefundCaseMetrics(ctx context.Context, db *sql.DB) {
+	rows, err := db.QueryContext(ctx, `SELECT state, COUNT(*) FROM refund_cases GROUP BY state`)
+	if err == nil {
+		defer func() { _ = rows.Close() }()
+		metrics.RefundCaseBacklog.Reset()
+		for rows.Next() {
+			var state string
+			var count float64
+			if err := rows.Scan(&state, &count); err == nil {
+				metrics.RefundCaseBacklog.WithLabelValues(state).Set(count)
+			}
+		}
+		_ = rows.Err()
+	}
+	var oldest sql.NullFloat64
+	_ = db.QueryRowContext(ctx, `SELECT TIMESTAMPDIFF(SECOND, MIN(updated_at), NOW(3)) FROM refund_cases
+		WHERE state NOT IN (?,?,?,?,?)`, refundCaseSucceeded, refundCaseFailed, refundCaseCancelled,
+		refundCaseDoneZero, refundCaseDone).Scan(&oldest)
+	if oldest.Valid {
+		metrics.RefundCaseOldestSeconds.Set(oldest.Float64)
+	} else {
+		metrics.RefundCaseOldestSeconds.Set(0)
+	}
 }

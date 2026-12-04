@@ -91,6 +91,16 @@ var (
 		Help: "Age of the oldest persisted refund admission review in seconds.",
 	})
 
+	// RefundCaseBacklog/Oldest expose the unified refund case worker queue.
+	RefundCaseBacklog = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "mall_refund_case_backlog",
+		Help: "Refund cases by state.",
+	}, []string{"state"})
+	RefundCaseOldestSeconds = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "mall_refund_case_oldest_seconds",
+		Help: "Age of the oldest non-terminal refund case in seconds.",
+	})
+
 	// AfterSaleRefundBacklog/Oldest expose durable refund work.
 	AfterSaleRefundBacklog = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "mall_aftersale_refund_backlog",
@@ -288,6 +298,7 @@ func init() {
 		SeckillAdmissions, SeckillOrderCommands, SeckillReconcileMismatch, PaymentRefundEvents,
 		PaymentCancelCASLost,
 		OutboxPending, OutboxOldestSeconds, OutboxDeadLettered, ConsumerOutcomes, AfterSaleRefundRecovery, GRPCDuration, Errors,
+		RefundCaseBacklog, RefundCaseOldestSeconds,
 		AIRequests, AIDuration, AIToolCalls, AITokens, AIRateLimited, AIInfo,
 		AIBudgetExceeded, AICostCents, AICircuitState, AIRAGUpdates, AIRAGSearch, AIRAGEmpty,
 		AIRAGDocuments, AIRAGBuildSeconds, AIRAGVersions, AIRAGConsumerPending,

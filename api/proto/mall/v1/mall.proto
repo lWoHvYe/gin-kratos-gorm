@@ -787,6 +787,9 @@ service PaymentService {
   // RefundBatch is the atomic group-refund batch. Every item commits in the
   // same transaction; a batch-level error writes no refund row and no event.
   rpc RefundBatch (RefundBatchRequest) returns (RefundBatchReply);
+  // GetRefundExecutions is the read-only observation used by Order to
+  // reconcile UNKNOWN refund cases; it never mutates Payment state.
+  rpc GetRefundExecutions (GetRefundExecutionsRequest) returns (RefundExecutionList);
 }
 message Intent {
   string payment_no = 1;
@@ -866,6 +869,18 @@ message Refund {
 message ListRefundsRequest { string payment_no = 1; string order_no = 2; int32 page = 3; int32 page_size = 4; }
 message RefundList { repeated Refund refunds = 1; int64 total = 2; }
 message GetRefundByKeyRequest { string payment_no = 1; string refund_id = 2; }
+
+message RefundExecution {
+  string execution_id = 1;
+  string case_id = 2;
+  string command_id = 3;
+  string state = 4;
+  int32 attempts = 5;
+  string last_error = 6;
+  repeated string refund_nos = 7;
+}
+message GetRefundExecutionsRequest { string case_id = 1; }
+message RefundExecutionList { repeated RefundExecution executions = 1; }
 
 message RefundBatchItem {
   // refund_id is the stable group-level refund key; it must not be reused

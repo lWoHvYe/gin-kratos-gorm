@@ -4037,17 +4037,18 @@ var OrderService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	PaymentService_CreateIntent_FullMethodName      = "/mall.v1.PaymentService/CreateIntent"
-	PaymentService_GetIntent_FullMethodName         = "/mall.v1.PaymentService/GetIntent"
-	PaymentService_GetPaymentByOrder_FullMethodName = "/mall.v1.PaymentService/GetPaymentByOrder"
-	PaymentService_ListOrderIntents_FullMethodName  = "/mall.v1.PaymentService/ListOrderIntents"
-	PaymentService_Callback_FullMethodName          = "/mall.v1.PaymentService/Callback"
-	PaymentService_Refund_FullMethodName            = "/mall.v1.PaymentService/Refund"
-	PaymentService_RefundOrder_FullMethodName       = "/mall.v1.PaymentService/RefundOrder"
-	PaymentService_VerifyPayment_FullMethodName     = "/mall.v1.PaymentService/VerifyPayment"
-	PaymentService_ListRefunds_FullMethodName       = "/mall.v1.PaymentService/ListRefunds"
-	PaymentService_GetRefundByKey_FullMethodName    = "/mall.v1.PaymentService/GetRefundByKey"
-	PaymentService_RefundBatch_FullMethodName       = "/mall.v1.PaymentService/RefundBatch"
+	PaymentService_CreateIntent_FullMethodName        = "/mall.v1.PaymentService/CreateIntent"
+	PaymentService_GetIntent_FullMethodName           = "/mall.v1.PaymentService/GetIntent"
+	PaymentService_GetPaymentByOrder_FullMethodName   = "/mall.v1.PaymentService/GetPaymentByOrder"
+	PaymentService_ListOrderIntents_FullMethodName    = "/mall.v1.PaymentService/ListOrderIntents"
+	PaymentService_Callback_FullMethodName            = "/mall.v1.PaymentService/Callback"
+	PaymentService_Refund_FullMethodName              = "/mall.v1.PaymentService/Refund"
+	PaymentService_RefundOrder_FullMethodName         = "/mall.v1.PaymentService/RefundOrder"
+	PaymentService_VerifyPayment_FullMethodName       = "/mall.v1.PaymentService/VerifyPayment"
+	PaymentService_ListRefunds_FullMethodName         = "/mall.v1.PaymentService/ListRefunds"
+	PaymentService_GetRefundByKey_FullMethodName      = "/mall.v1.PaymentService/GetRefundByKey"
+	PaymentService_RefundBatch_FullMethodName         = "/mall.v1.PaymentService/RefundBatch"
+	PaymentService_GetRefundExecutions_FullMethodName = "/mall.v1.PaymentService/GetRefundExecutions"
 )
 
 // PaymentServiceClient is the client API for PaymentService service.
@@ -4079,6 +4080,9 @@ type PaymentServiceClient interface {
 	// RefundBatch is the atomic group-refund batch. Every item commits in the
 	// same transaction; a batch-level error writes no refund row and no event.
 	RefundBatch(ctx context.Context, in *RefundBatchRequest, opts ...grpc.CallOption) (*RefundBatchReply, error)
+	// GetRefundExecutions is the read-only observation used by Order to
+	// reconcile UNKNOWN refund cases; it never mutates Payment state.
+	GetRefundExecutions(ctx context.Context, in *GetRefundExecutionsRequest, opts ...grpc.CallOption) (*RefundExecutionList, error)
 }
 
 type paymentServiceClient struct {
@@ -4199,6 +4203,16 @@ func (c *paymentServiceClient) RefundBatch(ctx context.Context, in *RefundBatchR
 	return out, nil
 }
 
+func (c *paymentServiceClient) GetRefundExecutions(ctx context.Context, in *GetRefundExecutionsRequest, opts ...grpc.CallOption) (*RefundExecutionList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RefundExecutionList)
+	err := c.cc.Invoke(ctx, PaymentService_GetRefundExecutions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PaymentServiceServer is the server API for PaymentService service.
 // All implementations must embed UnimplementedPaymentServiceServer
 // for forward compatibility.
@@ -4228,6 +4242,9 @@ type PaymentServiceServer interface {
 	// RefundBatch is the atomic group-refund batch. Every item commits in the
 	// same transaction; a batch-level error writes no refund row and no event.
 	RefundBatch(context.Context, *RefundBatchRequest) (*RefundBatchReply, error)
+	// GetRefundExecutions is the read-only observation used by Order to
+	// reconcile UNKNOWN refund cases; it never mutates Payment state.
+	GetRefundExecutions(context.Context, *GetRefundExecutionsRequest) (*RefundExecutionList, error)
 	mustEmbedUnimplementedPaymentServiceServer()
 }
 
@@ -4270,6 +4287,9 @@ func (UnimplementedPaymentServiceServer) GetRefundByKey(context.Context, *GetRef
 }
 func (UnimplementedPaymentServiceServer) RefundBatch(context.Context, *RefundBatchRequest) (*RefundBatchReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RefundBatch not implemented")
+}
+func (UnimplementedPaymentServiceServer) GetRefundExecutions(context.Context, *GetRefundExecutionsRequest) (*RefundExecutionList, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetRefundExecutions not implemented")
 }
 func (UnimplementedPaymentServiceServer) mustEmbedUnimplementedPaymentServiceServer() {}
 func (UnimplementedPaymentServiceServer) testEmbeddedByValue()                        {}
@@ -4490,6 +4510,24 @@ func _PaymentService_RefundBatch_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PaymentService_GetRefundExecutions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRefundExecutionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PaymentServiceServer).GetRefundExecutions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PaymentService_GetRefundExecutions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PaymentServiceServer).GetRefundExecutions(ctx, req.(*GetRefundExecutionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PaymentService_ServiceDesc is the grpc.ServiceDesc for PaymentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -4540,6 +4578,10 @@ var PaymentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RefundBatch",
 			Handler:    _PaymentService_RefundBatch_Handler,
+		},
+		{
+			MethodName: "GetRefundExecutions",
+			Handler:    _PaymentService_GetRefundExecutions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

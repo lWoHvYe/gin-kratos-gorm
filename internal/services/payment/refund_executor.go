@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 
+	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/events"
 	"gin-kratos-gorm/internal/platform/id"
@@ -114,4 +115,57 @@ func (s *Service) ExecuteRefundCase(ctx context.Context, cmd RefundCaseCommand) 
 		})
 	})
 	return err
+}
+
+// GetRefundExecutions is the read-only fact surface for Order's UNKNOWN
+// reconcile. It returns execution state plus the refund_nos already committed.
+func (s *Service) GetRefundExecutions(ctx context.Context, req *pb.GetRefundExecutionsRequest) (*pb.RefundExecutionList, error) {
+	caseID := strings.TrimSpace(req.GetCaseId())
+	if caseID == "" {
+		return nil, apperr.Invalid("case_id is required")
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT execution_id, command_id, state, attempts, last_error
+		FROM payment_refund_executions WHERE case_id = ? ORDER BY created_at`, caseID)
+	if err != nil {
+		return nil, apperr.Internal("load refund executions", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := &pb.RefundExecutionList{}
+	for rows.Next() {
+		e := &pb.RefundExecution{CaseId: caseID}
+		if err := rows.Scan(&e.ExecutionId, &e.CommandId, &e.State, &e.Attempts, &e.LastError); err != nil {
+			return nil, apperr.Internal("scan refund execution", err)
+		}
+		nos, err := s.executionRefundNos(ctx, caseID, e.CommandId)
+		if err != nil {
+			return nil, err
+		}
+		e.RefundNos = nos
+		out.Executions = append(out.Executions, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, apperr.Internal("iterate refund executions", err)
+	}
+	return out, nil
+}
+
+func (s *Service) executionRefundNos(ctx context.Context, caseID, commandID string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT refund_no FROM payment_refunds
+		WHERE case_id = ? AND command_id = ? ORDER BY refund_no`, caseID, commandID)
+	if err != nil {
+		return nil, apperr.Internal("load refund execution refunds", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var no string
+		if err := rows.Scan(&no); err != nil {
+			return nil, apperr.Internal("scan execution refund", err)
+		}
+		out = append(out, no)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, apperr.Internal("iterate execution refunds", err)
+	}
+	return out, nil
 }

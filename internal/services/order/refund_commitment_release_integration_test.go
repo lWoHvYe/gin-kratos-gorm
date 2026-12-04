@@ -326,3 +326,24 @@ func TestReleaseCommitmentAuthorizationReuse(t *testing.T) {
 	}
 	assertReleaseRejectedNoStateChange(t, db, "R-AUTH2", commitmentReserved)
 }
+
+func TestReleaseCommitmentRejectsActiveCaseStates(t *testing.T) {
+	for _, state := range []string{refundCaseAdmitted, refundCaseExecuting, refundCaseUnknown, refundCaseSucceeded} {
+		t.Run(state, func(t *testing.T) {
+			db := orderTestDB(t)
+			refundID := "R-CASE-" + state
+			seedReleaseCommitment(t, db, "ORD-REL", "G1", refundID, 1000, commitmentReserved)
+			if _, err := db.Exec(`INSERT INTO refund_cases
+				(case_id, refund_id, parent_case_id, kind, order_no, source, amount_cent, state, version)
+				VALUES (?,?,?,?,?,?,?,?,1)`, refundID, refundID, "", refundKindAfterSale, "ORD-REL", "aftersale", 1000, state); err != nil {
+				t.Fatal(err)
+			}
+			svc := legacyService(db)
+			req := releaseRequest(refundID, 1000)
+			if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err == nil {
+				t.Fatalf("case %s release must be rejected", state)
+			}
+			assertReleaseRejectedNoStateChange(t, db, refundID, commitmentReserved)
+		})
+	}
+}

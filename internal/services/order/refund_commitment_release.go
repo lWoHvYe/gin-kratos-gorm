@@ -120,6 +120,18 @@ func (s *Service) ReleaseRefundCommitment(ctx context.Context, req RefundCommitm
 		return result, releaseConflict("release amount does not equal the commitment amount", map[string]any{
 			"refund_id": req.RefundID, "commitment_amount_cent": amount, "request_amount_cent": req.AmountCent})
 	}
+	var caseState string
+	caseErr := tx.QueryRowContext(ctx, `SELECT state FROM refund_cases WHERE refund_id = ?`, req.RefundID).Scan(&caseState)
+	if caseErr != nil && !errors.Is(caseErr, sql.ErrNoRows) {
+		return result, apperr.Internal("load refund case for release", caseErr)
+	}
+	if caseErr == nil {
+		switch caseState {
+		case refundCaseAdmitted, refundCaseExecuting, refundCaseUnknown, refundCaseSucceeded:
+			return result, releaseConflict("refund case state forbids release", map[string]any{
+				"refund_id": req.RefundID, "case_state": caseState})
+		}
+	}
 
 	existing, err := loadRefundCommitmentRelease(ctx, tx, req.ReleaseID)
 	if err != nil {

@@ -26,12 +26,12 @@
 | F22 单一写者静态检查 | 无 `check-refund-writers.sh` | **gap** |
 | F23 SLO/backlog/DLQ/告警 | 无 refund case metrics/alert | **gap（代码+测试）** |
 | F24 SPEC-0002 AC 映射 | SPEC §12 映射表；未逐条核对 | **partial** |
-| F25 release 只改 commitment/AC-62 | 新 case 路径未实现 release；旧 release 另在 | **gap（代码+测试）** |
+| F25 release 只改 commitment/AC-62 | `ReleaseRefundCommitment` + `TestReleaseCommitment*` + active case-state reject | **partial**（TCC 子逐组 release 未单独覆盖） |
 | F26 TCC 父门禁 | `TestTccOrchestratorCreatesChildCases...` AC-65 | covered |
 | F27 admission/commitment 投影/旧 refund_ops | `TestBindRefundCaseAdmissionTx`；旧 ops 迁移未覆盖 | **partial** |
 
 ## 结论
 
 - 可进入 T9 code B 的 AC：F2/F5/F7/F8/F11/F13/F15/F16/F26。
-- 代码缺口（不是补测试）：F12/F14/F22/F23/F25；F19 partial。
+- 代码缺口（不是补测试）：F12/F14/F22/F23；F19/F25 partial。
 - T8 不能标完成；AC 状态保持“未验证/有引用”，由 reviewer 写。

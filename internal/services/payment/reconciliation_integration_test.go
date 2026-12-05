@@ -184,6 +184,46 @@ func TestReconcileDayPaymentEquationTwo(t *testing.T) {
 	}
 }
 
+// TestReconcileDayPaymentExcludesNonEffectiveCaptures proves the order-level
+// aggregate ignores a duplicate capture: including it would mask the effective
+// intent's over-refund (1800 captured vs 1200 refunded would look healthy).
+func TestReconcileDayPaymentExcludesNonEffectiveCaptures(t *testing.T) {
+	db := reconciliationTestDB(t)
+	ctx := context.Background()
+	runAt := time.Date(2026, 12, 5, 0, 10, 0, 0, paymentReconciliationTZ)
+	runDate := runAt.Format("2006-01-02")
+
+	seedPaymentIntent(t, db, "PAY-R3-EFF", "ORD-R3-NONEFF", statusSucceeded, 1000, 1000, 1200)
+	seedPaymentIntent(t, db, "PAY-R3-DUP", "ORD-R3-NONEFF", statusSucceeded, 800, 800, 0)
+	if _, err := db.Exec(`INSERT INTO payment_duplicate_captures
+		(payment_no, order_no, amount_cent, refund_id) VALUES ('PAY-R3-DUP', 'ORD-R3-NONEFF', 800, 'dup:PAY-R3-DUP')`); err != nil {
+		t.Fatal(err)
+	}
+
+	checked, diffs, err := ReconcileDay(ctx, db, runAt)
+	if err != nil {
+		t.Fatalf("ReconcileDay: %v", err)
+	}
+	// 1 effective order + 2 intents (empty order-level rows for the duplicate
+	// do not add another distinct order).
+	if checked != 3 {
+		t.Fatalf("checked = %d, want 3", checked)
+	}
+	if diffs != 2 {
+		t.Fatalf("diffs = %d, want 2: %+v", diffs, paymentReconDiffs(t, db, runDate))
+	}
+	want := map[string]paymentReconDiffRow{
+		"2_order_refund_le_captured|ORD-R3-NONEFF": {Equation: "2_order_refund_le_captured", OrderNo: "ORD-R3-NONEFF", Expected: 1000, Actual: 1200, Diff: 200},
+		"2_intent_over_refund|ORD-R3-NONEFF":       {Equation: "2_intent_over_refund", OrderNo: "ORD-R3-NONEFF", Expected: 0, Actual: 200, Diff: 200},
+	}
+	for _, row := range paymentReconDiffs(t, db, runDate) {
+		key := row.Equation + "|" + row.OrderNo
+		if row != want[key] {
+			t.Fatalf("diff %s = %+v, want %+v", key, row, want[key])
+		}
+	}
+}
+
 func TestPaymentReconciliationWindowOpen(t *testing.T) {
 	day := func(hour, minute int) time.Time {
 		return time.Date(2026, 12, 5, hour, minute, 0, 0, paymentReconciliationTZ)

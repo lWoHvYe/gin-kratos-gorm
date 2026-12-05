@@ -59,13 +59,19 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 		countSQL string
 	}{
 		{
-			// ② order level: Σ refunded <= Σ captured.
+			// ② order level: Σ refunded <= Σ captured. Non-effective captures
+			// (duplicate/mismatch, tracked in payment_duplicate_captures) never
+			// enter the order-level aggregate (ADR-0007 §4.1 / SPEC-0002 S1-S2).
 			equation: "2_order_refund_le_captured",
-			diffSQL: `SELECT order_no, SUM(captured_cent), SUM(refunded_cent)
-				FROM payment_intents
-				GROUP BY order_no
-				HAVING SUM(refunded_cent) > SUM(captured_cent)`,
-			countSQL: `SELECT COUNT(DISTINCT order_no) FROM payment_intents`,
+			diffSQL: `SELECT i.order_no, SUM(i.captured_cent), SUM(i.refunded_cent)
+				FROM payment_intents i
+				WHERE NOT EXISTS (
+					SELECT 1 FROM payment_duplicate_captures c WHERE c.payment_no = i.payment_no)
+				GROUP BY i.order_no
+				HAVING SUM(i.refunded_cent) > SUM(i.captured_cent)`,
+			countSQL: `SELECT COUNT(DISTINCT i.order_no) FROM payment_intents i
+				WHERE NOT EXISTS (
+					SELECT 1 FROM payment_duplicate_captures c WHERE c.payment_no = i.payment_no)`,
 		},
 		{
 			// ② intent level: an over-refunded intent must not be hidden by an

@@ -34,7 +34,7 @@
 ## 审阅（2026-12-05，reviewer-recon-02，B1 已修）
 
 - B1：多 intent 用例改为“订单级健康、单 intent 超退”（A=600/700、B=400/300）→ 只允许 `2_intent_over_refund` 触发；反向核对：把该 SQL 换成 order 级公式会失败。
-- N1：order 级 `SUM` 覆盖全部 `payment_intents`（含 `payment_duplicate_captures` 非生效捕获）；Spec 0002 S1/S2 要求订单级只计生效支付。ADR §11 未写明，RECON-03/Admin 消费前需裁决 effective-only vs all-intent；owner lead/2026-12-15。
+- N1：**[已关闭 RECON-03]** order 级改为 effective-only（`NOT EXISTS payment_duplicate_captures`），与 SPEC-0002 S1/S2/`orderRefundedCent` 一致；intent 级仍全量，反证用例已加。
 - N2：`checked` = distinct orders + intents，含非生效/重复计数，Admin 文档需说明。
 - N3：失败重试/多副本锁/跨日重启未测试；代码语义由 RECON-03 补。
 - N4：同日重跑 delete+insert（非字面 upsert），`id/created_at` 重置；Admin 不得依赖首次发现时间。

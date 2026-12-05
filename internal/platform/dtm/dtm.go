@@ -39,6 +39,12 @@ func (c *Client) Saga(ctx context.Context, gid string) *dtmgrpc.SagaGrpc {
 	s.WaitResult = true
 	s.TimeoutToFail = 30
 	s.RetryLimit = 3
+	// Propagate the caller deadline to the Submit/query gRPC calls. Without it
+	// the client would wait on context.Background() and a slow DTM would pin
+	// the request beyond its deadline.
+	if ctx != nil {
+		s.Saga.Context = ctx
+	}
 	return s
 }
 

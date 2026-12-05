@@ -49,7 +49,7 @@ func orderTestDB(t *testing.T) *sql.DB {
 		"order_refund_commitment_lines", "refund_commitment_releases", "refund_release_receipts", "legacy_refund_allocations", "refund_case_claims", "refund_review_commands", "refund_allocations", "refund_items", "refund_cases", "refund_applications", "refund_batches",
 		"order_shipping_permits", "order_fulfillment_groups", "order_items",
 		"order_allocation_snapshots", "order_allocation_decisions", "order_shortage_cases",
-		"order_reconciliation_diffs", "order_status_logs", "orders", "outbox_events"} {
+		"order_reconciliation_diffs", "order_reconciliation_runs", "order_status_logs", "orders", "outbox_events"} {
 		if _, err := db.Exec("DROP TABLE IF EXISTS " + table); err != nil {
 			t.Fatal(err)
 		}
@@ -185,8 +185,9 @@ func orderTestDB(t *testing.T) *sql.DB {
 	} {
 		applyOrderTestMigration(t, db, migration)
 	}
+	applyOrderTestMigration(t, db, "0029_order_reconciliation_runs.sql")
 	for _, table := range []string{"order_allocation_decisions", "order_allocation_snapshots", "order_shortage_cases",
-		"order_reconciliation_diffs", "order_fulfillment_groups", "order_items", "order_shipping_permits",
+		"order_reconciliation_diffs", "order_reconciliation_runs", "order_fulfillment_groups", "order_items", "order_shipping_permits",
 		"order_status_logs", "orders", "outbox_events",
 		"refund_applications", "refund_batches", "order_refund_commitment_lines",
 		"order_refund_commitments", "order_refund_admissions"} {

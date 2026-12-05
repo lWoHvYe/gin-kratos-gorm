@@ -36,6 +36,47 @@ func RunAfterSaleConsumer(ctx context.Context, client *mq.Client, svc *Service, 
 	}
 }
 
+type afterSaleCreatedEvent struct {
+	AfterSaleNo string `json:"after_sale_no"`
+	OrderNo     string `json:"order_no"`
+	GroupNo     string `json:"group_no"`
+}
+
+// RunAfterSaleCreatedConsumer projects the after-sale number as soon as the
+// after-sale is created. Equation ④ needs the creation fact; projecting only on
+// aftersale.completed would flag every still-refunding shortage case as a
+// missing after-sale.
+func RunAfterSaleCreatedConsumer(ctx context.Context, client *mq.Client, svc *Service, logger *slog.Logger) {
+	err := consumer.Subscribe(ctx, client, logger, consumer.Config{
+		Subject:    "shop.aftersale.created.v1",
+		Durable:    "order-aftersale-created",
+		Queue:      "order-aftersale-created",
+		MaxDeliver: 10,
+	}, func(hctx context.Context, msg *nats.Msg) error {
+		var event afterSaleCreatedEvent
+		if err := json.Unmarshal(msg.Data, &event); err != nil {
+			return consumer.Permanent(err)
+		}
+		return applyAfterSaleCreated(hctx, svc, event)
+	})
+	if err != nil {
+		logger.Error("subscribe aftersale.created", "error", err)
+	}
+}
+
+func applyAfterSaleCreated(ctx context.Context, svc *Service, event afterSaleCreatedEvent) error {
+	if event.OrderNo == "" || event.GroupNo == "" || event.AfterSaleNo == "" {
+		return nil
+	}
+	if _, err := svc.db.ExecContext(ctx, `UPDATE order_shortage_cases
+		SET refund_after_sale_no = ?, version = version + 1, updated_at = NOW(3)
+		WHERE order_no = ? AND group_no = ? AND status = ? AND refund_after_sale_no = ''`,
+		event.AfterSaleNo, event.OrderNo, event.GroupNo, shortageResolvedRefund); err != nil {
+		return apperr.Internal("project shortage after-sale", err)
+	}
+	return nil
+}
+
 func applyAfterSaleCompleted(ctx context.Context, svc *Service, event afterSaleCompletedEvent) error {
 	if event.OrderNo == "" || event.GroupNo == "" {
 		return nil

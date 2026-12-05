@@ -37,6 +37,9 @@ func main() {
 		order.RunLegacyResolutionWorker(ctx, bundle.Service, bundle.Logger, time.Minute)
 	})
 	workers.Go(func(ctx context.Context) { order.RunShipmentConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger) })
+	workers.Go(func(ctx context.Context) {
+		order.RunAfterSaleCreatedConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger)
+	})
 	workers.Go(func(ctx context.Context) { order.RunRefundConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger) })
 	workers.Go(func(ctx context.Context) {
 		order.RunRefundCorrectionConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger)

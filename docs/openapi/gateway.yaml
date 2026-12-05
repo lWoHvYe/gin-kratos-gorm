@@ -179,6 +179,21 @@ components:
               discount_cent: { type: integer, format: int64 }
               warehouse_id: { type: integer, format: int64 }
               group_no: { type: string }
+    ShortageCase:
+      type: object
+      properties:
+        order_no: { type: string }
+        group_no: { type: string }
+        status: { type: string }
+        resolution: { type: string }
+        notified_at_unix: { type: integer, format: int64 }
+        choose_deadline_unix: { type: integer, format: int64 }
+        restock_eta: { type: string }
+        refund_after_sale_no: { type: string }
+        refunded_at_unix: { type: integer, format: int64 }
+        refund_state: { type: string }
+        detected_at_unix: { type: integer, format: int64 }
+        notify_deadline_unix: { type: integer, format: int64 }
     AfterSale:
       type: object
       properties:
@@ -396,6 +411,41 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Order' }
+  /api/v1/orders/{orderNo}/shortage:
+    get:
+      parameters:
+        - { name: orderNo, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: shortage cases of the order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cases:
+                    type: array
+                    items: { $ref: '#/components/schemas/ShortageCase' }
+  /api/v1/orders/{orderNo}/groups/{groupNo}/shortage/resolution:
+    post:
+      parameters:
+        - { name: orderNo, in: path, required: true, schema: { type: string } }
+        - { name: groupNo, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution: { type: string, enum: [WAIT, REFUND] }
+      responses:
+        '200':
+          description: shortage case after the choice
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShortageCase' }
   /api/v1/after-sales:
     get:
       responses:

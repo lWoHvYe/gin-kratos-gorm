@@ -4,6 +4,7 @@ interface FulfillmentGroup { group_no: string; warehouse_id: number; freight_cen
 interface OrderGroupAction { group_no: string; action: string }
 interface Shipment { shipment_no: string; order_no: string; fulfillment_group_no?: string; warehouse_id?: number; status: string; carrier: string; tracking_no: string; delivery_source?: string; track_status?: string; receipt_state?: string; exception_state?: string }
 interface Order { order_no: string; status: string; total_cent: number; discount_cent: number; promotion_discount_cent: number; freight_cent: number; pay_cent: number; paid_cent: number; refunded_cent: number; refund_status: string; refund_state: string; available_actions: string[]; shipment_status: string; package_count?: number; warehouse_count?: number; fulfillment_groups?: FulfillmentGroup[]; group_actions?: OrderGroupAction[]; receiver_name: string; receiver_phone: string; receiver_address: string; items: Item[]; created_at_unix: number; expire_at_unix: number }
+interface ShortageCase { order_no: string; group_no: string; status: string; resolution?: string; notified_at_unix?: number; choose_deadline_unix?: number; restock_eta?: string; refund_after_sale_no?: string; refunded_at_unix?: number; refund_state?: string }
 const route = useRoute()
 const orderNo = String(route.params.orderNo)
 const { request, token } = useApi()
@@ -15,6 +16,10 @@ const { data: order, pending, refresh } = await useAsyncData(`order-${orderNo}`,
 const { data: shipments, refresh: refreshShipments } = await useAsyncData(`shipments-${orderNo}`, async () => {
   if (!token.value) return { shipments: [] as Shipment[], total: 0 }
   return await request<{ shipments: Shipment[]; total: number }>(`/api/v1/orders/${orderNo}/shipments`)
+})
+const { data: shortage, refresh: refreshShortage } = await useAsyncData(`shortage-${orderNo}`, async () => {
+  if (!token.value || !order.value) return { cases: [] as ShortageCase[] }
+  return await request<{ cases: ShortageCase[] }>(`/api/v1/orders/${orderNo}/shortage`)
 })
 async function act(path: string, body: Record<string, unknown> = {}, settleMs = 0): Promise<void> {
   message.value = ''
@@ -54,6 +59,40 @@ async function receiveGroup(groupNo: string): Promise<void> {
 function afterSaleLink(groupNo: string): string {
   return `/after-sales/apply?order=${orderNo}&group=${encodeURIComponent(groupNo)}`
 }
+async function chooseShortage(groupNo: string, resolution: 'WAIT' | 'REFUND'): Promise<void> {
+  message.value = ''
+  try {
+    await request(`/api/v1/orders/${orderNo}/groups/${encodeURIComponent(groupNo)}/shortage/resolution`, {
+      method: 'POST', body: { resolution },
+    })
+    await refresh(); await refreshShortage()
+    // The refund projection is async; poll briefly so the progress converges
+    // without a manual reload.
+    if (resolution === 'REFUND') {
+      const deadline = Date.now() + 6000
+      do {
+        await new Promise((resolve) => setTimeout(resolve, 700))
+        await refresh(); await refreshShortage()
+      } while (Date.now() < deadline)
+      const selected = shortage.value?.cases?.find((item) => item.group_no === groupNo)
+      if (!selected?.refund_state || selected.refund_state === 'NONE') {
+        message.value = '退款已受理，退款进度稍后更新'
+      }
+    }
+  } catch (err) { message.value = err instanceof Error ? err.message : '操作失败' }
+}
+function shortageLabel(status: string): string {
+  switch (status) {
+    case 'OPEN': return '缺货待通知'
+    case 'NOTIFIED': return '待选择'
+    case 'RESOLVED_WAIT': return '已选等待补货'
+    case 'RESOLVED_REFUND': return '已选退款'
+    default: return status
+  }
+}
+function formatUnix(unix?: number): string {
+  return unix ? new Date(unix * 1000).toLocaleString() : ''
+}
 </script>
 
 <template>
@@ -85,6 +124,32 @@ function afterSaleLink(groupNo: string): string {
           <div class="group-actions">
             <van-button v-if="hasGroupAction('receive', group.group_no)" size="small" type="primary" @click="receiveGroup(group.group_no)">确认收货</van-button>
             <NuxtLink v-if="hasGroupAction('apply_after_sale', group.group_no)" :to="afterSaleLink(group.group_no)"><van-button size="small" type="warning" plain>申请售后</van-button></NuxtLink>
+          </div>
+        </div>
+      </template>
+      <template v-if="shortage?.cases?.length">
+        <h3>缺货处理</h3>
+        <div v-for="item in shortage.cases" :key="item.group_no" class="group">
+          <div class="group-head">
+            <strong>{{ item.group_no || 'G1' }}</strong>
+            <van-tag type="warning">{{ shortageLabel(item.status) }}</van-tag>
+          </div>
+          <div v-if="item.status === 'NOTIFIED' && item.choose_deadline_unix" class="muted">
+            请在 {{ formatUnix(item.choose_deadline_unix) }} 前选择
+          </div>
+          <div v-if="item.restock_eta" class="muted">预计补货：{{ item.restock_eta }}</div>
+          <div v-if="item.refund_state && item.refund_state !== 'NONE'" class="muted">
+            退款进度：{{ item.refund_state }}
+            <NuxtLink v-if="item.refund_after_sale_no" :to="`/after-sales/${item.refund_after_sale_no}`">
+              售后单 {{ item.refund_after_sale_no }}
+            </NuxtLink>
+          </div>
+          <div v-else-if="item.status === 'RESOLVED_REFUND'" class="muted">
+            已选择退款，退款处理中；进度以订单退款状态为准
+          </div>
+          <div v-if="item.status === 'NOTIFIED'" class="group-actions">
+            <van-button v-if="item.restock_eta" size="small" type="primary" @click="chooseShortage(item.group_no, 'WAIT')">等待补货</van-button>
+            <van-button size="small" type="warning" plain @click="chooseShortage(item.group_no, 'REFUND')">退款</van-button>
           </div>
         </div>
       </template>

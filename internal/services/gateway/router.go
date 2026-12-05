@@ -84,6 +84,8 @@ func NewEngine(logger *slog.Logger, jwt *auth.Manager, clients *Clients, opts Op
 	authed.POST("/checkout/place", h.requireActiveStrict, h.placeOrder)
 	authed.GET("/orders", h.listOrders)
 	authed.GET("/orders/:orderNo", h.getOrder)
+	authed.GET("/orders/:orderNo/shortage", h.getOrderShortage)
+	authed.POST("/orders/:orderNo/groups/:groupNo/shortage/resolution", h.chooseShortageResolution)
 	authed.POST("/orders/:orderNo/cancel", h.cancelOrder)
 	authed.POST("/orders/:orderNo/receive", h.receiveOrder)
 	if opts.AIEnabled {

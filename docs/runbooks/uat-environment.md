@@ -93,6 +93,21 @@ SPLIT_SKU_A=$SPLIT_SKU_A SPLIT_SKU_B=$SPLIT_SKU_B \
 pnpm exec playwright test --config=e2e/playwright.config.ts e2e/warehouse-split.spec.ts
 ```
 
+### Shortage C-end E2E (D-01)
+
+Seed a `NOTIFIED` shortage case for a paid/unshipped order in the UAT order DB
+(`mall_order.order_shortage_cases`, `choose_deadline_at` in the future,
+`restock_eta` non-empty), then run the storefront spec with that order:
+
+```bash
+cd frontend
+WEB_BASE_URL=http://uat.mall.local SHORTAGE_ORDER_NO=<order_no> \
+  pnpm exec playwright test --config=e2e/playwright.config.ts e2e/shortage.spec.ts
+```
+
+Without `SHORTAGE_ORDER_NO` the spec skips; the UAT job must set it (or fail),
+otherwise the D-01 browser path is not covered.
+
 ## UAT evidence (2026-11-22)
 
 - fresh `uat-infra` migration job completed; all services healthy;

@@ -29,7 +29,7 @@
 | C-01 | `QuoteGroup.freight_cent` 只读别名保留 | 旧 admin/UI 读侧未迁移；ADR §18.10 要求 2026-12-31 前移除 | Developer | 2026-12-31 |
 | C-02 | `Approve.amount_cent` 仅历史 `line_no=0` 可改额 | 已加 `after_sale_legacy_amount_adjustments` 审计；新单已拒绝；ADR 要求 2026-12-31 硬移除 | Developer | 2026-12-31 |
 | C-03 | `Fulfillment.Receive` 保留但 fail-closed | BFF 已改调 `ConfirmReceipt`；ADR 要求 2026-12-31 前删 RPC | Developer | 2026-12-31 |
-| D-01 | 缺货选择/退款进度的 C 端按钮与 OpenAPI 路由未接 | 后端 `ShortageCase` 已返回 `refund_state/refund_after_sale_no`；BFF 只读展示尚未加 | Developer | 2026-12-15 |
+| D-01 | ~~缺货选择/退款进度的 C 端按钮与 OpenAPI 路由未接~~ | **已关闭 2026-12-05（`D01-SHORTAGE-C-END`）**：gateway `GET /orders/:orderNo/shortage` + `POST /orders/:orderNo/groups/:groupNo/shortage/resolution`；storefront 订单详情展示状态/选择截止/预计补货/退款进度并支持 WAIT/REFUND；OpenAPI/generated TS 已同步；UAT Playwright 通过 | Developer | closed |
 | D-02 | 日终对账 §11、真实 NATS/DTM/Payment 超时注入未跑 | 非本轮 T-001 顺序 1/2；已列入测试未覆盖范围 | Developer | 2026-12-15 |
 
 ## C. 不变量声明

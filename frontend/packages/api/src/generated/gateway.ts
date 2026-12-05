@@ -409,6 +409,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{orderNo}/shortage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderNo: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description shortage cases of the order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            cases?: components["schemas"]["ShortageCase"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderNo}/groups/{groupNo}/shortage/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderNo: string;
+                    groupNo: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        resolution: "WAIT" | "REFUND";
+                    };
+                };
+            };
+            responses: {
+                /** @description shortage case after the choice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShortageCase"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/after-sales": {
         parameters: {
             query?: never;
@@ -2212,6 +2296,25 @@ export interface components {
                 warehouse_id?: number;
                 group_no?: string;
             }[];
+        };
+        ShortageCase: {
+            order_no?: string;
+            group_no?: string;
+            status?: string;
+            resolution?: string;
+            /** Format: int64 */
+            notified_at_unix?: number;
+            /** Format: int64 */
+            choose_deadline_unix?: number;
+            restock_eta?: string;
+            refund_after_sale_no?: string;
+            /** Format: int64 */
+            refunded_at_unix?: number;
+            refund_state?: string;
+            /** Format: int64 */
+            detected_at_unix?: number;
+            /** Format: int64 */
+            notify_deadline_unix?: number;
         };
         AfterSale: {
             after_sale_no?: string;

@@ -1,0 +1,194 @@
+package payment
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"log/slog"
+	"time"
+)
+
+// ADR-0005 §11: the payment-side daily reconciliation runs read-only equation
+// ② and exposes differences without repairing data.
+const paymentReconciliationService = "payment"
+
+const (
+	paymentReconciliationHour   = 0
+	paymentReconciliationMinute = 10
+)
+
+var paymentReconciliationTZ = time.FixedZone("CST", 8*60*60)
+
+type paymentReconciliationDiff struct {
+	equation string
+	orderNo  string
+	expected int64
+	actual   int64
+}
+
+// ReconcileDay recomputes equation ② for the business day of `day` and replaces
+// that day's diff snapshot. payment_intents is read only.
+func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64, diffs int64, err error) {
+	cst := day.In(paymentReconciliationTZ)
+	runAt := time.Date(cst.Year(), cst.Month(), cst.Day(), paymentReconciliationHour, paymentReconciliationMinute, 0, 0, paymentReconciliationTZ)
+	date := runAt.Format("2006-01-02")
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// The unique (service, run_date) row doubles as a cross-replica lock.
+	if _, err := tx.ExecContext(ctx, `INSERT INTO payment_reconciliation_runs
+		(service, run_date, checked, diffs) VALUES (?, ?, 0, 0)
+		ON DUPLICATE KEY UPDATE service = VALUES(service)`, paymentReconciliationService, date); err != nil {
+		return 0, 0, err
+	}
+	var runID int64
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM payment_reconciliation_runs
+		WHERE service = ? AND run_date = ? FOR UPDATE`, paymentReconciliationService, date).Scan(&runID); err != nil {
+		return 0, 0, err
+	}
+
+	var all []paymentReconciliationDiff
+	var checkedTotal int64
+	for _, q := range []struct {
+		equation string
+		diffSQL  string
+		countSQL string
+	}{
+		{
+			// ② order level: Σ refunded <= Σ captured.
+			equation: "2_order_refund_le_captured",
+			diffSQL: `SELECT order_no, SUM(captured_cent), SUM(refunded_cent)
+				FROM payment_intents
+				GROUP BY order_no
+				HAVING SUM(refunded_cent) > SUM(captured_cent)`,
+			countSQL: `SELECT COUNT(DISTINCT order_no) FROM payment_intents`,
+		},
+		{
+			// ② intent level: an over-refunded intent must not be hidden by an
+			// under-refunded sibling in the same order.
+			equation: "2_intent_over_refund",
+			diffSQL: `SELECT order_no, 0, SUM(GREATEST(refunded_cent - captured_cent, 0))
+				FROM payment_intents
+				GROUP BY order_no
+				HAVING SUM(GREATEST(refunded_cent - captured_cent, 0)) > 0`,
+			countSQL: `SELECT COUNT(*) FROM payment_intents`,
+		},
+	} {
+		var scanned int64
+		if err := tx.QueryRowContext(ctx, q.countSQL).Scan(&scanned); err != nil {
+			return 0, 0, err
+		}
+		checkedTotal += scanned
+		found, err := collectPaymentReconciliationDiffs(ctx, tx, q.equation, q.diffSQL)
+		if err != nil {
+			return 0, 0, err
+		}
+		all = append(all, found...)
+	}
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM payment_reconciliation_diffs WHERE run_date = ?`, date); err != nil {
+		return 0, 0, err
+	}
+	if err := insertPaymentReconciliationDiffs(ctx, tx, date, all); err != nil {
+		return 0, 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE payment_reconciliation_runs
+		SET checked = ?, diffs = ? WHERE id = ?`, checkedTotal, int64(len(all)), runID); err != nil {
+		return 0, 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, 0, err
+	}
+	return checkedTotal, int64(len(all)), nil
+}
+
+func collectPaymentReconciliationDiffs(ctx context.Context, tx *sql.Tx, equation, diffSQL string, args ...any) ([]paymentReconciliationDiff, error) {
+	rows, err := tx.QueryContext(ctx, diffSQL, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []paymentReconciliationDiff
+	for rows.Next() {
+		var d paymentReconciliationDiff
+		d.equation = equation
+		if err := rows.Scan(&d.orderNo, &d.expected, &d.actual); err != nil {
+			return nil, err
+		}
+		if d.actual != d.expected {
+			out = append(out, d)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func insertPaymentReconciliationDiffs(ctx context.Context, tx *sql.Tx, date string, diffs []paymentReconciliationDiff) error {
+	if len(diffs) == 0 {
+		return nil
+	}
+	stmt, err := tx.PrepareContext(ctx, `INSERT INTO payment_reconciliation_diffs
+		(run_date, equation, order_no, expected_cent, actual_cent, diff_cent)
+		VALUES (?, ?, ?, ?, ?, ?)`)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = stmt.Close() }()
+	for _, d := range diffs {
+		if _, err := stmt.ExecContext(ctx, date, d.equation, d.orderNo, d.expected, d.actual, d.actual-d.expected); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// paymentReconciliationWindowOpen reports whether the daily 00:10 Asia/Shanghai
+// slot has passed for the current local day.
+func paymentReconciliationWindowOpen(now time.Time) bool {
+	cst := now.In(paymentReconciliationTZ)
+	runAt := time.Date(cst.Year(), cst.Month(), cst.Day(), paymentReconciliationHour, paymentReconciliationMinute, 0, 0, paymentReconciliationTZ)
+	return !cst.Before(runAt)
+}
+
+// RunReconciliation registers the daily payment-side reconciliation loop. A
+// failed run writes no run row, so the next minute retries.
+func RunReconciliation(ctx context.Context, db *sql.DB, logger *slog.Logger) {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-ticker.C:
+			if !paymentReconciliationWindowOpen(now) {
+				continue
+			}
+			date := now.In(paymentReconciliationTZ).Format("2006-01-02")
+			var one int
+			err := db.QueryRowContext(ctx, `SELECT 1 FROM payment_reconciliation_runs
+				WHERE service = ? AND run_date = ?`, paymentReconciliationService, date).Scan(&one)
+			switch {
+			case err == nil:
+				continue
+			case !errors.Is(err, sql.ErrNoRows):
+				logger.Warn("payment reconciliation check failed", "run_date", date, "error", err)
+				continue
+			}
+			checked, diffs, err := ReconcileDay(ctx, db, now)
+			if err != nil {
+				logger.Error("payment reconciliation failed", "run_date", date, "error", err)
+				continue
+			}
+			logger.Info("payment reconciliation done", "run_date", date, "checked", checked, "diffs", diffs)
+		}
+	}
+}

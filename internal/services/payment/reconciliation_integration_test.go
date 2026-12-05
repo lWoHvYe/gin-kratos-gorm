@@ -1,0 +1,200 @@
+package payment
+
+import (
+	"context"
+	"database/sql"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// reconciliationTestDB applies the real payment/0010 migration (runs/diffs)
+// on top of the minimal payment test schema.
+func reconciliationTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+	db := paymentTestDB(t)
+	body, err := os.ReadFile(filepath.Join("..", "..", "..", "migrations", "payment", "0010_refund_breakdown.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cleaned strings.Builder
+	for _, line := range strings.Split(string(body), "\n") {
+		if !strings.HasPrefix(strings.TrimSpace(line), "--") {
+			cleaned.WriteString(line + "\n")
+		}
+	}
+	for _, stmt := range strings.Split(cleaned.String(), ";") {
+		stmt = strings.TrimSpace(stmt)
+		if stmt == "" {
+			continue
+		}
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatalf("apply payment 0010 migration: %v", err)
+		}
+	}
+	for _, table := range []string{"payment_reconciliation_diffs", "payment_reconciliation_runs"} {
+		if _, err := db.Exec("DELETE FROM " + table); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return db
+}
+
+type paymentReconDiffRow struct {
+	Equation string
+	OrderNo  string
+	Expected int64
+	Actual   int64
+	Diff     int64
+}
+
+func paymentReconDiffs(t *testing.T, db *sql.DB, runDate string) []paymentReconDiffRow {
+	t.Helper()
+	rows, err := db.Query(`SELECT equation, order_no, expected_cent, actual_cent, diff_cent
+		FROM payment_reconciliation_diffs WHERE run_date = ? ORDER BY equation, order_no`, runDate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []paymentReconDiffRow
+	for rows.Next() {
+		var d paymentReconDiffRow
+		if err := rows.Scan(&d.Equation, &d.OrderNo, &d.Expected, &d.Actual, &d.Diff); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, d)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// TestReconcileDayPaymentEquationTwo covers order-level over-refund, an
+// intent-level over-refund hidden by a sibling, idempotent reruns, stale-diff
+// replacement and the read-only contract.
+func TestReconcileDayPaymentEquationTwo(t *testing.T) {
+	db := reconciliationTestDB(t)
+	ctx := context.Background()
+	runAt := time.Date(2026, 12, 5, 0, 10, 0, 0, paymentReconciliationTZ)
+	runDate := runAt.Format("2006-01-02")
+
+	// Order-level over-refund: captured 1000, refunded 1200.
+	seedPaymentIntent(t, db, "PAY-R2-BAD", "ORD-R2-BAD", statusSucceeded, 1000, 1000, 1200)
+	// Healthy order.
+	seedPaymentIntent(t, db, "PAY-R2-OK", "ORD-R2-OK", statusSucceeded, 1000, 1000, 300)
+	// Multi-intent order: captured 600+400=1000, refunded 700+300=1000. The
+	// order aggregate is healthy, but intent A is over-refunded by 100 and
+	// intent B is under-refunded by 100; the order-level equation alone would
+	// hide that sibling offset, so only 2_intent_over_refund may fire.
+	seedPaymentIntent(t, db, "PAY-R2-MULTI-A", "ORD-R2-MULTI", statusSucceeded, 600, 600, 700)
+	seedPaymentIntent(t, db, "PAY-R2-MULTI-B", "ORD-R2-MULTI", statusSucceeded, 400, 400, 300)
+
+	checked, diffs, err := ReconcileDay(ctx, db, runAt)
+	if err != nil {
+		t.Fatalf("ReconcileDay: %v", err)
+	}
+	if checked != 7 {
+		t.Fatalf("checked = %d, want 7 (3 orders + 4 intents)", checked)
+	}
+	if diffs != 3 {
+		t.Fatalf("diffs = %d, want 3: %+v", diffs, paymentReconDiffs(t, db, runDate))
+	}
+	want := map[string]paymentReconDiffRow{
+		"2_order_refund_le_captured|ORD-R2-BAD": {Equation: "2_order_refund_le_captured", OrderNo: "ORD-R2-BAD", Expected: 1000, Actual: 1200, Diff: 200},
+		"2_intent_over_refund|ORD-R2-BAD":       {Equation: "2_intent_over_refund", OrderNo: "ORD-R2-BAD", Expected: 0, Actual: 200, Diff: 200},
+		"2_intent_over_refund|ORD-R2-MULTI":     {Equation: "2_intent_over_refund", OrderNo: "ORD-R2-MULTI", Expected: 0, Actual: 100, Diff: 100},
+	}
+	got := paymentReconDiffs(t, db, runDate)
+	if len(got) != len(want) {
+		t.Fatalf("diff rows = %+v, want 3 rows", got)
+	}
+	for _, row := range got {
+		key := row.Equation + "|" + row.OrderNo
+		if row != want[key] {
+			t.Fatalf("diff %s = %+v, want %+v", key, row, want[key])
+		}
+	}
+	var runChecked, runDiffs int64
+	if err := db.QueryRow(`SELECT checked, diffs FROM payment_reconciliation_runs
+		WHERE service = 'payment' AND run_date = ?`, runDate).Scan(&runChecked, &runDiffs); err != nil {
+		t.Fatal(err)
+	}
+	if runChecked != 7 || runDiffs != 3 {
+		t.Fatalf("run row = (%d,%d), want (7,3)", runChecked, runDiffs)
+	}
+
+	// Rerun replaces the snapshot and does not duplicate rows.
+	if _, _, err := ReconcileDay(ctx, db, runAt); err != nil {
+		t.Fatalf("rerun: %v", err)
+	}
+	if n := len(paymentReconDiffs(t, db, runDate)); n != 3 {
+		t.Fatalf("diff rows after rerun = %d, want 3", n)
+	}
+	var runs int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM payment_reconciliation_runs
+		WHERE service = 'payment' AND run_date = ?`, runDate).Scan(&runs); err != nil {
+		t.Fatal(err)
+	}
+	if runs != 1 {
+		t.Fatalf("run rows = %d, want 1", runs)
+	}
+
+	// Read-only: intent projections and outbox are untouched.
+	var refunded int64
+	if err := db.QueryRow(`SELECT refunded_cent FROM payment_intents WHERE payment_no = 'PAY-R2-BAD'`).Scan(&refunded); err != nil {
+		t.Fatal(err)
+	}
+	if refunded != 1200 {
+		t.Fatalf("refunded_cent changed: %d, want 1200", refunded)
+	}
+	var outbox int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM outbox_events`).Scan(&outbox); err != nil {
+		t.Fatal(err)
+	}
+	if outbox != 0 {
+		t.Fatalf("outbox rows = %d, want 0", outbox)
+	}
+
+	// Fix the projections, rerun: stale diffs disappear.
+	if _, err := db.Exec(`UPDATE payment_intents SET refunded_cent = 1000 WHERE payment_no = 'PAY-R2-BAD'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE payment_intents SET refunded_cent = 600 WHERE payment_no = 'PAY-R2-MULTI-A'`); err != nil {
+		t.Fatal(err)
+	}
+	_, diffs, err = ReconcileDay(ctx, db, runAt)
+	if err != nil {
+		t.Fatalf("fixed rerun: %v", err)
+	}
+	if diffs != 0 {
+		t.Fatalf("diffs after fix = %d, want 0: %+v", diffs, paymentReconDiffs(t, db, runDate))
+	}
+	if n := len(paymentReconDiffs(t, db, runDate)); n != 0 {
+		t.Fatalf("stale diff rows after fix = %d, want 0", n)
+	}
+	if err := db.QueryRow(`SELECT diffs FROM payment_reconciliation_runs
+		WHERE service = 'payment' AND run_date = ?`, runDate).Scan(&runDiffs); err != nil {
+		t.Fatal(err)
+	}
+	if runDiffs != 0 {
+		t.Fatalf("run diffs after fix = %d, want 0", runDiffs)
+	}
+}
+
+func TestPaymentReconciliationWindowOpen(t *testing.T) {
+	day := func(hour, minute int) time.Time {
+		return time.Date(2026, 12, 5, hour, minute, 0, 0, paymentReconciliationTZ)
+	}
+	if paymentReconciliationWindowOpen(day(0, 9)) {
+		t.Fatal("00:09 must be before the window")
+	}
+	if !paymentReconciliationWindowOpen(day(0, 10)) {
+		t.Fatal("00:10 must be inside the window")
+	}
+	if !paymentReconciliationWindowOpen(day(23, 59)) {
+		t.Fatal("23:59 must be inside the window")
+	}
+}

@@ -32,6 +32,7 @@ func main() {
 	defer workers.Stop()
 	workers.Go(func(ctx context.Context) { outbox.Relay(ctx, bundle.DB, bundle.MQ, bundle.Logger, time.Second) })
 	workers.Go(func(ctx context.Context) { payment.RunRefundConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger) })
+	workers.Go(func(ctx context.Context) { payment.RunReconciliation(ctx, bundle.DB, bundle.Logger) })
 	workers.Go(func(ctx context.Context) {
 		payment.RunRefundCaseUpdatedConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger)
 	})

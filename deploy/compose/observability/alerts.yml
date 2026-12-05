@@ -37,6 +37,12 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: BFF 5xx rate is elevated
+      - alert: MallReconciliationDiffs
+        expr: max by (service, equation) (mall_reconciliation_diffs_total) > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Daily reconciliation found differences for a service equation
       - alert: MallAfterSaleRestockBacklog
         expr: mall_aftersale_restock_backlog > 0
         for: 10m

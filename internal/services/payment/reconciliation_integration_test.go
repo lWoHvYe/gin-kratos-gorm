@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 // reconciliationTestDB applies the real payment/0010 migration (runs/diffs)
@@ -102,6 +104,12 @@ func TestReconcileDayPaymentEquationTwo(t *testing.T) {
 	if diffs != 3 {
 		t.Fatalf("diffs = %d, want 3: %+v", diffs, paymentReconDiffs(t, db, runDate))
 	}
+	if got := paymentGaugeValue(t, "payment", "2_order_refund_le_captured"); got != 1 {
+		t.Fatalf("order-level metric = %v, want 1", got)
+	}
+	if got := paymentGaugeValue(t, "payment", "2_intent_over_refund"); got != 2 {
+		t.Fatalf("intent-level metric = %v, want 2", got)
+	}
 	want := map[string]paymentReconDiffRow{
 		"2_order_refund_le_captured|ORD-R2-BAD": {Equation: "2_order_refund_le_captured", OrderNo: "ORD-R2-BAD", Expected: 1000, Actual: 1200, Diff: 200},
 		"2_intent_over_refund|ORD-R2-BAD":       {Equation: "2_intent_over_refund", OrderNo: "ORD-R2-BAD", Expected: 0, Actual: 200, Diff: 200},
@@ -175,6 +183,12 @@ func TestReconcileDayPaymentEquationTwo(t *testing.T) {
 	if n := len(paymentReconDiffs(t, db, runDate)); n != 0 {
 		t.Fatalf("stale diff rows after fix = %d, want 0", n)
 	}
+	if got := paymentGaugeValue(t, "payment", "2_order_refund_le_captured"); got != 0 {
+		t.Fatalf("order-level metric after fix = %v, want 0", got)
+	}
+	if got := paymentGaugeValue(t, "payment", "2_intent_over_refund"); got != 0 {
+		t.Fatalf("intent-level metric after fix = %v, want 0", got)
+	}
 	if err := db.QueryRow(`SELECT diffs FROM payment_reconciliation_runs
 		WHERE service = 'payment' AND run_date = ?`, runDate).Scan(&runDiffs); err != nil {
 		t.Fatal(err)
@@ -222,6 +236,30 @@ func TestReconcileDayPaymentExcludesNonEffectiveCaptures(t *testing.T) {
 			t.Fatalf("diff %s = %+v, want %+v", key, row, want[key])
 		}
 	}
+}
+
+func paymentGaugeValue(t *testing.T, service, equation string) float64 {
+	t.Helper()
+	families, err := prometheus.DefaultGatherer.Gather()
+	if err != nil {
+		t.Fatalf("gather metrics: %v", err)
+	}
+	for _, family := range families {
+		if family.GetName() != "mall_reconciliation_diffs_total" {
+			continue
+		}
+		for _, metric := range family.GetMetric() {
+			labels := map[string]string{}
+			for _, pair := range metric.GetLabel() {
+				labels[pair.GetName()] = pair.GetValue()
+			}
+			if labels["service"] == service && labels["equation"] == equation {
+				return metric.GetGauge().GetValue()
+			}
+		}
+	}
+	t.Fatalf("metric mall_reconciliation_diffs_total{service=%q,equation=%q} not found", service, equation)
+	return 0
 }
 
 func TestPaymentReconciliationWindowOpen(t *testing.T) {

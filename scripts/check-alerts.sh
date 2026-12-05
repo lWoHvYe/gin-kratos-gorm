@@ -11,6 +11,7 @@ require "yaml"
 path = ARGV.fetch(0)
 rules = YAML.load_file(path).fetch("groups").flat_map { |g| g.fetch("rules") }
 required = {
+  "MallReconciliationDiffs" => ["max by (service, equation) (mall_reconciliation_diffs_total) > 0", "10m", "warning"],
   "MallAfterSaleRestockBacklog" => ["mall_aftersale_restock_backlog > 0", "10m", "warning"],
   "MallAfterSaleRestockStalled" => ["mall_aftersale_restock_oldest_seconds > 300", "5m", "critical"],
   "MallAfterSaleRefundBacklog" => ["mall_aftersale_refund_backlog > 0", "10m", "warning"],

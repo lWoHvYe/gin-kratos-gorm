@@ -6,6 +6,8 @@ import (
 	"errors"
 	"log/slog"
 	"time"
+
+	"gin-kratos-gorm/internal/platform/metrics"
 )
 
 // ADR-0005 §11: the payment-side daily reconciliation runs read-only equation
@@ -109,7 +111,20 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 	if err := tx.Commit(); err != nil {
 		return 0, 0, err
 	}
+	setPaymentReconciliationDiffMetrics(all)
 	return checkedTotal, int64(len(all)), nil
+}
+
+var paymentReconciliationEquations = []string{"2_order_refund_le_captured", "2_intent_over_refund"}
+
+func setPaymentReconciliationDiffMetrics(diffs []paymentReconciliationDiff) {
+	counts := make(map[string]int, len(paymentReconciliationEquations))
+	for _, d := range diffs {
+		counts[d.equation]++
+	}
+	for _, equation := range paymentReconciliationEquations {
+		metrics.ReconciliationDiffs.WithLabelValues("payment", equation).Set(float64(counts[equation]))
+	}
 }
 
 func collectPaymentReconciliationDiffs(ctx context.Context, tx *sql.Tx, equation, diffSQL string, args ...any) ([]paymentReconciliationDiff, error) {

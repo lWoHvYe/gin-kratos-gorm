@@ -101,6 +101,14 @@ var (
 		Help: "Age of the oldest non-terminal refund case in seconds.",
 	})
 
+	// ReconciliationDiffs is the last daily reconciliation run's diff count by
+	// service/equation (ADR-0005 §11.2). Despite the _total suffix, it is a
+	// gauge: a clean run must reset the series to 0 so the alert can clear.
+	ReconciliationDiffs = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "mall_reconciliation_diffs_total",
+		Help: "Differences from the last daily reconciliation run by service/equation.",
+	}, []string{"service", "equation"})
+
 	// AfterSaleRefundBacklog/Oldest expose durable refund work.
 	AfterSaleRefundBacklog = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "mall_aftersale_refund_backlog",
@@ -305,7 +313,7 @@ func init() {
 		AIRAGTruncated, AIRAGRebuildFailures, QuotesCleaned,
 		InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,
-		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds,
+		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,
 		RefundReviewBacklog, RefundReviewOldestSeconds,
 		LegacyPaymentResolutionBacklog, LegacyPaymentResolutionOldestSeconds)
 }

@@ -12,11 +12,19 @@ tests:
         values: '1x20'
       - series: 'mall_aftersale_refund_oldest_seconds'
         values: '301x20'
+      - series: 'mall_reconciliation_diffs_total{service="order",equation="1_order_pay"}'
+        values: '1x20'
       - series: 'mall_refund_review_backlog'
         values: '0x5 1x15'
       - series: 'mall_refund_review_oldest_seconds'
         values: '0x5 301x15'
     alert_rule_test:
+      - eval_time: 11m
+        alertname: MallReconciliationDiffs
+        exp_alerts:
+          - exp_labels: { severity: warning, service: order, equation: 1_order_pay }
+            exp_annotations:
+              summary: Daily reconciliation found differences for a service equation
       - eval_time: 11m
         alertname: MallAfterSaleRestockBacklog
         exp_alerts:

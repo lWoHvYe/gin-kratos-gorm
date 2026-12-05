@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"testing"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 func seedReconOrder(t *testing.T, db *sql.DB, orderNo string, payCent, freightCent, paidCent, linePaidCent, freightShareCent int64) {
@@ -94,6 +96,13 @@ func TestReconcileDayWritesReplacesAndIsReadOnly(t *testing.T) {
 	if diffs != 4 {
 		t.Fatalf("diffs = %d, want 4: %v", diffs, reconDiffs(t, db, runDate))
 	}
+	for equation, want := range map[string]float64{
+		"1_order_pay": 1, "1a_freight": 1, "3_group_freight": 1, "4_shortage_after_sale": 1,
+	} {
+		if got := reconGaugeValue(t, "order", equation); got != want {
+			t.Fatalf("metric %s = %v, want %v", equation, got, want)
+		}
+	}
 	got := reconDiffs(t, db, runDate)
 	want := map[string]reconDiffRow{
 		"1_order_pay":           {Equation: "1_order_pay", OrderNo: "ORD-RECON-BAD", Expected: 1000, Actual: 900, Diff: -100},
@@ -181,6 +190,35 @@ func TestReconcileDayWritesReplacesAndIsReadOnly(t *testing.T) {
 	if runDiffs != 0 {
 		t.Fatalf("run diffs after fix = %d, want 0", runDiffs)
 	}
+	for _, equation := range orderReconciliationEquations {
+		if got := reconGaugeValue(t, "order", equation); got != 0 {
+			t.Fatalf("metric %s after fix = %v, want 0", equation, got)
+		}
+	}
+}
+
+func reconGaugeValue(t *testing.T, service, equation string) float64 {
+	t.Helper()
+	families, err := prometheus.DefaultGatherer.Gather()
+	if err != nil {
+		t.Fatalf("gather metrics: %v", err)
+	}
+	for _, family := range families {
+		if family.GetName() != "mall_reconciliation_diffs_total" {
+			continue
+		}
+		for _, metric := range family.GetMetric() {
+			labels := map[string]string{}
+			for _, pair := range metric.GetLabel() {
+				labels[pair.GetName()] = pair.GetValue()
+			}
+			if labels["service"] == service && labels["equation"] == equation {
+				return metric.GetGauge().GetValue()
+			}
+		}
+	}
+	t.Fatalf("metric mall_reconciliation_diffs_total{service=%q,equation=%q} not found", service, equation)
+	return 0
 }
 
 func TestReconciliationWindowOpen(t *testing.T) {

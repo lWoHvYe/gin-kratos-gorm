@@ -3,14 +3,19 @@ package payment
 import (
 	"context"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 
+	"gin-kratos-gorm/internal/platform/config"
+	"gin-kratos-gorm/internal/platform/dtm"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type slowOrderServer struct {
@@ -103,5 +108,92 @@ func TestSettlementMarkPaidTimeoutIsRetryable(t *testing.T) {
 	orderSrv.mu.Unlock()
 	if calls < 2 {
 		t.Fatalf("MarkPaid calls = %d, want at least 2 (timeout + retry)", calls)
+	}
+}
+
+var slowDtmPrepareService = grpc.ServiceDesc{
+	ServiceName: "dtmgimp.Dtm",
+	HandlerType: (*interface{})(nil),
+	Methods: []grpc.MethodDesc{{
+		MethodName: "Prepare",
+		Handler: func(_ interface{}, _ context.Context, dec func(interface{}) error, _ grpc.UnaryServerInterceptor) (interface{}, error) {
+			if err := dec(&emptypb.Empty{}); err != nil {
+				return nil, err
+			}
+			time.Sleep(12 * time.Second)
+			return &emptypb.Empty{}, nil
+		},
+	}},
+}
+
+// TestSettlementTCCTimeoutIsRetryable covers the production default path
+// (PAYMENT_TCC_ENABLED=true): a DTM TCC Prepare slower than the 10s payment
+// deadline must leave the durable task retryable, not DONE.
+func TestSettlementTCCTimeoutIsRetryable(t *testing.T) {
+	db := paymentTestDB(t)
+	settlementTaskTable(t, db)
+	ctx := context.Background()
+
+	orderLis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	orderServer := grpc.NewServer()
+	pb.RegisterOrderServiceServer(orderServer, &slowOrderServer{})
+	go func() { _ = orderServer.Serve(orderLis) }()
+	defer orderServer.Stop()
+	orderConn, err := grpc.NewClient(orderLis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = orderConn.Close() }()
+
+	dtmLis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dtmServer := grpc.NewServer()
+	dtmServer.RegisterService(&slowDtmPrepareService, nil)
+	go func() { _ = dtmServer.Serve(dtmLis) }()
+	defer dtmServer.Stop()
+
+	svc := New(db, pb.NewOrderServiceClient(orderConn), "", nil)
+	svc.EnableTCC(dtm.New(&config.Config{DTMAddress: dtmLis.Addr().String()}),
+		"unused-order", "unused-inventory", "unused-pricing", true)
+
+	seedPaymentIntent(t, db, "PAY-TCC-SLOW", "ORD-TCC-SLOW", statusSucceeded, 1000, 1000, 0)
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := newRepo(db).ensureSettlementTask(ctx, tx, "PAY-TCC-SLOW", "ORD-TCC-SLOW", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	start := time.Now()
+	runErr := runSettlementOnce(ctx, db, svc, nil)
+	if runErr == nil {
+		t.Fatal("slow TCC Prepare must fail the settlement run")
+	}
+	elapsed := time.Since(start)
+	// The 10s callCtx must fire: too early means no TCC deadline, too late
+	// means the old unbounded context was used.
+	if elapsed < 9*time.Second || elapsed > 11*time.Second {
+		t.Fatalf("TCC timeout returned after %v; want the 10s payment deadline", elapsed)
+	}
+	var state, lastError string
+	var attempts int
+	if err := db.QueryRow(`SELECT state, attempts, last_error FROM payment_settlement_tasks WHERE payment_no = 'PAY-TCC-SLOW'`).
+		Scan(&state, &attempts, &lastError); err != nil {
+		t.Fatal(err)
+	}
+	if state != settlementPending || attempts != 1 || lastError == "" {
+		t.Fatalf("task after TCC timeout = (%s,%d,%q), want PENDING/1/non-empty", state, attempts, lastError)
+	}
+	if !strings.Contains(lastError, "DeadlineExceeded") && !strings.Contains(lastError, "deadline exceeded") {
+		t.Fatalf("task last_error = %q, want a DeadlineExceeded cause", lastError)
 	}
 }

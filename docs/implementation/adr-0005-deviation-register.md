@@ -30,7 +30,7 @@
 | C-02 | `Approve.amount_cent` 仅历史 `line_no=0` 可改额 | 已加 `after_sale_legacy_amount_adjustments` 审计；新单已拒绝；ADR 要求 2026-12-31 硬移除 | Developer | 2026-12-31 |
 | C-03 | `Fulfillment.Receive` 保留但 fail-closed | BFF 已改调 `ConfirmReceipt`；ADR 要求 2026-12-31 前删 RPC | Developer | 2026-12-31 |
 | D-01 | ~~缺货选择/退款进度的 C 端按钮与 OpenAPI 路由未接~~ | **已关闭 2026-12-05（`D01-SHORTAGE-C-END`）**：gateway `GET /orders/:orderNo/shortage` + `POST /orders/:orderNo/groups/:groupNo/shortage/resolution`；storefront 订单详情展示状态/选择截止/预计补货/退款进度并支持 WAIT/REFUND；OpenAPI/generated TS 已同步；UAT Playwright 通过 | Developer | closed |
-| D-02 | 日终对账 §11、真实 NATS/DTM/Payment 超时注入未跑 | **部分完成 2026-12-05（`RECON-01`..`RECON-08`）**：对账 §11（四等式/② effective-only/Admin/指标告警）+ Payment/DTM outage + NATS chaos + client 级真实延迟（DTM Saga Submit 2s/250ms、Payment→Order MarkPaid 5s/3s）已过；**仍缺** Payment 生产默认 TCC 路径、Order 全链路慢 DTM、网络级 toxiproxy/chaos-mesh，或人类书面接受 client 级重定义（owner lead/2026-12-15） | Developer | 2026-12-15 |
+| D-02 | ~~日终对账 §11、真实 NATS/DTM/Payment 超时注入未跑~~ | **已关闭 2026-12-05（`RECON-01`..`RECON-09`，人类选择技术收口）**：对账四等式/② effective-only/Admin/指标告警；NATS chaos；Payment/DTM outage；client 级真实 gRPC 延迟（DTM Saga Submit 2s/250ms、TCC Prepare 2s/250ms、Payment→Order MarkPaid 5s/3s、Payment TCC Prepare 12s/10s）。KL：网络级 toxiproxy/chaos-mesh、Order 全链路慢 DTM/分支悬挂、TCC Try 部分成功 ambiguous、库 `RegisterBranch` 仍用 background、deadline 后 Abort 可能不送达（owner lead/2026-12-15） | Developer | closed |
 
 ## C. 不变量声明
 

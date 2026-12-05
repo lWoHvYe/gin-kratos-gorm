@@ -3,6 +3,9 @@ package payment
 import (
 	"context"
 	"database/sql"
+
+	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 	"os"
 	"path/filepath"
 	"strings"
@@ -132,6 +135,21 @@ func TestReconcileDayPaymentEquationTwo(t *testing.T) {
 	}
 	if runChecked != 7 || runDiffs != 3 {
 		t.Fatalf("run row = (%d,%d), want (7,3)", runChecked, runDiffs)
+	}
+	svc := New(db, nil, "", nil)
+	view, err := svc.GetReconciliation(ctx, &pb.ReconciliationRequest{RunDate: runDate})
+	if err != nil {
+		t.Fatalf("GetReconciliation: %v", err)
+	}
+	if len(view.GetRuns()) != 1 || view.GetRuns()[0].GetChecked() != 7 || len(view.GetDiffs()) != 3 {
+		t.Fatalf("reconciliation view = %+v", view)
+	}
+	if _, err := svc.GetReconciliation(ctx, &pb.ReconciliationRequest{RunDate: ""}); !apperr.IsCode(err, apperr.CodeInvalidArgument) {
+		t.Fatalf("empty run_date error = %v, want INVALID_ARGUMENT", err)
+	}
+	empty, err := svc.GetReconciliation(ctx, &pb.ReconciliationRequest{RunDate: "2026-01-01"})
+	if err != nil || len(empty.GetRuns()) != 0 || len(empty.GetDiffs()) != 0 {
+		t.Fatalf("empty view = %+v, err=%v", empty, err)
 	}
 
 	// Rerun replaces the snapshot and does not duplicate rows.

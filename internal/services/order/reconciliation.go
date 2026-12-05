@@ -5,8 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
+	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/metrics"
 )
 
@@ -242,4 +245,59 @@ func RunReconciliation(ctx context.Context, db *sql.DB, logger *slog.Logger) {
 			logger.Info("order reconciliation done", "run_date", date, "checked", checked, "diffs", diffs)
 		}
 	}
+}
+
+// GetReconciliation is the read-only daily reconciliation view for the admin
+// BFF (ADR-0005 §11.2). It never repairs data and never writes.
+func (s *Service) GetReconciliation(ctx context.Context, req *pb.ReconciliationRequest) (*pb.ReconciliationReply, error) {
+	date, err := reconciliationRunDate(req.GetRunDate())
+	if err != nil {
+		return nil, err
+	}
+	reply := &pb.ReconciliationReply{}
+	rows, err := s.db.QueryContext(ctx, `SELECT service, DATE_FORMAT(run_date, '%Y-%m-%d'), checked, diffs
+		FROM order_reconciliation_runs WHERE run_date = ?`, date)
+	if err != nil {
+		return nil, apperr.Internal("load reconciliation runs", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var run pb.ReconciliationRun
+		if err := rows.Scan(&run.Service, &run.RunDate, &run.Checked, &run.Diffs); err != nil {
+			return nil, apperr.Internal("scan reconciliation run", err)
+		}
+		reply.Runs = append(reply.Runs, &run)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, apperr.Internal("read reconciliation runs", err)
+	}
+	diffs, err := s.db.QueryContext(ctx, `SELECT DATE_FORMAT(run_date, '%Y-%m-%d'), equation, order_no,
+		expected_cent, actual_cent, diff_cent FROM order_reconciliation_diffs
+		WHERE run_date = ? ORDER BY equation, order_no`, date)
+	if err != nil {
+		return nil, apperr.Internal("load reconciliation diffs", err)
+	}
+	defer func() { _ = diffs.Close() }()
+	for diffs.Next() {
+		var d pb.ReconciliationDiff
+		if err := diffs.Scan(&d.RunDate, &d.Equation, &d.OrderNo, &d.ExpectedCent, &d.ActualCent, &d.DiffCent); err != nil {
+			return nil, apperr.Internal("scan reconciliation diff", err)
+		}
+		reply.Diffs = append(reply.Diffs, &d)
+	}
+	if err := diffs.Err(); err != nil {
+		return nil, apperr.Internal("read reconciliation diffs", err)
+	}
+	return reply, nil
+}
+
+func reconciliationRunDate(raw string) (string, error) {
+	date := strings.TrimSpace(raw)
+	if date == "" {
+		return "", apperr.Invalid("run_date is required")
+	}
+	if _, err := time.Parse("2006-01-02", date); err != nil {
+		return "", apperr.Invalid("run_date must be YYYY-MM-DD")
+	}
+	return date, nil
 }

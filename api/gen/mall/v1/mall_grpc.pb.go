@@ -3096,6 +3096,7 @@ const (
 	OrderService_ReportGroupShortage_FullMethodName      = "/mall.v1.OrderService/ReportGroupShortage"
 	OrderService_ChooseShortageResolution_FullMethodName = "/mall.v1.OrderService/ChooseShortageResolution"
 	OrderService_GetShortageCase_FullMethodName          = "/mall.v1.OrderService/GetShortageCase"
+	OrderService_GetReconciliation_FullMethodName        = "/mall.v1.OrderService/GetReconciliation"
 )
 
 // OrderServiceClient is the client API for OrderService service.
@@ -3138,6 +3139,9 @@ type OrderServiceClient interface {
 	ReportGroupShortage(ctx context.Context, in *ReportGroupShortageRequest, opts ...grpc.CallOption) (*ShortageCase, error)
 	ChooseShortageResolution(ctx context.Context, in *ChooseShortageResolutionRequest, opts ...grpc.CallOption) (*ShortageCase, error)
 	GetShortageCase(ctx context.Context, in *GetShortageCaseRequest, opts ...grpc.CallOption) (*ShortageCase, error)
+	// GetReconciliation is the read-only daily reconciliation view (ADR-0005
+	// §11.2) used by the admin BFF; it never repairs data.
+	GetReconciliation(ctx context.Context, in *ReconciliationRequest, opts ...grpc.CallOption) (*ReconciliationReply, error)
 }
 
 type orderServiceClient struct {
@@ -3378,6 +3382,16 @@ func (c *orderServiceClient) GetShortageCase(ctx context.Context, in *GetShortag
 	return out, nil
 }
 
+func (c *orderServiceClient) GetReconciliation(ctx context.Context, in *ReconciliationRequest, opts ...grpc.CallOption) (*ReconciliationReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReconciliationReply)
+	err := c.cc.Invoke(ctx, OrderService_GetReconciliation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // OrderServiceServer is the server API for OrderService service.
 // All implementations must embed UnimplementedOrderServiceServer
 // for forward compatibility.
@@ -3418,6 +3432,9 @@ type OrderServiceServer interface {
 	ReportGroupShortage(context.Context, *ReportGroupShortageRequest) (*ShortageCase, error)
 	ChooseShortageResolution(context.Context, *ChooseShortageResolutionRequest) (*ShortageCase, error)
 	GetShortageCase(context.Context, *GetShortageCaseRequest) (*ShortageCase, error)
+	// GetReconciliation is the read-only daily reconciliation view (ADR-0005
+	// §11.2) used by the admin BFF; it never repairs data.
+	GetReconciliation(context.Context, *ReconciliationRequest) (*ReconciliationReply, error)
 	mustEmbedUnimplementedOrderServiceServer()
 }
 
@@ -3496,6 +3513,9 @@ func (UnimplementedOrderServiceServer) ChooseShortageResolution(context.Context,
 }
 func (UnimplementedOrderServiceServer) GetShortageCase(context.Context, *GetShortageCaseRequest) (*ShortageCase, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetShortageCase not implemented")
+}
+func (UnimplementedOrderServiceServer) GetReconciliation(context.Context, *ReconciliationRequest) (*ReconciliationReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetReconciliation not implemented")
 }
 func (UnimplementedOrderServiceServer) mustEmbedUnimplementedOrderServiceServer() {}
 func (UnimplementedOrderServiceServer) testEmbeddedByValue()                      {}
@@ -3932,6 +3952,24 @@ func _OrderService_GetShortageCase_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _OrderService_GetReconciliation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReconciliationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrderServiceServer).GetReconciliation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrderService_GetReconciliation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrderServiceServer).GetReconciliation(ctx, req.(*ReconciliationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // OrderService_ServiceDesc is the grpc.ServiceDesc for OrderService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -4031,6 +4069,10 @@ var OrderService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "GetShortageCase",
 			Handler:    _OrderService_GetShortageCase_Handler,
 		},
+		{
+			MethodName: "GetReconciliation",
+			Handler:    _OrderService_GetReconciliation_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "mall/v1/mall.proto",
@@ -4049,6 +4091,7 @@ const (
 	PaymentService_GetRefundByKey_FullMethodName      = "/mall.v1.PaymentService/GetRefundByKey"
 	PaymentService_RefundBatch_FullMethodName         = "/mall.v1.PaymentService/RefundBatch"
 	PaymentService_GetRefundExecutions_FullMethodName = "/mall.v1.PaymentService/GetRefundExecutions"
+	PaymentService_GetReconciliation_FullMethodName   = "/mall.v1.PaymentService/GetReconciliation"
 )
 
 // PaymentServiceClient is the client API for PaymentService service.
@@ -4083,6 +4126,9 @@ type PaymentServiceClient interface {
 	// GetRefundExecutions is the read-only observation used by Order to
 	// reconcile UNKNOWN refund cases; it never mutates Payment state.
 	GetRefundExecutions(ctx context.Context, in *GetRefundExecutionsRequest, opts ...grpc.CallOption) (*RefundExecutionList, error)
+	// GetReconciliation is the read-only daily reconciliation view (ADR-0005
+	// §11.2) used by the admin BFF; it never repairs data.
+	GetReconciliation(ctx context.Context, in *ReconciliationRequest, opts ...grpc.CallOption) (*ReconciliationReply, error)
 }
 
 type paymentServiceClient struct {
@@ -4213,6 +4259,16 @@ func (c *paymentServiceClient) GetRefundExecutions(ctx context.Context, in *GetR
 	return out, nil
 }
 
+func (c *paymentServiceClient) GetReconciliation(ctx context.Context, in *ReconciliationRequest, opts ...grpc.CallOption) (*ReconciliationReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReconciliationReply)
+	err := c.cc.Invoke(ctx, PaymentService_GetReconciliation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PaymentServiceServer is the server API for PaymentService service.
 // All implementations must embed UnimplementedPaymentServiceServer
 // for forward compatibility.
@@ -4245,6 +4301,9 @@ type PaymentServiceServer interface {
 	// GetRefundExecutions is the read-only observation used by Order to
 	// reconcile UNKNOWN refund cases; it never mutates Payment state.
 	GetRefundExecutions(context.Context, *GetRefundExecutionsRequest) (*RefundExecutionList, error)
+	// GetReconciliation is the read-only daily reconciliation view (ADR-0005
+	// §11.2) used by the admin BFF; it never repairs data.
+	GetReconciliation(context.Context, *ReconciliationRequest) (*ReconciliationReply, error)
 	mustEmbedUnimplementedPaymentServiceServer()
 }
 
@@ -4290,6 +4349,9 @@ func (UnimplementedPaymentServiceServer) RefundBatch(context.Context, *RefundBat
 }
 func (UnimplementedPaymentServiceServer) GetRefundExecutions(context.Context, *GetRefundExecutionsRequest) (*RefundExecutionList, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetRefundExecutions not implemented")
+}
+func (UnimplementedPaymentServiceServer) GetReconciliation(context.Context, *ReconciliationRequest) (*ReconciliationReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetReconciliation not implemented")
 }
 func (UnimplementedPaymentServiceServer) mustEmbedUnimplementedPaymentServiceServer() {}
 func (UnimplementedPaymentServiceServer) testEmbeddedByValue()                        {}
@@ -4528,6 +4590,24 @@ func _PaymentService_GetRefundExecutions_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PaymentService_GetReconciliation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReconciliationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PaymentServiceServer).GetReconciliation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PaymentService_GetReconciliation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PaymentServiceServer).GetReconciliation(ctx, req.(*ReconciliationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PaymentService_ServiceDesc is the grpc.ServiceDesc for PaymentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -4582,6 +4662,10 @@ var PaymentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetRefundExecutions",
 			Handler:    _PaymentService_GetRefundExecutions_Handler,
+		},
+		{
+			MethodName: "GetReconciliation",
+			Handler:    _PaymentService_GetReconciliation_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

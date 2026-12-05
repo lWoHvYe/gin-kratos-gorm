@@ -17299,6 +17299,255 @@ func (x *AIChatEvent) GetAttributionJson() string {
 	return ""
 }
 
+type ReconciliationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// run_date is the business date (YYYY-MM-DD); required.
+	RunDate       string `protobuf:"bytes,1,opt,name=run_date,json=runDate,proto3" json:"run_date,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReconciliationRequest) Reset() {
+	*x = ReconciliationRequest{}
+	mi := &file_mall_v1_mall_proto_msgTypes[243]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReconciliationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReconciliationRequest) ProtoMessage() {}
+
+func (x *ReconciliationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mall_v1_mall_proto_msgTypes[243]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReconciliationRequest.ProtoReflect.Descriptor instead.
+func (*ReconciliationRequest) Descriptor() ([]byte, []int) {
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{243}
+}
+
+func (x *ReconciliationRequest) GetRunDate() string {
+	if x != nil {
+		return x.RunDate
+	}
+	return ""
+}
+
+type ReconciliationRun struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Service       string                 `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
+	RunDate       string                 `protobuf:"bytes,2,opt,name=run_date,json=runDate,proto3" json:"run_date,omitempty"`
+	Checked       int64                  `protobuf:"varint,3,opt,name=checked,proto3" json:"checked,omitempty"`
+	Diffs         int64                  `protobuf:"varint,4,opt,name=diffs,proto3" json:"diffs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReconciliationRun) Reset() {
+	*x = ReconciliationRun{}
+	mi := &file_mall_v1_mall_proto_msgTypes[244]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReconciliationRun) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReconciliationRun) ProtoMessage() {}
+
+func (x *ReconciliationRun) ProtoReflect() protoreflect.Message {
+	mi := &file_mall_v1_mall_proto_msgTypes[244]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReconciliationRun.ProtoReflect.Descriptor instead.
+func (*ReconciliationRun) Descriptor() ([]byte, []int) {
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{244}
+}
+
+func (x *ReconciliationRun) GetService() string {
+	if x != nil {
+		return x.Service
+	}
+	return ""
+}
+
+func (x *ReconciliationRun) GetRunDate() string {
+	if x != nil {
+		return x.RunDate
+	}
+	return ""
+}
+
+func (x *ReconciliationRun) GetChecked() int64 {
+	if x != nil {
+		return x.Checked
+	}
+	return 0
+}
+
+func (x *ReconciliationRun) GetDiffs() int64 {
+	if x != nil {
+		return x.Diffs
+	}
+	return 0
+}
+
+type ReconciliationDiff struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RunDate       string                 `protobuf:"bytes,1,opt,name=run_date,json=runDate,proto3" json:"run_date,omitempty"`
+	Equation      string                 `protobuf:"bytes,2,opt,name=equation,proto3" json:"equation,omitempty"`
+	OrderNo       string                 `protobuf:"bytes,3,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
+	ExpectedCent  int64                  `protobuf:"varint,4,opt,name=expected_cent,json=expectedCent,proto3" json:"expected_cent,omitempty"`
+	ActualCent    int64                  `protobuf:"varint,5,opt,name=actual_cent,json=actualCent,proto3" json:"actual_cent,omitempty"`
+	DiffCent      int64                  `protobuf:"varint,6,opt,name=diff_cent,json=diffCent,proto3" json:"diff_cent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReconciliationDiff) Reset() {
+	*x = ReconciliationDiff{}
+	mi := &file_mall_v1_mall_proto_msgTypes[245]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReconciliationDiff) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReconciliationDiff) ProtoMessage() {}
+
+func (x *ReconciliationDiff) ProtoReflect() protoreflect.Message {
+	mi := &file_mall_v1_mall_proto_msgTypes[245]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReconciliationDiff.ProtoReflect.Descriptor instead.
+func (*ReconciliationDiff) Descriptor() ([]byte, []int) {
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{245}
+}
+
+func (x *ReconciliationDiff) GetRunDate() string {
+	if x != nil {
+		return x.RunDate
+	}
+	return ""
+}
+
+func (x *ReconciliationDiff) GetEquation() string {
+	if x != nil {
+		return x.Equation
+	}
+	return ""
+}
+
+func (x *ReconciliationDiff) GetOrderNo() string {
+	if x != nil {
+		return x.OrderNo
+	}
+	return ""
+}
+
+func (x *ReconciliationDiff) GetExpectedCent() int64 {
+	if x != nil {
+		return x.ExpectedCent
+	}
+	return 0
+}
+
+func (x *ReconciliationDiff) GetActualCent() int64 {
+	if x != nil {
+		return x.ActualCent
+	}
+	return 0
+}
+
+func (x *ReconciliationDiff) GetDiffCent() int64 {
+	if x != nil {
+		return x.DiffCent
+	}
+	return 0
+}
+
+type ReconciliationReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Runs          []*ReconciliationRun   `protobuf:"bytes,1,rep,name=runs,proto3" json:"runs,omitempty"`
+	Diffs         []*ReconciliationDiff  `protobuf:"bytes,2,rep,name=diffs,proto3" json:"diffs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReconciliationReply) Reset() {
+	*x = ReconciliationReply{}
+	mi := &file_mall_v1_mall_proto_msgTypes[246]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReconciliationReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReconciliationReply) ProtoMessage() {}
+
+func (x *ReconciliationReply) ProtoReflect() protoreflect.Message {
+	mi := &file_mall_v1_mall_proto_msgTypes[246]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReconciliationReply.ProtoReflect.Descriptor instead.
+func (*ReconciliationReply) Descriptor() ([]byte, []int) {
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{246}
+}
+
+func (x *ReconciliationReply) GetRuns() []*ReconciliationRun {
+	if x != nil {
+		return x.Runs
+	}
+	return nil
+}
+
+func (x *ReconciliationReply) GetDiffs() []*ReconciliationDiff {
+	if x != nil {
+		return x.Diffs
+	}
+	return nil
+}
+
 var File_mall_v1_mall_proto protoreflect.FileDescriptor
 
 const file_mall_v1_mall_proto_rawDesc = "" +
@@ -18796,7 +19045,25 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x05error\x18\x04 \x01(\tR\x05error\x12\x1d\n" +
 	"\n" +
 	"draft_json\x18\x05 \x01(\tR\tdraftJson\x12)\n" +
-	"\x10attribution_json\x18\x06 \x01(\tR\x0fattributionJson2\xe5\x05\n" +
+	"\x10attribution_json\x18\x06 \x01(\tR\x0fattributionJson\"2\n" +
+	"\x15ReconciliationRequest\x12\x19\n" +
+	"\brun_date\x18\x01 \x01(\tR\arunDate\"x\n" +
+	"\x11ReconciliationRun\x12\x18\n" +
+	"\aservice\x18\x01 \x01(\tR\aservice\x12\x19\n" +
+	"\brun_date\x18\x02 \x01(\tR\arunDate\x12\x18\n" +
+	"\achecked\x18\x03 \x01(\x03R\achecked\x12\x14\n" +
+	"\x05diffs\x18\x04 \x01(\x03R\x05diffs\"\xc9\x01\n" +
+	"\x12ReconciliationDiff\x12\x19\n" +
+	"\brun_date\x18\x01 \x01(\tR\arunDate\x12\x1a\n" +
+	"\bequation\x18\x02 \x01(\tR\bequation\x12\x19\n" +
+	"\border_no\x18\x03 \x01(\tR\aorderNo\x12#\n" +
+	"\rexpected_cent\x18\x04 \x01(\x03R\fexpectedCent\x12\x1f\n" +
+	"\vactual_cent\x18\x05 \x01(\x03R\n" +
+	"actualCent\x12\x1b\n" +
+	"\tdiff_cent\x18\x06 \x01(\x03R\bdiffCent\"x\n" +
+	"\x13ReconciliationReply\x12.\n" +
+	"\x04runs\x18\x01 \x03(\v2\x1a.mall.v1.ReconciliationRunR\x04runs\x121\n" +
+	"\x05diffs\x18\x02 \x03(\v2\x1b.mall.v1.ReconciliationDiffR\x05diffs2\xe5\x05\n" +
 	"\x0fIdentityService\x129\n" +
 	"\bRegister\x12\x18.mall.v1.RegisterRequest\x1a\x13.mall.v1.LoginReply\x123\n" +
 	"\x05Login\x12\x15.mall.v1.LoginRequest\x1a\x13.mall.v1.LoginReply\x127\n" +
@@ -18880,7 +19147,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\rTccTryConsume\x12\x1a.mall.v1.TccPaymentRequest\x1a\x0e.mall.v1.Empty\x12?\n" +
 	"\x11TccConfirmConsume\x12\x1a.mall.v1.TccPaymentRequest\x1a\x0e.mall.v1.Empty\x12>\n" +
 	"\x10TccCancelConsume\x12\x1a.mall.v1.TccPaymentRequest\x1a\x0e.mall.v1.Empty\x12E\n" +
-	"\x0fTccQueryConsume\x12\x1a.mall.v1.TccPaymentRequest\x1a\x16.mall.v1.TccQueryReply2\xea\f\n" +
+	"\x0fTccQueryConsume\x12\x1a.mall.v1.TccPaymentRequest\x1a\x16.mall.v1.TccQueryReply2\xbd\r\n" +
 	"\fOrderService\x12:\n" +
 	"\vCreateOrder\x12\x1b.mall.v1.CreateOrderRequest\x1a\x0e.mall.v1.Order\x12H\n" +
 	"\x12CreateSeckillOrder\x12\".mall.v1.CreateSeckillOrderRequest\x1a\x0e.mall.v1.Order\x12D\n" +
@@ -18906,7 +19173,8 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x16ResumeLegacyResolution\x12&.mall.v1.ResumeLegacyResolutionRequest\x1a\x19.mall.v1.LegacyResolution\x12Q\n" +
 	"\x13ReportGroupShortage\x12#.mall.v1.ReportGroupShortageRequest\x1a\x15.mall.v1.ShortageCase\x12[\n" +
 	"\x18ChooseShortageResolution\x12(.mall.v1.ChooseShortageResolutionRequest\x1a\x15.mall.v1.ShortageCase\x12I\n" +
-	"\x0fGetShortageCase\x12\x1f.mall.v1.GetShortageCaseRequest\x1a\x15.mall.v1.ShortageCase2\xc5\x06\n" +
+	"\x0fGetShortageCase\x12\x1f.mall.v1.GetShortageCaseRequest\x1a\x15.mall.v1.ShortageCase\x12Q\n" +
+	"\x11GetReconciliation\x12\x1e.mall.v1.ReconciliationRequest\x1a\x1c.mall.v1.ReconciliationReply2\x98\a\n" +
 	"\x0ePaymentService\x12=\n" +
 	"\fCreateIntent\x12\x1c.mall.v1.CreateIntentRequest\x1a\x0f.mall.v1.Intent\x127\n" +
 	"\tGetIntent\x12\x19.mall.v1.GetIntentRequest\x1a\x0f.mall.v1.Intent\x12G\n" +
@@ -18919,7 +19187,8 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\vListRefunds\x12\x1b.mall.v1.ListRefundsRequest\x1a\x13.mall.v1.RefundList\x12A\n" +
 	"\x0eGetRefundByKey\x12\x1e.mall.v1.GetRefundByKeyRequest\x1a\x0f.mall.v1.Refund\x12E\n" +
 	"\vRefundBatch\x12\x1b.mall.v1.RefundBatchRequest\x1a\x19.mall.v1.RefundBatchReply\x12X\n" +
-	"\x13GetRefundExecutions\x12#.mall.v1.GetRefundExecutionsRequest\x1a\x1c.mall.v1.RefundExecutionList2\xd1\t\n" +
+	"\x13GetRefundExecutions\x12#.mall.v1.GetRefundExecutionsRequest\x1a\x1c.mall.v1.RefundExecutionList\x12Q\n" +
+	"\x11GetReconciliation\x12\x1e.mall.v1.ReconciliationRequest\x1a\x1c.mall.v1.ReconciliationReply2\xd1\t\n" +
 	"\x10PromotionService\x12U\n" +
 	"\x12EvaluatePromotions\x12!.mall.v1.PromotionEvaluateRequest\x1a\x1c.mall.v1.PromotionEvaluation\x12L\n" +
 	"\rEvaluateDraft\x12\x1d.mall.v1.EvaluateDraftRequest\x1a\x1c.mall.v1.PromotionEvaluation\x12U\n" +
@@ -19012,7 +19281,7 @@ func file_mall_v1_mall_proto_rawDescGZIP() []byte {
 	return file_mall_v1_mall_proto_rawDescData
 }
 
-var file_mall_v1_mall_proto_msgTypes = make([]protoimpl.MessageInfo, 243)
+var file_mall_v1_mall_proto_msgTypes = make([]protoimpl.MessageInfo, 247)
 var file_mall_v1_mall_proto_goTypes = []any{
 	(*Empty)(nil),                                 // 0: mall.v1.Empty
 	(*User)(nil),                                  // 1: mall.v1.User
@@ -19257,6 +19526,10 @@ var file_mall_v1_mall_proto_goTypes = []any{
 	(*FeedbackSummaryReply)(nil),                  // 240: mall.v1.FeedbackSummaryReply
 	(*AIFeedbackRequest)(nil),                     // 241: mall.v1.AIFeedbackRequest
 	(*AIChatEvent)(nil),                           // 242: mall.v1.AIChatEvent
+	(*ReconciliationRequest)(nil),                 // 243: mall.v1.ReconciliationRequest
+	(*ReconciliationRun)(nil),                     // 244: mall.v1.ReconciliationRun
+	(*ReconciliationDiff)(nil),                    // 245: mall.v1.ReconciliationDiff
+	(*ReconciliationReply)(nil),                   // 246: mall.v1.ReconciliationReply
 }
 var file_mall_v1_mall_proto_depIdxs = []int32{
 	1,   // 0: mall.v1.LoginReply.user:type_name -> mall.v1.User
@@ -19335,371 +19608,377 @@ var file_mall_v1_mall_proto_depIdxs = []int32{
 	135, // 73: mall.v1.ResumeCampaignDraftRequest.rule:type_name -> mall.v1.PromotionRule
 	238, // 74: mall.v1.FeedbackSummaryReply.days:type_name -> mall.v1.FeedbackDaySummary
 	239, // 75: mall.v1.FeedbackSummaryReply.not_helpful_comments:type_name -> mall.v1.FeedbackComment
-	2,   // 76: mall.v1.IdentityService.Register:input_type -> mall.v1.RegisterRequest
-	3,   // 77: mall.v1.IdentityService.Login:input_type -> mall.v1.LoginRequest
-	4,   // 78: mall.v1.IdentityService.Refresh:input_type -> mall.v1.RefreshRequest
-	5,   // 79: mall.v1.IdentityService.Logout:input_type -> mall.v1.LogoutRequest
-	7,   // 80: mall.v1.IdentityService.GetUser:input_type -> mall.v1.GetUserRequest
-	12,  // 81: mall.v1.IdentityService.CreateAddress:input_type -> mall.v1.CreateAddressRequest
-	13,  // 82: mall.v1.IdentityService.UpdateAddress:input_type -> mall.v1.UpdateAddressRequest
-	14,  // 83: mall.v1.IdentityService.DeleteAddress:input_type -> mall.v1.DeleteAddressRequest
-	15,  // 84: mall.v1.IdentityService.SetDefaultAddress:input_type -> mall.v1.SetDefaultAddressRequest
-	7,   // 85: mall.v1.IdentityService.ListAddresses:input_type -> mall.v1.GetUserRequest
-	8,   // 86: mall.v1.IdentityService.ListUsers:input_type -> mall.v1.ListUsersRequest
-	10,  // 87: mall.v1.IdentityService.SetUserStatus:input_type -> mall.v1.SetUserStatusRequest
-	31,  // 88: mall.v1.CatalogService.GetProduct:input_type -> mall.v1.GetProductRequest
-	32,  // 89: mall.v1.CatalogService.ListProducts:input_type -> mall.v1.ListProductsRequest
-	35,  // 90: mall.v1.CatalogService.GetSku:input_type -> mall.v1.GetSkuRequest
-	19,  // 91: mall.v1.CatalogService.CreateCategory:input_type -> mall.v1.CreateCategoryRequest
-	20,  // 92: mall.v1.CatalogService.UpdateCategory:input_type -> mall.v1.UpdateCategoryRequest
-	21,  // 93: mall.v1.CatalogService.DeleteCategory:input_type -> mall.v1.DeleteCategoryRequest
-	0,   // 94: mall.v1.CatalogService.ListCategories:input_type -> mall.v1.Empty
-	24,  // 95: mall.v1.CatalogService.CreateBrand:input_type -> mall.v1.CreateBrandRequest
-	25,  // 96: mall.v1.CatalogService.UpdateBrand:input_type -> mall.v1.UpdateBrandRequest
-	26,  // 97: mall.v1.CatalogService.DeleteBrand:input_type -> mall.v1.DeleteBrandRequest
-	0,   // 98: mall.v1.CatalogService.ListBrands:input_type -> mall.v1.Empty
-	37,  // 99: mall.v1.CatalogService.CreateProduct:input_type -> mall.v1.CreateProductRequest
-	38,  // 100: mall.v1.CatalogService.UpdateProduct:input_type -> mall.v1.UpdateProductRequest
-	39,  // 101: mall.v1.CatalogService.DeleteProduct:input_type -> mall.v1.DeleteProductRequest
-	44,  // 102: mall.v1.CatalogService.SetProductStatus:input_type -> mall.v1.SetProductStatusRequest
-	33,  // 103: mall.v1.CatalogService.ListAdminProducts:input_type -> mall.v1.ListAdminProductsRequest
-	31,  // 104: mall.v1.CatalogService.GetAdminProduct:input_type -> mall.v1.GetProductRequest
-	40,  // 105: mall.v1.CatalogService.CreateSku:input_type -> mall.v1.CreateSkuRequest
-	41,  // 106: mall.v1.CatalogService.UpdateSku:input_type -> mall.v1.UpdateSkuRequest
-	42,  // 107: mall.v1.CatalogService.DeleteSku:input_type -> mall.v1.DeleteSkuRequest
-	43,  // 108: mall.v1.CatalogService.SetSkuStatus:input_type -> mall.v1.SetSkuStatusRequest
-	46,  // 109: mall.v1.InventoryService.GetStock:input_type -> mall.v1.GetStockRequest
-	52,  // 110: mall.v1.InventoryService.BatchGetStock:input_type -> mall.v1.BatchGetStockRequest
-	53,  // 111: mall.v1.InventoryService.Reserve:input_type -> mall.v1.ReserveRequest
-	53,  // 112: mall.v1.InventoryService.Confirm:input_type -> mall.v1.ReserveRequest
-	53,  // 113: mall.v1.InventoryService.Release:input_type -> mall.v1.ReserveRequest
-	59,  // 114: mall.v1.InventoryService.AdminAdjustStock:input_type -> mall.v1.AdminAdjustStockRequest
-	60,  // 115: mall.v1.InventoryService.ListStocks:input_type -> mall.v1.ListStocksRequest
-	62,  // 116: mall.v1.InventoryService.ListLowStock:input_type -> mall.v1.ListLowStockRequest
-	63,  // 117: mall.v1.InventoryService.ReplayInventoryOperation:input_type -> mall.v1.ReplayInventoryOperationRequest
-	48,  // 118: mall.v1.InventoryService.AllocateOrder:input_type -> mall.v1.AllocateOrderRequest
-	64,  // 119: mall.v1.InventoryService.Restock:input_type -> mall.v1.RestockRequest
-	81,  // 120: mall.v1.InventoryService.TccTryConfirm:input_type -> mall.v1.TccPaymentRequest
-	81,  // 121: mall.v1.InventoryService.TccConfirm:input_type -> mall.v1.TccPaymentRequest
-	81,  // 122: mall.v1.InventoryService.TccCancelConfirm:input_type -> mall.v1.TccPaymentRequest
-	81,  // 123: mall.v1.InventoryService.TccQueryConfirm:input_type -> mall.v1.TccPaymentRequest
-	56,  // 124: mall.v1.InventoryService.CheckOrderReady:input_type -> mall.v1.CheckOrderReadyRequest
-	206, // 125: mall.v1.InventoryService.AllocateSeckillStock:input_type -> mall.v1.AllocateSeckillStockRequest
-	207, // 126: mall.v1.InventoryService.ReleaseSeckillStock:input_type -> mall.v1.ReleaseSeckillStockRequest
-	208, // 127: mall.v1.InventoryService.GetSeckillStock:input_type -> mall.v1.GetSeckillStockRequest
-	212, // 128: mall.v1.InventoryService.HoldSeckillStock:input_type -> mall.v1.HoldSeckillStockRequest
-	213, // 129: mall.v1.InventoryService.ReleaseSeckillHold:input_type -> mall.v1.ReleaseSeckillHoldRequest
-	215, // 130: mall.v1.InventoryService.CreateSeckillReservation:input_type -> mall.v1.CreateSeckillReservationRequest
-	216, // 131: mall.v1.InventoryService.ReleaseSeckillReservation:input_type -> mall.v1.ReleaseSeckillReservationRequest
-	67,  // 132: mall.v1.CartService.GetCart:input_type -> mall.v1.GetCartRequest
-	68,  // 133: mall.v1.CartService.AddItem:input_type -> mall.v1.AddItemRequest
-	69,  // 134: mall.v1.CartService.ConfirmCartDraft:input_type -> mall.v1.ConfirmCartDraftRequest
-	70,  // 135: mall.v1.CartService.UpdateItem:input_type -> mall.v1.UpdateItemRequest
-	71,  // 136: mall.v1.CartService.RemoveItem:input_type -> mall.v1.RemoveItemRequest
-	72,  // 137: mall.v1.CartService.ClearSelected:input_type -> mall.v1.ClearCartRequest
-	75,  // 138: mall.v1.PricingService.CreateQuote:input_type -> mall.v1.QuoteRequest
-	79,  // 139: mall.v1.PricingService.GetQuote:input_type -> mall.v1.GetQuoteRequest
-	80,  // 140: mall.v1.PricingService.LockCoupon:input_type -> mall.v1.LockCouponRequest
-	80,  // 141: mall.v1.PricingService.UnlockCoupon:input_type -> mall.v1.LockCouponRequest
-	80,  // 142: mall.v1.PricingService.ConsumeCoupon:input_type -> mall.v1.LockCouponRequest
-	81,  // 143: mall.v1.PricingService.TccTryConsume:input_type -> mall.v1.TccPaymentRequest
-	81,  // 144: mall.v1.PricingService.TccConfirmConsume:input_type -> mall.v1.TccPaymentRequest
-	81,  // 145: mall.v1.PricingService.TccCancelConsume:input_type -> mall.v1.TccPaymentRequest
-	81,  // 146: mall.v1.PricingService.TccQueryConsume:input_type -> mall.v1.TccPaymentRequest
-	93,  // 147: mall.v1.OrderService.CreateOrder:input_type -> mall.v1.CreateOrderRequest
-	214, // 148: mall.v1.OrderService.CreateSeckillOrder:input_type -> mall.v1.CreateSeckillOrderRequest
-	95,  // 149: mall.v1.OrderService.CreateOrderInner:input_type -> mall.v1.CreateOrderInnerRequest
-	96,  // 150: mall.v1.OrderService.CancelOrder:input_type -> mall.v1.CancelOrderRequest
-	102, // 151: mall.v1.OrderService.CancelOrderInner:input_type -> mall.v1.CancelOrderInnerRequest
-	103, // 152: mall.v1.OrderService.MarkPaid:input_type -> mall.v1.MarkPaidRequest
-	104, // 153: mall.v1.OrderService.SettleZero:input_type -> mall.v1.SettleZeroRequest
-	105, // 154: mall.v1.OrderService.GetOrder:input_type -> mall.v1.GetOrderRequest
-	106, // 155: mall.v1.OrderService.ListOrders:input_type -> mall.v1.ListOrdersRequest
-	108, // 156: mall.v1.OrderService.GetOrderStats:input_type -> mall.v1.StatsRequest
-	81,  // 157: mall.v1.OrderService.TccTryMarkPaid:input_type -> mall.v1.TccPaymentRequest
-	81,  // 158: mall.v1.OrderService.TccConfirmMarkPaid:input_type -> mall.v1.TccPaymentRequest
-	81,  // 159: mall.v1.OrderService.TccCancelMarkPaid:input_type -> mall.v1.TccPaymentRequest
-	81,  // 160: mall.v1.OrderService.TccQueryMarkPaid:input_type -> mall.v1.TccPaymentRequest
-	97,  // 161: mall.v1.OrderService.AuthorizeShipment:input_type -> mall.v1.ShipmentPermitRequest
-	97,  // 162: mall.v1.OrderService.BlockShipmentForRefund:input_type -> mall.v1.ShipmentPermitRequest
-	84,  // 163: mall.v1.OrderService.AdmitRefund:input_type -> mall.v1.AdmitRefundRequest
-	86,  // 164: mall.v1.OrderService.GetLegacyResolution:input_type -> mall.v1.GetLegacyResolutionRequest
-	87,  // 165: mall.v1.OrderService.ResolveLegacyResolution:input_type -> mall.v1.ResolveLegacyResolutionRequest
-	88,  // 166: mall.v1.OrderService.ResumeLegacyResolution:input_type -> mall.v1.ResumeLegacyResolutionRequest
-	99,  // 167: mall.v1.OrderService.ReportGroupShortage:input_type -> mall.v1.ReportGroupShortageRequest
-	100, // 168: mall.v1.OrderService.ChooseShortageResolution:input_type -> mall.v1.ChooseShortageResolutionRequest
-	101, // 169: mall.v1.OrderService.GetShortageCase:input_type -> mall.v1.GetShortageCaseRequest
-	111, // 170: mall.v1.PaymentService.CreateIntent:input_type -> mall.v1.CreateIntentRequest
-	112, // 171: mall.v1.PaymentService.GetIntent:input_type -> mall.v1.GetIntentRequest
-	113, // 172: mall.v1.PaymentService.GetPaymentByOrder:input_type -> mall.v1.GetPaymentByOrderRequest
-	114, // 173: mall.v1.PaymentService.ListOrderIntents:input_type -> mall.v1.ListOrderIntentsRequest
-	116, // 174: mall.v1.PaymentService.Callback:input_type -> mall.v1.CallbackRequest
-	122, // 175: mall.v1.PaymentService.Refund:input_type -> mall.v1.RefundRequest
-	118, // 176: mall.v1.PaymentService.RefundOrder:input_type -> mall.v1.RefundOrderRequest
-	120, // 177: mall.v1.PaymentService.VerifyPayment:input_type -> mall.v1.VerifyPaymentRequest
-	124, // 178: mall.v1.PaymentService.ListRefunds:input_type -> mall.v1.ListRefundsRequest
-	126, // 179: mall.v1.PaymentService.GetRefundByKey:input_type -> mall.v1.GetRefundByKeyRequest
-	131, // 180: mall.v1.PaymentService.RefundBatch:input_type -> mall.v1.RefundBatchRequest
-	128, // 181: mall.v1.PaymentService.GetRefundExecutions:input_type -> mall.v1.GetRefundExecutionsRequest
-	144, // 182: mall.v1.PromotionService.EvaluatePromotions:input_type -> mall.v1.PromotionEvaluateRequest
-	145, // 183: mall.v1.PromotionService.EvaluateDraft:input_type -> mall.v1.EvaluateDraftRequest
-	150, // 184: mall.v1.PromotionService.ReservePromotions:input_type -> mall.v1.PromotionReserveRequest
-	152, // 185: mall.v1.PromotionService.ConfirmPromotions:input_type -> mall.v1.PromotionOrderRequest
-	152, // 186: mall.v1.PromotionService.ReleasePromotions:input_type -> mall.v1.PromotionOrderRequest
-	134, // 187: mall.v1.PromotionService.CreateCampaign:input_type -> mall.v1.Campaign
-	136, // 188: mall.v1.PromotionService.CreateCampaignWithRule:input_type -> mall.v1.CreateCampaignWithRuleRequest
-	138, // 189: mall.v1.PromotionService.GetCampaignWithRuleByCode:input_type -> mall.v1.GetCampaignWithRuleByCodeRequest
-	134, // 190: mall.v1.PromotionService.UpdateCampaign:input_type -> mall.v1.Campaign
-	142, // 191: mall.v1.PromotionService.SetCampaignStatus:input_type -> mall.v1.SetPromotionStatusRequest
-	0,   // 192: mall.v1.PromotionService.ListCampaigns:input_type -> mall.v1.Empty
-	135, // 193: mall.v1.PromotionService.CreatePromotion:input_type -> mall.v1.PromotionRule
-	135, // 194: mall.v1.PromotionService.UpdatePromotion:input_type -> mall.v1.PromotionRule
-	142, // 195: mall.v1.PromotionService.SetPromotionStatus:input_type -> mall.v1.SetPromotionStatusRequest
-	140, // 196: mall.v1.PromotionService.ListPromotions:input_type -> mall.v1.PromotionListRequest
-	153, // 197: mall.v1.PromotionService.ListPromotionReservations:input_type -> mall.v1.ListPromotionReservationsRequest
-	158, // 198: mall.v1.FulfillmentService.CreateShipment:input_type -> mall.v1.CreateShipmentRequest
-	159, // 199: mall.v1.FulfillmentService.Ship:input_type -> mall.v1.ShipRequest
-	160, // 200: mall.v1.FulfillmentService.CancelIfCreated:input_type -> mall.v1.CancelIfCreatedRequest
-	162, // 201: mall.v1.FulfillmentService.Receive:input_type -> mall.v1.ReceiveRequest
-	163, // 202: mall.v1.FulfillmentService.GetShipment:input_type -> mall.v1.GetShipmentRequest
-	164, // 203: mall.v1.FulfillmentService.GetShipmentByOrder:input_type -> mall.v1.GetShipmentByOrderRequest
-	165, // 204: mall.v1.FulfillmentService.ListShipments:input_type -> mall.v1.ListShipmentsRequest
-	170, // 205: mall.v1.FulfillmentService.RecordTrackingEvent:input_type -> mall.v1.RecordTrackingEventRequest
-	174, // 206: mall.v1.FulfillmentService.ConfirmReceipt:input_type -> mall.v1.ConfirmReceiptRequest
-	175, // 207: mall.v1.FulfillmentService.OpenReceiptDispute:input_type -> mall.v1.OpenReceiptDisputeRequest
-	176, // 208: mall.v1.FulfillmentService.ResolveReceiptDispute:input_type -> mall.v1.ResolveReceiptDisputeRequest
-	173, // 209: mall.v1.FulfillmentService.ListTrackingEvents:input_type -> mall.v1.ListTrackingEventsRequest
-	167, // 210: mall.v1.FulfillmentService.CreateCarrier:input_type -> mall.v1.Carrier
-	167, // 211: mall.v1.FulfillmentService.UpdateCarrier:input_type -> mall.v1.Carrier
-	169, // 212: mall.v1.FulfillmentService.SetCarrierStatus:input_type -> mall.v1.SetCarrierStatusRequest
-	0,   // 213: mall.v1.FulfillmentService.ListCarriers:input_type -> mall.v1.Empty
-	182, // 214: mall.v1.AfterSalesService.CreateAfterSale:input_type -> mall.v1.CreateAfterSaleRequest
-	183, // 215: mall.v1.AfterSalesService.GetAfterSale:input_type -> mall.v1.GetAfterSaleRequest
-	187, // 216: mall.v1.AfterSalesService.Approve:input_type -> mall.v1.ApproveRequest
-	184, // 217: mall.v1.AfterSalesService.SubmitReturnTracking:input_type -> mall.v1.SubmitReturnTrackingRequest
-	185, // 218: mall.v1.AfterSalesService.ReceiveReturn:input_type -> mall.v1.ReceiveReturnRequest
-	188, // 219: mall.v1.AfterSalesService.Refund:input_type -> mall.v1.RefundAfterSaleRequest
-	186, // 220: mall.v1.AfterSalesService.ListAfterSales:input_type -> mall.v1.ListAfterSalesRequest
-	108, // 221: mall.v1.AfterSalesService.GetAfterSaleStats:input_type -> mall.v1.StatsRequest
-	190, // 222: mall.v1.AfterSalesService.PreviewRefundQuote:input_type -> mall.v1.PreviewRefundQuoteRequest
-	193, // 223: mall.v1.AfterSalesService.ListLineRefunds:input_type -> mall.v1.ListLineRefundsRequest
-	194, // 224: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:input_type -> mall.v1.AuthorizeCrossWarehouseRestockRequest
-	195, // 225: mall.v1.AfterSalesService.DetermineResponsibility:input_type -> mall.v1.DetermineResponsibilityRequest
-	196, // 226: mall.v1.AfterSalesService.VerifyRestockAuthorization:input_type -> mall.v1.VerifyRestockAuthorizationRequest
-	199, // 227: mall.v1.SeckillService.CreateActivity:input_type -> mall.v1.CreateSeckillActivityRequest
-	200, // 228: mall.v1.SeckillService.UpdateActivity:input_type -> mall.v1.UpdateSeckillActivityRequest
-	201, // 229: mall.v1.SeckillService.GetActivity:input_type -> mall.v1.GetSeckillActivityRequest
-	202, // 230: mall.v1.SeckillService.ListActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
-	204, // 231: mall.v1.SeckillService.PublishActivity:input_type -> mall.v1.SeckillActivityCommand
-	204, // 232: mall.v1.SeckillService.PauseActivity:input_type -> mall.v1.SeckillActivityCommand
-	204, // 233: mall.v1.SeckillService.WarmupActivity:input_type -> mall.v1.SeckillActivityCommand
-	204, // 234: mall.v1.SeckillService.GetActivityStock:input_type -> mall.v1.SeckillActivityCommand
-	209, // 235: mall.v1.SeckillService.Reserve:input_type -> mall.v1.ReserveSeckillRequest
-	210, // 236: mall.v1.SeckillService.GetQualification:input_type -> mall.v1.GetSeckillQualificationRequest
-	201, // 237: mall.v1.SeckillService.GetPublicActivity:input_type -> mall.v1.GetSeckillActivityRequest
-	202, // 238: mall.v1.SeckillService.ListPublicActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
-	217, // 239: mall.v1.SeckillService.ReplayDLQ:input_type -> mall.v1.ReplaySeckillDLQRequest
-	219, // 240: mall.v1.AIService.Chat:input_type -> mall.v1.AIChatRequest
-	241, // 241: mall.v1.AIService.SubmitFeedback:input_type -> mall.v1.AIFeedbackRequest
-	220, // 242: mall.v1.AIService.FeedbackSummary:input_type -> mall.v1.FeedbackSummaryRequest
-	221, // 243: mall.v1.AIService.SearchKnowledge:input_type -> mall.v1.KnowledgeSearchRequest
-	224, // 244: mall.v1.AIService.GetCartDraft:input_type -> mall.v1.GetCartDraftRequest
-	226, // 245: mall.v1.AIService.CompleteCartDraft:input_type -> mall.v1.CompleteCartDraftRequest
-	228, // 246: mall.v1.AIService.GetPreferences:input_type -> mall.v1.GetAIPreferencesRequest
-	229, // 247: mall.v1.AIService.SetPreferences:input_type -> mall.v1.SetAIPreferencesRequest
-	230, // 248: mall.v1.AIService.ClearPreferences:input_type -> mall.v1.ClearAIPreferencesRequest
-	231, // 249: mall.v1.AIService.OpsBrief:input_type -> mall.v1.OpsBriefRequest
-	0,   // 250: mall.v1.AIService.LatestOpsBrief:input_type -> mall.v1.Empty
-	232, // 251: mall.v1.AIService.OpsFeedback:input_type -> mall.v1.OpsFeedbackRequest
-	234, // 252: mall.v1.AIService.StartCampaignDraft:input_type -> mall.v1.StartCampaignDraftRequest
-	237, // 253: mall.v1.AIService.CheckCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
-	237, // 254: mall.v1.AIService.ResumeCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
-	236, // 255: mall.v1.AIService.AbortCampaignDraft:input_type -> mall.v1.AbortCampaignDraftRequest
-	6,   // 256: mall.v1.IdentityService.Register:output_type -> mall.v1.LoginReply
-	6,   // 257: mall.v1.IdentityService.Login:output_type -> mall.v1.LoginReply
-	6,   // 258: mall.v1.IdentityService.Refresh:output_type -> mall.v1.LoginReply
-	0,   // 259: mall.v1.IdentityService.Logout:output_type -> mall.v1.Empty
-	1,   // 260: mall.v1.IdentityService.GetUser:output_type -> mall.v1.User
-	11,  // 261: mall.v1.IdentityService.CreateAddress:output_type -> mall.v1.Address
-	11,  // 262: mall.v1.IdentityService.UpdateAddress:output_type -> mall.v1.Address
-	0,   // 263: mall.v1.IdentityService.DeleteAddress:output_type -> mall.v1.Empty
-	0,   // 264: mall.v1.IdentityService.SetDefaultAddress:output_type -> mall.v1.Empty
-	16,  // 265: mall.v1.IdentityService.ListAddresses:output_type -> mall.v1.AddressList
-	9,   // 266: mall.v1.IdentityService.ListUsers:output_type -> mall.v1.UserList
-	1,   // 267: mall.v1.IdentityService.SetUserStatus:output_type -> mall.v1.User
-	30,  // 268: mall.v1.CatalogService.GetProduct:output_type -> mall.v1.Product
-	34,  // 269: mall.v1.CatalogService.ListProducts:output_type -> mall.v1.ProductList
-	29,  // 270: mall.v1.CatalogService.GetSku:output_type -> mall.v1.Sku
-	17,  // 271: mall.v1.CatalogService.CreateCategory:output_type -> mall.v1.Category
-	17,  // 272: mall.v1.CatalogService.UpdateCategory:output_type -> mall.v1.Category
-	0,   // 273: mall.v1.CatalogService.DeleteCategory:output_type -> mall.v1.Empty
-	18,  // 274: mall.v1.CatalogService.ListCategories:output_type -> mall.v1.CategoryList
-	22,  // 275: mall.v1.CatalogService.CreateBrand:output_type -> mall.v1.Brand
-	22,  // 276: mall.v1.CatalogService.UpdateBrand:output_type -> mall.v1.Brand
-	0,   // 277: mall.v1.CatalogService.DeleteBrand:output_type -> mall.v1.Empty
-	23,  // 278: mall.v1.CatalogService.ListBrands:output_type -> mall.v1.BrandList
-	30,  // 279: mall.v1.CatalogService.CreateProduct:output_type -> mall.v1.Product
-	30,  // 280: mall.v1.CatalogService.UpdateProduct:output_type -> mall.v1.Product
-	0,   // 281: mall.v1.CatalogService.DeleteProduct:output_type -> mall.v1.Empty
-	0,   // 282: mall.v1.CatalogService.SetProductStatus:output_type -> mall.v1.Empty
-	34,  // 283: mall.v1.CatalogService.ListAdminProducts:output_type -> mall.v1.ProductList
-	30,  // 284: mall.v1.CatalogService.GetAdminProduct:output_type -> mall.v1.Product
-	29,  // 285: mall.v1.CatalogService.CreateSku:output_type -> mall.v1.Sku
-	29,  // 286: mall.v1.CatalogService.UpdateSku:output_type -> mall.v1.Sku
-	0,   // 287: mall.v1.CatalogService.DeleteSku:output_type -> mall.v1.Empty
-	29,  // 288: mall.v1.CatalogService.SetSkuStatus:output_type -> mall.v1.Sku
-	45,  // 289: mall.v1.InventoryService.GetStock:output_type -> mall.v1.Stock
-	61,  // 290: mall.v1.InventoryService.BatchGetStock:output_type -> mall.v1.StockList
-	54,  // 291: mall.v1.InventoryService.Reserve:output_type -> mall.v1.ReserveReply
-	0,   // 292: mall.v1.InventoryService.Confirm:output_type -> mall.v1.Empty
-	0,   // 293: mall.v1.InventoryService.Release:output_type -> mall.v1.Empty
-	45,  // 294: mall.v1.InventoryService.AdminAdjustStock:output_type -> mall.v1.Stock
-	61,  // 295: mall.v1.InventoryService.ListStocks:output_type -> mall.v1.StockList
-	61,  // 296: mall.v1.InventoryService.ListLowStock:output_type -> mall.v1.StockList
-	0,   // 297: mall.v1.InventoryService.ReplayInventoryOperation:output_type -> mall.v1.Empty
-	51,  // 298: mall.v1.InventoryService.AllocateOrder:output_type -> mall.v1.AllocateOrderReply
-	45,  // 299: mall.v1.InventoryService.Restock:output_type -> mall.v1.Stock
-	0,   // 300: mall.v1.InventoryService.TccTryConfirm:output_type -> mall.v1.Empty
-	0,   // 301: mall.v1.InventoryService.TccConfirm:output_type -> mall.v1.Empty
-	0,   // 302: mall.v1.InventoryService.TccCancelConfirm:output_type -> mall.v1.Empty
-	82,  // 303: mall.v1.InventoryService.TccQueryConfirm:output_type -> mall.v1.TccQueryReply
-	58,  // 304: mall.v1.InventoryService.CheckOrderReady:output_type -> mall.v1.CheckOrderReadyReply
-	205, // 305: mall.v1.InventoryService.AllocateSeckillStock:output_type -> mall.v1.SeckillStock
-	205, // 306: mall.v1.InventoryService.ReleaseSeckillStock:output_type -> mall.v1.SeckillStock
-	205, // 307: mall.v1.InventoryService.GetSeckillStock:output_type -> mall.v1.SeckillStock
-	205, // 308: mall.v1.InventoryService.HoldSeckillStock:output_type -> mall.v1.SeckillStock
-	205, // 309: mall.v1.InventoryService.ReleaseSeckillHold:output_type -> mall.v1.SeckillStock
-	54,  // 310: mall.v1.InventoryService.CreateSeckillReservation:output_type -> mall.v1.ReserveReply
-	0,   // 311: mall.v1.InventoryService.ReleaseSeckillReservation:output_type -> mall.v1.Empty
-	66,  // 312: mall.v1.CartService.GetCart:output_type -> mall.v1.Cart
-	66,  // 313: mall.v1.CartService.AddItem:output_type -> mall.v1.Cart
-	66,  // 314: mall.v1.CartService.ConfirmCartDraft:output_type -> mall.v1.Cart
-	66,  // 315: mall.v1.CartService.UpdateItem:output_type -> mall.v1.Cart
-	66,  // 316: mall.v1.CartService.RemoveItem:output_type -> mall.v1.Cart
-	0,   // 317: mall.v1.CartService.ClearSelected:output_type -> mall.v1.Empty
-	78,  // 318: mall.v1.PricingService.CreateQuote:output_type -> mall.v1.Quote
-	78,  // 319: mall.v1.PricingService.GetQuote:output_type -> mall.v1.Quote
-	0,   // 320: mall.v1.PricingService.LockCoupon:output_type -> mall.v1.Empty
-	0,   // 321: mall.v1.PricingService.UnlockCoupon:output_type -> mall.v1.Empty
-	0,   // 322: mall.v1.PricingService.ConsumeCoupon:output_type -> mall.v1.Empty
-	0,   // 323: mall.v1.PricingService.TccTryConsume:output_type -> mall.v1.Empty
-	0,   // 324: mall.v1.PricingService.TccConfirmConsume:output_type -> mall.v1.Empty
-	0,   // 325: mall.v1.PricingService.TccCancelConsume:output_type -> mall.v1.Empty
-	82,  // 326: mall.v1.PricingService.TccQueryConsume:output_type -> mall.v1.TccQueryReply
-	92,  // 327: mall.v1.OrderService.CreateOrder:output_type -> mall.v1.Order
-	92,  // 328: mall.v1.OrderService.CreateSeckillOrder:output_type -> mall.v1.Order
-	92,  // 329: mall.v1.OrderService.CreateOrderInner:output_type -> mall.v1.Order
-	92,  // 330: mall.v1.OrderService.CancelOrder:output_type -> mall.v1.Order
-	0,   // 331: mall.v1.OrderService.CancelOrderInner:output_type -> mall.v1.Empty
-	92,  // 332: mall.v1.OrderService.MarkPaid:output_type -> mall.v1.Order
-	92,  // 333: mall.v1.OrderService.SettleZero:output_type -> mall.v1.Order
-	92,  // 334: mall.v1.OrderService.GetOrder:output_type -> mall.v1.Order
-	107, // 335: mall.v1.OrderService.ListOrders:output_type -> mall.v1.OrderList
-	109, // 336: mall.v1.OrderService.GetOrderStats:output_type -> mall.v1.OrderStats
-	0,   // 337: mall.v1.OrderService.TccTryMarkPaid:output_type -> mall.v1.Empty
-	0,   // 338: mall.v1.OrderService.TccConfirmMarkPaid:output_type -> mall.v1.Empty
-	0,   // 339: mall.v1.OrderService.TccCancelMarkPaid:output_type -> mall.v1.Empty
-	82,  // 340: mall.v1.OrderService.TccQueryMarkPaid:output_type -> mall.v1.TccQueryReply
-	0,   // 341: mall.v1.OrderService.AuthorizeShipment:output_type -> mall.v1.Empty
-	0,   // 342: mall.v1.OrderService.BlockShipmentForRefund:output_type -> mall.v1.Empty
-	85,  // 343: mall.v1.OrderService.AdmitRefund:output_type -> mall.v1.AdmitRefundReply
-	89,  // 344: mall.v1.OrderService.GetLegacyResolution:output_type -> mall.v1.LegacyResolution
-	89,  // 345: mall.v1.OrderService.ResolveLegacyResolution:output_type -> mall.v1.LegacyResolution
-	89,  // 346: mall.v1.OrderService.ResumeLegacyResolution:output_type -> mall.v1.LegacyResolution
-	98,  // 347: mall.v1.OrderService.ReportGroupShortage:output_type -> mall.v1.ShortageCase
-	98,  // 348: mall.v1.OrderService.ChooseShortageResolution:output_type -> mall.v1.ShortageCase
-	98,  // 349: mall.v1.OrderService.GetShortageCase:output_type -> mall.v1.ShortageCase
-	110, // 350: mall.v1.PaymentService.CreateIntent:output_type -> mall.v1.Intent
-	110, // 351: mall.v1.PaymentService.GetIntent:output_type -> mall.v1.Intent
-	110, // 352: mall.v1.PaymentService.GetPaymentByOrder:output_type -> mall.v1.Intent
-	115, // 353: mall.v1.PaymentService.ListOrderIntents:output_type -> mall.v1.IntentList
-	117, // 354: mall.v1.PaymentService.Callback:output_type -> mall.v1.CallbackReply
-	0,   // 355: mall.v1.PaymentService.Refund:output_type -> mall.v1.Empty
-	119, // 356: mall.v1.PaymentService.RefundOrder:output_type -> mall.v1.RefundOrderReply
-	121, // 357: mall.v1.PaymentService.VerifyPayment:output_type -> mall.v1.VerifyPaymentReply
-	125, // 358: mall.v1.PaymentService.ListRefunds:output_type -> mall.v1.RefundList
-	123, // 359: mall.v1.PaymentService.GetRefundByKey:output_type -> mall.v1.Refund
-	133, // 360: mall.v1.PaymentService.RefundBatch:output_type -> mall.v1.RefundBatchReply
-	129, // 361: mall.v1.PaymentService.GetRefundExecutions:output_type -> mall.v1.RefundExecutionList
-	149, // 362: mall.v1.PromotionService.EvaluatePromotions:output_type -> mall.v1.PromotionEvaluation
-	149, // 363: mall.v1.PromotionService.EvaluateDraft:output_type -> mall.v1.PromotionEvaluation
-	151, // 364: mall.v1.PromotionService.ReservePromotions:output_type -> mall.v1.PromotionReserveReply
-	0,   // 365: mall.v1.PromotionService.ConfirmPromotions:output_type -> mall.v1.Empty
-	0,   // 366: mall.v1.PromotionService.ReleasePromotions:output_type -> mall.v1.Empty
-	134, // 367: mall.v1.PromotionService.CreateCampaign:output_type -> mall.v1.Campaign
-	137, // 368: mall.v1.PromotionService.CreateCampaignWithRule:output_type -> mall.v1.CampaignWithRule
-	137, // 369: mall.v1.PromotionService.GetCampaignWithRuleByCode:output_type -> mall.v1.CampaignWithRule
-	134, // 370: mall.v1.PromotionService.UpdateCampaign:output_type -> mall.v1.Campaign
-	0,   // 371: mall.v1.PromotionService.SetCampaignStatus:output_type -> mall.v1.Empty
-	139, // 372: mall.v1.PromotionService.ListCampaigns:output_type -> mall.v1.CampaignList
-	135, // 373: mall.v1.PromotionService.CreatePromotion:output_type -> mall.v1.PromotionRule
-	135, // 374: mall.v1.PromotionService.UpdatePromotion:output_type -> mall.v1.PromotionRule
-	0,   // 375: mall.v1.PromotionService.SetPromotionStatus:output_type -> mall.v1.Empty
-	141, // 376: mall.v1.PromotionService.ListPromotions:output_type -> mall.v1.PromotionRuleList
-	155, // 377: mall.v1.PromotionService.ListPromotionReservations:output_type -> mall.v1.PromotionReservationList
-	157, // 378: mall.v1.FulfillmentService.CreateShipment:output_type -> mall.v1.Shipment
-	157, // 379: mall.v1.FulfillmentService.Ship:output_type -> mall.v1.Shipment
-	161, // 380: mall.v1.FulfillmentService.CancelIfCreated:output_type -> mall.v1.CancelIfCreatedReply
-	157, // 381: mall.v1.FulfillmentService.Receive:output_type -> mall.v1.Shipment
-	157, // 382: mall.v1.FulfillmentService.GetShipment:output_type -> mall.v1.Shipment
-	157, // 383: mall.v1.FulfillmentService.GetShipmentByOrder:output_type -> mall.v1.Shipment
-	166, // 384: mall.v1.FulfillmentService.ListShipments:output_type -> mall.v1.ShipmentList
-	157, // 385: mall.v1.FulfillmentService.RecordTrackingEvent:output_type -> mall.v1.Shipment
-	157, // 386: mall.v1.FulfillmentService.ConfirmReceipt:output_type -> mall.v1.Shipment
-	177, // 387: mall.v1.FulfillmentService.OpenReceiptDispute:output_type -> mall.v1.ReceiptDispute
-	177, // 388: mall.v1.FulfillmentService.ResolveReceiptDispute:output_type -> mall.v1.ReceiptDispute
-	172, // 389: mall.v1.FulfillmentService.ListTrackingEvents:output_type -> mall.v1.TrackingEventList
-	167, // 390: mall.v1.FulfillmentService.CreateCarrier:output_type -> mall.v1.Carrier
-	167, // 391: mall.v1.FulfillmentService.UpdateCarrier:output_type -> mall.v1.Carrier
-	167, // 392: mall.v1.FulfillmentService.SetCarrierStatus:output_type -> mall.v1.Carrier
-	168, // 393: mall.v1.FulfillmentService.ListCarriers:output_type -> mall.v1.CarrierList
-	179, // 394: mall.v1.AfterSalesService.CreateAfterSale:output_type -> mall.v1.AfterSale
-	179, // 395: mall.v1.AfterSalesService.GetAfterSale:output_type -> mall.v1.AfterSale
-	179, // 396: mall.v1.AfterSalesService.Approve:output_type -> mall.v1.AfterSale
-	179, // 397: mall.v1.AfterSalesService.SubmitReturnTracking:output_type -> mall.v1.AfterSale
-	179, // 398: mall.v1.AfterSalesService.ReceiveReturn:output_type -> mall.v1.AfterSale
-	179, // 399: mall.v1.AfterSalesService.Refund:output_type -> mall.v1.AfterSale
-	180, // 400: mall.v1.AfterSalesService.ListAfterSales:output_type -> mall.v1.AfterSaleList
-	181, // 401: mall.v1.AfterSalesService.GetAfterSaleStats:output_type -> mall.v1.AfterSaleStats
-	189, // 402: mall.v1.AfterSalesService.PreviewRefundQuote:output_type -> mall.v1.RefundQuote
-	192, // 403: mall.v1.AfterSalesService.ListLineRefunds:output_type -> mall.v1.LineRefundList
-	0,   // 404: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:output_type -> mall.v1.Empty
-	179, // 405: mall.v1.AfterSalesService.DetermineResponsibility:output_type -> mall.v1.AfterSale
-	197, // 406: mall.v1.AfterSalesService.VerifyRestockAuthorization:output_type -> mall.v1.VerifyRestockAuthorizationReply
-	198, // 407: mall.v1.SeckillService.CreateActivity:output_type -> mall.v1.SeckillActivity
-	198, // 408: mall.v1.SeckillService.UpdateActivity:output_type -> mall.v1.SeckillActivity
-	198, // 409: mall.v1.SeckillService.GetActivity:output_type -> mall.v1.SeckillActivity
-	203, // 410: mall.v1.SeckillService.ListActivities:output_type -> mall.v1.SeckillActivityList
-	198, // 411: mall.v1.SeckillService.PublishActivity:output_type -> mall.v1.SeckillActivity
-	198, // 412: mall.v1.SeckillService.PauseActivity:output_type -> mall.v1.SeckillActivity
-	198, // 413: mall.v1.SeckillService.WarmupActivity:output_type -> mall.v1.SeckillActivity
-	205, // 414: mall.v1.SeckillService.GetActivityStock:output_type -> mall.v1.SeckillStock
-	211, // 415: mall.v1.SeckillService.Reserve:output_type -> mall.v1.SeckillQualification
-	211, // 416: mall.v1.SeckillService.GetQualification:output_type -> mall.v1.SeckillQualification
-	198, // 417: mall.v1.SeckillService.GetPublicActivity:output_type -> mall.v1.SeckillActivity
-	203, // 418: mall.v1.SeckillService.ListPublicActivities:output_type -> mall.v1.SeckillActivityList
-	218, // 419: mall.v1.SeckillService.ReplayDLQ:output_type -> mall.v1.ReplaySeckillDLQReply
-	242, // 420: mall.v1.AIService.Chat:output_type -> mall.v1.AIChatEvent
-	0,   // 421: mall.v1.AIService.SubmitFeedback:output_type -> mall.v1.Empty
-	240, // 422: mall.v1.AIService.FeedbackSummary:output_type -> mall.v1.FeedbackSummaryReply
-	223, // 423: mall.v1.AIService.SearchKnowledge:output_type -> mall.v1.KnowledgeSearchReply
-	225, // 424: mall.v1.AIService.GetCartDraft:output_type -> mall.v1.CartDraftReply
-	0,   // 425: mall.v1.AIService.CompleteCartDraft:output_type -> mall.v1.Empty
-	227, // 426: mall.v1.AIService.GetPreferences:output_type -> mall.v1.AIPreferences
-	227, // 427: mall.v1.AIService.SetPreferences:output_type -> mall.v1.AIPreferences
-	0,   // 428: mall.v1.AIService.ClearPreferences:output_type -> mall.v1.Empty
-	233, // 429: mall.v1.AIService.OpsBrief:output_type -> mall.v1.OpsBriefReply
-	233, // 430: mall.v1.AIService.LatestOpsBrief:output_type -> mall.v1.OpsBriefReply
-	0,   // 431: mall.v1.AIService.OpsFeedback:output_type -> mall.v1.Empty
-	235, // 432: mall.v1.AIService.StartCampaignDraft:output_type -> mall.v1.CampaignDraftReply
-	0,   // 433: mall.v1.AIService.CheckCampaignDraft:output_type -> mall.v1.Empty
-	0,   // 434: mall.v1.AIService.ResumeCampaignDraft:output_type -> mall.v1.Empty
-	0,   // 435: mall.v1.AIService.AbortCampaignDraft:output_type -> mall.v1.Empty
-	256, // [256:436] is the sub-list for method output_type
-	76,  // [76:256] is the sub-list for method input_type
-	76,  // [76:76] is the sub-list for extension type_name
-	76,  // [76:76] is the sub-list for extension extendee
-	0,   // [0:76] is the sub-list for field type_name
+	244, // 76: mall.v1.ReconciliationReply.runs:type_name -> mall.v1.ReconciliationRun
+	245, // 77: mall.v1.ReconciliationReply.diffs:type_name -> mall.v1.ReconciliationDiff
+	2,   // 78: mall.v1.IdentityService.Register:input_type -> mall.v1.RegisterRequest
+	3,   // 79: mall.v1.IdentityService.Login:input_type -> mall.v1.LoginRequest
+	4,   // 80: mall.v1.IdentityService.Refresh:input_type -> mall.v1.RefreshRequest
+	5,   // 81: mall.v1.IdentityService.Logout:input_type -> mall.v1.LogoutRequest
+	7,   // 82: mall.v1.IdentityService.GetUser:input_type -> mall.v1.GetUserRequest
+	12,  // 83: mall.v1.IdentityService.CreateAddress:input_type -> mall.v1.CreateAddressRequest
+	13,  // 84: mall.v1.IdentityService.UpdateAddress:input_type -> mall.v1.UpdateAddressRequest
+	14,  // 85: mall.v1.IdentityService.DeleteAddress:input_type -> mall.v1.DeleteAddressRequest
+	15,  // 86: mall.v1.IdentityService.SetDefaultAddress:input_type -> mall.v1.SetDefaultAddressRequest
+	7,   // 87: mall.v1.IdentityService.ListAddresses:input_type -> mall.v1.GetUserRequest
+	8,   // 88: mall.v1.IdentityService.ListUsers:input_type -> mall.v1.ListUsersRequest
+	10,  // 89: mall.v1.IdentityService.SetUserStatus:input_type -> mall.v1.SetUserStatusRequest
+	31,  // 90: mall.v1.CatalogService.GetProduct:input_type -> mall.v1.GetProductRequest
+	32,  // 91: mall.v1.CatalogService.ListProducts:input_type -> mall.v1.ListProductsRequest
+	35,  // 92: mall.v1.CatalogService.GetSku:input_type -> mall.v1.GetSkuRequest
+	19,  // 93: mall.v1.CatalogService.CreateCategory:input_type -> mall.v1.CreateCategoryRequest
+	20,  // 94: mall.v1.CatalogService.UpdateCategory:input_type -> mall.v1.UpdateCategoryRequest
+	21,  // 95: mall.v1.CatalogService.DeleteCategory:input_type -> mall.v1.DeleteCategoryRequest
+	0,   // 96: mall.v1.CatalogService.ListCategories:input_type -> mall.v1.Empty
+	24,  // 97: mall.v1.CatalogService.CreateBrand:input_type -> mall.v1.CreateBrandRequest
+	25,  // 98: mall.v1.CatalogService.UpdateBrand:input_type -> mall.v1.UpdateBrandRequest
+	26,  // 99: mall.v1.CatalogService.DeleteBrand:input_type -> mall.v1.DeleteBrandRequest
+	0,   // 100: mall.v1.CatalogService.ListBrands:input_type -> mall.v1.Empty
+	37,  // 101: mall.v1.CatalogService.CreateProduct:input_type -> mall.v1.CreateProductRequest
+	38,  // 102: mall.v1.CatalogService.UpdateProduct:input_type -> mall.v1.UpdateProductRequest
+	39,  // 103: mall.v1.CatalogService.DeleteProduct:input_type -> mall.v1.DeleteProductRequest
+	44,  // 104: mall.v1.CatalogService.SetProductStatus:input_type -> mall.v1.SetProductStatusRequest
+	33,  // 105: mall.v1.CatalogService.ListAdminProducts:input_type -> mall.v1.ListAdminProductsRequest
+	31,  // 106: mall.v1.CatalogService.GetAdminProduct:input_type -> mall.v1.GetProductRequest
+	40,  // 107: mall.v1.CatalogService.CreateSku:input_type -> mall.v1.CreateSkuRequest
+	41,  // 108: mall.v1.CatalogService.UpdateSku:input_type -> mall.v1.UpdateSkuRequest
+	42,  // 109: mall.v1.CatalogService.DeleteSku:input_type -> mall.v1.DeleteSkuRequest
+	43,  // 110: mall.v1.CatalogService.SetSkuStatus:input_type -> mall.v1.SetSkuStatusRequest
+	46,  // 111: mall.v1.InventoryService.GetStock:input_type -> mall.v1.GetStockRequest
+	52,  // 112: mall.v1.InventoryService.BatchGetStock:input_type -> mall.v1.BatchGetStockRequest
+	53,  // 113: mall.v1.InventoryService.Reserve:input_type -> mall.v1.ReserveRequest
+	53,  // 114: mall.v1.InventoryService.Confirm:input_type -> mall.v1.ReserveRequest
+	53,  // 115: mall.v1.InventoryService.Release:input_type -> mall.v1.ReserveRequest
+	59,  // 116: mall.v1.InventoryService.AdminAdjustStock:input_type -> mall.v1.AdminAdjustStockRequest
+	60,  // 117: mall.v1.InventoryService.ListStocks:input_type -> mall.v1.ListStocksRequest
+	62,  // 118: mall.v1.InventoryService.ListLowStock:input_type -> mall.v1.ListLowStockRequest
+	63,  // 119: mall.v1.InventoryService.ReplayInventoryOperation:input_type -> mall.v1.ReplayInventoryOperationRequest
+	48,  // 120: mall.v1.InventoryService.AllocateOrder:input_type -> mall.v1.AllocateOrderRequest
+	64,  // 121: mall.v1.InventoryService.Restock:input_type -> mall.v1.RestockRequest
+	81,  // 122: mall.v1.InventoryService.TccTryConfirm:input_type -> mall.v1.TccPaymentRequest
+	81,  // 123: mall.v1.InventoryService.TccConfirm:input_type -> mall.v1.TccPaymentRequest
+	81,  // 124: mall.v1.InventoryService.TccCancelConfirm:input_type -> mall.v1.TccPaymentRequest
+	81,  // 125: mall.v1.InventoryService.TccQueryConfirm:input_type -> mall.v1.TccPaymentRequest
+	56,  // 126: mall.v1.InventoryService.CheckOrderReady:input_type -> mall.v1.CheckOrderReadyRequest
+	206, // 127: mall.v1.InventoryService.AllocateSeckillStock:input_type -> mall.v1.AllocateSeckillStockRequest
+	207, // 128: mall.v1.InventoryService.ReleaseSeckillStock:input_type -> mall.v1.ReleaseSeckillStockRequest
+	208, // 129: mall.v1.InventoryService.GetSeckillStock:input_type -> mall.v1.GetSeckillStockRequest
+	212, // 130: mall.v1.InventoryService.HoldSeckillStock:input_type -> mall.v1.HoldSeckillStockRequest
+	213, // 131: mall.v1.InventoryService.ReleaseSeckillHold:input_type -> mall.v1.ReleaseSeckillHoldRequest
+	215, // 132: mall.v1.InventoryService.CreateSeckillReservation:input_type -> mall.v1.CreateSeckillReservationRequest
+	216, // 133: mall.v1.InventoryService.ReleaseSeckillReservation:input_type -> mall.v1.ReleaseSeckillReservationRequest
+	67,  // 134: mall.v1.CartService.GetCart:input_type -> mall.v1.GetCartRequest
+	68,  // 135: mall.v1.CartService.AddItem:input_type -> mall.v1.AddItemRequest
+	69,  // 136: mall.v1.CartService.ConfirmCartDraft:input_type -> mall.v1.ConfirmCartDraftRequest
+	70,  // 137: mall.v1.CartService.UpdateItem:input_type -> mall.v1.UpdateItemRequest
+	71,  // 138: mall.v1.CartService.RemoveItem:input_type -> mall.v1.RemoveItemRequest
+	72,  // 139: mall.v1.CartService.ClearSelected:input_type -> mall.v1.ClearCartRequest
+	75,  // 140: mall.v1.PricingService.CreateQuote:input_type -> mall.v1.QuoteRequest
+	79,  // 141: mall.v1.PricingService.GetQuote:input_type -> mall.v1.GetQuoteRequest
+	80,  // 142: mall.v1.PricingService.LockCoupon:input_type -> mall.v1.LockCouponRequest
+	80,  // 143: mall.v1.PricingService.UnlockCoupon:input_type -> mall.v1.LockCouponRequest
+	80,  // 144: mall.v1.PricingService.ConsumeCoupon:input_type -> mall.v1.LockCouponRequest
+	81,  // 145: mall.v1.PricingService.TccTryConsume:input_type -> mall.v1.TccPaymentRequest
+	81,  // 146: mall.v1.PricingService.TccConfirmConsume:input_type -> mall.v1.TccPaymentRequest
+	81,  // 147: mall.v1.PricingService.TccCancelConsume:input_type -> mall.v1.TccPaymentRequest
+	81,  // 148: mall.v1.PricingService.TccQueryConsume:input_type -> mall.v1.TccPaymentRequest
+	93,  // 149: mall.v1.OrderService.CreateOrder:input_type -> mall.v1.CreateOrderRequest
+	214, // 150: mall.v1.OrderService.CreateSeckillOrder:input_type -> mall.v1.CreateSeckillOrderRequest
+	95,  // 151: mall.v1.OrderService.CreateOrderInner:input_type -> mall.v1.CreateOrderInnerRequest
+	96,  // 152: mall.v1.OrderService.CancelOrder:input_type -> mall.v1.CancelOrderRequest
+	102, // 153: mall.v1.OrderService.CancelOrderInner:input_type -> mall.v1.CancelOrderInnerRequest
+	103, // 154: mall.v1.OrderService.MarkPaid:input_type -> mall.v1.MarkPaidRequest
+	104, // 155: mall.v1.OrderService.SettleZero:input_type -> mall.v1.SettleZeroRequest
+	105, // 156: mall.v1.OrderService.GetOrder:input_type -> mall.v1.GetOrderRequest
+	106, // 157: mall.v1.OrderService.ListOrders:input_type -> mall.v1.ListOrdersRequest
+	108, // 158: mall.v1.OrderService.GetOrderStats:input_type -> mall.v1.StatsRequest
+	81,  // 159: mall.v1.OrderService.TccTryMarkPaid:input_type -> mall.v1.TccPaymentRequest
+	81,  // 160: mall.v1.OrderService.TccConfirmMarkPaid:input_type -> mall.v1.TccPaymentRequest
+	81,  // 161: mall.v1.OrderService.TccCancelMarkPaid:input_type -> mall.v1.TccPaymentRequest
+	81,  // 162: mall.v1.OrderService.TccQueryMarkPaid:input_type -> mall.v1.TccPaymentRequest
+	97,  // 163: mall.v1.OrderService.AuthorizeShipment:input_type -> mall.v1.ShipmentPermitRequest
+	97,  // 164: mall.v1.OrderService.BlockShipmentForRefund:input_type -> mall.v1.ShipmentPermitRequest
+	84,  // 165: mall.v1.OrderService.AdmitRefund:input_type -> mall.v1.AdmitRefundRequest
+	86,  // 166: mall.v1.OrderService.GetLegacyResolution:input_type -> mall.v1.GetLegacyResolutionRequest
+	87,  // 167: mall.v1.OrderService.ResolveLegacyResolution:input_type -> mall.v1.ResolveLegacyResolutionRequest
+	88,  // 168: mall.v1.OrderService.ResumeLegacyResolution:input_type -> mall.v1.ResumeLegacyResolutionRequest
+	99,  // 169: mall.v1.OrderService.ReportGroupShortage:input_type -> mall.v1.ReportGroupShortageRequest
+	100, // 170: mall.v1.OrderService.ChooseShortageResolution:input_type -> mall.v1.ChooseShortageResolutionRequest
+	101, // 171: mall.v1.OrderService.GetShortageCase:input_type -> mall.v1.GetShortageCaseRequest
+	243, // 172: mall.v1.OrderService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
+	111, // 173: mall.v1.PaymentService.CreateIntent:input_type -> mall.v1.CreateIntentRequest
+	112, // 174: mall.v1.PaymentService.GetIntent:input_type -> mall.v1.GetIntentRequest
+	113, // 175: mall.v1.PaymentService.GetPaymentByOrder:input_type -> mall.v1.GetPaymentByOrderRequest
+	114, // 176: mall.v1.PaymentService.ListOrderIntents:input_type -> mall.v1.ListOrderIntentsRequest
+	116, // 177: mall.v1.PaymentService.Callback:input_type -> mall.v1.CallbackRequest
+	122, // 178: mall.v1.PaymentService.Refund:input_type -> mall.v1.RefundRequest
+	118, // 179: mall.v1.PaymentService.RefundOrder:input_type -> mall.v1.RefundOrderRequest
+	120, // 180: mall.v1.PaymentService.VerifyPayment:input_type -> mall.v1.VerifyPaymentRequest
+	124, // 181: mall.v1.PaymentService.ListRefunds:input_type -> mall.v1.ListRefundsRequest
+	126, // 182: mall.v1.PaymentService.GetRefundByKey:input_type -> mall.v1.GetRefundByKeyRequest
+	131, // 183: mall.v1.PaymentService.RefundBatch:input_type -> mall.v1.RefundBatchRequest
+	128, // 184: mall.v1.PaymentService.GetRefundExecutions:input_type -> mall.v1.GetRefundExecutionsRequest
+	243, // 185: mall.v1.PaymentService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
+	144, // 186: mall.v1.PromotionService.EvaluatePromotions:input_type -> mall.v1.PromotionEvaluateRequest
+	145, // 187: mall.v1.PromotionService.EvaluateDraft:input_type -> mall.v1.EvaluateDraftRequest
+	150, // 188: mall.v1.PromotionService.ReservePromotions:input_type -> mall.v1.PromotionReserveRequest
+	152, // 189: mall.v1.PromotionService.ConfirmPromotions:input_type -> mall.v1.PromotionOrderRequest
+	152, // 190: mall.v1.PromotionService.ReleasePromotions:input_type -> mall.v1.PromotionOrderRequest
+	134, // 191: mall.v1.PromotionService.CreateCampaign:input_type -> mall.v1.Campaign
+	136, // 192: mall.v1.PromotionService.CreateCampaignWithRule:input_type -> mall.v1.CreateCampaignWithRuleRequest
+	138, // 193: mall.v1.PromotionService.GetCampaignWithRuleByCode:input_type -> mall.v1.GetCampaignWithRuleByCodeRequest
+	134, // 194: mall.v1.PromotionService.UpdateCampaign:input_type -> mall.v1.Campaign
+	142, // 195: mall.v1.PromotionService.SetCampaignStatus:input_type -> mall.v1.SetPromotionStatusRequest
+	0,   // 196: mall.v1.PromotionService.ListCampaigns:input_type -> mall.v1.Empty
+	135, // 197: mall.v1.PromotionService.CreatePromotion:input_type -> mall.v1.PromotionRule
+	135, // 198: mall.v1.PromotionService.UpdatePromotion:input_type -> mall.v1.PromotionRule
+	142, // 199: mall.v1.PromotionService.SetPromotionStatus:input_type -> mall.v1.SetPromotionStatusRequest
+	140, // 200: mall.v1.PromotionService.ListPromotions:input_type -> mall.v1.PromotionListRequest
+	153, // 201: mall.v1.PromotionService.ListPromotionReservations:input_type -> mall.v1.ListPromotionReservationsRequest
+	158, // 202: mall.v1.FulfillmentService.CreateShipment:input_type -> mall.v1.CreateShipmentRequest
+	159, // 203: mall.v1.FulfillmentService.Ship:input_type -> mall.v1.ShipRequest
+	160, // 204: mall.v1.FulfillmentService.CancelIfCreated:input_type -> mall.v1.CancelIfCreatedRequest
+	162, // 205: mall.v1.FulfillmentService.Receive:input_type -> mall.v1.ReceiveRequest
+	163, // 206: mall.v1.FulfillmentService.GetShipment:input_type -> mall.v1.GetShipmentRequest
+	164, // 207: mall.v1.FulfillmentService.GetShipmentByOrder:input_type -> mall.v1.GetShipmentByOrderRequest
+	165, // 208: mall.v1.FulfillmentService.ListShipments:input_type -> mall.v1.ListShipmentsRequest
+	170, // 209: mall.v1.FulfillmentService.RecordTrackingEvent:input_type -> mall.v1.RecordTrackingEventRequest
+	174, // 210: mall.v1.FulfillmentService.ConfirmReceipt:input_type -> mall.v1.ConfirmReceiptRequest
+	175, // 211: mall.v1.FulfillmentService.OpenReceiptDispute:input_type -> mall.v1.OpenReceiptDisputeRequest
+	176, // 212: mall.v1.FulfillmentService.ResolveReceiptDispute:input_type -> mall.v1.ResolveReceiptDisputeRequest
+	173, // 213: mall.v1.FulfillmentService.ListTrackingEvents:input_type -> mall.v1.ListTrackingEventsRequest
+	167, // 214: mall.v1.FulfillmentService.CreateCarrier:input_type -> mall.v1.Carrier
+	167, // 215: mall.v1.FulfillmentService.UpdateCarrier:input_type -> mall.v1.Carrier
+	169, // 216: mall.v1.FulfillmentService.SetCarrierStatus:input_type -> mall.v1.SetCarrierStatusRequest
+	0,   // 217: mall.v1.FulfillmentService.ListCarriers:input_type -> mall.v1.Empty
+	182, // 218: mall.v1.AfterSalesService.CreateAfterSale:input_type -> mall.v1.CreateAfterSaleRequest
+	183, // 219: mall.v1.AfterSalesService.GetAfterSale:input_type -> mall.v1.GetAfterSaleRequest
+	187, // 220: mall.v1.AfterSalesService.Approve:input_type -> mall.v1.ApproveRequest
+	184, // 221: mall.v1.AfterSalesService.SubmitReturnTracking:input_type -> mall.v1.SubmitReturnTrackingRequest
+	185, // 222: mall.v1.AfterSalesService.ReceiveReturn:input_type -> mall.v1.ReceiveReturnRequest
+	188, // 223: mall.v1.AfterSalesService.Refund:input_type -> mall.v1.RefundAfterSaleRequest
+	186, // 224: mall.v1.AfterSalesService.ListAfterSales:input_type -> mall.v1.ListAfterSalesRequest
+	108, // 225: mall.v1.AfterSalesService.GetAfterSaleStats:input_type -> mall.v1.StatsRequest
+	190, // 226: mall.v1.AfterSalesService.PreviewRefundQuote:input_type -> mall.v1.PreviewRefundQuoteRequest
+	193, // 227: mall.v1.AfterSalesService.ListLineRefunds:input_type -> mall.v1.ListLineRefundsRequest
+	194, // 228: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:input_type -> mall.v1.AuthorizeCrossWarehouseRestockRequest
+	195, // 229: mall.v1.AfterSalesService.DetermineResponsibility:input_type -> mall.v1.DetermineResponsibilityRequest
+	196, // 230: mall.v1.AfterSalesService.VerifyRestockAuthorization:input_type -> mall.v1.VerifyRestockAuthorizationRequest
+	199, // 231: mall.v1.SeckillService.CreateActivity:input_type -> mall.v1.CreateSeckillActivityRequest
+	200, // 232: mall.v1.SeckillService.UpdateActivity:input_type -> mall.v1.UpdateSeckillActivityRequest
+	201, // 233: mall.v1.SeckillService.GetActivity:input_type -> mall.v1.GetSeckillActivityRequest
+	202, // 234: mall.v1.SeckillService.ListActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
+	204, // 235: mall.v1.SeckillService.PublishActivity:input_type -> mall.v1.SeckillActivityCommand
+	204, // 236: mall.v1.SeckillService.PauseActivity:input_type -> mall.v1.SeckillActivityCommand
+	204, // 237: mall.v1.SeckillService.WarmupActivity:input_type -> mall.v1.SeckillActivityCommand
+	204, // 238: mall.v1.SeckillService.GetActivityStock:input_type -> mall.v1.SeckillActivityCommand
+	209, // 239: mall.v1.SeckillService.Reserve:input_type -> mall.v1.ReserveSeckillRequest
+	210, // 240: mall.v1.SeckillService.GetQualification:input_type -> mall.v1.GetSeckillQualificationRequest
+	201, // 241: mall.v1.SeckillService.GetPublicActivity:input_type -> mall.v1.GetSeckillActivityRequest
+	202, // 242: mall.v1.SeckillService.ListPublicActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
+	217, // 243: mall.v1.SeckillService.ReplayDLQ:input_type -> mall.v1.ReplaySeckillDLQRequest
+	219, // 244: mall.v1.AIService.Chat:input_type -> mall.v1.AIChatRequest
+	241, // 245: mall.v1.AIService.SubmitFeedback:input_type -> mall.v1.AIFeedbackRequest
+	220, // 246: mall.v1.AIService.FeedbackSummary:input_type -> mall.v1.FeedbackSummaryRequest
+	221, // 247: mall.v1.AIService.SearchKnowledge:input_type -> mall.v1.KnowledgeSearchRequest
+	224, // 248: mall.v1.AIService.GetCartDraft:input_type -> mall.v1.GetCartDraftRequest
+	226, // 249: mall.v1.AIService.CompleteCartDraft:input_type -> mall.v1.CompleteCartDraftRequest
+	228, // 250: mall.v1.AIService.GetPreferences:input_type -> mall.v1.GetAIPreferencesRequest
+	229, // 251: mall.v1.AIService.SetPreferences:input_type -> mall.v1.SetAIPreferencesRequest
+	230, // 252: mall.v1.AIService.ClearPreferences:input_type -> mall.v1.ClearAIPreferencesRequest
+	231, // 253: mall.v1.AIService.OpsBrief:input_type -> mall.v1.OpsBriefRequest
+	0,   // 254: mall.v1.AIService.LatestOpsBrief:input_type -> mall.v1.Empty
+	232, // 255: mall.v1.AIService.OpsFeedback:input_type -> mall.v1.OpsFeedbackRequest
+	234, // 256: mall.v1.AIService.StartCampaignDraft:input_type -> mall.v1.StartCampaignDraftRequest
+	237, // 257: mall.v1.AIService.CheckCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
+	237, // 258: mall.v1.AIService.ResumeCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
+	236, // 259: mall.v1.AIService.AbortCampaignDraft:input_type -> mall.v1.AbortCampaignDraftRequest
+	6,   // 260: mall.v1.IdentityService.Register:output_type -> mall.v1.LoginReply
+	6,   // 261: mall.v1.IdentityService.Login:output_type -> mall.v1.LoginReply
+	6,   // 262: mall.v1.IdentityService.Refresh:output_type -> mall.v1.LoginReply
+	0,   // 263: mall.v1.IdentityService.Logout:output_type -> mall.v1.Empty
+	1,   // 264: mall.v1.IdentityService.GetUser:output_type -> mall.v1.User
+	11,  // 265: mall.v1.IdentityService.CreateAddress:output_type -> mall.v1.Address
+	11,  // 266: mall.v1.IdentityService.UpdateAddress:output_type -> mall.v1.Address
+	0,   // 267: mall.v1.IdentityService.DeleteAddress:output_type -> mall.v1.Empty
+	0,   // 268: mall.v1.IdentityService.SetDefaultAddress:output_type -> mall.v1.Empty
+	16,  // 269: mall.v1.IdentityService.ListAddresses:output_type -> mall.v1.AddressList
+	9,   // 270: mall.v1.IdentityService.ListUsers:output_type -> mall.v1.UserList
+	1,   // 271: mall.v1.IdentityService.SetUserStatus:output_type -> mall.v1.User
+	30,  // 272: mall.v1.CatalogService.GetProduct:output_type -> mall.v1.Product
+	34,  // 273: mall.v1.CatalogService.ListProducts:output_type -> mall.v1.ProductList
+	29,  // 274: mall.v1.CatalogService.GetSku:output_type -> mall.v1.Sku
+	17,  // 275: mall.v1.CatalogService.CreateCategory:output_type -> mall.v1.Category
+	17,  // 276: mall.v1.CatalogService.UpdateCategory:output_type -> mall.v1.Category
+	0,   // 277: mall.v1.CatalogService.DeleteCategory:output_type -> mall.v1.Empty
+	18,  // 278: mall.v1.CatalogService.ListCategories:output_type -> mall.v1.CategoryList
+	22,  // 279: mall.v1.CatalogService.CreateBrand:output_type -> mall.v1.Brand
+	22,  // 280: mall.v1.CatalogService.UpdateBrand:output_type -> mall.v1.Brand
+	0,   // 281: mall.v1.CatalogService.DeleteBrand:output_type -> mall.v1.Empty
+	23,  // 282: mall.v1.CatalogService.ListBrands:output_type -> mall.v1.BrandList
+	30,  // 283: mall.v1.CatalogService.CreateProduct:output_type -> mall.v1.Product
+	30,  // 284: mall.v1.CatalogService.UpdateProduct:output_type -> mall.v1.Product
+	0,   // 285: mall.v1.CatalogService.DeleteProduct:output_type -> mall.v1.Empty
+	0,   // 286: mall.v1.CatalogService.SetProductStatus:output_type -> mall.v1.Empty
+	34,  // 287: mall.v1.CatalogService.ListAdminProducts:output_type -> mall.v1.ProductList
+	30,  // 288: mall.v1.CatalogService.GetAdminProduct:output_type -> mall.v1.Product
+	29,  // 289: mall.v1.CatalogService.CreateSku:output_type -> mall.v1.Sku
+	29,  // 290: mall.v1.CatalogService.UpdateSku:output_type -> mall.v1.Sku
+	0,   // 291: mall.v1.CatalogService.DeleteSku:output_type -> mall.v1.Empty
+	29,  // 292: mall.v1.CatalogService.SetSkuStatus:output_type -> mall.v1.Sku
+	45,  // 293: mall.v1.InventoryService.GetStock:output_type -> mall.v1.Stock
+	61,  // 294: mall.v1.InventoryService.BatchGetStock:output_type -> mall.v1.StockList
+	54,  // 295: mall.v1.InventoryService.Reserve:output_type -> mall.v1.ReserveReply
+	0,   // 296: mall.v1.InventoryService.Confirm:output_type -> mall.v1.Empty
+	0,   // 297: mall.v1.InventoryService.Release:output_type -> mall.v1.Empty
+	45,  // 298: mall.v1.InventoryService.AdminAdjustStock:output_type -> mall.v1.Stock
+	61,  // 299: mall.v1.InventoryService.ListStocks:output_type -> mall.v1.StockList
+	61,  // 300: mall.v1.InventoryService.ListLowStock:output_type -> mall.v1.StockList
+	0,   // 301: mall.v1.InventoryService.ReplayInventoryOperation:output_type -> mall.v1.Empty
+	51,  // 302: mall.v1.InventoryService.AllocateOrder:output_type -> mall.v1.AllocateOrderReply
+	45,  // 303: mall.v1.InventoryService.Restock:output_type -> mall.v1.Stock
+	0,   // 304: mall.v1.InventoryService.TccTryConfirm:output_type -> mall.v1.Empty
+	0,   // 305: mall.v1.InventoryService.TccConfirm:output_type -> mall.v1.Empty
+	0,   // 306: mall.v1.InventoryService.TccCancelConfirm:output_type -> mall.v1.Empty
+	82,  // 307: mall.v1.InventoryService.TccQueryConfirm:output_type -> mall.v1.TccQueryReply
+	58,  // 308: mall.v1.InventoryService.CheckOrderReady:output_type -> mall.v1.CheckOrderReadyReply
+	205, // 309: mall.v1.InventoryService.AllocateSeckillStock:output_type -> mall.v1.SeckillStock
+	205, // 310: mall.v1.InventoryService.ReleaseSeckillStock:output_type -> mall.v1.SeckillStock
+	205, // 311: mall.v1.InventoryService.GetSeckillStock:output_type -> mall.v1.SeckillStock
+	205, // 312: mall.v1.InventoryService.HoldSeckillStock:output_type -> mall.v1.SeckillStock
+	205, // 313: mall.v1.InventoryService.ReleaseSeckillHold:output_type -> mall.v1.SeckillStock
+	54,  // 314: mall.v1.InventoryService.CreateSeckillReservation:output_type -> mall.v1.ReserveReply
+	0,   // 315: mall.v1.InventoryService.ReleaseSeckillReservation:output_type -> mall.v1.Empty
+	66,  // 316: mall.v1.CartService.GetCart:output_type -> mall.v1.Cart
+	66,  // 317: mall.v1.CartService.AddItem:output_type -> mall.v1.Cart
+	66,  // 318: mall.v1.CartService.ConfirmCartDraft:output_type -> mall.v1.Cart
+	66,  // 319: mall.v1.CartService.UpdateItem:output_type -> mall.v1.Cart
+	66,  // 320: mall.v1.CartService.RemoveItem:output_type -> mall.v1.Cart
+	0,   // 321: mall.v1.CartService.ClearSelected:output_type -> mall.v1.Empty
+	78,  // 322: mall.v1.PricingService.CreateQuote:output_type -> mall.v1.Quote
+	78,  // 323: mall.v1.PricingService.GetQuote:output_type -> mall.v1.Quote
+	0,   // 324: mall.v1.PricingService.LockCoupon:output_type -> mall.v1.Empty
+	0,   // 325: mall.v1.PricingService.UnlockCoupon:output_type -> mall.v1.Empty
+	0,   // 326: mall.v1.PricingService.ConsumeCoupon:output_type -> mall.v1.Empty
+	0,   // 327: mall.v1.PricingService.TccTryConsume:output_type -> mall.v1.Empty
+	0,   // 328: mall.v1.PricingService.TccConfirmConsume:output_type -> mall.v1.Empty
+	0,   // 329: mall.v1.PricingService.TccCancelConsume:output_type -> mall.v1.Empty
+	82,  // 330: mall.v1.PricingService.TccQueryConsume:output_type -> mall.v1.TccQueryReply
+	92,  // 331: mall.v1.OrderService.CreateOrder:output_type -> mall.v1.Order
+	92,  // 332: mall.v1.OrderService.CreateSeckillOrder:output_type -> mall.v1.Order
+	92,  // 333: mall.v1.OrderService.CreateOrderInner:output_type -> mall.v1.Order
+	92,  // 334: mall.v1.OrderService.CancelOrder:output_type -> mall.v1.Order
+	0,   // 335: mall.v1.OrderService.CancelOrderInner:output_type -> mall.v1.Empty
+	92,  // 336: mall.v1.OrderService.MarkPaid:output_type -> mall.v1.Order
+	92,  // 337: mall.v1.OrderService.SettleZero:output_type -> mall.v1.Order
+	92,  // 338: mall.v1.OrderService.GetOrder:output_type -> mall.v1.Order
+	107, // 339: mall.v1.OrderService.ListOrders:output_type -> mall.v1.OrderList
+	109, // 340: mall.v1.OrderService.GetOrderStats:output_type -> mall.v1.OrderStats
+	0,   // 341: mall.v1.OrderService.TccTryMarkPaid:output_type -> mall.v1.Empty
+	0,   // 342: mall.v1.OrderService.TccConfirmMarkPaid:output_type -> mall.v1.Empty
+	0,   // 343: mall.v1.OrderService.TccCancelMarkPaid:output_type -> mall.v1.Empty
+	82,  // 344: mall.v1.OrderService.TccQueryMarkPaid:output_type -> mall.v1.TccQueryReply
+	0,   // 345: mall.v1.OrderService.AuthorizeShipment:output_type -> mall.v1.Empty
+	0,   // 346: mall.v1.OrderService.BlockShipmentForRefund:output_type -> mall.v1.Empty
+	85,  // 347: mall.v1.OrderService.AdmitRefund:output_type -> mall.v1.AdmitRefundReply
+	89,  // 348: mall.v1.OrderService.GetLegacyResolution:output_type -> mall.v1.LegacyResolution
+	89,  // 349: mall.v1.OrderService.ResolveLegacyResolution:output_type -> mall.v1.LegacyResolution
+	89,  // 350: mall.v1.OrderService.ResumeLegacyResolution:output_type -> mall.v1.LegacyResolution
+	98,  // 351: mall.v1.OrderService.ReportGroupShortage:output_type -> mall.v1.ShortageCase
+	98,  // 352: mall.v1.OrderService.ChooseShortageResolution:output_type -> mall.v1.ShortageCase
+	98,  // 353: mall.v1.OrderService.GetShortageCase:output_type -> mall.v1.ShortageCase
+	246, // 354: mall.v1.OrderService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
+	110, // 355: mall.v1.PaymentService.CreateIntent:output_type -> mall.v1.Intent
+	110, // 356: mall.v1.PaymentService.GetIntent:output_type -> mall.v1.Intent
+	110, // 357: mall.v1.PaymentService.GetPaymentByOrder:output_type -> mall.v1.Intent
+	115, // 358: mall.v1.PaymentService.ListOrderIntents:output_type -> mall.v1.IntentList
+	117, // 359: mall.v1.PaymentService.Callback:output_type -> mall.v1.CallbackReply
+	0,   // 360: mall.v1.PaymentService.Refund:output_type -> mall.v1.Empty
+	119, // 361: mall.v1.PaymentService.RefundOrder:output_type -> mall.v1.RefundOrderReply
+	121, // 362: mall.v1.PaymentService.VerifyPayment:output_type -> mall.v1.VerifyPaymentReply
+	125, // 363: mall.v1.PaymentService.ListRefunds:output_type -> mall.v1.RefundList
+	123, // 364: mall.v1.PaymentService.GetRefundByKey:output_type -> mall.v1.Refund
+	133, // 365: mall.v1.PaymentService.RefundBatch:output_type -> mall.v1.RefundBatchReply
+	129, // 366: mall.v1.PaymentService.GetRefundExecutions:output_type -> mall.v1.RefundExecutionList
+	246, // 367: mall.v1.PaymentService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
+	149, // 368: mall.v1.PromotionService.EvaluatePromotions:output_type -> mall.v1.PromotionEvaluation
+	149, // 369: mall.v1.PromotionService.EvaluateDraft:output_type -> mall.v1.PromotionEvaluation
+	151, // 370: mall.v1.PromotionService.ReservePromotions:output_type -> mall.v1.PromotionReserveReply
+	0,   // 371: mall.v1.PromotionService.ConfirmPromotions:output_type -> mall.v1.Empty
+	0,   // 372: mall.v1.PromotionService.ReleasePromotions:output_type -> mall.v1.Empty
+	134, // 373: mall.v1.PromotionService.CreateCampaign:output_type -> mall.v1.Campaign
+	137, // 374: mall.v1.PromotionService.CreateCampaignWithRule:output_type -> mall.v1.CampaignWithRule
+	137, // 375: mall.v1.PromotionService.GetCampaignWithRuleByCode:output_type -> mall.v1.CampaignWithRule
+	134, // 376: mall.v1.PromotionService.UpdateCampaign:output_type -> mall.v1.Campaign
+	0,   // 377: mall.v1.PromotionService.SetCampaignStatus:output_type -> mall.v1.Empty
+	139, // 378: mall.v1.PromotionService.ListCampaigns:output_type -> mall.v1.CampaignList
+	135, // 379: mall.v1.PromotionService.CreatePromotion:output_type -> mall.v1.PromotionRule
+	135, // 380: mall.v1.PromotionService.UpdatePromotion:output_type -> mall.v1.PromotionRule
+	0,   // 381: mall.v1.PromotionService.SetPromotionStatus:output_type -> mall.v1.Empty
+	141, // 382: mall.v1.PromotionService.ListPromotions:output_type -> mall.v1.PromotionRuleList
+	155, // 383: mall.v1.PromotionService.ListPromotionReservations:output_type -> mall.v1.PromotionReservationList
+	157, // 384: mall.v1.FulfillmentService.CreateShipment:output_type -> mall.v1.Shipment
+	157, // 385: mall.v1.FulfillmentService.Ship:output_type -> mall.v1.Shipment
+	161, // 386: mall.v1.FulfillmentService.CancelIfCreated:output_type -> mall.v1.CancelIfCreatedReply
+	157, // 387: mall.v1.FulfillmentService.Receive:output_type -> mall.v1.Shipment
+	157, // 388: mall.v1.FulfillmentService.GetShipment:output_type -> mall.v1.Shipment
+	157, // 389: mall.v1.FulfillmentService.GetShipmentByOrder:output_type -> mall.v1.Shipment
+	166, // 390: mall.v1.FulfillmentService.ListShipments:output_type -> mall.v1.ShipmentList
+	157, // 391: mall.v1.FulfillmentService.RecordTrackingEvent:output_type -> mall.v1.Shipment
+	157, // 392: mall.v1.FulfillmentService.ConfirmReceipt:output_type -> mall.v1.Shipment
+	177, // 393: mall.v1.FulfillmentService.OpenReceiptDispute:output_type -> mall.v1.ReceiptDispute
+	177, // 394: mall.v1.FulfillmentService.ResolveReceiptDispute:output_type -> mall.v1.ReceiptDispute
+	172, // 395: mall.v1.FulfillmentService.ListTrackingEvents:output_type -> mall.v1.TrackingEventList
+	167, // 396: mall.v1.FulfillmentService.CreateCarrier:output_type -> mall.v1.Carrier
+	167, // 397: mall.v1.FulfillmentService.UpdateCarrier:output_type -> mall.v1.Carrier
+	167, // 398: mall.v1.FulfillmentService.SetCarrierStatus:output_type -> mall.v1.Carrier
+	168, // 399: mall.v1.FulfillmentService.ListCarriers:output_type -> mall.v1.CarrierList
+	179, // 400: mall.v1.AfterSalesService.CreateAfterSale:output_type -> mall.v1.AfterSale
+	179, // 401: mall.v1.AfterSalesService.GetAfterSale:output_type -> mall.v1.AfterSale
+	179, // 402: mall.v1.AfterSalesService.Approve:output_type -> mall.v1.AfterSale
+	179, // 403: mall.v1.AfterSalesService.SubmitReturnTracking:output_type -> mall.v1.AfterSale
+	179, // 404: mall.v1.AfterSalesService.ReceiveReturn:output_type -> mall.v1.AfterSale
+	179, // 405: mall.v1.AfterSalesService.Refund:output_type -> mall.v1.AfterSale
+	180, // 406: mall.v1.AfterSalesService.ListAfterSales:output_type -> mall.v1.AfterSaleList
+	181, // 407: mall.v1.AfterSalesService.GetAfterSaleStats:output_type -> mall.v1.AfterSaleStats
+	189, // 408: mall.v1.AfterSalesService.PreviewRefundQuote:output_type -> mall.v1.RefundQuote
+	192, // 409: mall.v1.AfterSalesService.ListLineRefunds:output_type -> mall.v1.LineRefundList
+	0,   // 410: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:output_type -> mall.v1.Empty
+	179, // 411: mall.v1.AfterSalesService.DetermineResponsibility:output_type -> mall.v1.AfterSale
+	197, // 412: mall.v1.AfterSalesService.VerifyRestockAuthorization:output_type -> mall.v1.VerifyRestockAuthorizationReply
+	198, // 413: mall.v1.SeckillService.CreateActivity:output_type -> mall.v1.SeckillActivity
+	198, // 414: mall.v1.SeckillService.UpdateActivity:output_type -> mall.v1.SeckillActivity
+	198, // 415: mall.v1.SeckillService.GetActivity:output_type -> mall.v1.SeckillActivity
+	203, // 416: mall.v1.SeckillService.ListActivities:output_type -> mall.v1.SeckillActivityList
+	198, // 417: mall.v1.SeckillService.PublishActivity:output_type -> mall.v1.SeckillActivity
+	198, // 418: mall.v1.SeckillService.PauseActivity:output_type -> mall.v1.SeckillActivity
+	198, // 419: mall.v1.SeckillService.WarmupActivity:output_type -> mall.v1.SeckillActivity
+	205, // 420: mall.v1.SeckillService.GetActivityStock:output_type -> mall.v1.SeckillStock
+	211, // 421: mall.v1.SeckillService.Reserve:output_type -> mall.v1.SeckillQualification
+	211, // 422: mall.v1.SeckillService.GetQualification:output_type -> mall.v1.SeckillQualification
+	198, // 423: mall.v1.SeckillService.GetPublicActivity:output_type -> mall.v1.SeckillActivity
+	203, // 424: mall.v1.SeckillService.ListPublicActivities:output_type -> mall.v1.SeckillActivityList
+	218, // 425: mall.v1.SeckillService.ReplayDLQ:output_type -> mall.v1.ReplaySeckillDLQReply
+	242, // 426: mall.v1.AIService.Chat:output_type -> mall.v1.AIChatEvent
+	0,   // 427: mall.v1.AIService.SubmitFeedback:output_type -> mall.v1.Empty
+	240, // 428: mall.v1.AIService.FeedbackSummary:output_type -> mall.v1.FeedbackSummaryReply
+	223, // 429: mall.v1.AIService.SearchKnowledge:output_type -> mall.v1.KnowledgeSearchReply
+	225, // 430: mall.v1.AIService.GetCartDraft:output_type -> mall.v1.CartDraftReply
+	0,   // 431: mall.v1.AIService.CompleteCartDraft:output_type -> mall.v1.Empty
+	227, // 432: mall.v1.AIService.GetPreferences:output_type -> mall.v1.AIPreferences
+	227, // 433: mall.v1.AIService.SetPreferences:output_type -> mall.v1.AIPreferences
+	0,   // 434: mall.v1.AIService.ClearPreferences:output_type -> mall.v1.Empty
+	233, // 435: mall.v1.AIService.OpsBrief:output_type -> mall.v1.OpsBriefReply
+	233, // 436: mall.v1.AIService.LatestOpsBrief:output_type -> mall.v1.OpsBriefReply
+	0,   // 437: mall.v1.AIService.OpsFeedback:output_type -> mall.v1.Empty
+	235, // 438: mall.v1.AIService.StartCampaignDraft:output_type -> mall.v1.CampaignDraftReply
+	0,   // 439: mall.v1.AIService.CheckCampaignDraft:output_type -> mall.v1.Empty
+	0,   // 440: mall.v1.AIService.ResumeCampaignDraft:output_type -> mall.v1.Empty
+	0,   // 441: mall.v1.AIService.AbortCampaignDraft:output_type -> mall.v1.Empty
+	260, // [260:442] is the sub-list for method output_type
+	78,  // [78:260] is the sub-list for method input_type
+	78,  // [78:78] is the sub-list for extension type_name
+	78,  // [78:78] is the sub-list for extension extendee
+	0,   // [0:78] is the sub-list for field type_name
 }
 
 func init() { file_mall_v1_mall_proto_init() }
@@ -19713,7 +19992,7 @@ func file_mall_v1_mall_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mall_v1_mall_proto_rawDesc), len(file_mall_v1_mall_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   243,
+			NumMessages:   247,
 			NumExtensions: 0,
 			NumServices:   12,
 		},

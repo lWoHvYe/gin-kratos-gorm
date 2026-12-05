@@ -501,6 +501,9 @@ service OrderService {
   rpc ReportGroupShortage (ReportGroupShortageRequest) returns (ShortageCase);
   rpc ChooseShortageResolution (ChooseShortageResolutionRequest) returns (ShortageCase);
   rpc GetShortageCase (GetShortageCaseRequest) returns (ShortageCase);
+  // GetReconciliation is the read-only daily reconciliation view (ADR-0005
+  // §11.2) used by the admin BFF; it never repairs data.
+  rpc GetReconciliation (ReconciliationRequest) returns (ReconciliationReply);
 }
 message TccPaymentRequest {
   string order_no = 1;
@@ -790,6 +793,9 @@ service PaymentService {
   // GetRefundExecutions is the read-only observation used by Order to
   // reconcile UNKNOWN refund cases; it never mutates Payment state.
   rpc GetRefundExecutions (GetRefundExecutionsRequest) returns (RefundExecutionList);
+  // GetReconciliation is the read-only daily reconciliation view (ADR-0005
+  // §11.2) used by the admin BFF; it never repairs data.
+  rpc GetReconciliation (ReconciliationRequest) returns (ReconciliationReply);
 }
 message Intent {
   string payment_no = 1;
@@ -1606,4 +1612,27 @@ message AIChatEvent {
   // user-scoped preference fields that shaped this answer; it never contains
   // another user's data or raw prompt text.
   string attribution_json = 6;
+}
+
+message ReconciliationRequest {
+  // run_date is the business date (YYYY-MM-DD); required.
+  string run_date = 1;
+}
+message ReconciliationRun {
+  string service = 1;
+  string run_date = 2;
+  int64 checked = 3;
+  int64 diffs = 4;
+}
+message ReconciliationDiff {
+  string run_date = 1;
+  string equation = 2;
+  string order_no = 3;
+  int64 expected_cent = 4;
+  int64 actual_cent = 5;
+  int64 diff_cent = 6;
+}
+message ReconciliationReply {
+  repeated ReconciliationRun runs = 1;
+  repeated ReconciliationDiff diffs = 2;
 }

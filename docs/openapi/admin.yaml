@@ -873,6 +873,45 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+  /api/admin/v1/reconciliation/{param}:
+    get:
+      summary: Get daily reconciliation
+      tags: [v1]
+      parameters:
+        - name: param
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  run_date: { type: string }
+                  runs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        service: { type: string }
+                        run_date: { type: string }
+                        checked: { type: integer, format: int64 }
+                        diffs: { type: integer, format: int64 }
+                  diffs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        service: { type: string }
+                        run_date: { type: string }
+                        equation: { type: string }
+                        order_no: { type: string }
+                        expected_cent: { type: integer, format: int64 }
+                        actual_cent: { type: integer, format: int64 }
+                        diff_cent: { type: integer, format: int64 }
   /api/admin/v1/payments/{param}/verify:
     post:
       summary: Create verify

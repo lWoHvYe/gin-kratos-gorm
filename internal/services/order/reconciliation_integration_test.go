@@ -3,6 +3,9 @@ package order
 import (
 	"context"
 	"database/sql"
+
+	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 	"testing"
 	"time"
 
@@ -125,6 +128,21 @@ func TestReconcileDayWritesReplacesAndIsReadOnly(t *testing.T) {
 	}
 	if runChecked != 8 || runDiffs != 4 {
 		t.Fatalf("run row = (%d,%d), want (8,4)", runChecked, runDiffs)
+	}
+	svc := settlementService(db)
+	view, err := svc.GetReconciliation(ctx, &pb.ReconciliationRequest{RunDate: runDate})
+	if err != nil {
+		t.Fatalf("GetReconciliation: %v", err)
+	}
+	if len(view.GetRuns()) != 1 || view.GetRuns()[0].GetChecked() != 8 || len(view.GetDiffs()) != 4 {
+		t.Fatalf("reconciliation view = %+v", view)
+	}
+	if _, err := svc.GetReconciliation(ctx, &pb.ReconciliationRequest{RunDate: "2026/12/05"}); !apperr.IsCode(err, apperr.CodeInvalidArgument) {
+		t.Fatalf("invalid run_date error = %v, want INVALID_ARGUMENT", err)
+	}
+	empty, err := svc.GetReconciliation(ctx, &pb.ReconciliationRequest{RunDate: "2026-01-01"})
+	if err != nil || len(empty.GetRuns()) != 0 || len(empty.GetDiffs()) != 0 {
+		t.Fatalf("empty view = %+v, err=%v", empty, err)
 	}
 
 	// Rerun: the snapshot is replaced, not appended, and still 4 rows.

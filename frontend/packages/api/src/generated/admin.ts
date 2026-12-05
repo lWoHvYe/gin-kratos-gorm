@@ -1552,6 +1552,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/reconciliation/{param}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get daily reconciliation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    param: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            run_date?: string;
+                            runs?: {
+                                service?: string;
+                                run_date?: string;
+                                /** Format: int64 */
+                                checked?: number;
+                                /** Format: int64 */
+                                diffs?: number;
+                            }[];
+                            diffs?: {
+                                service?: string;
+                                run_date?: string;
+                                equation?: string;
+                                order_no?: string;
+                                /** Format: int64 */
+                                expected_cent?: number;
+                                /** Format: int64 */
+                                actual_cent?: number;
+                                /** Format: int64 */
+                                diff_cent?: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/payments/{param}/verify": {
         parameters: {
             query?: never;

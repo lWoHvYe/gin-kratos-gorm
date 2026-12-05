@@ -1,6 +1,6 @@
 # Open work — 剩余工作总览（快照，非权威）
 
-> **快照**：2026-12-05 08:12，`HEAD` = 本快照提交（`D01-SHORTAGE-C-END` 之后），`origin/main` = `717801b`，领先 2 个 commit；工作树干净。
+> **快照**：2026-12-05 21:05，`HEAD` = 本快照提交；工作树干净。
 >
 > **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md)、[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) 为准；运行/裁决/冻结以 [review-tracking](review-tracking.md) 为准；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
 >
@@ -16,14 +16,14 @@
 - **A-B 试点**：`PAY-AC58-CHAIN-01`（R3 code-only，SCOPED-PASS）已记录于 [ab-mode-observation](implementation/ab-mode-observation.md)；R0/R1/R2 待做。
 - **P0–P3**：P0–P2 基本 done（生产备份/恢复 deferred）；P3-0 done；P3 implementation blocked。
 - **未来计划**：frontend（缺货 C 端已收口，支付状态仍缺）、seckill S4、HA/Ambient、phase-legacy 均有半成品；cost-reduction 已撤回。
-- **UAT Refund Release 已记录**；全仓仍 **NOT RELEASE**（生产 cutover/Release 未做）；历史批次已推送（`origin/main=717801b`），本批 2 个 commit 未推送（`D01-SHORTAGE-C-END` 及其快照）。
+- **UAT Refund Release 已记录**；全仓仍 **NOT RELEASE**（生产 cutover/Release 未做）；本批 commit 待推送。
 - **2026-12-05 Payment 状态**：`REFUND-DOMAIN-01`/SPEC-0016/ADR-0026 已实现并在 UAT SCOPED-PASS；SPEC-0013/0015 approved + code implemented（AC C1–C8/S1–S6 `有引用`，无已验证；C1/C2 幂等/冲突证据已由 `PAY-IDEM-EVIDENCE-01` 补齐，§7 C1/C2 关闭）；SPEC-0012/0014 historical；ADR-0025 superseded。不是全仓 Release。
 
 ## 1. P0 — 人类/收尾（先做）
 
 | # | 事项 | 来源 | 状态 | 下一步 | 谁 |
 |---|---|---|---|---|---|
-| P0-1 | **推送本批 commit** | `git log origin/main..HEAD` | 历史批次已推送（`origin/main=717801b`）；本批 2 个未推送（`D01-SHORTAGE-C-END` 及其快照） | push；CI 复跑 | 人类 |
+| P0-1 | **推送本批 commit** | `git log origin/main..HEAD` | 待推送 | push；CI 复跑 | 人类 |
 | P0-2 | ~~v5 治理草案决策~~ | [PROMOTED](archive/2026-11-29-v5-draft/PROMOTED.md) | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
 | P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**（2026-11-29 `T5-UNFREEZE-01`）；`PAY-T5-01` 已补 E/T 证据 | 人类合入；AC-62/69/71 仍“有引用” | 人类 |
 | P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；全仓 `NOT RELEASE` | 生产 refund cutover/记录另立；全仓仍受 AC-27/62/69/71/61 有引用限制 | 人类 |
@@ -87,7 +87,7 @@
 5. **Seckill S4**：HA/load/WAF/自动对账。
 6. **Frontend C-end**：缺货选择/退款进度已收口（`D01-SHORTAGE-C-END`）；支付状态同步/售后 UI 仍缺。
 7. **v5 草案**：未跟踪、未生效。
-8. **2 个 commit 未推送**（`D01-SHORTAGE-C-END` 及其快照）。
+8. **本批 commit 待推送**（对账/缺口收口）。
 9. **AI Phase 8/9**、`INV-44`、`EARS`、`adr-0005` 残余。
 
 ## 6. 已知限制（不得据此升级状态）
@@ -115,13 +115,13 @@
 再核对命令（不重复细节）：
 
 ```bash
-git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD | wc -l
+git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD
 # 需要时再跑来源里的测试/评测命令，例如 make ai-rag-eval / go test ./internal/services/order ...
 ```
 
 ## 8. 建议顺序（不替代来源）
 
-1. P0-1 推送 4 个 commit；CI 复跑。
+1. P0-1 推送本批 commit；CI 复跑。
 2. P1-7 生产 refund cutover（若生产目标就绪；当前 UAT only、flag 默认关）；P1-3 代码 guard 已完成，不再作为备选。
 3. P1-8 剩余片：C7/C8 → S3/S4（C1/C2 已完成）；P1-2 AC-27A 需先定历史 SPEC-0001 的处置。
 4. P2 的 AC-61/部署 LIVE/Seckill S4/Frontend/`aftersales-0012`；P3 的 P3 deferred。

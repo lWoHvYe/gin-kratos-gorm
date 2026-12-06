@@ -13,6 +13,7 @@ func TestRefundReviewAndAC27AMetricsRegistered(t *testing.T) {
 		"mall_refund_review_backlog":                        false,
 		"mall_refund_review_oldest_seconds":                 false,
 		"mall_order_ac27a_consumed_without_valid_pre_total": false,
+		"mall_order_ac27a_late_shipment_reopened_total":     false,
 	}
 	families, err := prometheus.DefaultGatherer.Gather()
 	if err != nil {

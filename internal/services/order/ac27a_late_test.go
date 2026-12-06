@@ -1,0 +1,157 @@
+package order
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"testing"
+
+	"github.com/prometheus/client_golang/prometheus"
+)
+
+// AC-27A: a late S3-confirmed SHIPPED/RECEIVED event for a closed group is a
+// reopen, not a normal projection; already-departed groups and open groups do
+// not alert, and non-departure events never trigger this path.
+func TestAC27ALateShipmentAlertPredicate(t *testing.T) {
+	cases := []struct {
+		name   string
+		group  *fulfillmentGroup
+		target string
+		want   bool
+	}{
+		{name: "nil", group: nil, target: statusShipped, want: false},
+		{
+			name: "closed pre-ship admission reopens",
+			group: &fulfillmentGroup{
+				Status: statusAllocated, PermitState: permitConsumed, PreShipAdmission: true,
+			},
+			target: statusShipped, want: true,
+		},
+		{
+			name: "revoked permit reopens",
+			group: &fulfillmentGroup{
+				Status: statusAllocated, PermitState: permitRevoked,
+			},
+			target: statusShipped, want: true,
+		},
+		{
+			name: "cancelled group alerts but stays cancelled",
+			group: &fulfillmentGroup{
+				Status: statusCancelled, PermitState: permitConsumed, PreShipAdmission: true,
+			},
+			target: statusShipped, want: true,
+		},
+		{
+			name: "received event also reopens",
+			group: &fulfillmentGroup{
+				Status: statusAllocated, PermitState: permitConsumed, PreShipAdmission: true,
+			},
+			target: statusCompleted, want: true,
+		},
+		{
+			name: "already shipped does not repeat",
+			group: &fulfillmentGroup{
+				Status: statusShipped, PermitState: permitConsumed, PreShipAdmission: true,
+			},
+			target: statusShipped, want: false,
+		},
+		{
+			name: "already received does not repeat",
+			group: &fulfillmentGroup{
+				Status: "RECEIVED", PermitState: permitConsumed, PreShipAdmission: true,
+			},
+			target: statusCompleted, want: false,
+		},
+		{
+			name: "open group does not alert",
+			group: &fulfillmentGroup{
+				Status: statusAllocated, PermitState: permitNone,
+			},
+			target: statusShipped, want: false,
+		},
+		{
+			name: "non-departure target does not alert",
+			group: &fulfillmentGroup{
+				Status: statusPaid, PermitState: permitConsumed, PreShipAdmission: true,
+			},
+			target: statusAllocated, want: false,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := lateShipmentReopensClosedGroup(tc.group, tc.target); got != tc.want {
+				t.Fatalf("lateShipmentReopensClosedGroup(%+v, %s) = %v, want %v", tc.group, tc.target, got, tc.want)
+			}
+		})
+	}
+}
+
+// AC-27A: a closed group receives a late SHIPPED event through the production
+// projection path; the read model reopens (status SHIPPED), the PRE admission
+// row is not rewritten, and the late-shipment counter increments once.
+func TestAC27ALateShipmentReopensClosedGroup(t *testing.T) {
+	db := orderTestDB(t)
+	const orderNo = "ORD-AC27A-LATE"
+	seedAC27ATwoGroupOrder(t, db, orderNo)
+	if _, err := db.Exec(`INSERT INTO order_shipping_permits
+		(order_no, fulfillment_group_no, state, shipment_no) VALUES (?, 'G2', ?, ?)`,
+		orderNo, permitConsumed, "SHIP-LATE"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO order_refund_admissions
+		(refund_id, order_no, group_no, result, state, amount_cent)
+		VALUES ('R-LATE', ?, 'G2', ?, ?, 500)`,
+		orderNo, refundResultPre, refundResultPre); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	before := lateShipmentCounterValue(t)
+	if err := svc.applyShipmentStatusGroup(context.Background(), orderNo, "G2", statusShipped, statusAllocated); err != nil {
+		t.Fatalf("applyShipmentStatusGroup: %v", err)
+	}
+	after := lateShipmentCounterValue(t)
+	if got, want := after-before, 1.0; got != want {
+		t.Fatalf("late-shipment counter delta = %v, want %v", got, want)
+	}
+
+	groups, err := loadFulfillmentGroups(context.Background(), db, orderNo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g2 := groupedByNo(t, groups, "G2")
+	if g2.Status != statusShipped {
+		t.Fatalf("G2 status = %s, want SHIPPED (reopened by S3 event)", g2.Status)
+	}
+	if !g2.PreShipAdmission {
+		t.Fatal("G2 PRE admission should remain as audit fact")
+	}
+	var result, state string
+	if err := db.QueryRow(`SELECT result, state FROM order_refund_admissions
+		WHERE order_no = ? AND group_no = 'G2' AND refund_id = 'R-LATE'`, orderNo).Scan(&result, &state); err != nil {
+		t.Fatal(err)
+	}
+	if result != refundResultPre || state != refundResultPre {
+		t.Fatalf("PRE row changed: %s/%s", result, state)
+	}
+}
+
+func lateShipmentCounterValue(t *testing.T) float64 {
+	t.Helper()
+	families, err := prometheus.DefaultGatherer.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, family := range families {
+		if family.GetName() != "mall_order_ac27a_late_shipment_reopened_total" {
+			continue
+		}
+		rows := family.GetMetric()
+		if len(rows) == 0 {
+			return 0
+		}
+		return rows[0].GetCounter().GetValue()
+	}
+	t.Fatal("late-shipment counter is not registered")
+	return 0
+}

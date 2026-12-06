@@ -85,3 +85,9 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: AC-27A read model saw a CONSUMED permit without a valid PRE admission
+      - alert: MallAC27ALateShipmentReopened
+        expr: increase(mall_order_ac27a_late_shipment_reopened_total[10m]) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: AC-27A late shipment reopened a closed fulfillment group

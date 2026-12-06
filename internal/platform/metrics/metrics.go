@@ -110,6 +110,15 @@ var (
 		Help: "Order reads where a CONSUMED permit had no valid PRE_SHIP_REVOKED admission (AC-27A).",
 	})
 
+	// OrderAC27ALateShipmentReopened is the AC-27A late-shipment signal: an
+	// already-closed group received an S3-confirmed SHIPPED/RECEIVED event, so
+	// the read model reopened it. PRE/permit terminal facts are not rewritten.
+	// Stable alert: MallAC27ALateShipmentReopened.
+	OrderAC27ALateShipmentReopened = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "mall_order_ac27a_late_shipment_reopened_total",
+		Help: "Closed fulfillment groups reopened by a late S3-confirmed shipment event (AC-27A).",
+	})
+
 	// ReconciliationDiffs is the last daily reconciliation run's diff count by
 	// service/equation (ADR-0005 §11.2). Despite the _total suffix, it is a
 	// gauge: a clean run must reset the series to 0 so the alert can clear.
@@ -325,5 +334,6 @@ func init() {
 		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,
 		RefundReviewBacklog, RefundReviewOldestSeconds,
 		OrderAC27AConsumedWithoutValidPRE,
+		OrderAC27ALateShipmentReopened,
 		LegacyPaymentResolutionBacklog, LegacyPaymentResolutionOldestSeconds)
 }

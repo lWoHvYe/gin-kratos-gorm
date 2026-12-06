@@ -11,6 +11,7 @@ import (
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/consumer"
 	"gin-kratos-gorm/internal/platform/db"
+	"gin-kratos-gorm/internal/platform/metrics"
 	"gin-kratos-gorm/internal/platform/mq"
 	"gin-kratos-gorm/internal/platform/outbox"
 
@@ -66,6 +67,24 @@ func (s *Service) applyShipmentStatus(ctx context.Context, orderNo, target strin
 	return s.applyShipmentStatusGroup(ctx, orderNo, defaultGroupNo, target, from...)
 }
 
+// lateShipmentReopensClosedGroup reports the AC-27A late-shipment case: an
+// S3-confirmed SHIPPED/RECEIVED event arrives for a group whose current status
+// is not yet SHIPPED/RECEIVED but which is already closed by a persisted
+// CANCELLED status, permit REVOKED, or valid PRE admission. The read model is
+// allowed to reopen; the persisted PRE/permit terminal facts are not rewritten.
+func lateShipmentReopensClosedGroup(group *fulfillmentGroup, target string) bool {
+	if group == nil {
+		return false
+	}
+	if target != statusShipped && target != statusCompleted {
+		return false
+	}
+	if group.Status == "SHIPPED" || group.Status == "RECEIVED" {
+		return false
+	}
+	return groupIsClosed(group)
+}
+
 // applyShipmentStatusGroup advances one fulfillment group and, only when every
 // group reaches the same aggregate milestone, advances the order lifecycle.
 // Partial shipment/receipt stays in ALLOCATED/SHIPPED plus a derived
@@ -85,7 +104,18 @@ func (s *Service) applyShipmentStatusGroup(ctx context.Context, orderNo, groupNo
 			return nil
 		}
 		updated := false
+		lateClosed := false
 		err = db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
+			before, err := loadFulfillmentGroupsTx(ctx, tx, orderNo)
+			if err != nil {
+				return err
+			}
+			for _, group := range before {
+				if group.GroupNo == groupNo {
+					lateClosed = lateShipmentReopensClosedGroup(group, target)
+					break
+				}
+			}
 			// Never downgrade a group. A delivered event may move SHIPPED to
 			// RECEIVED, while a shipped event must not move RECEIVED backwards.
 			guard := "status NOT IN ('SHIPPED', 'RECEIVED', 'CANCELLED')"
@@ -143,6 +173,13 @@ func (s *Service) applyShipmentStatusGroup(ctx context.Context, orderNo, groupNo
 		})
 		if err != nil {
 			return err
+		}
+		if lateClosed {
+			metrics.OrderAC27ALateShipmentReopened.Inc()
+			if s.log != nil {
+				s.log.Warn("AC-27A late shipment reopened a closed group",
+					"order_no", orderNo, "group_no", groupNo, "target", target)
+			}
 		}
 		if updated {
 			return nil

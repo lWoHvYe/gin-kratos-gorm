@@ -963,6 +963,35 @@ Keep the group open, do not write PRE/close, and use the refund review queue or
 `AC-27-NOWB-01` as appropriate. Owner: ops + Developer. AC-27A remains
 `historical`/not AC-VERIFIED.
 
+### AC-27A late shipment reopened a closed group
+
+If an already-closed group receives an S3-confirmed `SHIPPED`/`RECEIVED`
+event, the read model is allowed to reopen it (the departure guard wins). The
+persisted PRE admission and permit terminal facts are **not** rewritten; a
+persisted `CANCELLED` group stays cancelled but still alerts. The order consumer
+increments `mall_order_ac27a_late_shipment_reopened_total`; alert
+`MallAC27ALateShipmentReopened` fires on any increase over 10m (`for: 1m`,
+warning).
+
+Find groups closed by a PRE admission that now show a departure status:
+
+```sql
+SELECT g.order_no, g.group_no, g.status, p.state AS permit_state,
+       a.result, a.state
+  FROM order_fulfillment_groups g
+  JOIN order_shipping_permits p
+    ON p.order_no = g.order_no AND p.fulfillment_group_no = g.group_no
+  JOIN order_refund_admissions a
+    ON a.order_no = g.order_no AND a.group_no = g.group_no
+ WHERE a.result = 'PRE_SHIP_REVOKED' AND a.state = a.result
+   AND g.status IN ('SHIPPED','RECEIVED');
+```
+
+Use the latest admission row by `version`; keep the PRE/permit audit facts and
+do not roll back the receipt. Mark the group as a data-check case (owner
+Developer/Order + Fulfillment S6 evidence) and follow `AC-27-NOWB-01` if the
+departure cannot be confirmed. AC-27A remains `historical`/not AC-VERIFIED.
+
 ### Reconciliation (daily)
 
 ```sql

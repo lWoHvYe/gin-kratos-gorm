@@ -20,6 +20,8 @@ tests:
         values: '0x5 301x15'
       - series: 'mall_order_ac27a_consumed_without_valid_pre_total'
         values: '0x5 1x15'
+      - series: 'mall_order_ac27a_late_shipment_reopened_total'
+        values: '0x5 1x15'
     alert_rule_test:
       - eval_time: 11m
         alertname: MallReconciliationDiffs
@@ -75,3 +77,12 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: AC-27A read model saw a CONSUMED permit without a valid PRE admission
+      - eval_time: 5m
+        alertname: MallAC27ALateShipmentReopened
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: MallAC27ALateShipmentReopened
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: AC-27A late shipment reopened a closed fulfillment group

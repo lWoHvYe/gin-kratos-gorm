@@ -932,6 +932,13 @@ The group stays open. Alert `MallAC27AConsumedWithoutValidPRE` fires when the
 counter increases over 10m (`for: 1m`, warning). This is an observation counter:
 it does not write a PRE, close a group, or change AC state.
 
+The counter is emitted on the order detail/reply read path (`GetOrder`/
+`replyFor`), not by `ListOrders` or a background scan. List-only traffic and
+unread orders are not detected; use the SQL below for audit. A normal `Ship`
+can transiently show `CONSUMED + ALLOCATED` before the shipment event is
+projected; if the SQL returns 0 rows, confirm the current state instead of
+reusing an old alert.
+
 Find affected groups:
 
 ```sql
@@ -954,7 +961,7 @@ SELECT g.order_no, g.group_no, g.status, p.state AS permit_state,
 Inspect the latest admission row by `version`; multiple rows are audit history.
 Keep the group open, do not write PRE/close, and use the refund review queue or
 `AC-27-NOWB-01` as appropriate. Owner: ops + Developer. AC-27A remains
-`有引用`/not AC-VERIFIED.
+`historical`/not AC-VERIFIED.
 
 ### Reconciliation (daily)
 

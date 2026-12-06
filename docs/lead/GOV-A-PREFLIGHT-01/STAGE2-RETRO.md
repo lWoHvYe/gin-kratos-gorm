@@ -82,6 +82,15 @@
 4. **检查收敛**：观察第 9–13 问是否真的减少下一轮 B 的可预防 blocker；若没有，删减而不是继续加。
 5. **不新增样本**：等真实 R3 code-only/high-risk 工作项；`AC-50-FIX-01` 需 ADR addendum 后再开。
 
+## 7.1 2026-12-07 增量
+
+| 项 | 结果 |
+|---|---|
+| `GOV-AUTHOR-QUALITY-02` | `review-task v3.2.0` 增加 B 诊断字段与 B 时间优先说明；B **PASS**，0 blocker；人类 2026-12-07 决定提前接入 |
+| `ALERT-CI-01` | 新上下文冷读 + B 使用新字段；**SCOPED-PASS**，0 blocker；冷读发现 6 项，修复 4 项（独立 Alerts workflow、REQUIRE_PROMTOOL fail-closed、v2.54.1、路径隔离/只读挂载） |
+| 覆盖缺口 | `alerts_test.yml` 仍只 firing-test 9/15 条规则；6 条列为 follow-up，文档不再声称全量覆盖 |
+| 结论 | 冷读机制有效；B 字段可用；仍缺真实 R3 high-risk 样本，A-Preflight 不升级为 AGENTS 硬门 |
+
 ## 7. 下一步执行结果（2026-12-06）
 
 | 项 | 结果 |

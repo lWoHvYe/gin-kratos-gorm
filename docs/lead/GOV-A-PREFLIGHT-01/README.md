@@ -128,7 +128,7 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 | 2 | `AC27A-LATE-01` | R2 | **SCOPED-PASS**（0 blocker） | 迟到 SHIPPED/RECEIVED 重开+告警；B1（RECEIVED 回滚/DLQ）、N5（重复 received）、N6（测试清晰度）关闭；N1–N4 follow-up |
 | 3 | `STORE-PAYSYNC-01` | R2 | **SCOPED-PASS**（0 blocker） | checkout→订单详情 PENDING 轮询；N1 卸载取消/N3 中性文案/N5 残留提示关闭；N2/N4 follow-up；E2E NOT RUN |
 | 4 | `PAY-AC58-CHAIN-05` | R3 cross-service | **SCOPED-PASS**（0 blocker） | CHAIN-03 4 服务 harness 补 refunds COUNT/SUM/status、intent 聚合、dispute 终态；N1/N2 关闭、N3 证据行已同步；N4–N6 follow-up；AC-58 仍有引用 |
-| 5 | 待选 | R3 code-only | — | 需真实工作项；无则跳过，不制造样本 |
+| 5 | `ALERT-CI-01` | R2 CI/test-only | **SCOPED-PASS**（0 blocker） | 冷读发现 promtool 重复/脚本 false-green/9-of-15/版本 skew/整套 Go CI；已修 4 项，6 条 firing 覆盖 follow-up；B 使用 v3.2.0 字段 |
 | 6 | 待选 | R3 high-risk | — | 候选：AC-50-FIX-01；需 ADR addendum；无真实变更则延后 |
 
 ### 阶段 2 发现
@@ -139,6 +139,8 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 - AC-S3/S4 仍为 `有引用`；B 建议补 check ref 并更新 §7 S2/S4，不升级为已验证（只覆盖 dup/cancel，mismatch/取消失败窗口未覆盖）。
 - `AC27A-LATE-01` 暴露 A-Preflight 首轮只测 SHIPPED、未测 RECEIVED 和重复投递；已新增 `author-verification.md` 第 11 问（事件/状态双向且幂等），并把 RECEIVED/duplicate 测试补进 change。
 - `PAY-AC58-CHAIN-05` 暴露断言质量问题：`MAX`+latest-row 不能证明单行/总额，且未断言 intent 聚合；已改为 `COUNT=1 + SUM=1000` 并补 `payment_intents REFUNDED/1000`。同时确认 Payment 行状态是 `SUCCEEDED`、intent 才是 `REFUNDED`。
+- `ALERT-CI-01` 的独立冷读（新上下文）发现了 A 首轮未发现的 6 项：promtool 重复执行、脚本无 promtool 仍 exit 0、9/15 firing 覆盖、CI v3.1.0 与部署 v2.54.1 不一致、alert-only 触发整套 Go CI、镜像可写挂载。已修 4 项并拆出独立 Alerts workflow；6 条未测规则明确列为 follow-up。
+- `GOV-AUTHOR-QUALITY-02` 已把 B 的 `author_preventable`/`prevention_mechanism` 诊断字段接入 `review-task v3.2.0`（B PASS，0 blocker）；`ALERT-CI-01` 是首个实际使用该字段的样本。
 - 阶段 2 收尾：AC-S3/S4 check ref/§7 与 AC-58 证据行已同步（状态均未升级）；完整 `make test-integration` 在真实 MySQL/NATS/无密码 Redis 上 PASS；promtool 已加入 Go CI；frontend Playwright 仍 NOT RUN。
 
 ### 下一候选（需真实工作项，不制造样本）

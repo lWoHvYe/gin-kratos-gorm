@@ -764,10 +764,14 @@ The after-sales worker exports:
 - `mall_aftersale_refund_oldest_seconds`
 
 Alert when backlog is non-zero for longer than the restock/refund SLO or when
-the oldest task age grows without draining. The four rules live in
-`deploy/compose/observability/alerts.yml` and are structurally checked by
-`make alerts-check`; it runs `promtool test rules` in a disposable Prometheus
-image to prove firing at the configured durations. These are durable task queues, not status scanners.
+the oldest task age grows without draining. The rules live in
+`deploy/compose/observability/alerts.yml`. `make alerts-check` runs the
+structural registry and, when Docker is available, `promtool test rules` in a
+disposable Prometheus image. `REQUIRE_PROMTOOL=1` makes promtool mandatory
+instead of falling back to structural-only; the **Alerts** CI workflow sets it
+and pins `v2.54.1` to match the deployed Prometheus. `alerts_test.yml` currently
+firing-tests 9 of the 15 rules; the remaining alerts are structurally checked
+but not firing-tested (follow-up). These are durable task queues, not status scanners.
 
 ## Integration checks
 

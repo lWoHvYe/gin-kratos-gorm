@@ -1,7 +1,8 @@
 #!/bin/sh
-# Structural guard for the after-sale backlog alerts. This does not run
-# Prometheus; it verifies the rule names, expressions, severity and durations
-# against the metric names exported by the after-sales workers.
+# Structural guard for the after-sale backlog alerts, plus a best-effort
+# promtool firing test for the rules covered by alerts_test.yml. With
+# REQUIRE_PROMTOOL=1 (CI), promtool is mandatory and the script fails instead
+# of silently falling back to structural-only.
 set -eu
 root="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 file="$root/deploy/compose/observability/alerts.yml"
@@ -32,7 +33,12 @@ puts "[alerts] OK (#{required.length} backlog rules)"
 RUBY
 
 if command -v docker >/dev/null 2>&1; then
-  docker run --rm --entrypoint promtool     -v "$root/deploy/compose/observability:/work" -w /work     "${PROMTOOL_IMAGE:-prom/prometheus:v3.1.0}" test rules alerts_test.yml
+  docker run --rm --entrypoint promtool \
+    -v "$root/deploy/compose/observability:/work:ro" -w /work \
+    "${PROMTOOL_IMAGE:-prom/prometheus:v2.54.1}" test rules alerts_test.yml
+elif [ "${REQUIRE_PROMTOOL:-0}" = "1" ]; then
+  echo "[alerts] REQUIRE_PROMTOOL=1 but docker/promtool is unavailable" >&2
+  exit 1
 else
   echo "[alerts] promtool unavailable; structural check only" >&2
 fi

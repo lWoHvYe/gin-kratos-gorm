@@ -1,0 +1,26 @@
+name: Alerts
+
+on:
+  push:
+    paths:
+      - "deploy/compose/observability/**"
+      - "deploy/compose/infra.yml"
+      - "scripts/check-alerts.sh"
+      - ".github/workflows/alerts.yml"
+  pull_request:
+    paths:
+      - "deploy/compose/observability/**"
+      - "deploy/compose/infra.yml"
+      - "scripts/check-alerts.sh"
+      - ".github/workflows/alerts.yml"
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alert rules (structural + tested subset)
+        env:
+          REQUIRE_PROMTOOL: "1"
+          PROMTOOL_IMAGE: prom/prometheus:v2.54.1
+        run: ./scripts/check-alerts.sh

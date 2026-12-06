@@ -125,10 +125,9 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 | 1 | `PAY-S3S4-01` | R2 test-only | **PASS**（0 blocker） | SPEC-0015 S3/S4 settlement 负例；真实 MySQL PASS；B first-pass 1/1 |
 | 2 | `AC27A-LATE-01` | R2 | **SCOPED-PASS**（0 blocker） | 迟到 SHIPPED/RECEIVED 重开+告警；B1（RECEIVED 回滚/DLQ）、N5（重复 received）、N6（测试清晰度）关闭；N1–N4 follow-up |
 | 3 | `STORE-PAYSYNC-01` | R2 | **SCOPED-PASS**（0 blocker） | checkout→订单详情 PENDING 轮询；N1 卸载取消/N3 中性文案/N5 残留提示关闭；N2/N4 follow-up；E2E NOT RUN |
-| 4 | 待选 | R2 single-service / bugfix | — | 需真实工作项；P2-7 售后创建 UI 已有，支付同步已补 |
-| 5 | 待选 | R3 code-only | — | 需真实工作项 |
-| 6 | 待选 | R3 cross-service/state machine | — | 候选：AC-58 CHAIN-03 |
-| 7 | 待选 | R3 high-risk | — | 候选：AC-50-FIX-01；无真实变更则延后 |
+| 4 | `PAY-AC58-CHAIN-05` | R3 cross-service | **SCOPED-PASS**（0 blocker） | CHAIN-03 4 服务 harness 补 refunds COUNT/SUM/status、intent 聚合、dispute 终态；N1/N2 关闭；N3–N6 follow-up；AC-58 仍有引用 |
+| 5 | 待选 | R3 code-only | — | 需真实工作项；无则跳过，不制造样本 |
+| 6 | 待选 | R3 high-risk | — | 候选：AC-50-FIX-01；需 ADR addendum；无真实变更则延后 |
 
 ### 阶段 2 发现
 
@@ -137,9 +136,11 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 - 该缺陷不属于 A 的 preflight 漏检（既有基础设施问题），但说明“测试被 selector 选中”仍不足以保证 CI 能跑；后续 sample 需同时验证 `test-dsn.sh` 链路。
 - AC-S3/S4 仍为 `有引用`；B 建议补 check ref 并更新 §7 S2/S4，不升级为已验证（只覆盖 dup/cancel，mismatch/取消失败窗口未覆盖）。
 - `AC27A-LATE-01` 暴露 A-Preflight 首轮只测 SHIPPED、未测 RECEIVED 和重复投递；已新增 `author-verification.md` 第 11 问（事件/状态双向且幂等），并把 RECEIVED/duplicate 测试补进 change。
+- `PAY-AC58-CHAIN-05` 暴露断言质量问题：`MAX`+latest-row 不能证明单行/总额，且未断言 intent 聚合；已改为 `COUNT=1 + SUM=1000` 并补 `payment_intents REFUNDED/1000`。同时确认 Payment 行状态是 `SUCCEEDED`、intent 才是 `REFUNDED`。
 
 ### 下一候选（需真实工作项，不制造样本）
 
 - R2：P3-13 AC-27A 迟到 shipment 告警/端到端；P2-7 frontend 支付状态同步。
-- R3 cross-service：`PAY-AC58-CHAIN-03`（4 服务 harness；需 evidence/review 收口）。
+- R3 code-only：待真实工作项；若没有则跳过（不制造样本）。
 - R3 high-risk：`AC-50-FIX-01`（需 ADR addendum + 写路径修复）；P1-7 生产 cutover 当前未就绪。
+- 说明：`PAY-AC58-CHAIN-05` 的 test-only diff 按 N6 仍属 R3 过分类，后续同类应按 R2。

@@ -1,6 +1,6 @@
-# AGENTS.md v6.0.0
+# AGENTS.md v6.1.0
 
-> 2026-12-04 v6.0.0（MAJOR：交付合同/WIP=1/时间盒/独立审计）。人类 2026-12-04 批准（GOV-DELIVERY-01）；R3 SCOPED-PASS；live 生效。只写操作细节，冲突以宪法 v7.0.0 为准。
+> 2026-12-06 v6.1.0（MINOR：lead 定义/Spec Kit short path/测试强制/B 输入包）。人类 2026-12-06 指示调整（GOV-EXEC-BINDING-01）；3-change pilot 待执行；只写操作细节，冲突以宪法 v7.0.0 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR。
@@ -16,25 +16,29 @@
 | 人类 | 批准 Spec+ADR、合入、Release；裁决/豁免 | 逐条核对文字 |
 
 - 只用作者/审查者/人类；R0–R3/G0–G2 是分类，不是角色/状态/审批点。
+- `lead` 是职责帽，不是第四角色：由人类或人类书面指定的非作者承担；未指定即人类。lead 不写代码、不改裁决。
+- A 的内部模式：定界 → 契约（仅 R3 契约变更）→ 实现 → 自验交接；不是 gate，不单独产出报告；A 不自判 PASS。
+- B 只拿原始 Spec/ADR、精确 base/head diff、检查命令/结果、未覆盖、人类裁决与 outcome/done_when 等元数据；先自建事实模型，再看 A 的摘要。A 的推理/自述不是输入。
 ## 2. 流程
 
 | 变更 | 流程 | B |
 |---|---|---|
 | R0 文档/索引 | 直接改 | 1 |
 | R1 非行为引用/版本 | diff + 核对 | 1 |
-| R2 已批 Spec 的实现 | 代码/测试/check refs | 1 |
-| R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2 |
+| R2 已批 Spec 的实现 | 现有 Spec + 一页 plan → 代码/测试/check refs | 1 |
+| R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2（契约/代码；code-only 可 1 代码） |
 | G0 原型 | 1–2 周、仅非生产；1 页 Spec/pitch + ADR-lite + demo + 一次 B + 人类 go/no-go | 1 |
 | G1 首个生产 | 补 Spec/AC/ADR + 高风险证据；契约 B + 代码 B | 2 |
 | G2 生产 | R0–R3 | 按层 |
 
 - G0 禁止资金/库存/权限/跨服务/迁移/真实用户。
+- R2 的一页 plan 用 §8 交付合同（outcome/done_when/scope/verification）；不单独送 B，代码 B 核对 outcome。
 ### 2.1 R3
 
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
-2. 契约 B：AC、状态所有权、兼容/回滚、未决。
+2. 契约 B：AC、状态所有权、兼容/回滚、未决。已有批 Spec/ADR 且不改这些的 code-only，不重复契约 B；否则必须。
 3. 人类批准 Spec+ADR（一次）。
-4. plan：`outcome/done_when/deadline/blockers/follow_ups`；一页，不是独立 B 门；R3 高风险另写 `baseline_impact/stop_conditions/AC→check`，普通不强制。
+4. plan：`outcome/done_when/scope/verification/deadline/blockers/follow_ups`；一页，不是独立 B 门；R3 高风险另写 `baseline_impact/stop_conditions/AC→check`，普通不强制。
 5. 代码/测试/check refs；高风险一行 evidence。
 6. 代码 B：核对 outcome 是否在 diff；plan/tasks 不是独立 PASS。
 7. 人类合入/Release；Release record 写 Spec/ADR。
@@ -67,6 +71,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - 不建 evidence 文件/逐 AC 矩阵；B 能复跑就复跑；不能复跑写原因/未覆盖 + 人类书面豁免。
 - Evidence 是证明不是契约；默认不提交；误提交同 change 删。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
+- 按风险层核验：R2 受影响测试+负例；R3 普通一行 E2E；R3 高风险 E2E+负例/并发/race。`make verify` ≠ 完整 CI（无 lint/集成）。
 ## 6. 提交边界
 
 - 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体（`specs/<id>/spec.md/plan.md/tasks.md` 及辅助文件）。
@@ -75,14 +80,15 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 ## 7. 工具
 
 - Spec Kit 可选；G0/G1 short path；R3 新 feature 可用；不默认 full SDD；`analyze` 只作 lint。
+- **Spec Kit short path（覆盖 skill 默认）**：R2 只写一页 plan；不生成 Phase 0/1 的 research/data-model/contracts/quickstart；R3 仅按需。`speckit-tasks` 的 “tests optional” 不适用本仓：行为变更必须有测试/验证任务。`speckit-implement` 不得顺手创建/扩展 ignore 文件、整理目录或做无关重构；这些记 follow-up。
 - 一套 canonical：`specs/<id>/`；plan/tasks 只放一处，不双写。
 - `docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
 ## 8. 交付合同
 
-- **WIP=1**：一个作者一个 active change；`next outcome` 由**非作者** lead/人类指派，`done_when` 由**非作者** lead/人类确认（或 AC 客观决定）；只有 blocker 可插队，且写阻塞哪个 outcome。
+- **WIP=1**：一个作者一个 active change；`next outcome`/`done_when` 由人类或人类书面指定的非作者 lead 确认（或 AC 客观决定）；只有 blocker 可插队，且写阻塞哪个 outcome。
 - **只做 outcome/blocker**：follow-up（索引/格式/文档/边角测试/额外重构）记录但不做、不计进度；升 blocker 须人类/reviewer 书面；不得拆同一 outcome 规避上限，拆分需非作者批准。
-- **审计**：由非作者 lead/人类在 1-turn checkpoint 看 diff 是否有 outcome 代码/测试/接线，记录 `.tmp/review/<change_id>/PROGRESS.md`（不提交）；连续 2 turn 只有边角 → 停；不采用作者自报。
-- **时间盒**：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；到上限/无人类裁决默认停/降级；>2 服务/3 AC 组需人类例外，否则拆。
+- **审计**：由人类或书面指定的非作者 lead 在 1-turn checkpoint 看 diff 是否缩小 outcome 差距（代码/测试/接线），记录 `.tmp/review/<change_id>/PROGRESS.md`（不提交）；同时记 time-to-first-code/time-to-outcome；连续 2 turn 只有边角 → 停；不采用作者自报。
+- **时间盒**：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；到上限/无人类裁决默认停/降级；>2 服务/3 AC 组需人类例外，否则拆。turn 只作上限，另看“到首个有效代码/测试的 turn”和“outcome 差距是否缩小”。
 - **暗发布**：默认关、无用户路径、下一批切换允许；B 核验无用户路径；半接线线上可达不算完成。
 - **2-FAIL**：人类一 turn 裁决；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
 ## 9. 上下文

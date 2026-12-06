@@ -9,6 +9,8 @@
 | `spec-backfill.md` | brownfield 模块化回填、AI 模块回填 |
 | `greenfield.md` | G0/G1/G2 |
 | `spec-kit-upgrade.md` | 升级 specify CLI / DSH / preset / bundle |
+| `ai-coding-handoff.md` | A-B 交接、B 输入包/审查顺序、风险验证矩阵、Spec Kit short path |
+| `author-verification.md` | A 交付前验证（A-Preflight，试点） |
 
 ADR 模板见 `docs/adr/template.md`。过程材料默认不提交；见 AGENTS §6。
 

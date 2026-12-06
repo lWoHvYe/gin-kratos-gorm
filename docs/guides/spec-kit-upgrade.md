@@ -1,7 +1,7 @@
 # Spec Kit / DSH 集成升级与模板维护
 
 > 按需读，非规范。适用于升级 `specify` CLI、DSH 集成、bundle，或重新生成模板时。
-> 当前基线：`specify 1.4.5`；DSH integration `1.4.5`；preset `gin-kratos-spec 0.2.0`；bugfix bundle `1.0.3`。
+> 当前基线：`specify 1.4.5`；DSH integration `1.4.5`；preset `gin-kratos-spec 0.3.0`；bugfix bundle `1.0.3`。
 
 ## 1. 先理解三层，不要混
 
@@ -33,7 +33,7 @@ sha256sum .specify/templates/*.md .specify/presets/gin-kratos-spec/*
 git diff 6ee05df..HEAD -- .specify/templates .specify/presets > /tmp/speckit-local.patch
 ```
 
-5. 确认当前 5 个本地模板 delta（见 §5）；不要直接 `--force`。
+5. 确认当前本地模板/preset delta（见 §5）；不要直接 `--force`。
 
 ## 3. 升级 specify CLI
 
@@ -72,15 +72,17 @@ specify integration upgrade dsh --force
 | 文件 | 本项目的修改 | 重放方式 |
 |---|---|---|
 | `.specify/templates/spec-template.md` | 增加 YAML `id/title/status/version/owner/supersedes/superseded_by/adr`；status 含 historical | 手工合并；保留 YAML |
-| `.specify/templates/plan-template.md` | 目录树增加 `spec.md` | 手工合并 |
-| `.specify/templates/tasks-template.md` | 行为变更测试/证据任务不再标 OPTIONAL | 手工合并 |
+| `.specify/templates/plan-template.md` | 交付合同置顶（outcome/done_when/scope/verification）；short path 不生成 Phase 0/1 | 手工合并；保留交付合同结构 |
+| `.specify/templates/tasks-template.md` | 行为变更测试/证据任务不再标 OPTIONAL；垂直切片顺序 | 手工合并 |
 | `.specify/templates/checklist-template.md` | checklist 改为 author self-check，不作 reviewer gate | 手工合并 |
 | `.specify/presets/gin-kratos-spec/spec-template.append.md` | 状态加 historical；豁免引用 v3 第 17 条 | 优先走 preset update |
-| `.specify/presets/gin-kratos-spec/plan-template.append.md` | 增加 **ADR Constraints** 表 + 冲突停止 | 优先走 preset update |
-| `.specify/presets/gin-kratos-spec/tasks-template.append.md` | 增加 **ADR Traceability**；声明 research/data-model/contracts 非规范 | 优先走 preset update |
-| `.specify/presets/gin-kratos-spec/preset.yml` | 版本 0.2.0；新增 plan/tasks append | 随 preset 更新 |
+| `.specify/presets/gin-kratos-spec/plan-template.append.md` | 交付合同规则/short path/范围守卫 + **ADR Constraints** 表 | 优先走 preset update |
+| `.specify/presets/gin-kratos-spec/tasks-template.append.md` | 测试非可选/垂直切片 + **ADR Traceability**；声明 research/data-model/contracts 非规范 | 优先走 preset update |
+| `.specify/presets/gin-kratos-spec/preset.yml` | 版本 0.3.0；新增 plan/tasks append | 随 preset 更新 |
 
 > `.specify/.gitignore` 已恢复上游；本仓 transient 规则（`.workflow-install.lock`、`presets/.cache/`、`extensions/.cache/`）在根 `.gitignore`，升级时不需要重放。
+>
+> Workflow 定制走 `.specify/workflows/overlays/<workflow>/`，不直接改上游 workflow；overlay 随项目提交，bundle/CLI 升级不会覆盖。当前 overlay：`speckit` 移除 `review-plan`、实现后加 `review-code`；`bugfix` 修复后加 `review-fix`。
 
 原则：**能放 preset 的放 preset，核心模板改动越少越好**；每次升级后重放并重新跑 `git diff`。
 

@@ -1,0 +1,14 @@
+id: gov-exec-binding-bugfix
+extends: bugfix
+priority: 10
+edits:
+- insert_after: test
+  step:
+    id: review-fix
+    type: gate
+    message: Independent B verification of the fix required before merge. Author self-approval
+      is invalid.
+    options:
+    - approve
+    - reject
+    on_reject: abort

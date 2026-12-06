@@ -94,6 +94,11 @@ make verify
 `make verify` runs the normal build/test/contract checks. Do not describe a
 retired machine gate as “passed”; G-1…G-4 are manual checklists only.
 
+`make verify` = fmt/vet/test/race/build/arch/dtm/migrations/proto; it does
+**not** include lint or integration tests. Full CI additionally runs lint,
+integration (MySQL/NATS/Redis), proto/migration guards and govulncheck. B must
+choose checks by risk layer, not treat `make verify` as full CI.
+
 ## 3. Integration tests (real MySQL / NATS / Redis)
 
 Local compose or port-forwards must be up first; see
@@ -153,7 +158,7 @@ pnpm test:e2e
 - Money, inventory, permissions and cross-service recovery need `-race` or
   fault-injection evidence; a happy path is not enough.
 - AC-REF is not AC-VERIFIED; AC 状态见
-  [`SPEC-0002 §15`](specs/0002-payment-settlement-admission/spec.md#15-验收状态表)。
+  [`SPEC-0002 §15`](../specs/0002-payment-settlement-admission/spec.md#15-验收状态表)。
 - Evidence is proof, not contract: default **not committed**; put it in
   `.tmp/review/<change_id>/` or a PR/CI artifact. Include `【测试范围】` and
   `【未覆盖范围】` while it is live.

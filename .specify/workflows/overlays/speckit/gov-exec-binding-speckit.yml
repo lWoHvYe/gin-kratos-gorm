@@ -1,0 +1,27 @@
+id: gov-exec-binding-speckit
+extends: speckit
+priority: 10
+edits:
+- replace: review-spec
+  step:
+    id: review-spec
+    type: gate
+    verdict_input: speckit_review_spec_verdict
+    message: 'R3: independent contract B report required before human approval;
+      R2: confirm the approved Spec. Author self-approval is invalid.'
+    options:
+    - approve
+    - reject
+    on_reject: abort
+- remove: review-plan
+- insert_after: implement
+  step:
+    id: review-code
+    type: gate
+    message: 'Independent B code review required: outcome in diff, Spec/ADR/AC, checks,
+      boundary. Author self-approval is invalid; approve only after the B report is
+      attached.'
+    options:
+    - approve
+    - reject
+    on_reject: abort

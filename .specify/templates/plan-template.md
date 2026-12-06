@@ -4,111 +4,88 @@
 
 **Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
+**Note**: 本文件是本次变更的**交付合同**，不是设计文档。R2 控制在一页；R3 只加必要控制。R0/R1 不使用本模板。
 
-## Summary
+**Short path（覆盖 `/speckit-plan` 上游默认）**: 默认不执行 Phase 0/1，不生成 `research.md`、`data-model.md`、`contracts/`、`quickstart.md`。R3 高风险且确需时再生成；这些文件是辅助，不是规范输入。若 skill 仍要求生成，按本 short path 跳过，并在 Completion Report 说明“按项目 short path 未生成”。
 
-[Extract from feature spec: primary requirement + technical approach from research]
+## 0. 交付合同（必填）
 
-## Technical Context
+```yaml
+change_id: [ID]
+risk: R2 | R3
+high_risk: false          # 仅 R3；true 时填 §3，B 按高风险核验
 
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
+outcome: >
+  [本次必须完成的、调用方或 AC 可见的真实结果，一句话]
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+done_when:
+  - [可观察的完成判据；必须能映射到 AC 或可复跑检查]
+  - [不要写“代码写完”“文档更新”这类过程判据]
 
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+scope:
+  allowed_paths:
+    - [本次允许改动的路径]
+  forbidden_paths:
+    - [明确不动的路径]
 
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+implementation:
+  strategy: vertical-slice
+  blockers: []
+  follow_ups: []          # 只记录，不做，不计进度
 
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+deadline:
+  timebox: 1-2 turns      # R2；R3 2-3、上限 4；到上限默认停/缩范围
 
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
-
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
-
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
-
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
-
-## Constitution Check
-
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
-
-[Gates determined based on constitution file]
-
-## Project Structure
-
-### Documentation (this feature)
-
-```text
-specs/[###-feature]/
-├── spec.md              # Feature specification (authority)
-├── plan.md              # This file (/speckit-plan command output)
-├── research.md          # Phase 0 output (/speckit-plan command)
-├── data-model.md        # Phase 1 output (/speckit-plan command)
-├── quickstart.md        # Phase 1 output (/speckit-plan command)
-├── contracts/           # Phase 1 output (/speckit-plan command)
-└── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+verification:
+  - ac: AC-1
+    check: [test | contract | metric | oracle]
+    ref: [test 路径 / 命令 / 指标]
+    expected: PASS
+  - negative: [行为变更至少一个异常/负例；没有写“为什么不需要”]
 ```
 
-### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
+- `outcome` 必须调用方/AC 可见；只有文档、索引、格式或边角测试 → 不算完成。
+- `done_when` 必须能落到 AC 或可复跑检查；不能只写“实现完成”。
+- `follow_ups` 记录但不做；不得拆同一 outcome 规避时间盒。
+- `allowed_paths` 之外不改；命中 `forbidden_paths` 即停。
+- `blockers` 只写真正阻塞本 outcome 的事项；升 blocker 须人类/审查者书面确认。
+
+## 1. Technical Context（仅 R3 高风险或确有需要；否则写“无”）
+
+[语言/依赖/存储/测试/平台/约束；≤5 行。R2 通常写“无”。]
+
+## 2. Constitution Check（一行）
+
+[无冲突写“无”；有冲突列条款与处理。plan 不是独立 B 门，不以本行代替契约 B。]
+
+## 3. R3 高风险追加（普通 R3 可写“无”）
+
+- **baseline_impact**: [当前基线、受影响的相邻状态/调用方]
+- **stop_conditions**: [出现什么就停，不继续扩范围]
+- **AC → check**: [AC 编号 → 检查类型/引用]
+- **状态所有权**: [唯一写入方]
+- **迁移/回滚**: [窗口、回滚、移除]
+- **相邻状态**: [哪些状态机/消费者会被触发]
+
+## 4. 改动路径（只列本次会碰的）
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
-
-tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
-
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+[path] — [why]
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+## 5. 实施顺序（垂直切片）
 
-## Complexity Tracking
+1. **最小可运行链路**：接口、接线、状态、依赖。
+2. **行为验证**：测试/契约测试/负例；测试可先行或与实现同步。
+3. **业务实现**：完整调用与状态迁移。
+4. **异常与恢复**：幂等、并发、超时、失败恢复（适用时）。
+5. **集成与验收**：运行实际检查，确认调用方可用。
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
+## 6. 范围守卫
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+- 不生成/扩展 ignore 文件，不整理目录，不做无关重构；发现即记 `follow_ups`。
+- 不把 follow-up 任务塞进本次 `tasks.md`；不开第二套分支掩盖缺陷。
+- 不把 plan/tasks 当独立 PASS；代码 B 只看 outcome 是否在 diff。
+- 证据默认不提交；放 `.tmp/review/<change_id>/` 或 PR/CI。
+
+<!-- 下方由 preset append 注入 ADR Constraints；不要在本文件重复该表。 -->

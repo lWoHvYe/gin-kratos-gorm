@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v3.0.0
+# 审查任务书（review-task）v3.1.0
 
-> 2026-12-04 v3.0.0（MAJOR：只写“怎么审”；代码 B 判 outcome；must-fix/follow-up）。人类 2026-12-04 批准（GOV-DELIVERY-01）；R3 SCOPED-PASS；live 生效。低于宪法 v7.0.0 与 AGENTS v6.0.0。
+> 2026-12-06 v3.1.0（MINOR：B 输入包/审查顺序）。人类 2026-12-06 指示调整（GOV-EXEC-BINDING-01）；低于宪法 v7.0.0 与 AGENTS v6.1.0。
 ## 0. 任务书
 
 ```text
@@ -9,6 +9,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 base: <sha>; head: <sha>; 阶段: Spec|代码
 风险层: R0|R1|R2|R3（作者声明；审查者可升级）
 ```
+B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、outcome/done_when、Spec/ADR 及版本、受影响 AC/INV、base/head、diff、checks（命令/退出码/范围）、uncovered、human_decisions。A 的推理链、聊天记录、自评不入包。
 ## 1. 独立性
 
 - 不审自己；不改代码/正文；不给补丁；不替作者设计。
@@ -23,6 +24,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 | R3 | 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限/安全 | 2（契约/代码） |
 
 - Spec/ADR 不得 R0；代码/迁移/脚本不得 R0/R1；R2 发现契约变更 → R3；风险层锁定，升级 → 停审/重送。
+- R3 code-only 且未改 AC/状态所有权/兼容/回滚 → 只代码 B；改任一 → 契约 B + 代码 B。
 ### 2.1 Greenfield
 
 - G0：仅非生产、1–2 周、1 页 pitch + ADR-lite + demo；1 B；不建正式 AC/ledger。
@@ -30,6 +32,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - G2：R0–R3。资金/库存/权限/跨服务/迁移/真实用户不得 G0。
 ## 3. 审查
 
+- **顺序**：1 Outcome（先自建状态模型，diff 是否完成调用方可见结果）→ 2 Contract（Spec/ADR/AC/INV）→ 3 Implementation（逻辑/状态迁移/遗漏）→ 4 Verification（测试是否证明行为；命令/退出码/未覆盖）→ 5 Boundary（越界/半接线/静默降级/遗留）。先写自己的判断，再看 A 的 checks 摘要。
 - 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见且由**非作者**确认；**R3 高风险另查 `baseline_impact/stop_conditions/AC→check`**；Gate 使用处查 writer/ALLOW/BLOCK。
 - 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC 状态由审查者写。
 - **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。

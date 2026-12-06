@@ -1,0 +1,84 @@
+# GOV-A-PREFLIGHT-01 — A 交付前验证（试点提案）
+
+| 项 | 值 |
+|---|---|
+| 状态 | 提案/试点；未写入 AGENTS/review-task；待 2 个真实 change |
+| 触发 | 2026-12-06 第二轮治理分析：A 的交付前质量控制缺口 |
+| base | GOV-EXEC-BINDING-01 工作树（0dc9b27 + 执行层修改） |
+| 范围 | [`docs/guides/author-verification.md`](../../guides/author-verification.md) + 本记录 |
+| 非目标 | 不改宪法；不恢复 `author-check.md`；不新增角色/状态/硬门；不做 20 项清单 |
+
+## 1. 判断
+
+第二轮分析指出的核心问题成立：
+
+- `GOV-DELIVERY-01` 删除作者门，是为了去掉“作者自证/打勾”；但“作者自我证明”和“作者自我验证”不是一回事。
+- 当前 AGENTS 要求 A 跑检查、写测试、给 check refs，但没有明确要求 A 在交付 B 前**逐 AC 对照 diff、做反向自审、查范围/残留**。
+- 结果容易变成：A 简单测试后交给 B，B 替 A 发现编译、明显逻辑、AC 遗漏等本应 A 自己发现的问题。
+
+但第二轮分析中的“P0 直接写 AGENTS”需要修正：A-Preflight 很容易退化成新的打勾游戏；应先做结果型试点，再决定是否写入常驻规范。
+
+## 2. 最小提案（尚未应用）
+
+### 2.1 AGENTS §5 拟增一行
+
+```text
+- **A-Preflight（R2/R3，试点）**：交付 B 前，A 实际跑风险相关检查、逐条对照变更 AC 与 diff、做一次反向自审、查范围/残留；结果写 `.tmp/review/<change_id>/A-VERIFY.md`（工作底稿，不提交、不是 evidence、不是 PASS）。B 不因 A-VERIFY PASS 而通过。
+```
+
+### 2.2 review-task 拟增诊断标签
+
+```text
+blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain` + `prevention_mechanism: command|test_design|contract_trace|diff_review|cold_read|unknown`（试点诊断，不改裁决）。
+```
+
+- `yes`：按本提案执行合理 preflight，且依据当时可访问的契约/代码/工具，通常可以发现；B 必须能指出漏掉的检查/AC/命令。
+- `no`：主要依赖 B 的独立视角、跨模块隐含知识、未文档化业务事实或新的设计判断；不能合理要求 A 预知。
+- `uncertain`：证据不足、Spec 歧义或工具缺失；默认选这个，不猜。
+- `prevention_mechanism`：本应由哪一层 preflight 发现（命令/测试设计/契约追踪/diff 审查/冷读）。
+- `author_preventable=yes` 只用于定位质量责任，不改变 blocker 是否成立、轮次、严重度或 AC 状态。
+
+## 3. 为什么先不写入 AGENTS/review-task
+
+- 第二轮分析最后一句建议先试点；直接写入会重复 `GOV-DELIVERY-01` 之前的“规则先于验证”。
+- AGENTS 当前 97/100 行；A-Preflight 细节应放 guide，AGENTS 只留一行。
+- `author-verification.md` 是非规范方法，先把动作跑通，再决定是否升级为硬要求。
+- 不新增状态：`A-VERIFY` 是 `.tmp` 工作底稿，不是 Gate/AC/Release。
+
+## 4. Pilot
+
+- 阶段 1（先做）：2 个真实 change（1 个 R2 + 1 个 R3）；优先选有实际代码/测试的。
+- 阶段 2（仅当阶段 1 有改善）：扩展到 6 个，覆盖 R2 test-only/bugfix、R3 code-only/跨服务/高风险；不制造模拟样本。
+- 基线：当前 v6.1.0/v3.1.0 治理；记录试点前最近 2 个 change（无自动数据则首轮只观察）。
+- A：按 `author-verification.md` 做四层 preflight，产出 `.tmp/review/<change_id>/A-VERIFY.md`。
+- B：正常独立审查；在 blocker 上临时标 `author_preventable` + `prevention_mechanism`。
+- Human：不因 A-VERIFY 存在而跳过 B；只决定是否继续/停止试点。
+
+## 5. 指标
+
+| 指标 | 定义 | 方向 |
+|---|---|---|
+| A 可预防缺陷占比 | B 判定 `author_preventable=yes` 的 blocker /（yes+no），`uncertain` 单列 | 越低越好 |
+| B 首轮通过率 | 首次提交即 PASS/SCOPED-PASS 的比例 | 越高越好，但不脱离缺陷逃逸率 |
+| 重复缺陷率 | 同类 `author_preventable=yes` 缺陷在后续 change 复现的比例 | 越低越好 |
+| time-to-first-code | 任务确认到首个有效代码/测试的 turn | 不应因 preflight 明显变慢 |
+| escaped defects | 合入后发现的、本应在 A/B 阶段发现的问题 | 不应上升 |
+
+## 6. 停止 / 回滚
+
+- 停止：A-VERIFY 变成打勾/复制 plan；或阶段 1 的 `author_preventable=yes` 占比无下降、B 首轮通过率无改善；或 preflight 使 time-to-first-code 增加超过 1 turn 且无质量收益。
+- 回滚：删除 A-Preflight 试点要求，保留 `author-verification.md` 作为非规范参考；AGENTS/review-task 不改。
+- 不因为试点而降低 B 标准、减少测试或放宽 blocker。
+
+## 7. 决策
+
+- 阶段 1 后：人类决定是否扩展到 6 个样本，或直接停止。
+- 阶段 2 后：人类决定写入 AGENTS/review-task，或只保留 guide，或停用。
+- 未决定前，不把 A-Preflight 写成硬门；`A-VERIFY` 不构成 PASS/Release 证据。
+
+## 8. 对 `GOV-AUTHOR-QUALITY-01` proposal 的审查（2026-12-06）
+
+- 结论：三份材料中最完整，适合作为 full design；不直接采用，先并入本 pilot。
+- 采用：AC→实现→check 的“证明什么/未证明什么”、测试真实性八问、HEAD/SKIP/NOT RUN 绑定、`author_preventable`+`prevention_mechanism`、根因硬化优先级、2→6 分阶段试点。
+- 阻塞：版本建议与当前工作树已占用的 v6.1.0/v3.1.0 冲突（并入当前未提交变更可沿用；独立变更需升 v6.2.0/v3.2.0）；位于 retired 的 `docs/convert`；强制准入与 pilot 顺序矛盾；A-VERIFY 模板过长；6 个样本与 2 个样本未统一；plan/tasks 改动与当前工作树重复；B 复跑边界和 AC 状态边界需写死。
+- 行动：本 pilot 先吸收采用项；AGENTS/review-task 仍不写入，待 pilot 结果后再决定是否升级到 v6.2.0/v3.2.0。

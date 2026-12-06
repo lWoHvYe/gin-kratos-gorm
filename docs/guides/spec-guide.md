@@ -22,8 +22,10 @@
 
 - `specs/<id>/spec.md`、`plan.md`、`tasks.md` 提交；`research.md/data-model.md/contracts/quickstart.md/checklists/` 如生成则保留。
 - 一套 canonical；不双写 `docs/lead` 与 `specs/`。
-- `plan` 输出 ADR Constraints；`tasks` 每条带 ADR 引用。
+- `plan` 是交付合同（`outcome/done_when/scope/verification`），不是设计文档；R2 一页。`tasks` 每条带 ADR 引用；行为变更测试不是 optional。
+- `/speckit-plan` 默认不生成 Phase 0/1；`/speckit-implement` 不做 ignore/目录整理/无关重构。
 - `analyze` 只作 lint；`converge` 可选；`implement` 按阶段中止。
+- A-B 交接、B 输入包/审查顺序见 [`ai-coding-handoff.md`](ai-coding-handoff.md)；规范以 `AGENTS.md`/`review-task.md` 为准。
 
 ## 4. 只提交契约
 

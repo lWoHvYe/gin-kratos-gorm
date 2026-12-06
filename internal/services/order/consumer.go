@@ -138,6 +138,14 @@ func (s *Service) applyShipmentStatusGroup(ctx context.Context, orderNo, groupNo
 			if orderTarget == "" || rankStatus(record.Status) >= rankStatus(orderTarget) {
 				return nil
 			}
+			// A late S3-confirmed receipt can reopen a closed group while S1 has
+			// not reached SHIPPED (the default single-group form). Persist the
+			// group RECEIVED and let the read model show it, but do not skip the
+			// persistent lifecycle from ALLOCATED/PAID straight to COMPLETED;
+			// the late-shipment alert is emitted after commit.
+			if lateClosed && orderTarget == statusCompleted && rankStatus(record.Status) < rankStatus(statusShipped) {
+				return nil
+			}
 			allowed := false
 			for _, status := range from {
 				if record.Status == status {

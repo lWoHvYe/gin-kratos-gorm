@@ -155,3 +155,74 @@ func lateShipmentCounterValue(t *testing.T) float64 {
 	t.Fatal("late-shipment counter is not registered")
 	return 0
 }
+
+// AC-27A late RECEIVED in the default single-group form: a closed group is
+// persisted RECEIVED and alerts, but S1 does not skip ALLOCATED -> COMPLETED;
+// the read model derives the receipt from the group projection. This is the
+// path that previously failed with "cannot move order from ALLOCATED to
+// COMPLETED" and rolled back the group update.
+func TestAC27ALateReceivedReopensClosedGroup(t *testing.T) {
+	db := orderTestDB(t)
+	const orderNo = "ORD-AC27A-LATE-R"
+	seedAC27ATwoGroupOrder(t, db, orderNo)
+	if _, err := db.Exec(`DELETE FROM order_fulfillment_groups WHERE order_no = ? AND group_no = 'G2'`, orderNo); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE order_fulfillment_groups SET status = ? WHERE order_no = ? AND group_no = 'G1'`, statusAllocated, orderNo); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO order_shipping_permits
+		(order_no, fulfillment_group_no, state, shipment_no) VALUES (?, 'G1', ?, ?)`,
+		orderNo, permitConsumed, "SHIP-LATE-R"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO order_refund_admissions
+		(refund_id, order_no, group_no, result, state, amount_cent)
+		VALUES ('R-LATE-R', ?, 'G1', ?, ?, 500)`,
+		orderNo, refundResultPre, refundResultPre); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	before := lateShipmentCounterValue(t)
+	if err := svc.applyShipmentStatusGroup(context.Background(), orderNo, "G1", statusCompleted, statusShipped); err != nil {
+		t.Fatalf("applyShipmentStatusGroup(received): %v", err)
+	}
+	after := lateShipmentCounterValue(t)
+	if got, want := after-before, 1.0; got != want {
+		t.Fatalf("late-shipment counter delta = %v, want %v", got, want)
+	}
+
+	groups, err := loadFulfillmentGroups(context.Background(), db, orderNo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g1 := groupedByNo(t, groups, "G1")
+	if g1.Status != "RECEIVED" {
+		t.Fatalf("G1 status = %s, want RECEIVED", g1.Status)
+	}
+	if !g1.PreShipAdmission {
+		t.Fatal("G1 PRE admission should remain as audit fact")
+	}
+	var orderStatus, permitState, result, state string
+	if err := db.QueryRow(`SELECT status FROM orders WHERE order_no = ?`, orderNo).Scan(&orderStatus); err != nil {
+		t.Fatal(err)
+	}
+	if orderStatus != statusAllocated {
+		t.Fatalf("orders.status = %s, want ALLOCATED (no S1 skip)", orderStatus)
+	}
+	if err := db.QueryRow(`SELECT state FROM order_shipping_permits
+		WHERE order_no = ? AND fulfillment_group_no = 'G1'`, orderNo).Scan(&permitState); err != nil {
+		t.Fatal(err)
+	}
+	if permitState != permitConsumed {
+		t.Fatalf("permit state = %s, want CONSUMED (not rewritten)", permitState)
+	}
+	if err := db.QueryRow(`SELECT result, state FROM order_refund_admissions
+		WHERE order_no = ? AND group_no = 'G1' AND refund_id = 'R-LATE-R'`, orderNo).Scan(&result, &state); err != nil {
+		t.Fatal(err)
+	}
+	if result != refundResultPre || state != refundResultPre {
+		t.Fatalf("PRE row changed: %s/%s", result, state)
+	}
+}

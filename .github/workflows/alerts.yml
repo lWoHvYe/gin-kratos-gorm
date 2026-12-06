@@ -22,5 +22,6 @@ jobs:
       - name: Alert rules (structural + tested subset)
         env:
           REQUIRE_PROMTOOL: "1"
+          # Keep in sync with deploy/compose/infra.yml Prometheus image.
           PROMTOOL_IMAGE: prom/prometheus:v2.54.1
         run: ./scripts/check-alerts.sh

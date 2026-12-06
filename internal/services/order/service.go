@@ -1073,6 +1073,7 @@ func (s *Service) replyFor(ctx context.Context, q querier, record *orderRecord) 
 	if err != nil {
 		return nil, apperr.Internal("load fulfillment groups", err)
 	}
+	observeAC27AAdmissionAlerts(groups)
 	return record.toProto(items, groups), nil
 }
 

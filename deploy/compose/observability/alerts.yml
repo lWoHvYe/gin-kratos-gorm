@@ -79,3 +79,9 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: Oldest REVIEW_REQUIRED refund item is older than 5 minutes
+      - alert: MallAC27AConsumedWithoutValidPRE
+        expr: increase(mall_order_ac27a_consumed_without_valid_pre_total[10m]) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: AC-27A read model saw a CONSUMED permit without a valid PRE admission

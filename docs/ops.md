@@ -923,6 +923,39 @@ List the rows with `g.group_no IS NULL`, `g.status IN ('SHIPPED','RECEIVED')`,
 **0 rows does not prove safety**; the audit result must be recorded before any
 AC-27A close/AC-VERIFIED claim for the affected groups (owner ops + Developer).
 
+### AC-27A consumed-without-valid-PRE alert
+
+The order read model emits `mall_order_ac27a_consumed_without_valid_pre_total`
+when a group is unshipped and not cancelled, its permit is `CONSUMED`, and the
+Order-owned refund admission is not a valid PRE (`result=state=PRE_SHIP_REVOKED`).
+The group stays open. Alert `MallAC27AConsumedWithoutValidPRE` fires when the
+counter increases over 10m (`for: 1m`, warning). This is an observation counter:
+it does not write a PRE, close a group, or change AC state.
+
+Find affected groups:
+
+```sql
+SELECT g.order_no, g.group_no, g.status, p.state AS permit_state,
+       a.result, a.state
+  FROM order_fulfillment_groups g
+  JOIN order_shipping_permits p
+    ON p.order_no = g.order_no AND p.fulfillment_group_no = g.group_no
+  LEFT JOIN order_refund_admissions a
+    ON a.order_no = g.order_no AND a.group_no = g.group_no
+ WHERE g.status NOT IN ('CANCELLED','SHIPPED','RECEIVED')
+   AND p.state = 'CONSUMED'
+   AND NOT EXISTS (
+     SELECT 1 FROM order_refund_admissions v
+      WHERE v.order_no = g.order_no AND v.group_no = g.group_no
+        AND v.result = 'PRE_SHIP_REVOKED' AND v.state = v.result
+   );
+```
+
+Inspect the latest admission row by `version`; multiple rows are audit history.
+Keep the group open, do not write PRE/close, and use the refund review queue or
+`AC-27-NOWB-01` as appropriate. Owner: ops + Developer. AC-27A remains
+`有引用`/not AC-VERIFIED.
+
 ### Reconciliation (daily)
 
 ```sql

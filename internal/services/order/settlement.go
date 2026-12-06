@@ -10,6 +10,7 @@ import (
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/db"
+	"gin-kratos-gorm/internal/platform/metrics"
 )
 
 // Refund state is orthogonal to the lifecycle. It gates new shipments and
@@ -93,6 +94,36 @@ func groupIsClosed(group *fulfillmentGroup) bool {
 		return true
 	}
 	return group.PermitState == permitConsumed && group.PreShipAdmission
+}
+
+// ac27aNeedsAdmissionAlert reports the AC-27A IF case: a group is still
+// unshipped and not cancelled, its permit is CONSUMED, but the Order-owned
+// refund admission is not a valid PRE_SHIP_REVOKED (missing, PENDING_REMOTE,
+// REVIEW_REQUIRED, POST_SHIP_ALLOWED, state != result, or unverifiable). The
+// group must stay open; the read path emits an alert signal. The departure and
+// cancellation guards win, so a SHIPPED/RECEIVED/CANCELLED group is not an
+// admission alert.
+func ac27aNeedsAdmissionAlert(group *fulfillmentGroup) bool {
+	if group == nil {
+		return false
+	}
+	if group.Status == "CANCELLED" || group.Status == "SHIPPED" || group.Status == "RECEIVED" {
+		return false
+	}
+	return group.PermitState == permitConsumed && !group.PreShipAdmission
+}
+
+// observeAC27AAdmissionAlerts increments the AC-27A alert counter for each
+// group that needs attention. It is called on the order read path, where the
+// closure predicate is actually evaluated; it never closes a group or writes an
+// admission. The counter is intentionally an observation counter: any increase
+// means the read model saw a CONSUMED group without a valid PRE.
+func observeAC27AAdmissionAlerts(groups []*fulfillmentGroup) {
+	for _, group := range groups {
+		if ac27aNeedsAdmissionAlert(group) {
+			metrics.OrderAC27AConsumedWithoutValidPRE.Inc()
+		}
+	}
 }
 
 // effectiveGroupStatus is the read-model status shown to BFFs/UI. The persisted

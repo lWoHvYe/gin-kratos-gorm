@@ -101,6 +101,15 @@ var (
 		Help: "Age of the oldest non-terminal refund case in seconds.",
 	})
 
+	// OrderAC27AConsumedWithoutValidPRE is the AC-27A alert signal: the order
+	// read model saw a CONSUMED shipping permit whose group refund admission is
+	// not a valid PRE_SHIP_REVOKED (result=state=PRE_SHIP_REVOKED), so the group
+	// must stay open. Stable alert: MallAC27AConsumedWithoutValidPRE.
+	OrderAC27AConsumedWithoutValidPRE = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "mall_order_ac27a_consumed_without_valid_pre_total",
+		Help: "Order reads where a CONSUMED permit had no valid PRE_SHIP_REVOKED admission (AC-27A).",
+	})
+
 	// ReconciliationDiffs is the last daily reconciliation run's diff count by
 	// service/equation (ADR-0005 §11.2). Despite the _total suffix, it is a
 	// gauge: a clean run must reset the series to 0 so the alert can clear.
@@ -315,5 +324,6 @@ func init() {
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,
 		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,
 		RefundReviewBacklog, RefundReviewOldestSeconds,
+		OrderAC27AConsumedWithoutValidPRE,
 		LegacyPaymentResolutionBacklog, LegacyPaymentResolutionOldestSeconds)
 }

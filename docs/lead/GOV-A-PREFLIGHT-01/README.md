@@ -91,3 +91,16 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 - [ ] B 正常独立审查；每个 blocker 标 `author_preventable` + `prevention_mechanism`；不改变裁决。
 - [ ] Human 记录：turns、time-to-first-code、B 首轮 blocker、yes/no/uncertain、rework、escaped。
 - [ ] 2 个 change 后复盘：改善则进入阶段 2；否则停用。
+
+## 10. 阶段 1 结果（2026-12-06）
+
+| change | risk | 结果 | 说明 |
+|---|---|---|---|
+| `AC27A-ALERT-01` | R2 | **SCOPED-PASS**（0 blocker） | N5（AC 状态措辞）为 `author_preventable=yes`，已修；N1 promtool / N2 DB 测试为环境性 NOT RUN |
+| `PAY-C7C8-01` | R3（test-only，N5 认为应 R2） | **FAIL**（B1 open） | B2（只读断言写端口）已修；B1 = C7 row/C8 DB 测试未执行；selector 已修，待 MySQL/CI green |
+
+### 发现
+
+- A-Preflight 首轮没有发现“新增测试未被 CI selector 选中”（B1）和“只读 AC 只查 DB、未断言写端口”（B2）；两项已写回 `author-verification.md` 第 4.1 节第 9/10 问。
+- R3 对 test-only diff 属过分类；风险锁定未降级，后续同类 test-only change 应按 R2 处理。
+- 阶段 1 暂不推广到 6 个样本，也不写入 AGENTS/review-task；先完成 R3 的 DB/CI 证据门并复盘。

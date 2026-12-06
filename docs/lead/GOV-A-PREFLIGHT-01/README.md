@@ -120,6 +120,8 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 
 ## 11. 阶段 2 进度（2026-12-06）
 
+> 阶段 2 复盘：[STAGE2-RETRO.md](STAGE2-RETRO.md)（2026-12-06）。
+
 | sample | change | 类型 | 结果 | 说明 |
 |---|---|---|---|---|
 | 1 | `PAY-S3S4-01` | R2 test-only | **PASS**（0 blocker） | SPEC-0015 S3/S4 settlement 负例；真实 MySQL PASS；B first-pass 1/1 |

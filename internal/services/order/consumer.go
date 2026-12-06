@@ -105,6 +105,7 @@ func (s *Service) applyShipmentStatusGroup(ctx context.Context, orderNo, groupNo
 		}
 		updated := false
 		lateClosed := false
+		alreadyAtTarget := false
 		err = db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
 			before, err := loadFulfillmentGroupsTx(ctx, tx, orderNo)
 			if err != nil {
@@ -113,6 +114,7 @@ func (s *Service) applyShipmentStatusGroup(ctx context.Context, orderNo, groupNo
 			for _, group := range before {
 				if group.GroupNo == groupNo {
 					lateClosed = lateShipmentReopensClosedGroup(group, target)
+					alreadyAtTarget = group.Status == groupStatus
 					break
 				}
 			}
@@ -143,7 +145,7 @@ func (s *Service) applyShipmentStatusGroup(ctx context.Context, orderNo, groupNo
 			// group RECEIVED and let the read model show it, but do not skip the
 			// persistent lifecycle from ALLOCATED/PAID straight to COMPLETED;
 			// the late-shipment alert is emitted after commit.
-			if lateClosed && orderTarget == statusCompleted && rankStatus(record.Status) < rankStatus(statusShipped) {
+			if (lateClosed || alreadyAtTarget) && orderTarget == statusCompleted && rankStatus(record.Status) < rankStatus(statusShipped) {
 				return nil
 			}
 			allowed := false

@@ -134,6 +134,16 @@ func TestAC27ALateShipmentReopensClosedGroup(t *testing.T) {
 	if result != refundResultPre || state != refundResultPre {
 		t.Fatalf("PRE row changed: %s/%s", result, state)
 	}
+
+	// AC-27A duplicate/replayed event is idempotent: the group is already
+	// RECEIVED and S1 is intentionally ALLOCATED, so the second call must return
+	// nil without another counter increment or a transition error.
+	if err := svc.applyShipmentStatusGroup(context.Background(), orderNo, "G1", statusCompleted, statusShipped); err != nil {
+		t.Fatalf("duplicate received event: %v", err)
+	}
+	if dup := lateShipmentCounterValue(t); dup != after {
+		t.Fatalf("duplicate received counter = %v, want %v", dup, after)
+	}
 }
 
 func lateShipmentCounterValue(t *testing.T) float64 {
@@ -224,5 +234,15 @@ func TestAC27ALateReceivedReopensClosedGroup(t *testing.T) {
 	}
 	if result != refundResultPre || state != refundResultPre {
 		t.Fatalf("PRE row changed: %s/%s", result, state)
+	}
+
+	// AC-27A duplicate/replayed event is idempotent: the group is already
+	// RECEIVED and S1 is intentionally ALLOCATED, so the second call must return
+	// nil without another counter increment or a transition error.
+	if err := svc.applyShipmentStatusGroup(context.Background(), orderNo, "G1", statusCompleted, statusShipped); err != nil {
+		t.Fatalf("duplicate received event: %v", err)
+	}
+	if dup := lateShipmentCounterValue(t); dup != after {
+		t.Fatalf("duplicate received counter = %v, want %v", dup, after)
 	}
 }

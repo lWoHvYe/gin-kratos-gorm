@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v3.1.0
+# 审查任务书（review-task）v3.2.0
 
-> 2026-12-06 v3.1.0（MINOR：B 输入包/审查顺序）。人类 2026-12-06 指示调整（GOV-EXEC-BINDING-01）；低于宪法 v7.0.0 与 AGENTS v6.1.0。
+> 2026-12-07 v3.2.0（MINOR：B 诊断字段 `author_preventable`/`prevention_mechanism`；不改变 blocker、轮次、AC、Release）。人类 2026-12-07 指示补齐（GOV-AUTHOR-QUALITY-02）；低于宪法 v7.0.0 与 AGENTS v6.1.0。
 ## 0. 任务书
 
 ```text
@@ -33,6 +33,7 @@ B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、out
 ## 3. 审查
 
 - **顺序**：1 Outcome（先自建状态模型，diff 是否完成调用方可见结果）→ 2 Contract（Spec/ADR/AC/INV）→ 3 Implementation（逻辑/状态迁移/遗漏）→ 4 Verification（测试是否证明行为；命令/退出码/未覆盖）→ 5 Boundary（越界/半接线/静默降级/遗留）。先写自己的判断，再看 A 的 checks 摘要。
+- B 时间优先用于语义/状态所有权/边界/测试假绿/兼容/回滚；可复跑关键检查，不重复 A 已提供且风险相称的全部命令。
 - 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见且由**非作者**确认；**R3 高风险另查 `baseline_impact/stop_conditions/AC→check`**；Gate 使用处查 writer/ALLOW/BLOCK。
 - 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC 状态由审查者写。
 - **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。
@@ -45,6 +46,7 @@ B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、out
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。
 - 2 次 FAIL 人类一 turn 裁决：继续/缩范围/放弃/重开；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
 - blocker 标 `fact|design|implementation`；design→Spec/ADR/人类，implementation→代码，fact→当前 change；复审：失败项/diff/相邻状态；不扩无关文本；仅症状不算关闭。
+- 诊断字段（可选，不改变裁决）：`author_preventable: yes|no|uncertain` + `prevention_mechanism: command|test_design|contract_trace|diff_review|cold_read|unknown`。`yes` 必须指出 A 漏掉的检查/AC/命令；无证据用 `uncertain`，不猜。该字段只用于根因分析，不改变 blocker 是否成立、轮次、AC 状态或 Release。
 ## 5. AC/Release
 
 - AC 状态/检查引用按宪法/AGENTS；只有审查者写；无 check ref 不能“已验证”；check ref 失效降级。
@@ -56,7 +58,7 @@ change_id/级别/阶段/风险层/base/head/审查者
 裁决: PASS|SCOPED-PASS|FAIL; 轮次: n/上限; release_status: NOT RELEASE
 review_scope: ...
 outcome: done|partial|not_started
-blocker: B1 ...（文件:行号 + 关闭判据 + must-fix-now|follow-up）
+blocker: B1 ...（文件:行号 + 关闭判据 + must-fix-now|follow-up + author_preventable + prevention_mechanism）
 非阻断: N1 ...; AC 位移: ...; 未覆盖: ...
 ```
 ## 7. 禁止

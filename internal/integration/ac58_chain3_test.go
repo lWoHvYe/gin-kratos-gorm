@@ -165,15 +165,15 @@ func TestAC58FourServiceDisputeToRefund(t *testing.T) {
 	var refunds int
 	var refundAmount int64
 	var refundStatus string
-	if err := paymentDB.QueryRow(`SELECT COUNT(*), COALESCE(MAX(amount_cent),0)
+	if err := paymentDB.QueryRow(`SELECT COUNT(*), COALESCE(SUM(amount_cent),0)
 		FROM refunds WHERE payment_no = 'PAY-CHAIN3'`).Scan(&refunds, &refundAmount); err != nil {
 		t.Fatal(err)
 	}
-	if refunds == 0 {
-		t.Fatal("payment refund row missing")
+	if refunds != 1 {
+		t.Fatalf("payment refund rows = %d, want exactly 1", refunds)
 	}
 	if refundAmount != 1000 {
-		t.Fatalf("payment refund amount = %d, want 1000", refundAmount)
+		t.Fatalf("payment refund total = %d, want 1000", refundAmount)
 	}
 	if err := paymentDB.QueryRow(`SELECT status FROM refunds
 		WHERE payment_no = 'PAY-CHAIN3' ORDER BY id DESC LIMIT 1`).Scan(&refundStatus); err != nil {
@@ -183,6 +183,15 @@ func TestAC58FourServiceDisputeToRefund(t *testing.T) {
 	// is the place that becomes REFUNDED/PARTIALLY_REFUNDED.
 	if refundStatus != "SUCCEEDED" {
 		t.Fatalf("payment refund status = %q, want SUCCEEDED", refundStatus)
+	}
+	var intentStatus string
+	var intentRefunded int64
+	if err := paymentDB.QueryRow(`SELECT status, refunded_cent FROM payment_intents
+		WHERE payment_no = 'PAY-CHAIN3'`).Scan(&intentStatus, &intentRefunded); err != nil {
+		t.Fatal(err)
+	}
+	if intentStatus != "REFUNDED" || intentRefunded != 1000 {
+		t.Fatalf("payment intent = %s/%d, want REFUNDED/1000", intentStatus, intentRefunded)
 	}
 
 	// Fulfillment: dispute terminal status and receipt fact kept.

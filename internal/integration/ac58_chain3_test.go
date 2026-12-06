@@ -161,16 +161,39 @@ func TestAC58FourServiceDisputeToRefund(t *testing.T) {
 		t.Fatalf("admission = %q, want POST_SHIP_ALLOWED", admission)
 	}
 
-	// Payment: refund fact.
+	// Payment: refund fact, amount and terminal status.
 	var refunds int
-	if err := paymentDB.QueryRow(`SELECT COUNT(*) FROM refunds WHERE payment_no = 'PAY-CHAIN3'`).Scan(&refunds); err != nil {
+	var refundAmount int64
+	var refundStatus string
+	if err := paymentDB.QueryRow(`SELECT COUNT(*), COALESCE(MAX(amount_cent),0)
+		FROM refunds WHERE payment_no = 'PAY-CHAIN3'`).Scan(&refunds, &refundAmount); err != nil {
 		t.Fatal(err)
 	}
 	if refunds == 0 {
 		t.Fatal("payment refund row missing")
 	}
+	if refundAmount != 1000 {
+		t.Fatalf("payment refund amount = %d, want 1000", refundAmount)
+	}
+	if err := paymentDB.QueryRow(`SELECT status FROM refunds
+		WHERE payment_no = 'PAY-CHAIN3' ORDER BY id DESC LIMIT 1`).Scan(&refundStatus); err != nil {
+		t.Fatal(err)
+	}
+	// Payment's refund row terminal status is SUCCEEDED; the intent aggregate
+	// is the place that becomes REFUNDED/PARTIALLY_REFUNDED.
+	if refundStatus != "SUCCEEDED" {
+		t.Fatalf("payment refund status = %q, want SUCCEEDED", refundStatus)
+	}
 
-	// Fulfillment: receipt fact kept.
+	// Fulfillment: dispute terminal status and receipt fact kept.
+	var disputeStatus string
+	if err := fulfillmentDB.QueryRow(`SELECT status FROM delivery_disputes
+		WHERE shipment_no = 'SHIP-CHAIN3' ORDER BY id DESC LIMIT 1`).Scan(&disputeStatus); err != nil {
+		t.Fatal(err)
+	}
+	if disputeStatus != "RESOLVED_UPHELD" {
+		t.Fatalf("dispute status = %q, want RESOLVED_UPHELD", disputeStatus)
+	}
 	var receipts int
 	var shipmentStatus string
 	if err := fulfillmentDB.QueryRow(`SELECT COUNT(*) FROM shipment_receipts WHERE shipment_no = 'SHIP-CHAIN3'`).Scan(&receipts); err != nil {

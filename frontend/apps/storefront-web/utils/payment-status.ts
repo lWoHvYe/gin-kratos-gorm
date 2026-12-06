@@ -7,6 +7,7 @@ export interface PaymentPollOptions {
   timeoutMs?: number
   now?: () => number
   sleep?: (ms: number) => Promise<void>
+  signal?: AbortSignal
 }
 
 export const PAYMENT_POLL_INTERVAL_MS = 1200
@@ -36,7 +37,9 @@ export async function pollOrderUntilPaymentSettled<T extends PaymentStatusOrder>
   const deadline = now() + Math.max(0, timeoutMs)
   let order = await load()
   while (isPaymentPending(order.status) && now() < deadline) {
+    if (options.signal?.aborted) return order
     await sleep(intervalMs)
+    if (options.signal?.aborted) return order
     order = await load()
   }
   return order

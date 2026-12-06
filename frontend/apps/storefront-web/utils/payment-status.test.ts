@@ -52,6 +52,22 @@ describe('payment status polling', () => {
     expect(calls).toBe(4)
   })
 
+  it('stops polling when the caller aborts', async () => {
+    const controller = new AbortController()
+    let calls = 0
+    const result = await pollOrderUntilPaymentSettled(
+      async () => { calls += 1; return { status: 'PENDING_PAYMENT' } },
+      {
+        timeoutMs: 10_000,
+        signal: controller.signal,
+        now: () => 0,
+        sleep: async () => { controller.abort() },
+      },
+    )
+    expect(result.status).toBe('PENDING_PAYMENT')
+    expect(calls).toBe(1)
+  })
+
   it('propagates a load failure instead of inventing a state', async () => {
     await expect(pollOrderUntilPaymentSettled(async () => {
       throw new Error('network')

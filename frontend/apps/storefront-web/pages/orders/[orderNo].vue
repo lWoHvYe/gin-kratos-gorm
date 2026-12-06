@@ -14,6 +14,8 @@ const message = ref('')
 const paymentSyncing = ref(false)
 const paymentTimedOut = ref(false)
 const paymentPollRequested = computed(() => route.query.pay === '1')
+const paymentPollAbort = new AbortController()
+onBeforeUnmount(() => paymentPollAbort.abort())
 
 async function loadOrder(): Promise<Order> {
   return await request<Order>(`/api/v1/orders/${orderNo}`)
@@ -24,7 +26,7 @@ async function syncPaymentStatus(): Promise<void> {
   paymentSyncing.value = true
   paymentTimedOut.value = false
   try {
-    const final = await pollOrderUntilPaymentSettled(loadOrder)
+    const final = await pollOrderUntilPaymentSettled(loadOrder, { signal: paymentPollAbort.signal })
     order.value = final
     if (isPaymentPending(final.status)) paymentTimedOut.value = true
   } catch (err) {
@@ -131,7 +133,7 @@ function formatUnix(unix?: number): string {
       <div class="order-head"><span class="mono">{{ order.order_no }}</span><van-tag type="primary">{{ order.status }}</van-tag><van-tag v-if="order.shipment_status" type="success">{{ order.shipment_status }}</van-tag></div>
       <div class="muted">{{ new Date(order.created_at_unix * 1000).toLocaleString() }}</div>
       <div v-if="paymentSyncing" class="notice">支付确认中，正在同步订单状态…</div>
-      <div v-else-if="paymentTimedOut" class="notice">支付已提交，状态同步可能延迟；请稍后刷新页面确认。</div>
+      <div v-else-if="paymentTimedOut && isPaymentPending(order.status)" class="notice">支付状态同步可能延迟；请稍后刷新页面确认。</div>
       <h3>商品</h3>
       <div v-for="item in order.items" :key="item.sku_id" class="line"><span>{{ item.name }} × {{ item.quantity }}</span><span>¥{{ (((item.price_cent ?? 0) * item.quantity - (item.discount_cent ?? 0)) / 100).toFixed(2) }}</span></div>
       <div class="totals">

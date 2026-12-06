@@ -166,3 +166,4 @@
 - B 在 blocker 上临时标 `author_preventable: yes|no|uncertain` + `prevention_mechanism`，用于诊断，不改变裁决。
 - `yes` 必须能指出 A 漏掉的检查/AC/命令；`uncertain` 是默认，不猜。
 - 指标与停止条件见 [`GOV-A-PREFLIGHT-01`](../lead/GOV-A-PREFLIGHT-01/README.md)。
+- 完整设计见 [`GOV-AUTHOR-QUALITY-01`](../lead/GOV-AUTHOR-QUALITY-01/README.md)。

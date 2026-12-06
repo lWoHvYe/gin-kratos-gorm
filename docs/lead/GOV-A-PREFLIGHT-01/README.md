@@ -76,9 +76,18 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 - 阶段 2 后：人类决定写入 AGENTS/review-task，或只保留 guide，或停用。
 - 未决定前，不把 A-Preflight 写成硬门；`A-VERIFY` 不构成 PASS/Release 证据。
 
-## 8. 对 `GOV-AUTHOR-QUALITY-01` proposal 的审查（2026-12-06）
+## 8. 对 [GOV-AUTHOR-QUALITY-01](../GOV-AUTHOR-QUALITY-01/README.md) proposal 的审查（2026-12-06）
 
 - 结论：三份材料中最完整，适合作为 full design；不直接采用，先并入本 pilot。
 - 采用：AC→实现→check 的“证明什么/未证明什么”、测试真实性八问、HEAD/SKIP/NOT RUN 绑定、`author_preventable`+`prevention_mechanism`、根因硬化优先级、2→6 分阶段试点。
 - 阻塞：版本建议与当前工作树已占用的 v6.1.0/v3.1.0 冲突（并入当前未提交变更可沿用；独立变更需升 v6.2.0/v3.2.0）；位于 retired 的 `docs/convert`；强制准入与 pilot 顺序矛盾；A-VERIFY 模板过长；6 个样本与 2 个样本未统一；plan/tasks 改动与当前工作树重复；B 复跑边界和 AC 状态边界需写死。
 - 行动：本 pilot 先吸收采用项；AGENTS/review-task 仍不写入，待 pilot 结果后再决定是否升级到 v6.2.0/v3.2.0。
+
+## 9. 阶段 1 执行清单
+
+- [ ] 选定 1 个 R2 + 1 个 R3（真实代码/测试；不制造样本）。
+- [ ] A 在 plan 写 `outcome/done_when/scope/verification`；不新增重复的 `verification_profile`。
+- [ ] A 按 `author-verification.md` 做 preflight；`A-VERIFY.md` 放 `.tmp/review/<change_id>/`。
+- [ ] B 正常独立审查；每个 blocker 标 `author_preventable` + `prevention_mechanism`；不改变裁决。
+- [ ] Human 记录：turns、time-to-first-code、B 首轮 blocker、yes/no/uncertain、rework、escaped。
+- [ ] 2 个 change 后复盘：改善则进入阶段 2；否则停用。

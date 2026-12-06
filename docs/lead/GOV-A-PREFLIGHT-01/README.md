@@ -96,8 +96,8 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 
 | change | risk | 结果 | 说明 |
 |---|---|---|---|
-| `AC27A-ALERT-01` | R2 | **SCOPED-PASS**（0 blocker） | B first-pass 1/1；N5（AC 状态措辞）为 `author_preventable=yes`，已修；N1 promtool / N2 DB 测试为环境性 NOT RUN |
-| `PAY-C7C8-01` | R3（test-only，N5 认为应 R2） | **SCOPED-PASS**（0 blocker） | 首轮 FAIL；B2（只读断言写端口）修复，B1（DB 测试未执行）在 506bbfc 用真实 MySQL 全 PASS 后关闭；1 个 fix commit |
+| `AC27A-ALERT-01` | R2 | **PASS**（0 blocker） | B first-pass 1/1；N5（AC 状态措辞）为 `author_preventable=yes`，已修；N1 promtool SUCCESS、N2 DB 读路径测试 PASS |
+| `PAY-C7C8-01` | R3（test-only，N5 认为应 R2） | **SCOPED-PASS**（0 blocker） | 首轮 FAIL；B2（只读断言写端口）修复，B1（DB 测试未执行）在 506bbfc 用真实 MySQL 全 PASS 后关闭；1 个 fix commit；AC-C7/C8 已在 558aa43 落盘为已验证 |
 
 ### 发现
 

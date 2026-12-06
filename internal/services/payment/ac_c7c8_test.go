@@ -60,7 +60,8 @@ func TestAC_C7OutboxFields(t *testing.T) {
 func TestAC_C8GetIntentAndVerifyPaymentReadOnly(t *testing.T) {
 	db := paymentTestDB(t)
 	seedPaymentIntent(t, db, "PAY-C8", "ORD-C8", statusSucceeded, 1000, 1000, 0)
-	svc := New(db, &ac43OrderPort{order: &pb.Order{OrderNo: "ORD-C8", QuoteId: "Q-C8"}}, "", nil)
+	port := &ac43OrderPort{order: &pb.Order{OrderNo: "ORD-C8", QuoteId: "Q-C8"}}
+	svc := New(db, port, "", nil)
 	ctx := context.Background()
 
 	before := c8Snapshot(t, db)
@@ -79,6 +80,12 @@ func TestAC_C8GetIntentAndVerifyPaymentReadOnly(t *testing.T) {
 	}
 	if verify.GetIntentStatus() != statusSucceeded {
 		t.Fatalf("VerifyPayment intent status = %s, want %s", verify.GetIntentStatus(), statusSucceeded)
+	}
+	if port.markPaidCalls != 0 {
+		t.Fatalf("VerifyPayment called MarkPaid %d times, want 0", port.markPaidCalls)
+	}
+	if port.tccQueryCalls != 1 {
+		t.Fatalf("VerifyPayment TCC queries = %d, want 1", port.tccQueryCalls)
 	}
 	after := c8Snapshot(t, db)
 	if after != before {

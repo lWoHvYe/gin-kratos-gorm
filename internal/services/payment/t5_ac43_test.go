@@ -20,6 +20,7 @@ type ac43OrderPort struct {
 	order         *pb.Order
 	failMarkPaid  bool
 	markPaidCalls int
+	tccQueryCalls int
 	lastPaidCent  int64
 	markPaidErr   error
 }
@@ -62,6 +63,7 @@ func (f *ac43OrderPort) CancelOrder(_ context.Context, _ *pb.CancelOrderRequest,
 }
 
 func (f *ac43OrderPort) TccQueryMarkPaid(context.Context, *pb.TccPaymentRequest, ...grpc.CallOption) (*pb.TccQueryReply, error) {
+	f.tccQueryCalls++
 	return &pb.TccQueryReply{}, nil
 }
 

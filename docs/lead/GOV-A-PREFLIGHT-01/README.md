@@ -125,7 +125,7 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 | 1 | `PAY-S3S4-01` | R2 test-only | **PASS**（0 blocker） | SPEC-0015 S3/S4 settlement 负例；真实 MySQL PASS；B first-pass 1/1 |
 | 2 | `AC27A-LATE-01` | R2 | **SCOPED-PASS**（0 blocker） | 迟到 SHIPPED/RECEIVED 重开+告警；B1（RECEIVED 回滚/DLQ）、N5（重复 received）、N6（测试清晰度）关闭；N1–N4 follow-up |
 | 3 | `STORE-PAYSYNC-01` | R2 | **SCOPED-PASS**（0 blocker） | checkout→订单详情 PENDING 轮询；N1 卸载取消/N3 中性文案/N5 残留提示关闭；N2/N4 follow-up；E2E NOT RUN |
-| 4 | `PAY-AC58-CHAIN-05` | R3 cross-service | **SCOPED-PASS**（0 blocker） | CHAIN-03 4 服务 harness 补 refunds COUNT/SUM/status、intent 聚合、dispute 终态；N1/N2 关闭；N3–N6 follow-up；AC-58 仍有引用 |
+| 4 | `PAY-AC58-CHAIN-05` | R3 cross-service | **SCOPED-PASS**（0 blocker） | CHAIN-03 4 服务 harness 补 refunds COUNT/SUM/status、intent 聚合、dispute 终态；N1/N2 关闭、N3 证据行已同步；N4–N6 follow-up；AC-58 仍有引用 |
 | 5 | 待选 | R3 code-only | — | 需真实工作项；无则跳过，不制造样本 |
 | 6 | 待选 | R3 high-risk | — | 候选：AC-50-FIX-01；需 ADR addendum；无真实变更则延后 |
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { isPaymentPending, pollOrderUntilPaymentSettled } from '~/utils/payment-status'
+
 interface Item { sku_id: number; name: string; price_cent: number; quantity: number; discount_cent: number; warehouse_id?: number; group_no?: string }
 interface FulfillmentGroup { group_no: string; warehouse_id: number; freight_cent: number; status: string; refund_state?: string }
 interface OrderGroupAction { group_no: string; action: string }
@@ -9,6 +11,30 @@ const route = useRoute()
 const orderNo = String(route.params.orderNo)
 const { request, token } = useApi()
 const message = ref('')
+const paymentSyncing = ref(false)
+const paymentTimedOut = ref(false)
+const paymentPollRequested = computed(() => route.query.pay === '1')
+
+async function loadOrder(): Promise<Order> {
+  return await request<Order>(`/api/v1/orders/${orderNo}`)
+}
+
+async function syncPaymentStatus(): Promise<void> {
+  if (!paymentPollRequested.value || !order.value || !isPaymentPending(order.value.status)) return
+  paymentSyncing.value = true
+  paymentTimedOut.value = false
+  try {
+    const final = await pollOrderUntilPaymentSettled(loadOrder)
+    order.value = final
+    if (isPaymentPending(final.status)) paymentTimedOut.value = true
+  } catch (err) {
+    message.value = err instanceof Error ? err.message : '支付状态同步失败'
+  } finally {
+    paymentSyncing.value = false
+  }
+}
+
+onMounted(syncPaymentStatus)
 const { data: order, pending, refresh } = await useAsyncData(`order-${orderNo}`, async () => {
   if (!token.value) return null
   return await request<Order>(`/api/v1/orders/${orderNo}`)
@@ -104,6 +130,8 @@ function formatUnix(unix?: number): string {
     <div v-else class="panel">
       <div class="order-head"><span class="mono">{{ order.order_no }}</span><van-tag type="primary">{{ order.status }}</van-tag><van-tag v-if="order.shipment_status" type="success">{{ order.shipment_status }}</van-tag></div>
       <div class="muted">{{ new Date(order.created_at_unix * 1000).toLocaleString() }}</div>
+      <div v-if="paymentSyncing" class="notice">支付确认中，正在同步订单状态…</div>
+      <div v-else-if="paymentTimedOut" class="notice">支付已提交，状态同步可能延迟；请稍后刷新页面确认。</div>
       <h3>商品</h3>
       <div v-for="item in order.items" :key="item.sku_id" class="line"><span>{{ item.name }} × {{ item.quantity }}</span><span>¥{{ (((item.price_cent ?? 0) * item.quantity - (item.discount_cent ?? 0)) / 100).toFixed(2) }}</span></div>
       <div class="totals">
@@ -180,4 +208,5 @@ h3 { font-size:16px; margin:18px 0 8px; }
 .group-head { display:flex; gap:10px; align-items:center; }
 .group-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .state { padding:40px; text-align:center; color:var(--mall-muted); }
+.notice { margin-top:10px; padding:10px 12px; border-radius:10px; background:#fff7ed; color:#9a3412; font-size:13px; }
 </style>

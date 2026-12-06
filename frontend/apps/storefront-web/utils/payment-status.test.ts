@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { isPaymentPending, pollOrderUntilPaymentSettled } from './payment-status'
+
+describe('payment status polling', () => {
+  it('recognises only PENDING_PAYMENT as pending', () => {
+    expect(isPaymentPending('PENDING_PAYMENT')).toBe(true)
+    expect(isPaymentPending('PAID')).toBe(false)
+    expect(isPaymentPending('ALLOCATED')).toBe(false)
+    expect(isPaymentPending(undefined)).toBe(false)
+  })
+
+  it('does not poll an already settled order', async () => {
+    let calls = 0
+    const result = await pollOrderUntilPaymentSettled(async () => {
+      calls += 1
+      return { status: 'PAID' }
+    })
+    expect(result.status).toBe('PAID')
+    expect(calls).toBe(1)
+  })
+
+  it('stops as soon as the order leaves PENDING_PAYMENT', async () => {
+    const statuses = ['PENDING_PAYMENT', 'PENDING_PAYMENT', 'PAID']
+    let calls = 0
+    let now = 0
+    const result = await pollOrderUntilPaymentSettled(
+      async () => ({ status: statuses[Math.min(calls++, statuses.length - 1)] }),
+      {
+        intervalMs: 100,
+        timeoutMs: 1000,
+        now: () => now,
+        sleep: async (ms) => { now += ms },
+      },
+    )
+    expect(result.status).toBe('PAID')
+    expect(calls).toBe(3)
+  })
+
+  it('returns the last pending order on timeout without claiming success', async () => {
+    let calls = 0
+    let now = 0
+    const result = await pollOrderUntilPaymentSettled(
+      async () => { calls += 1; return { status: 'PENDING_PAYMENT' } },
+      {
+        intervalMs: 100,
+        timeoutMs: 250,
+        now: () => now,
+        sleep: async (ms) => { now += ms },
+      },
+    )
+    expect(result.status).toBe('PENDING_PAYMENT')
+    expect(calls).toBe(4)
+  })
+
+  it('propagates a load failure instead of inventing a state', async () => {
+    await expect(pollOrderUntilPaymentSettled(async () => {
+      throw new Error('network')
+    })).rejects.toThrow('network')
+  })
+})

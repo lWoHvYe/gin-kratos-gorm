@@ -63,7 +63,9 @@ async function place(): Promise<void> {
       if (status !== 404) throw err
     }
     clientRequestId.value = newRequestId()
-    await router.push('/orders')
+    // Payment can settle asynchronously (channel callback/MarkPaid). Open the
+    // order detail with pay=1 so it can poll and explain a short sync window.
+    await router.push(`/orders/${encodeURIComponent(placed.order.order_no)}?pay=1`)
   } catch (err) { message.value = err instanceof Error ? err.message : '下单失败' } finally { loading.value = false }
 }
 </script>

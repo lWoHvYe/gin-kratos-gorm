@@ -117,3 +117,25 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 | `author_preventable` | 1 yes（N5） | 1 yes（B2）；1 uncertain（B1） |
 | rework | 1 docs fix | 1 fix commit |
 | escaped defects | n/a（未合入/Release） | n/a（未合入/Release） |
+
+## 11. 阶段 2 进度（2026-12-06）
+
+| sample | change | 类型 | 结果 | 说明 |
+|---|---|---|---|---|
+| 1 | `PAY-S3S4-01` | R2 test-only | **PASS**（0 blocker） | SPEC-0015 S3/S4 settlement 负例；真实 MySQL PASS；B first-pass 1/1 |
+| 2 | 待选 | R2 single-service / bugfix | — | 需真实工作项 |
+| 3 | 待选 | R3 code-only | — | 需真实工作项 |
+| 4 | 待选 | R3 cross-service/state machine | — | 候选：AC-58 CHAIN-03 |
+| 5 | 待选 | R3 high-risk | — | 候选：AC-50-FIX-01；无真实变更则延后 |
+
+### 阶段 2 发现
+
+- `PAY-S3S4-01` 暴露既有 CI 缺陷：`go.yml` 的 `TEST_MYSQL_DSN` 用 `mall_outbox_test`，`scripts/test-dsn.sh` 只接受 `/mall_integration_test`，CI 的 `make test-integration` 实际无法启动。已由独立修复 `f12dfda` 改为 `mall_integration_test`，并用派生 payment DSN 复跑 C7/C8/S3/S4 全 PASS。
+- 该缺陷不属于 A 的 preflight 漏检（既有基础设施问题），但说明“测试被 selector 选中”仍不足以保证 CI 能跑；后续 sample 需同时验证 `test-dsn.sh` 链路。
+- AC-S3/S4 仍为 `有引用`；B 建议补 check ref 并更新 §7 S2/S4，不升级为已验证（只覆盖 dup/cancel，mismatch/取消失败窗口未覆盖）。
+
+### 下一候选（需真实工作项，不制造样本）
+
+- R2：P3-13 AC-27A 迟到 shipment 告警/端到端；P2-7 frontend 支付状态同步。
+- R3 cross-service：`PAY-AC58-CHAIN-03`（4 服务 harness；需 evidence/review 收口）。
+- R3 high-risk：`AC-50-FIX-01`（需 ADR addendum + 写路径修复）；P1-7 生产 cutover 当前未就绪。

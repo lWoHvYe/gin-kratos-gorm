@@ -82,6 +82,19 @@
 4. **检查收敛**：观察第 9–13 问是否真的减少下一轮 B 的可预防 blocker；若没有，删减而不是继续加。
 5. **不新增样本**：等真实 R3 code-only/high-risk 工作项；`AC-50-FIX-01` 需 ADR addendum 后再开。
 
-## 7. 结论
+## 7. 下一步执行结果（2026-12-06）
+
+| 项 | 结果 |
+|---|---|
+| AC-S3/S4 check ref/§7 文案 | 已由 `reviewer-s3s4` 同步（`44a526e`）；状态仍 `有引用` |
+| AC-58 证据行 | 已同步 CHAIN-05（`1bd5ee3`）；状态仍 `有引用` |
+| 完整 `make test-integration` | **PASS**（outbox/consumer/AI/seckill/inventory/order/payment/aftersales/fulfillment/catalog/pricing + AC-58 race；AC-58 `8.5s`） |
+| promtool CI | 已加入 `go.yml` 固定步骤（`1cd5d01`），本地 `SUCCESS` |
+| frontend Playwright | **NOT RUN**（无完整 storefront+backend 栈） |
+| test-only 风险层 | 复盘约定后续按 R2；未改 AGENTS |
+
+本地集成环境说明：`redis-unicorn` 需要密码，首次 integration 在 AI 段报 `NOAUTH`；改用无密码 disposable Redis（`6380`）后全绿。CI 使用无密码 Redis，不受影响。
+
+## 8. 结论
 
 A-Preflight 的方向是对的，闭环也已经跑通；但当前证据只支持“继续试点 + 收敛检查”，不支持“写入 AGENTS 硬门”。下一阶段应优先做 AC/CI 收尾和真实高风险样本，而不是继续堆规则。

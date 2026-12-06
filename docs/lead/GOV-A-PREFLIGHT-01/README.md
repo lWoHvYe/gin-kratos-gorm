@@ -139,6 +139,7 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 - AC-S3/S4 仍为 `有引用`；B 建议补 check ref 并更新 §7 S2/S4，不升级为已验证（只覆盖 dup/cancel，mismatch/取消失败窗口未覆盖）。
 - `AC27A-LATE-01` 暴露 A-Preflight 首轮只测 SHIPPED、未测 RECEIVED 和重复投递；已新增 `author-verification.md` 第 11 问（事件/状态双向且幂等），并把 RECEIVED/duplicate 测试补进 change。
 - `PAY-AC58-CHAIN-05` 暴露断言质量问题：`MAX`+latest-row 不能证明单行/总额，且未断言 intent 聚合；已改为 `COUNT=1 + SUM=1000` 并补 `payment_intents REFUNDED/1000`。同时确认 Payment 行状态是 `SUCCEEDED`、intent 才是 `REFUNDED`。
+- 阶段 2 收尾：AC-S3/S4 check ref/§7 与 AC-58 证据行已同步（状态均未升级）；完整 `make test-integration` 在真实 MySQL/NATS/无密码 Redis 上 PASS；promtool 已加入 Go CI；frontend Playwright 仍 NOT RUN。
 
 ### 下一候选（需真实工作项，不制造样本）
 

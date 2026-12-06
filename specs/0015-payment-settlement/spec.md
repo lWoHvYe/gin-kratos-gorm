@@ -38,8 +38,8 @@
 |---|---|---|---|---|---|
 | AC-S1 | settlement claim/finish/lease/attempts | test | `settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-S2 | MarkPaid 失败重试/永久失败 | test | `t5_ac43_test.go`；`settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case | test | `payment/refund_orchestrator_guard_test.go`（correction fact）；settlement-specific 负例仍缺 | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case | test | `payment/refund_orchestrator_guard_test.go`（cancel fact）；旧 ac47 断言待切换 | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case | test | `payment/refund_orchestrator_guard_test.go`（correction fact）；`payment/ac_s3s4_test.go` TestAC_S3DuplicateSettlementWritesCorrectionOnly（settlement dup 负例） | 有引用 | reviewer-refund-domain 2026-12-04；reviewer-s3s4 2026-12-06 |
+| AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case | test | `payment/refund_orchestrator_guard_test.go`（cancel fact）；`payment/ac_s3s4_test.go` TestAC_S4D11CancelWritesCorrectionOnly（D11 cancel 负例） | 有引用 | reviewer-refund-domain 2026-12-04；reviewer-s3s4 2026-12-06 |
 | AC-S5 | TCC seckill skip/fallback/失败映射 | test | `tcc_behavior_test.go`（seckill 跳过 pricing；regular 走 pricing；mapOrderError 映射） | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-S6 | 旧 refund consumer 退役、无 Payment 直退 | arch/test | `scripts/check-refund-writers.sh`；`TestPaymentOldRefundAPIsDisabled`；`TestRunRefundConsumerFlagOnDoesNotSubscribe` | 有引用 | reviewer-refund-domain 2026-12-04 |
 
@@ -71,9 +71,9 @@
 | # | 缺口 | owner/expiry |
 |---|---|---|
 | S1 | TCC MarkPaid/seckill skip/fallback 无行为测试 | lead/2026-12-31 |
-| S2 | S3/S4 的 settlement-specific 负例仍缺；旧 ac47 断言需切换 | lead/2026-12-31 |
+| S2 | dup/cancel settlement-specific 负例已由 ac_s3s4_test.go 补；worker-level mismatch、D11 取消失败/阈值窗口仍缺；旧 ac47 legacy flag-off 测试保留 | lead/2026-12-31 |
 | S3 | D11 阈值/取消失败窗口证据有限 | lead/2026-12-31 |
-| S4 | 旧 consumer/cutover 已实现；旧 ac47 断言与目标相反，测试待切 | lead/2026-12-31 |
+| S4 | 旧 consumer/cutover 已实现；新 orchestrator-on 测试 ac_s3s4_test.go 即目标；旧 ac47 legacy flag-off 测试保留 | lead/2026-12-31 |
 
 ## 8. ADR
 

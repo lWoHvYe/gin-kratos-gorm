@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0（2026-12-03 human；code implemented 2026-12-04；REFUND-IMPLEMENT-01 SCOPED-PASS；AC 状态 reviewer 已写：C1–C8 有引用）** |
+| status | **approved 1.0（2026-12-03 human；code implemented 2026-12-04；REFUND-IMPLEMENT-01 SCOPED-PASS；AC 状态 reviewer 已写：C1–C6 有引用；C7/C8 已验证）** |
 | owner | lead |
 | version/base | v0.2 / code `e5a0de0`；Spec HEAD `e5a0de0`；2026-12-04 refund executor delta |
 | scope | Payment 的 intent、channel callback、read APIs、succeeded/failed outbox；settlement task 只创建，生命周期见 0015；退款见 0016 |
@@ -42,8 +42,8 @@
 | AC-C4 | 成功 callback 建 settlement task + outbox | test | `ac44_test.go`；`settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-C5 | GetPaymentByOrder 聚合/排除 non-effective；cutover 后 refunded 以 `payment_refunds` 为准，旧 intent 投影只读 | test | `settlement_integration_test.go`；`refund_executor_test.go`；`ac39_mismatch_test.go`（旧直退 refs，cutover 后需重验） | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-C6 | ListOrderIntents 返回全部状态 | test | `list_order_intents_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-C7 | succeeded/failed outbox 字段集 | test | `service_test.go`（TestPaymentEvent，部分字段；全字段测试仍缺） | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-C8 | GetIntent/VerifyPayment 只读 | test | `service_test.go`（仅空参数；行为测试仍缺） | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC-C7 | succeeded/failed outbox 字段集 | test | `ac_c7c8_test.go`（TestAC_C7OutboxFields + TestAC_C7OutboxRowFields，succeeded/failed 全字段与持久化 outbox row） | 已验证 | reviewer-c7c8 2026-12-06 |
+| AC-C8 | GetIntent/VerifyPayment 只读 | test | `ac_c7c8_test.go`（TestAC_C8GetIntentAndVerifyPaymentReadOnly，DB 快照 + Order 写端口断言） | 已验证 | reviewer-c7c8 2026-12-06 |
 
 ## 4. 所有权
 
@@ -74,7 +74,7 @@
 |---|---|---|
 | C1 | ~~`CreateIntent` 幂等/并发无直接测试；AC-C1 仅覆盖必填/金额~~ **已关闭 2026-12-05（`PAY-IDEM-EVIDENCE-01`）**：`payment_idempotency_test.go` 覆盖幂等/并发/channel 区分 | — |
 | C2 | ~~异 payment event_id 冲突无测试（AC-C2 部分）~~ **已关闭 2026-12-05（`PAY-IDEM-EVIDENCE-01`）**：`payment_idempotency_test.go` 覆盖冲突且 0 settle/outbox 副作用 | — |
-| C3 | GetIntent/VerifyPayment 行为测试仍缺（AC-C8）；AC-C7 全字段仍缺 | lead/2026-12-31 |
+| C3 | ~~GetIntent/VerifyPayment 行为测试仍缺（AC-C8）；AC-C7 全字段仍缺~~ **已关闭 2026-12-06（PAY-C7C8-01）**：`ac_c7c8_test.go` 覆盖 C7 unit + 持久化 outbox row、C8 GetIntent/VerifyPayment DB 只读（真实 MySQL PASS） | — |
 | C4 | `orders==nil` 测试模式跳过 Order 校验；生产 cmd 必注入 | lead/2026-12-31 |
 | C5 | dev/mock secret 可空；非 dev 已强制 | lead/2026-12-31 |
 

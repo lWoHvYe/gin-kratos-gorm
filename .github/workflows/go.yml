@@ -118,7 +118,7 @@ jobs:
 
       - name: Integration tests (MySQL, NATS, Redis)
         env:
-          TEST_MYSQL_DSN: root:root@tcp(127.0.0.1:3306)/mall_outbox_test?parseTime=true
+          TEST_MYSQL_DSN: root:root@tcp(127.0.0.1:3306)/mall_integration_test?parseTime=true&loc=UTC
           TEST_NATS_URL: nats://127.0.0.1:4222
           TEST_REDIS_ADDR: 127.0.0.1:6379
         run: make test-integration

@@ -234,7 +234,7 @@ ambient-recover:
 	./scripts/ambient-recover.sh
 
 test-integration:
-	@test -n "$$TEST_MYSQL_DSN" || (echo "set TEST_MYSQL_DSN, e.g. root:root@tcp(127.0.0.1:3306)/mall_outbox_test?parseTime=true" >&2; exit 1)
+	@test -n "$$TEST_MYSQL_DSN" || (echo "set TEST_MYSQL_DSN, e.g. root:root@tcp(127.0.0.1:3306)/mall_integration_test?parseTime=true&loc=UTC" >&2; exit 1)
 	@echo ">> outbox lease + relay (MySQL, NATS)"
 	TEST_NATS_URL=$${TEST_NATS_URL:-nats://127.0.0.1:4222} \
 		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" outbox)" \

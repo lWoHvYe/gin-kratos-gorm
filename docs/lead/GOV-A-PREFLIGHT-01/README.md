@@ -124,14 +124,16 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 |---|---|---|---|---|
 | 1 | `PAY-S3S4-01` | R2 test-only | **PASS**（0 blocker） | SPEC-0015 S3/S4 settlement 负例；真实 MySQL PASS；B first-pass 1/1 |
 | 2 | `AC27A-LATE-01` | R2 | **SCOPED-PASS**（0 blocker） | 迟到 SHIPPED/RECEIVED 重开+告警；B1（RECEIVED 回滚/DLQ）、N5（重复 received）、N6（测试清晰度）关闭；N1–N4 follow-up |
-| 3 | 待选 | R2 single-service / bugfix | — | 需真实工作项 |
-| 4 | 待选 | R3 code-only | — | 需真实工作项 |
-| 5 | 待选 | R3 cross-service/state machine | — | 候选：AC-58 CHAIN-03 |
-| 6 | 待选 | R3 high-risk | — | 候选：AC-50-FIX-01；无真实变更则延后 |
+| 3 | `STORE-PAYSYNC-01` | R2 | **SCOPED-PASS**（0 blocker） | checkout→订单详情 PENDING 轮询；N1 卸载取消/N3 中性文案/N5 残留提示关闭；N2/N4 follow-up；E2E NOT RUN |
+| 4 | 待选 | R2 single-service / bugfix | — | 需真实工作项；P2-7 售后创建 UI 已有，支付同步已补 |
+| 5 | 待选 | R3 code-only | — | 需真实工作项 |
+| 6 | 待选 | R3 cross-service/state machine | — | 候选：AC-58 CHAIN-03 |
+| 7 | 待选 | R3 high-risk | — | 候选：AC-50-FIX-01；无真实变更则延后 |
 
 ### 阶段 2 发现
 
 - `PAY-S3S4-01` 暴露既有 CI 缺陷：`go.yml` 的 `TEST_MYSQL_DSN` 用 `mall_outbox_test`，`scripts/test-dsn.sh` 只接受 `/mall_integration_test`，CI 的 `make test-integration` 实际无法启动。已由独立修复 `f12dfda` 改为 `mall_integration_test`，并用派生 payment DSN 复跑 C7/C8/S3/S4 全 PASS。
+- `STORE-PAYSYNC-01` 暴露 A-Preflight 首轮未覆盖“卸载取消/超时文案/残留提示”；已修 N1/N3/N5，并在 `author-verification.md` 新增第 12 问（异步 UI 停止条件与中性文案）。
 - 该缺陷不属于 A 的 preflight 漏检（既有基础设施问题），但说明“测试被 selector 选中”仍不足以保证 CI 能跑；后续 sample 需同时验证 `test-dsn.sh` 链路。
 - AC-S3/S4 仍为 `有引用`；B 建议补 check ref 并更新 §7 S2/S4，不升级为已验证（只覆盖 dup/cancel，mismatch/取消失败窗口未覆盖）。
 - `AC27A-LATE-01` 暴露 A-Preflight 首轮只测 SHIPPED、未测 RECEIVED 和重复投递；已新增 `author-verification.md` 第 11 问（事件/状态双向且幂等），并把 RECEIVED/duplicate 测试补进 change。

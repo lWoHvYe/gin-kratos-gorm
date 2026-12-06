@@ -96,11 +96,24 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 
 | change | risk | 结果 | 说明 |
 |---|---|---|---|
-| `AC27A-ALERT-01` | R2 | **SCOPED-PASS**（0 blocker） | N5（AC 状态措辞）为 `author_preventable=yes`，已修；N1 promtool / N2 DB 测试为环境性 NOT RUN |
-| `PAY-C7C8-01` | R3（test-only，N5 认为应 R2） | **FAIL**（B1 open） | B2（只读断言写端口）已修；B1 = C7 row/C8 DB 测试未执行；selector 已修，待 MySQL/CI green |
+| `AC27A-ALERT-01` | R2 | **SCOPED-PASS**（0 blocker） | B first-pass 1/1；N5（AC 状态措辞）为 `author_preventable=yes`，已修；N1 promtool / N2 DB 测试为环境性 NOT RUN |
+| `PAY-C7C8-01` | R3（test-only，N5 认为应 R2） | **SCOPED-PASS**（0 blocker） | 首轮 FAIL；B2（只读断言写端口）修复，B1（DB 测试未执行）在 506bbfc 用真实 MySQL 全 PASS 后关闭；1 个 fix commit |
 
 ### 发现
 
 - A-Preflight 首轮没有发现“新增测试未被 CI selector 选中”（B1）和“只读 AC 只查 DB、未断言写端口”（B2）；两项已写回 `author-verification.md` 第 4.1 节第 9/10 问。
+- B 的修复验证是有效的：R3 首轮 FAIL 后，B1/B2 均关闭，说明“独立审查→修复→复验”闭环成立；但这也说明 A 首轮交付仍漏了两个本可预防项。
 - R3 对 test-only diff 属过分类；风险锁定未降级，后续同类 test-only change 应按 R2 处理。
-- 阶段 1 暂不推广到 6 个样本，也不写入 AGENTS/review-task；先完成 R3 的 DB/CI 证据门并复盘。
+- 阶段 1 两个 change 均为 SCOPED-PASS，但样本小；暂不推广到 6 个样本，也不写入 AGENTS/review-task。阶段 2（6 个样本）需人类另行批准。
+
+### 阶段 1 指标（观察值，不是统计结论）
+
+| 指标 | R2 | R3 |
+|---|---|---|
+| time-to-first-code | 1 turn | 1 turn |
+| A-Preflight cost | ~1 turn | ~1 turn |
+| B first-pass | 1/1 | 0/1（修复后 SCOPED-PASS） |
+| B blockers | 0 | 2（B1/B2 均关闭） |
+| `author_preventable` | 1 yes（N5） | 1 yes（B2）；1 uncertain（B1） |
+| rework | 1 docs fix | 1 fix commit |
+| escaped defects | n/a（未合入/Release） | n/a（未合入/Release） |

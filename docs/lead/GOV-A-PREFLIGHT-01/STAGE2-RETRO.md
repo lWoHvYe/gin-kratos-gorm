@@ -89,7 +89,7 @@
 | `GOV-AUTHOR-QUALITY-02` | `review-task v3.2.0` 增加 B 诊断字段与 B 时间优先说明；B **PASS**，0 blocker；人类 2026-12-07 决定提前接入 |
 | `ALERT-CI-01` | 新上下文冷读 + B 使用新字段；**SCOPED-PASS**，0 blocker；冷读发现 6 项，修复 4 项（独立 Alerts workflow、REQUIRE_PROMTOOL fail-closed、v2.54.1、路径隔离/只读挂载） |
 | 覆盖缺口 | `alerts_test.yml` 仍只 firing-test 9/15 条规则；6 条列为 follow-up，文档不再声称全量覆盖 |
-| 结论 | 冷读机制有效；B 字段可用；仍缺真实 R3 high-risk 样本，A-Preflight 不升级为 AGENTS 硬门 |
+| 结论 | 冷读机制有效；B 字段可用；**试点停在 5 个样本**；仍缺真实 R3 high-risk，A-Preflight 不升级为 AGENTS 硬门 |
 
 ## 7. 下一步执行结果（2026-12-06）
 
@@ -106,4 +106,4 @@
 
 ## 8. 结论
 
-A-Preflight 的方向是对的，闭环也已经跑通；但当前证据只支持“继续试点 + 收敛检查”，不支持“写入 AGENTS 硬门”。下一阶段应优先做 AC/CI 收尾和真实高风险样本，而不是继续堆规则。
+A-Preflight 的方向是对的，闭环也已经跑通；但当前证据不支持“写入 AGENTS 硬门”。**2026-12-07 决定：试点停在 5 个样本，不开展第 6 个 high-risk 样本；A-Preflight 保持非规范 guide，`review-task v3.2.0` 只保留 B 诊断字段。** AC-50-FIX-01 已收口；AC-27 仍 `有引用`。

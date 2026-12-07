@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | 提案/试点；未写入 AGENTS/review-task；待 2 个真实 change |
+| 状态 | **PILOT PAUSED（2026-12-07）**：5 个真实样本；未写入 AGENTS/review-task；A-Preflight 仅保留为非规范 guide；`review-task v3.2.0` 仅含 B 诊断字段 |
 | 触发 | 2026-12-06 第二轮治理分析：A 的交付前质量控制缺口 |
 | base | GOV-EXEC-BINDING-01 工作树（0dc9b27 + 执行层修改） |
 | 范围 | [`docs/guides/author-verification.md`](../../guides/author-verification.md) + 本记录 |
@@ -129,7 +129,14 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 | 3 | `STORE-PAYSYNC-01` | R2 | **SCOPED-PASS**（0 blocker） | checkout→订单详情 PENDING 轮询；N1 卸载取消/N3 中性文案/N5 残留提示关闭；N2/N4 follow-up；E2E NOT RUN |
 | 4 | `PAY-AC58-CHAIN-05` | R3 cross-service | **SCOPED-PASS**（0 blocker） | CHAIN-03 4 服务 harness 补 refunds COUNT/SUM/status、intent 聚合、dispute 终态；N1/N2 关闭、N3 证据行已同步；N4–N6 follow-up；AC-58 仍有引用 |
 | 5 | `ALERT-CI-01` | R2 CI/test-only | **SCOPED-PASS**（0 blocker） | 冷读发现 promtool 重复/脚本 false-green/9-of-15/版本 skew/整套 Go CI；已修 4 项，6 条 firing 覆盖 follow-up；B 使用 v3.2.0 字段 |
-| 6 | 待选 | R3 high-risk | — | 候选：AC-50-FIX-01；需 ADR addendum；无真实变更则延后 |
+| 6 | —（不开展） | R3 high-risk | — | 无真实 high-risk 工作项；不制造样本；AC-50-FIX-01 已实质关闭，不适合当新样本 |
+
+### 阶段 2 最终决定（2026-12-07）
+
+- **停在 5 个样本，不开展第 6 个 high-risk 样本**：没有真实、就绪的高风险工作项；不为凑数制造样本。
+- **A-Preflight 不写入 AGENTS/review-task 的准入条款**；guide 保留为非规范方法，`review-task v3.2.0` 只保留 B 诊断字段。
+- **AC-50-FIX-01 已收口**：2026-11-29 实质关闭，本次同步 §16.2/§16.3/§16.4 与 ADR 过时 guard 文字；AC-27 仍 `有引用`，其余三前置仍开。
+- 重新评估条件：出现真实 R3 high-risk，且先有 ADR/契约；否则不推广。
 
 ### 阶段 2 发现
 

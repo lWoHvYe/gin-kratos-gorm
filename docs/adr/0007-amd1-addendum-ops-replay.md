@@ -46,6 +46,8 @@
 | `TccCancelMarkPaid` 是既有 TCC 补偿入口：REFUNDING 时重跑 `applyTccCompensation` → `admitTccBatch` → `payTccBatch`；`admitTccBatch` 可续 ADMITTING 批 | `internal/services/order/tcc.go:177-360`；`tcc_admission.go:48-60` |
 | 现有 runbook 已有 REVIEW 查询/re-arm SQL，但无 executable 入口、无 abandon、无 DLQ 重放 | `docs/ops.md:829-936` |
 
+> **实现注（2026-12-07，非规范；取代第 1 节 `ensureRefundTaskTx` 行）**：自 `3885969`（`AC27-TASK-GUARD-01`；R3 PASS `975d18f`）起，`ensureRefundTaskTx` 不再把 `FAILED_PERMANENT` 的 task 重置为 `PENDING`，而是返回 `REFUND_TASK_TERMINAL` 并要求新 `refund_id`；explicit `Refund` RPC 与 shortage 路径随之回滚。`0007-amd1-addendum-ops-manual.md` §4.1/§8 的“无代码 guard”文字已于 2026-12-07 按此更新；本 ADR 其余历史/规范内容不变，不改任何契约。
+
 ## 2. 契约要求（必须满足）
 
 - **AC-61**（`:322`）：退款任务永久失败/准入冲突/预留释放失败 → 告警 + 按 `payment_no/refund_id/after_sale_no/batch_id` 的人工重放入口；用户侧“处理中”。

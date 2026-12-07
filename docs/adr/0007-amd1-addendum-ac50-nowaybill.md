@@ -458,7 +458,7 @@ message CancelIfCreatedReply {
 - AC-27A 第 6 条“其他（含结果缺失/不可核验）→ 未关闭”天然覆盖 `REVIEW_REQUIRED`；SPEC-0001 `0001:645` 注仍写“`result` 只允许 PRE/POST”，PO v1.11 §11 item 4 已登记“更严格且更晚批准者为准”并承诺下次升版同步（D-3）。
 - 本 amendment **不修改** AC-27A 文本（SPEC 归 PO）、**不实现** AC-27A 第 5/6 条读模型（归 R0.3-R1c）。
 - **存量 PRE 不因本修复自动合法**：§8 一次性审计未完成前，AC-27A 第 5 条不得对无法证明来源的 PRE 组标已关闭/AC-VERIFIED。
-- 在 `AC-50-FIX-01` 关闭前，AC-27 不得 AC-VERIFIED（`0001:874`）。
+- `AC-50-FIX-01` 已于 2026-11-29 关闭（SPEC-0002 AC-50 已验证）；AC-27 仍不得 AC-VERIFIED，因 `AC-27-NOWB-01`/`AC-27-LIVE-01`/`AC-27A-STATE-01` 未关闭（`0001:874`）。
 
 ### 6.2 TCC `result=PENDING_REMOTE` 的既有偏差（M-4）
 
@@ -841,7 +841,7 @@ REVIEW_REQUIRED：组未关闭；commitment RESERVED；占位 outbox 保留；0 
 | AC-50（v1.11 `0002:222-245`） | 直接修复整组 + 部分 | 整组无运单 → `REFUND_ADMISSION_CONFLICT` + `REVIEW_REQUIRED`；部分三分；不写 PRE/不打款/不释放 |
 | **AC-69..72**（`0002:446-491`） | **新增核心** | 取值/持久化/幂等（AC-69）、产生条件（AC-70）、TCC `MANUAL_HOLD`（AC-71）、可见性/SLA/对账（AC-72）；本 change 实现后端，AC-72 用户可见/入口另立 |
 | AC-27A（`0001:615-645`） | 前提保证，不改文本 | 新写 PRE 只来自 A3 合法分支；REVIEW/PENDING 不关闭；存量审计前不得关闭/AC-VERIFIED；读模型归 R0.3-R1c |
-| AC-27（`0001:592-613`） | 收口前提 | `AC-50-FIX-01` 未关闭前 AC-27 不得 AC-VERIFIED（`0001:874`） |
+| AC-27（`0001:592-613`） | 收口前提 | `AC-50-FIX-01` 已于 2026-11-29 关闭（SPEC-0002 AC-50 已验证）；AC-27 仍不得 AC-VERIFIED（`AC-27-NOWB-01`/`AC-27-LIVE-01`/`AC-27A-STATE-01` 未关闭；`0001:874`） |
 | AC-62（v1.11 `0002:326`） | 约束 | REVIEW 不得自动释放；只有 AC-62/D-24 授权放弃才有 `FAILED_PERMANENT`/释放；释放不恢复 permit、不关闭组 |
 | AC-48（`0002:200-206`） | 非回归 | permit `CONSUMED` 不同 `shipment_no` 仍拒绝；取消后不得复活 |
 | AC-51/AC-65（v1.11） | 非回归 | TCC 共用映射；REVIEW → `MANUAL_HOLD`，不得进入 `ADMITTED/PAYING`；不得早失败 |
@@ -894,7 +894,7 @@ REVIEW_REQUIRED：组未关闭；commitment RESERVED；占位 outbox 保留；0 
 ### 15.3 交付证据（实施时，不属本文件）
 
 - 精确 base/head；`go test`/`-race`/真实 MySQL 日志；`【测试范围】`/`【未覆盖范围】`；受影响 AC 行由 Reviewer 更新；O1/O2/O3/O4b/O4c/O4d/O7 的“REVIEW/PARTIAL、0 终态、0 退款命令、0 释放”断言；F1“无行不建行”；O1b 经 `TccCancelMarkPaid` + `MANUAL_HOLD`；O11b/O11c；O16 re-arm；**O19/O20/O20b/O21（B1/B2/B3）、O22（8 次不自动 FAILED）、O23（canonical 解析）**；O18 metrics；proto 生成 diff 仅注释；无迁移声明；**AC-72 分段证据**（后端段单独登记，用户可见/入口不冒充）。
-- **不**声称 AC-VERIFIED/Release/merge；`AC-27` 在 `AC-50-FIX-01`/`AC-27-NOWB-01`/`AC-27-LIVE-01` 关闭前保持 AC-REF；AC-69..72 在 Reviewer 绑定执行证据前保持 AC-REF。
+- **不**声称 AC-VERIFIED/Release/merge；`AC-50-FIX-01` 已于 2026-11-29 关闭（SPEC-0002 AC-50 已验证）；`AC-27` 在 `AC-27-NOWB-01`/`AC-27-LIVE-01`/`AC-27A-STATE-01` 关闭前保持 AC-REF；AC-69..72 在 Reviewer 绑定执行证据前保持 AC-REF。
 
 ---
 

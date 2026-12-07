@@ -70,7 +70,7 @@
 - **Legacy 无 task/app**：拒绝 `NO_TERMINAL_CARRIER`；不新建行/不新建 `refund_applications`。
 - **审计**：变更单 + `owner_approval_ref`（SPEC-0002 owner 对 AC-62/D-24 的书面口径）+ `after_sale_logs`/Order 行 version+时间戳 + 结构化日志；`authorization_id` 与 `ticket` 分开。
 - **可见性**：admission 仍 REVIEW，计入 AC-72 backlog（负债未清）；abandon 不是已退款/已关闭/已释放。
-- **用户再次 Refund**：无代码 guard；显式新请求可能重开 task；必须按新的 §3/§4 评审，不得自动重试/自动关闭。
+- **用户再次 Refund**：自 `AC27-TASK-GUARD-01`（`3885969`；R3 PASS `975d18f`）起，`ensureRefundTaskTx` 返回 `REFUND_TASK_TERMINAL` 并要求新 `refund_id`；显式请求不再重开 `FAILED_PERMANENT` task，续办只能新 `refund_id`，不得自动重试/自动关闭。
 
 ### 4.2 Step 2 — AC-62/D-24 释放（另行动作）
 
@@ -131,7 +131,7 @@
 
 - **[假设]** ops/DBA 具备 disposable MySQL 8.4 + NATS 与生产受控写权限；变更单/双人流程可用。
 - **[假设]** Fulfillment 保留可核验 CANCELLED 证据；无记录按 abandon，不猜。
-- **[不确定]** 用户显式再次 `Refund` 可能重开 task（现状无代码 guard）；工单必须记录并重新评审。
+- **[已实现]** explicit `Refund` 被 guard 拒绝（`ensureRefundTaskTx` 返回 `REFUND_TASK_TERMINAL`）；续办要求新 `refund_id`（`AC27-TASK-GUARD-01`；`3885969`；R3 PASS `975d18f`）。
 - **[已实现]** AC-62/D-24 release 已实现并通过既有测试（`cmd/refund-commitment-release`）；本 ADR 不重开其语义。
 - **[风险]** 人工执行依赖 DBA 纪律；双人/命名账号/工单/Reviewer/drill 补偿；越权即停止。
 

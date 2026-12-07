@@ -642,7 +642,7 @@ Then 生命周期 ALLOCATED、履约投影 PARTIALLY_SHIPPED、G1 SHIPPED、G2 A
 - WHEN 组已关闭，THE SYSTEM SHALL 只把它从 S2 履约投影的“剩余组”中排除，并保留 `orders.status`
   的既有生命周期值；不得因关闭写入退款态。
 
-> **证据载体与前置缺陷（AC-27A 注，不是新 AC）**：组退款准入结果的唯一持久载体见 §16 V15-2（`order_refund_admissions.result`）；AC-27A 正文只使用业务事实。`result` 取值 `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED`/`REVIEW_REQUIRED`，未决时保持列默认 `PENDING_REMOTE`（非准入结果、非终态）；仅 `state = result` 且 `result ∈ {PRE_SHIP_REVOKED, POST_SHIP_ALLOWED}` 才是准入成功终态；`REVIEW_REQUIRED`（`state=PENDING_REMOTE`）是复核标记、非准入结果，永不参与关闭；`state=PENDING_REMOTE` 是中间态、不等同于 PRE。准入成功谓词以 SPEC-0002 v1.11 S20/AC-69 为准（更晚批准者，见 SPEC-0002 §11.6）。`CONSUMED+无运单` 的写路径规则与修复前置见 §16.2 `AC-50-FIX-01`；未修前 AC-27 不得 AC-VERIFIED；存量无法证明由 AC-50 合法分支写入的 PRE 按 §16.2 `AC-27-NOWB-01` 一次性审计，审计结论未出前台账不得把该组标为已关闭/AC-VERIFIED，读模型告警。
+> **证据载体与前置缺陷（AC-27A 注，不是新 AC）**：组退款准入结果的唯一持久载体见 §16 V15-2（`order_refund_admissions.result`）；AC-27A 正文只使用业务事实。`result` 取值 `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED`/`REVIEW_REQUIRED`，未决时保持列默认 `PENDING_REMOTE`（非准入结果、非终态）；仅 `state = result` 且 `result ∈ {PRE_SHIP_REVOKED, POST_SHIP_ALLOWED}` 才是准入成功终态；`REVIEW_REQUIRED`（`state=PENDING_REMOTE`）是复核标记、非准入结果，永不参与关闭；`state=PENDING_REMOTE` 是中间态、不等同于 PRE。准入成功谓词以 SPEC-0002 v1.11 S20/AC-69 为准（更晚批准者，见 SPEC-0002 §11.6）。`CONSUMED+无运单` 的写路径规则见 §16.2 `AC-50-FIX-01`（已于 2026-11-29 关闭；SPEC-0002 AC-50 已验证、`TestAC50*` 覆盖正金额/TCC/`system_zero`/legacy）；其余前置 `AC-27-NOWB-01`/`AC-27-LIVE-01`/`AC-27A-STATE-01` 未关闭前 AC-27 不得 AC-VERIFIED；存量无法证明由 AC-50 合法分支写入的 PRE 按 §16.2 `AC-27-NOWB-01` 一次性审计，审计结论未出前台账不得把该组标为已关闭/AC-VERIFIED，读模型告警。
 
 ### 知情与展示
 
@@ -865,7 +865,7 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 
 | ID | 事实/风险 | 阻断与终态 | owner | expiry |
 |---|---|---|---|---|
-| **AC-50-FIX-01** | `CONSUMED+无运单` 写路径把“无运单行”映射为 `CANCELLED`/PRE；零元路径 `decideZeroRefundResult` 同样；ADR §5.3 `CancelIfCreatedReply` 无“无运单”结果。**不变量**：`PRE_SHIP_REVOKED` 只能由 AC-50 合法未离仓分支写入；`CONSUMED+无运单` 必须返回 `REFUND_ADMISSION_CONFLICT`、不得写 PRE。 | **阻断**：不得写 PRE、不得据此关闭；AC-27 不得 AC-VERIFIED。**修复**：覆盖正金额/TCC/`system_zero`/legacy；ADR §5.3 先做 additive amendment；修复后按 AC-50 合法分支重放。 | Developer（Architect 先 amendment） | 2026-12-31 |
+| **AC-50-FIX-01** | `CONSUMED+无运单` 写路径把“无运单行”映射为 `CANCELLED`/PRE；零元路径 `decideZeroRefundResult` 同样；ADR §5.3 `CancelIfCreatedReply` 无“无运单”结果。**不变量**：`PRE_SHIP_REVOKED` 只能由 AC-50 合法未离仓分支写入；`CONSUMED+无运单` 必须返回 `REFUND_ADMISSION_CONFLICT`、不得写 PRE。 | **关闭（2026-11-29）**：SPEC-0002 AC-50 已验证；`TestAC50*` 覆盖正金额/TCC/`system_zero`/legacy；`docs/review-tracking.md` 2026-11-29（`AC-27-CLOSE-01`/`AC-50-FIX-01`）记录实质关闭。 | — | 2026-11-29 |
 | **AC-27-NOWB-01** | `CONSUMED+无运单` 人工核对无终态/owner | **阻断**：组保持未关闭；退款申请 `REFUND_ADMISSION_CONFLICT`；不写 PRE/不打款/不释放；其他组不受影响。**终态**：①由 Fulfillment 提供/修复 S6 运单取消证据，ops 凭 Fulfillment 授权核对（Order 不写运单），补齐后按 AC-50 合法分支重放→PRE→组关闭；②无法补齐→退款申请保持可重试并由人工队列持有；**人工放弃分两步**：①`NOWB abandon` 停止自动重试并记 `FAILED_PERMANENT`（有 task/application 时），admission 保持 `REVIEW_REQUIRED/PENDING_REMOTE`、承诺 `RESERVED`、许可原值、组保持未关闭（不新增状态字段）并告警，**不释放**、不打款、不恢复 permit，**且取得 SPEC-0002 owner 的 AC-62/D-24 书面口径**；**abandon 后禁止 re-arm**（application/task human-owned），续办只能 Step 2 释放 + 新 `refund_id`；②如需释放额度，按 AC-62/D-24 **另行授权**（只释放额度，不恢复 permit/不关闭组/不写 `DONE`）。不得把 abandon 当作 AC-62 release 或已退款。 | Developer（Order 数据核对）/ops（重放、跨服务数据）/Fulfillment（S6 证据） | 2026-12-31 |
 | **AC-27-LIVE-01** | `aftersale.completed` DLQ / AfterSales durable task 租约丢失导致 `PENDING_REMOTE` 永久不收敛 | **阻断**：保持未关闭并告警；提供 AC-61 人工重放入口。**终态**：重放收敛→PRE/关闭；重放仍冲突→转 `AC-27-NOWB-01` 人工队列，不得写 PRE/关闭/打款。 | ops（重放）/Developer（AfterSales durable task 重试） | 2026-12-31 |
 | **INV-44-MULTI-01** | 2 组订单当前不产生组级释放请求（`refund_release.go:182-186`）；Order 不可观测释放 | `[DEFERRED]` P1/manual 已知缺口；AC-27/27A PASS 不蕴含 INV-44 完成，不得用 Order fixture `RELEASED` 冒充；释放证据归 Inventory | Lead/Reviewer（台账） | 2026-12-31 |
@@ -880,12 +880,12 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 
 - **v1.6 字节绑定**：v1.6 为工作树 DRAFT，评审通过后单独 commit（`change_id`/`Actor`/`Reviewed-by`/`Tier` trailer）；Reviewer 记录精确 base/head/blob：**v1.6 base = `f7430f1:specs/0001-fulfillment-quantity-split/spec.md`（blob `dc0e950`，即 v1.5 正文 + `status: historical`/§17 历史表）**；v1.5 delta 的原始落盘为 `4215b3c:docs/specs/0001-fulfillment-quantity-split.md`（blob `d08bf87`），仅作 v1.5 审计引用，不作 v1.6 base。不得把 SPEC v1.6 与 ADR Amendment 3 之外的其他 actor 文档混在同一 change_id。
 - **SPEC-0002 同步**：本 Spec 不改 SPEC-0002；**AC-50 按 SPEC-0002 v1.11（含 AC-69…72/`REVIEW_REQUIRED`）执行**。0002 的 `v1.5`/`4215b3c` 引用与 §11.2“0001 v1.5 文本不变”需由 0002 下次升版同步到 v1.6（`SPEC-0002-REF-SYNC-01`，§16.2；不得原地改写 0002 已批准正文）。
-- **AC-27 收口前提**：`AC-50-FIX-01`、`AC-27-NOWB-01`、`AC-27-LIVE-01`、`AC-27A-STATE-01` 未关闭前，不得声称 AC-27 EARS-1/EARS-2 收敛，不得标 AC-VERIFIED；本 Spec 不声称 Release PASS/merge。
+- **AC-27 收口前提**：`AC-27-NOWB-01`、`AC-27-LIVE-01`、`AC-27A-STATE-01` 未关闭前，不得声称 AC-27 EARS-1/EARS-2 收敛，不得标 AC-VERIFIED；`AC-50-FIX-01` 已于 2026-11-29 关闭（SPEC-0002 AC-50 已验证；`TestAC50*`）；本 Spec 不声称 Release PASS/merge。
 
 ### 16.4 下游影响（声明，不代写）
 
 - Architect：ADR-0007 Amd1 Addendum R0.3 的 R-2（在退款完成投影中写 `orders.status`）与 v1.5 的读模型口径冲突，必须撤销/改写；R-1 的关闭谓词必须按 AC-27A 对齐（含 `CONSUMED+无运单` 写路径拆分）；R-4 的“pre-ship `REFUNDING` 关闭”由 AC-27A 正式授权，但不得把 `REFUNDING` 展示为退款完成；ADR Rev 2.3 §5.3 `CancelIfCreatedReply` 需先做 additive amendment，ADR r03 的 `Spec-Ref` 在 v1.5 生效后改为 v1.5。
-- Developer：在 `AC-50-FIX-01`、`AC-27-NOWB-01`、`AC-27-LIVE-01` 未关闭前，不得声称 AC-27 EARS-1/EARS-2 收敛；AC-50 修正覆盖正金额/TCC/`system_zero`/legacy，且需 Lead 拆独立 `change_id` 走 L2（跨 Fulfillment/Order，超 R0.3-R1c `allowed_paths`）。
+- Developer：在 `AC-27-NOWB-01`、`AC-27-LIVE-01` 未关闭前，不得声称 AC-27 EARS-1/EARS-2 收敛；`AC-50-FIX-01` 已于 2026-11-29 关闭（SPEC-0002 AC-50 已验证；AC-50 修正覆盖正金额/TCC/`system_zero`/legacy），不得据此把 AC-27 标 AC-VERIFIED。
 - Reviewer：AC-27/AC-27A 必须分别登记 `ac-coverage.tsv` 行与证据；AC-REF ≠ AC-VERIFIED；记录精确 base/head/blob。
 - SPEC-0002 owner：按 §16.2 `SPEC-0002-REF-SYNC-01` 在 0002 下次升版把 0001 引用指向 v1.6；AC-50 按 v1.11 执行。
 

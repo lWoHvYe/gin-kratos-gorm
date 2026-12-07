@@ -48,3 +48,9 @@
 | SPEC-0016 | refund-orchestrator | approved 1.0; SCOPED-PASS; AC 有引用/historical | [specs/0016-refund-orchestrator/spec.md](0016-refund-orchestrator/spec.md) | lead |
 
 | SPEC-0017 | pricing | approved 1.0 (2026-12-03; code pending) | [specs/0017-pricing/spec.md](0017-pricing/spec.md) | lead |
+
+## Order lifecycle backfill（as-is）
+
+| ID | Module | Status | Path | Owner |
+|---|---|---|---|---|
+| SPEC-0018 | order-lifecycle | approved v1.0.0（backfill；AC 有引用/未验证） | [specs/0018-order-lifecycle/spec.md](0018-order-lifecycle/spec.md) | lead |

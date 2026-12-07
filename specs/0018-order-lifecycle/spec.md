@@ -77,17 +77,17 @@ domain: order
 
 | AC | behavior | check type | check ref（拟） | status |
 |---|---|---|---|---|
-| AC-A1 | 下单请求校验/自动 client_request_id/ASCII/长度 | test | `order/service_test.go` `TestNormalizeCreateOrder`、`TestValidateCreateOrderInner`（receiver 上限未覆盖，gap #5） | 有引用 |
+| AC-A1 | 下单请求校验/自动 client_request_id/ASCII/长度 | test | `order/service_test.go` `TestNormalizeCreateOrder`（含 receiver 65/33/256 负例）、`TestValidateCreateOrderInner` | 有引用 |
 | AC-A2 | `(user_id, client_request_id)` 幂等；重复/并发返回同一订单 | test | -（无直接测试） | 未验证 |
 | AC-A3 | DTM saga branch 顺序/header/TTL；submit 失败返回 `UNAVAILABLE` 并释放 coupon/promotion | test | `scripts/e2e-phase15.sh`（仅 happy path） | 未验证 |
 | AC-A4 | 失败补偿只取消 `PENDING_PAYMENT`；已 PAID/CANCELLED 不反向 | test | -（无直接测试；PAID 守卫引 AC-46） | 未验证 |
 | AC-A5 | Inner 分支仅 branch 内、按 order_no 幂等、同 tx 写 order/items/groups/snapshot/status/outbox | test | -（e2e happy path 之外无直接测试） | 未验证 |
-| AC-A6 | `expire_at` 来源顺序（quote 未来到期 → now+15m → Inner 覆盖） | test | `order/service_test.go` `TestQuoteExpireAt` | 有引用 |
+| AC-A6 | `expire_at` 来源顺序（quote 未来到期 → now+15m → Inner 覆盖） | test | `order/service_test.go` `TestQuoteExpireAt`、`TestRecordFromInnerExpireAt` | 有引用 |
 | AC-B1 | 过期扫描条件/排序/LIMIT 100/每分钟 | test | -（无直接测试） | 未验证 |
 | AC-B2 | 过期取消走 AC-46；单次失败 warn/下一 tick 重试、整批不阻塞 | test | -（扫描触发无测试） | 未验证 |
-| AC-C1 | `available_actions` 按 status/refund_state 推导（含 REFUNDING/FULL 去 after-sale） | test | `settlement_integration_test.go` `TestAvailableActionsUseRefundState`（未断言 after-sale 去除，gap #6） | 有引用 |
-| AC-C2 | `group_actions` 按组 status/permit/refund 推导；revoked 不出动作 | test | `warehouse_quote_test.go` `TestMultiGroupActionsExposeTypedGroupActions`；`ac27_projection_negative_test.go`（ship 正例未覆盖，gap #7） | 有引用 |
-| AC-C3 | 单组无后缀；多组组级 `*_group:<no>`、订单级 pay/cancel 无后缀 | test | `warehouse_quote_test.go`（兼容矩阵不完整，gap #8） | 有引用 |
+| AC-C1 | `available_actions` 按 status/refund_state 推导（含 REFUNDING/FULL 去 after-sale） | test | `settlement_integration_test.go` `TestAvailableActionsUseRefundState`；`action_policy_test.go` `TestAvailableActionsRefundStateMatrix` | 有引用 |
+| AC-C2 | `group_actions` 按组 status/permit/refund 推导；revoked 不出动作 | test | `warehouse_quote_test.go` `TestMultiGroupActionsExposeTypedGroupActions`；`ac27_projection_negative_test.go`；`action_policy_test.go` `TestGroupActionsRequireOpenPermitAndNoFullRefund` | 有引用 |
+| AC-C3 | 单组无后缀；多组组级 `*_group:<no>`、订单级 pay/cancel 无后缀 | test | `warehouse_quote_test.go`；`action_policy_test.go` `TestActionCompatibilityProjection` | 有引用 |
 
 ## 5. 接口/事件
 
@@ -119,10 +119,10 @@ domain: order
 | 2 | A3/A4 saga 补偿/超时无测试 | lead/2026-12-31 |
 | 3 | A5 Inner barrier/幂等无直接测试 | lead/2026-12-31 |
 | 4 | B1/B2 过期扫描无测试 | lead/2026-12-31 |
-| 5 | A1 receiver 64/32/255 上限未断言 | lead/2026-12-31 |
-| 6 | C1 未断言 REFUNDING/FULL 去 after-sale | lead/2026-12-31 |
-| 7 | C2 ship 正例（开放 permit）未覆盖 | lead/2026-12-31 |
-| 8 | C3 单/多组兼容矩阵不完整 | lead/2026-12-31 |
+| 5 | ~~A1 receiver 64/32/255 上限未断言~~ **已关闭 2026-12-07（ORDER-SPEC-018-T1）** | closed |
+| 6 | ~~C1 未断言 REFUNDING/FULL 去 after-sale~~ **已关闭 2026-12-07（ORDER-SPEC-018-T1）** | closed |
+| 7 | ~~C2 ship 正例（开放 permit）未覆盖~~ **已关闭 2026-12-07（ORDER-SPEC-018-T1）** | closed |
+| 8 | ~~C3 单/多组兼容矩阵不完整~~ **已关闭 2026-12-07（ORDER-SPEC-018-T1）** | closed |
 | 9 | pricing 确认 worker、after-sale created 投影、`GetOrderStats`/admin 聚合不在本 Spec（另 Spec/后续） | lead/2026-12-31 |
 
 ## 9. ADR
@@ -131,7 +131,7 @@ domain: order
 
 ## 10. 回填置信度/未决
 
-- 高：A1（除 receiver 上限）、A6、C1/C2/C3 主干从代码+测试直接还原。
+- 高：A1、A6、C1/C2/C3 主干从代码+测试直接还原，批次 1 已补断言。
 - 中/未验证：A2/A3/A4/A5、B1/B2 无直接测试，行为来自代码阅读；需补测试后才能升 `有引用/已验证`。
 - 事实：没有专用 admin 过期扫描入口；admin 可走 `CancelOrder`。`GetOrderStats` 归 admin/统计后续，不在本 Spec。
 - 未决：CLOSED 仅作为 legacy ListOrders 过滤值、不由 Order 写入（已按此写）；如未来要写入需人类裁决/新 ADR。

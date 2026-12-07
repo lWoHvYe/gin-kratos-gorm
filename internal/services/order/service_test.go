@@ -132,6 +132,29 @@ func TestNormalizeCreateOrder(t *testing.T) {
 		t.Fatal("non ASCII client_request_id should be rejected")
 	}
 
+	atLimit := valid()
+	atLimit.ReceiverName = strings.Repeat("a", 64)
+	atLimit.ReceiverPhone = strings.Repeat("1", 32)
+	atLimit.ReceiverAddress = strings.Repeat("a", 255)
+	if _, err := normalizeCreateOrder(atLimit); err != nil {
+		t.Fatalf("receiver fields at their limits must be accepted: %v", err)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		field func(*pb.CreateOrderRequest)
+	}{
+		{"receiver_name", func(r *pb.CreateOrderRequest) { r.ReceiverName = strings.Repeat("a", 65) }},
+		{"receiver_phone", func(r *pb.CreateOrderRequest) { r.ReceiverPhone = strings.Repeat("1", 33) }},
+		{"receiver_address", func(r *pb.CreateOrderRequest) { r.ReceiverAddress = strings.Repeat("a", 256) }},
+	} {
+		tooLongReceiver := valid()
+		tc.field(tooLongReceiver)
+		if _, err := normalizeCreateOrder(tooLongReceiver); err == nil {
+			t.Fatalf("oversized %s should be rejected", tc.name)
+		}
+	}
+
 	generated, err := normalizeCreateOrder(func() *pb.CreateOrderRequest {
 		r := valid()
 		r.ClientRequestId = ""
@@ -336,5 +359,21 @@ func TestTccCancelDecision(t *testing.T) {
 				t.Fatalf("tccCancelDecision(%q, %d) = %v, want %v", tc.status, tc.paid, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestRecordFromInnerExpireAt(t *testing.T) {
+	ctx := context.Background()
+	fixed := time.Unix(2_000_000_000, 0)
+	rec := recordFromInner(ctx, &pb.CreateOrderInnerRequest{OrderNo: "ORD-EXPIRE", ExpireAtUnix: fixed.Unix()})
+	if !rec.ExpireAt.Equal(fixed) {
+		t.Fatalf("expire_at = %v, want the Inner override %v", rec.ExpireAt, fixed)
+	}
+
+	before := time.Now().Add(orderExpireWindow)
+	rec = recordFromInner(ctx, &pb.CreateOrderInnerRequest{OrderNo: "ORD-EXPIRE-DEFAULT"})
+	after := time.Now().Add(orderExpireWindow)
+	if rec.ExpireAt.Before(before.Add(-time.Second)) || rec.ExpireAt.After(after.Add(time.Second)) {
+		t.Fatalf("default expire_at = %v, want about now+%v", rec.ExpireAt, orderExpireWindow)
 	}
 }

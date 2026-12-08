@@ -1,12 +1,14 @@
 // Command refund-ops is the controlled operator entry for the refund review
-// queue and the REARM/ABANDON/RELEASE commands (ADR-0015 §11). It only calls
-// the Order RefundOpsService; it never writes Order/AfterSales tables directly.
-// The caller supplies a short-lived identity token.
+// queue and the REARM/ABANDON durable commands (ADR-0015 §11). RELEASE is not
+// wired yet; it lands with S4-2. It only calls the Order RefundOpsService; it
+// never writes Order/AfterSales tables directly. The caller supplies a
+// short-lived identity token via -token or REFUND_OPS_TOKEN.
 package main
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -34,7 +36,8 @@ func main() {
 	token := flag.String("token", env("REFUND_OPS_TOKEN", ""), "short-lived refund-ops identity token")
 	timeout := flag.Duration("timeout", 30*time.Second, "overall timeout")
 	flag.Parse()
-	if strings.TrimSpace(*token) == "" {
+	*token = strings.TrimSpace(*token)
+	if *token == "" {
 		fatal("-token (or REFUND_OPS_TOKEN) is required")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
@@ -45,6 +48,9 @@ func main() {
 	}
 	defer func() { _ = conn.Close() }()
 	if err := run(ctx, *token, flag.Args(), pb.NewRefundOpsServiceClient(conn), os.Stdout); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
 		fmt.Fprintln(os.Stderr, "refund-ops failed:", err)
 		os.Exit(1)
 	}
@@ -52,7 +58,7 @@ func main() {
 
 func run(ctx context.Context, token string, args []string, c client, out *os.File) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: refund-ops <queue|claim|request|approve|review|execute|retry> [flags]")
+		return fmt.Errorf("usage: refund-ops -token <token> <queue|claim|request|approve|review|execute|retry> [flags]")
 	}
 	switch args[0] {
 	case "queue":
@@ -82,7 +88,7 @@ func run(ctx context.Context, token string, args []string, c client, out *os.Fil
 		fs := flag.NewFlagSet("request", flag.ContinueOnError)
 		authorizationID := fs.String("authorization-id", "", "authorization id")
 		opID := fs.String("op-id", "", "operation id (idempotency key)")
-		action := fs.String("action", "", "REARM|ABANDON|RELEASE")
+		action := fs.String("action", "", "REARM|ABANDON (RELEASE arrives with S4-2)")
 		refundID := fs.String("refund-id", "", "refund_id")
 		orderNo := fs.String("order-no", "", "order_no")
 		groupNo := fs.String("group-no", "", "group_no")
@@ -96,6 +102,9 @@ func run(ctx context.Context, token string, args []string, c client, out *os.Fil
 		expires := fs.String("expires-at", "", "RFC3339 authorization expiry")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
+		}
+		if strings.EqualFold(strings.TrimSpace(*action), "RELEASE") {
+			return fmt.Errorf("RELEASE is not available until S4-2; use the legacy refund-commitment-release path")
 		}
 		reply, err := c.Request(ctx, &pb.RefundOpsRequestAction{
 			Token: token, AuthorizationId: *authorizationID, OpId: *opID, Action: *action,

@@ -15,6 +15,10 @@ type fakeClient struct {
 	queueReq   *pb.RefundOpsQueueRequest
 	requestReq *pb.RefundOpsRequestAction
 	executeReq *pb.RefundOpsExecuteRequest
+	claimReq   *pb.RefundOpsClaimRequest
+	approveReq *pb.RefundOpsApproveRequest
+	reviewReq  *pb.RefundOpsReviewRequest
+	retryReq   *pb.RefundOpsRetryRequest
 }
 
 func (f *fakeClient) Queue(_ context.Context, in *pb.RefundOpsQueueRequest, _ ...grpc.CallOption) (*pb.RefundOpsQueueReply, error) {
@@ -25,20 +29,24 @@ func (f *fakeClient) Request(_ context.Context, in *pb.RefundOpsRequestAction, _
 	f.requestReq = in
 	return &pb.RefundOpsActionReply{AuthorizationId: in.GetAuthorizationId(), State: "DRAFT"}, nil
 }
-func (f *fakeClient) Approve(context.Context, *pb.RefundOpsApproveRequest, ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
+func (f *fakeClient) Approve(_ context.Context, in *pb.RefundOpsApproveRequest, _ ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
+	f.approveReq = in
 	return &pb.RefundOpsActionReply{}, nil
 }
-func (f *fakeClient) Review(context.Context, *pb.RefundOpsReviewRequest, ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
+func (f *fakeClient) Review(_ context.Context, in *pb.RefundOpsReviewRequest, _ ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
+	f.reviewReq = in
 	return &pb.RefundOpsActionReply{}, nil
 }
-func (f *fakeClient) Claim(context.Context, *pb.RefundOpsClaimRequest, ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
+func (f *fakeClient) Claim(_ context.Context, in *pb.RefundOpsClaimRequest, _ ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
+	f.claimReq = in
 	return &pb.RefundOpsActionReply{}, nil
 }
 func (f *fakeClient) Execute(_ context.Context, in *pb.RefundOpsExecuteRequest, _ ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
 	f.executeReq = in
 	return &pb.RefundOpsActionReply{AuthorizationId: in.GetAuthorizationId(), State: "EXECUTING"}, nil
 }
-func (f *fakeClient) Retry(context.Context, *pb.RefundOpsRetryRequest, ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
+func (f *fakeClient) Retry(_ context.Context, in *pb.RefundOpsRetryRequest, _ ...grpc.CallOption) (*pb.RefundOpsActionReply, error) {
+	f.retryReq = in
 	return &pb.RefundOpsActionReply{}, nil
 }
 
@@ -89,5 +97,53 @@ func TestRunRequestCarriesD24Fields(t *testing.T) {
 	if req.GetAction() != "ABANDON" || req.GetOwnerApprovalRef() != "OWNER" ||
 		req.GetAmountCent() != 1000 || req.GetAfterSaleNo() != "REF-2" {
 		t.Fatalf("request = %+v", req)
+	}
+}
+
+func TestRunAllSubcommandsAndRequestFields(t *testing.T) {
+	_, fake := runForTest(t, "claim", "-refund-id", "REF-X", "-ticket", "RVW:REF-X")
+	if fake.claimReq.GetRefundId() != "REF-X" || fake.claimReq.GetTicket() != "RVW:REF-X" {
+		t.Fatalf("claim = %+v", fake.claimReq)
+	}
+	_, fake = runForTest(t, "approve", "-authorization-id", "AUTH-X")
+	if fake.approveReq.GetAuthorizationId() != "AUTH-X" {
+		t.Fatalf("approve = %+v", fake.approveReq)
+	}
+	_, fake = runForTest(t, "review", "-authorization-id", "AUTH-Y")
+	if fake.reviewReq.GetAuthorizationId() != "AUTH-Y" {
+		t.Fatalf("review = %+v", fake.reviewReq)
+	}
+	_, fake = runForTest(t, "retry", "-authorization-id", "AUTH-Z")
+	if fake.retryReq.GetAuthorizationId() != "AUTH-Z" {
+		t.Fatalf("retry = %+v", fake.retryReq)
+	}
+	_, fake = runForTest(t, "request",
+		"-authorization-id", "AUTH-F", "-op-id", "OP-F", "-action", "REARM",
+		"-refund-id", "REF-F", "-order-no", "ORD-F", "-group-no", "G2",
+		"-after-sale-no", "REF-F", "-batch-id", "BATCH-F", "-amount-cent", "1234",
+		"-reason-code", "FAILED_PERMANENT", "-evidence-ref", "EV-F", "-ticket", "RVW:REF-F",
+		"-expires-at", "2030-01-02T03:04:05Z")
+	req := fake.requestReq
+	if req.GetOpId() != "OP-F" || req.GetBatchId() != "BATCH-F" || req.GetExpiresAt() != "2030-01-02T03:04:05Z" ||
+		req.GetOrderNo() != "ORD-F" || req.GetGroupNo() != "G2" || req.GetReasonCode() != "FAILED_PERMANENT" {
+		t.Fatalf("request = %+v", req)
+	}
+}
+
+func TestRunRejectsReleaseAndUnknownCommand(t *testing.T) {
+	fake := &fakeClient{}
+	file, err := os.CreateTemp(t.TempDir(), "refund-ops-*.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = file.Close() }()
+	if err := run(context.Background(), "tok", []string{"request", "-action", "RELEASE", "-authorization-id", "A"}, fake, file); err == nil {
+		t.Fatal("RELEASE request must be rejected until S4-2")
+	}
+	if err := run(context.Background(), "tok", []string{"bogus"}, fake, file); err == nil {
+		t.Fatal("unknown subcommand must fail")
+	}
+	if err := run(context.Background(), "tok", nil, fake, file); err == nil {
+		t.Fatal("missing subcommand must fail")
 	}
 }

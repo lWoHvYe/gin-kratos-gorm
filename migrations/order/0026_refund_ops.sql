@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS refund_ops_actions (
   op_id VARCHAR(64) NOT NULL,
   authorization_id VARCHAR(64) NOT NULL,
   action VARCHAR(16) NOT NULL,
-  branch VARCHAR(16) NOT NULL,
+  branch VARCHAR(32) NOT NULL,
   refund_id VARCHAR(128) NOT NULL,
   before_version BIGINT NOT NULL,
   after_version BIGINT NOT NULL,
@@ -65,8 +65,31 @@ CREATE TABLE IF NOT EXISTS refund_ops_actions (
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
   UNIQUE KEY uk_ops_action_branch (op_id, branch),
-  CONSTRAINT chk_ops_branch CHECK (branch IN ('ORDER_PREPARE','ORDER_COMMIT','AFTERSALES_PREPARE','AFTERSALES_COMMIT','RELEASE')),
-  CONSTRAINT chk_ops_result CHECK (result IN ('OK','UNKNOWN','REJECTED'))
+  CONSTRAINT chk_ops_branch CHECK (branch IN ('ENQUEUE','ORDER_APPLY','AFTERSALES_APPLY','AFTERSALES_APPLY_RETRY','RELEASE','RETRY')),
+  CONSTRAINT chk_ops_result CHECK (result IN ('OK','UNKNOWN','REJECTED','SKIPPED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ADR-0015 §11.2: durable command queue for REARM/ABANDON. Execute only
+-- enqueues (PENDING); the Order refund-ops worker claims with a 30s lease,
+-- applies the Order-side CAS first (ORDER_APPLY), then calls the AfterSales
+-- ApplyCommand. Rows are never deleted (W5).
+CREATE TABLE IF NOT EXISTS refund_ops_commands (
+  op_id VARCHAR(64) NOT NULL,
+  authorization_id VARCHAR(64) NOT NULL,
+  action VARCHAR(16) NOT NULL,
+  payload JSON NOT NULL,
+  status VARCHAR(16) NOT NULL,
+  attempts INT NOT NULL DEFAULT 0,
+  next_at DATETIME(3) NOT NULL,
+  lease_owner VARCHAR(64) NOT NULL DEFAULT '',
+  lease_until DATETIME(3) NULL,
+  last_error VARCHAR(1024) NOT NULL DEFAULT '',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (op_id),
+  KEY idx_cmd_claim (status, next_at),
+  CONSTRAINT chk_cmd_action CHECK (action IN ('REARM','ABANDON')),
+  CONSTRAINT chk_cmd_status CHECK (status IN ('PENDING','PROCESSING','DONE','FAILED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS refund_review_claims (

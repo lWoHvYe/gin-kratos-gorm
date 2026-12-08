@@ -24,6 +24,8 @@ const (
 	RefundOpsService_Approve_FullMethodName = "/mall.v1.RefundOpsService/Approve"
 	RefundOpsService_Review_FullMethodName  = "/mall.v1.RefundOpsService/Review"
 	RefundOpsService_Claim_FullMethodName   = "/mall.v1.RefundOpsService/Claim"
+	RefundOpsService_Execute_FullMethodName = "/mall.v1.RefundOpsService/Execute"
+	RefundOpsService_Retry_FullMethodName   = "/mall.v1.RefundOpsService/Retry"
 )
 
 // RefundOpsServiceClient is the client API for RefundOpsService service.
@@ -39,6 +41,13 @@ type RefundOpsServiceClient interface {
 	Approve(ctx context.Context, in *RefundOpsApproveRequest, opts ...grpc.CallOption) (*RefundOpsActionReply, error)
 	Review(ctx context.Context, in *RefundOpsReviewRequest, opts ...grpc.CallOption) (*RefundOpsActionReply, error)
 	Claim(ctx context.Context, in *RefundOpsClaimRequest, opts ...grpc.CallOption) (*RefundOpsActionReply, error)
+	// Execute consumes an approved REARM/ABANDON authorization and enqueues the
+	// durable command (ADR-0015 §11.2). The reply state is EXECUTING, not a
+	// success: the command worker completes the AfterSales Apply later.
+	Execute(ctx context.Context, in *RefundOpsExecuteRequest, opts ...grpc.CallOption) (*RefundOpsActionReply, error)
+	// Retry requeues a FAILED command only when the Order side already applied
+	// (auth UNKNOWN + ORDER_APPLY OK); it never redoes the Order CAS.
+	Retry(ctx context.Context, in *RefundOpsRetryRequest, opts ...grpc.CallOption) (*RefundOpsActionReply, error)
 }
 
 type refundOpsServiceClient struct {
@@ -99,6 +108,26 @@ func (c *refundOpsServiceClient) Claim(ctx context.Context, in *RefundOpsClaimRe
 	return out, nil
 }
 
+func (c *refundOpsServiceClient) Execute(ctx context.Context, in *RefundOpsExecuteRequest, opts ...grpc.CallOption) (*RefundOpsActionReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RefundOpsActionReply)
+	err := c.cc.Invoke(ctx, RefundOpsService_Execute_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *refundOpsServiceClient) Retry(ctx context.Context, in *RefundOpsRetryRequest, opts ...grpc.CallOption) (*RefundOpsActionReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RefundOpsActionReply)
+	err := c.cc.Invoke(ctx, RefundOpsService_Retry_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RefundOpsServiceServer is the server API for RefundOpsService service.
 // All implementations must embed UnimplementedRefundOpsServiceServer
 // for forward compatibility.
@@ -112,6 +141,13 @@ type RefundOpsServiceServer interface {
 	Approve(context.Context, *RefundOpsApproveRequest) (*RefundOpsActionReply, error)
 	Review(context.Context, *RefundOpsReviewRequest) (*RefundOpsActionReply, error)
 	Claim(context.Context, *RefundOpsClaimRequest) (*RefundOpsActionReply, error)
+	// Execute consumes an approved REARM/ABANDON authorization and enqueues the
+	// durable command (ADR-0015 §11.2). The reply state is EXECUTING, not a
+	// success: the command worker completes the AfterSales Apply later.
+	Execute(context.Context, *RefundOpsExecuteRequest) (*RefundOpsActionReply, error)
+	// Retry requeues a FAILED command only when the Order side already applied
+	// (auth UNKNOWN + ORDER_APPLY OK); it never redoes the Order CAS.
+	Retry(context.Context, *RefundOpsRetryRequest) (*RefundOpsActionReply, error)
 	mustEmbedUnimplementedRefundOpsServiceServer()
 }
 
@@ -136,6 +172,12 @@ func (UnimplementedRefundOpsServiceServer) Review(context.Context, *RefundOpsRev
 }
 func (UnimplementedRefundOpsServiceServer) Claim(context.Context, *RefundOpsClaimRequest) (*RefundOpsActionReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Claim not implemented")
+}
+func (UnimplementedRefundOpsServiceServer) Execute(context.Context, *RefundOpsExecuteRequest) (*RefundOpsActionReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Execute not implemented")
+}
+func (UnimplementedRefundOpsServiceServer) Retry(context.Context, *RefundOpsRetryRequest) (*RefundOpsActionReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Retry not implemented")
 }
 func (UnimplementedRefundOpsServiceServer) mustEmbedUnimplementedRefundOpsServiceServer() {}
 func (UnimplementedRefundOpsServiceServer) testEmbeddedByValue()                          {}
@@ -248,6 +290,42 @@ func _RefundOpsService_Claim_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RefundOpsService_Execute_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RefundOpsExecuteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RefundOpsServiceServer).Execute(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RefundOpsService_Execute_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RefundOpsServiceServer).Execute(ctx, req.(*RefundOpsExecuteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RefundOpsService_Retry_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RefundOpsRetryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RefundOpsServiceServer).Retry(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RefundOpsService_Retry_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RefundOpsServiceServer).Retry(ctx, req.(*RefundOpsRetryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RefundOpsService_ServiceDesc is the grpc.ServiceDesc for RefundOpsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -274,6 +352,14 @@ var RefundOpsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Claim",
 			Handler:    _RefundOpsService_Claim_Handler,
+		},
+		{
+			MethodName: "Execute",
+			Handler:    _RefundOpsService_Execute_Handler,
+		},
+		{
+			MethodName: "Retry",
+			Handler:    _RefundOpsService_Retry_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -46,7 +46,7 @@ func orderTestDB(t *testing.T) *sql.DB {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 	for _, table := range []string{"order_refund_admissions", "order_refund_commitments",
-		"order_refund_commitment_lines", "refund_commitment_releases", "refund_release_receipts", "legacy_refund_allocations", "refund_case_claims", "refund_review_commands", "refund_allocations", "refund_items", "refund_cases", "refund_applications", "refund_batches",
+		"order_refund_commitment_lines", "refund_commitment_releases", "refund_release_receipts", "legacy_refund_allocations", "refund_ops_commands", "refund_ops_actions", "refund_ops_approvals", "refund_ops_authorizations", "refund_case_claims", "refund_review_commands", "refund_allocations", "refund_items", "refund_cases", "refund_applications", "refund_batches",
 		"order_shipping_permits", "order_fulfillment_groups", "order_items",
 		"order_allocation_snapshots", "order_allocation_decisions", "order_shortage_cases",
 		"order_reconciliation_diffs", "order_reconciliation_runs", "order_status_logs", "orders", "outbox_events"} {
@@ -182,11 +182,12 @@ func orderTestDB(t *testing.T) *sql.DB {
 		"0021_zero_application_check.sql",
 		"0024_refund_release_receipts.sql",
 		"0025_legacy_refund_allocations.sql",
+		"0026_refund_ops.sql",
 	} {
 		applyOrderTestMigration(t, db, migration)
 	}
 	applyOrderTestMigration(t, db, "0029_order_reconciliation_runs.sql")
-	for _, table := range []string{"order_allocation_decisions", "order_allocation_snapshots", "order_shortage_cases",
+	for _, table := range []string{"refund_ops_commands", "refund_ops_actions", "refund_ops_approvals", "refund_ops_authorizations", "order_allocation_decisions", "order_allocation_snapshots", "order_shortage_cases",
 		"order_reconciliation_diffs", "order_reconciliation_runs", "order_fulfillment_groups", "order_items", "order_shipping_permits",
 		"order_status_logs", "orders", "outbox_events",
 		"refund_applications", "refund_batches", "order_refund_commitment_lines",

@@ -72,6 +72,9 @@ type Service struct {
 	fulfillment               fulfillmentPort
 	promotion                 pb.PromotionServiceClient
 	refundOpsTokens           RefundOpsTokenParser
+	refundTasks               refundTasks
+	refundOpsSecret           string
+	refundOpsSecretPrev       string
 
 	inventoryDTM          string
 	orderDTM              string
@@ -79,6 +82,15 @@ type Service struct {
 	warehouseSplitEnabled bool
 	shortageCaseEnabled   bool
 	now                   func() time.Time
+}
+
+// EnableRefundOpsCommand wires the AfterSales task client and the shared
+// command-signing secret. A nil client or an empty secret keeps Execute and the
+// command worker fail-closed (ADR-0015 §11.4).
+func (s *Service) EnableRefundOpsCommand(client refundTasks, secret, prev string) {
+	s.refundTasks = client
+	s.refundOpsSecret = strings.TrimSpace(secret)
+	s.refundOpsSecretPrev = strings.TrimSpace(prev)
 }
 
 // EnableSettlementClients wires the two clients required by refund admission.

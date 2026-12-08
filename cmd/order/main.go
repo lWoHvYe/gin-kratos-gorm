@@ -62,6 +62,9 @@ func main() {
 	workers.Go(func(ctx context.Context) {
 		order.RunTccReconcileWorker(ctx, bundle.Service, bundle.Logger, cfg.TccReconcileInterval)
 	})
+	workers.Go(func(ctx context.Context) {
+		order.RunRefundOpsCommandWorker(ctx, bundle.DB, bundle.Service, bundle.Logger, time.Second)
+	})
 	workers.Go(func(ctx context.Context) { order.RunAfterSaleConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger) })
 	if cfg.PricingConfirmationWorkerEnabled {
 		workers.Go(func(ctx context.Context) {

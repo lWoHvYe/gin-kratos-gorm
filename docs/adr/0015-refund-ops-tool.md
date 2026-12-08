@@ -218,3 +218,17 @@ CREATE TABLE refund_ops_commands (
 
 - 删除 DTM 依赖/分支 RPC 的实现计划；S3b 改为 outbox worker + ApplyCommand。
 - AC/状态不变；仍需独立 R3 code B。
+
+## 12. Amendment 0.5.2（2026-12-09，S3b-1 实现 errata）
+
+**批准**：人类 2026-12-09 接受以下实现语义（S3b-1 代码 B 发现，不改变自动路径/AC 正文）。
+
+1. **TCC/legacy 无 AfterSales task**：`after_sale_no` 为空即 Order-only；Order CAS 完成后写 `AFTERSALES_APPLY` **`SKIPPED`**（detail `no AfterSales task (TCC/legacy)`），不调用 `Precheck/ApplyCommand`。不新建 mirror task（避免 Order/AfterSales 双写）。
+2. **ordinary abandon 无 `refund_applications` 行**：admission-only；锁 admission 校验仍 `REVIEW_REQUIRED/PENDING_REMOTE`，写 `ORDER_APPLY OK`（detail `admission-only`），不写 app；task 的 `FAILED_PERMANENT` 由 AfterSales `ApplyCommand` 执行。
+3. **Retry 成功审计**：保留首次 `AFTERSALES_APPLY UNKNOWN`；Retry 成功后追加 branch **`AFTERSALES_APPLY_RETRY`** `OK`。读侧以 `AFTERSALES_APPLY*` 最后一条成功为最终 Apply 结果，历史 UNKNOWN 保留。
+4. **target 校验**：Execute/worker 以 admission 的 `order_no/group_no` 和 batch/app 的 `batch_id/order_no` 交叉校验 authorization；不一致零业务写并拒绝。
+5. **Execute 预检**：消费 authorization 前先做 Payment/Ship/AfterSales 只读预检；不安全返回 `CONFLICT`，不写 auth/command/action。
+6. **端口**：Order → AfterSales gRPC 默认 `aftersales:9009`（9002 是 catalog）。
+7. **迁移（in-flight 0026）**：`refund_ops_actions.result` 增加 `SKIPPED`；branch 增加 `AFTERSALES_APPLY_RETRY`，`branch` 宽度 32；`refund_ops_commands` 增加 `(status,next_at)` 索引。
+
+AC-62/69/71 仍不升级；S4 CLI/release、S5 全量负例/E2E 仍开放。

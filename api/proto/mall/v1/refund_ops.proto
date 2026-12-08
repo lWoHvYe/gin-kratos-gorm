@@ -13,6 +13,13 @@ service RefundOpsService {
   rpc Approve (RefundOpsApproveRequest) returns (RefundOpsActionReply);
   rpc Review (RefundOpsReviewRequest) returns (RefundOpsActionReply);
   rpc Claim (RefundOpsClaimRequest) returns (RefundOpsActionReply);
+  // Execute consumes an approved REARM/ABANDON authorization and enqueues the
+  // durable command (ADR-0015 §11.2). The reply state is EXECUTING, not a
+  // success: the command worker completes the AfterSales Apply later.
+  rpc Execute (RefundOpsExecuteRequest) returns (RefundOpsActionReply);
+  // Retry requeues a FAILED command only when the Order side already applied
+  // (auth UNKNOWN + ORDER_APPLY OK); it never redoes the Order CAS.
+  rpc Retry (RefundOpsRetryRequest) returns (RefundOpsActionReply);
 }
 
 message RefundOpsQueueRequest {
@@ -69,6 +76,16 @@ message RefundOpsClaimRequest {
   string token = 1;
   string refund_id = 2;
   string ticket = 3;
+}
+
+message RefundOpsExecuteRequest {
+  string token = 1;
+  string authorization_id = 2;
+}
+
+message RefundOpsRetryRequest {
+  string token = 1;
+  string authorization_id = 2;
 }
 
 message RefundOpsActionReply {

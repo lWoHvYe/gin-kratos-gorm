@@ -28,12 +28,14 @@ const (
 	defaultInventoryAddr   = "inventory:9003"
 	defaultPaymentAddr     = "payment:9007"
 	defaultFulfillmentAddr = "fulfillment:9008"
+	defaultAfterSalesAddr  = "aftersales:9009"
 )
 
 type pricingConn struct{ *grpc.ClientConn }
 type inventoryConn struct{ *grpc.ClientConn }
 type paymentConn struct{ *grpc.ClientConn }
 type fulfillmentConn struct{ *grpc.ClientConn }
+type afterSalesConn struct{ *grpc.ClientConn }
 
 type orderApp struct {
 	App     *kratos.App
@@ -103,6 +105,18 @@ func provideFulfillmentConn(ctx context.Context) (*fulfillmentConn, func(), erro
 	return &fulfillmentConn{conn}, func() { _ = conn.Close() }, nil
 }
 
+func provideAfterSalesConn(ctx context.Context) (*afterSalesConn, func(), error) {
+	conn, err := grpcx.Dial(ctx, env("AFTERSALES_ADDR", defaultAfterSalesAddr))
+	if err != nil {
+		return nil, nil, err
+	}
+	return &afterSalesConn{conn}, func() { _ = conn.Close() }, nil
+}
+
+func provideRefundTaskCommandClient(conn *afterSalesConn) pb.RefundTaskCommandServiceClient {
+	return pb.NewRefundTaskCommandServiceClient(conn.ClientConn)
+}
+
 func providePaymentClient(conn *paymentConn) pb.PaymentServiceClient {
 	return pb.NewPaymentServiceClient(conn.ClientConn)
 }
@@ -119,7 +133,7 @@ func provideDTMClient(cfg *config.Config) *dtm.Client {
 	return dtm.New(cfg)
 }
 
-func provideOrderService(cfg *config.Config, database *sql.DB, client *mq.Client, logger *slog.Logger, dtmClient *dtm.Client, pricing pb.PricingServiceClient, inventory pb.InventoryServiceClient, promotion pb.PromotionServiceClient, payments pb.PaymentServiceClient, fulfillment pb.FulfillmentServiceClient) *order.Service {
+func provideOrderService(cfg *config.Config, database *sql.DB, client *mq.Client, logger *slog.Logger, dtmClient *dtm.Client, pricing pb.PricingServiceClient, inventory pb.InventoryServiceClient, promotion pb.PromotionServiceClient, payments pb.PaymentServiceClient, fulfillment pb.FulfillmentServiceClient, refundTasks pb.RefundTaskCommandServiceClient) *order.Service {
 	svc := order.NewWithOptions(database, client, logger, dtmClient, pricing, inventory, promotion, order.Options{
 		WarehouseSplitEnabled:     cfg.WarehouseSplitEnabled,
 		ShortageCaseEnabled:       cfg.ShortageCaseEnabled,
@@ -128,6 +142,7 @@ func provideOrderService(cfg *config.Config, database *sql.DB, client *mq.Client
 		RefundOrchestratorEnabled: os.Getenv("REFUND_ORCHESTRATOR_ENABLED") == "true",
 	})
 	svc.EnableSettlementClients(payments, fulfillment)
+	svc.EnableRefundOpsCommand(refundTasks, os.Getenv("REFUND_OPS_SECRET"), os.Getenv("REFUND_OPS_SECRET_PREV"))
 	return svc
 }
 

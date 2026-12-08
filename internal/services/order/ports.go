@@ -54,6 +54,14 @@ type fulfillmentPort interface {
 	ListShipments(ctx context.Context, in *pb.ListShipmentsRequest, opts ...grpc.CallOption) (*pb.ShipmentList, error)
 }
 
+// refundTasks is the narrow AfterSales command surface used by the Order
+// refund-ops worker (ADR-0015 §11.2). The generated RefundTaskCommandService
+// client satisfies it; unit tests use a small fake.
+type refundTasks interface {
+	Precheck(ctx context.Context, in *pb.RefundTaskPrecheckRequest, opts ...grpc.CallOption) (*pb.RefundTaskCommandReply, error)
+	ApplyCommand(ctx context.Context, in *pb.RefundTaskApplyCommandRequest, opts ...grpc.CallOption) (*pb.RefundTaskCommandReply, error)
+}
+
 type pricingPort interface {
 	GetQuote(ctx context.Context, in *pb.GetQuoteRequest, opts ...grpc.CallOption) (*pb.Quote, error)
 	LockCoupon(ctx context.Context, in *pb.LockCouponRequest, opts ...grpc.CallOption) (*pb.Empty, error)

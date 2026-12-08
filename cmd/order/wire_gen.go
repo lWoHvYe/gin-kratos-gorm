@@ -60,12 +60,24 @@ func initialize(ctx context.Context, cfg *config.Config) (*orderApp, func(), err
 		return nil, nil, err
 	}
 	fulfillmentServiceClient := provideFulfillmentClient(mainFulfillmentConn)
-	service := provideOrderService(cfg, db, client, logger, dtmClient, pricingServiceClient, inventoryServiceClient, promotionServiceClient, paymentServiceClient, fulfillmentServiceClient)
+	mainAfterSalesConn, cleanup7, err := provideAfterSalesConn(ctx)
+	if err != nil {
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	refundTaskCommandServiceClient := provideRefundTaskCommandClient(mainAfterSalesConn)
+	service := provideOrderService(cfg, db, client, logger, dtmClient, pricingServiceClient, inventoryServiceClient, promotionServiceClient, paymentServiceClient, fulfillmentServiceClient, refundTaskCommandServiceClient)
 	server := provideGRPCServer(cfg, logger, service)
 	httpServer := provideHealthServer(cfg, db, client, logger)
 	app := provideApp(cfg, logger, server, httpServer)
 	mainOrderApp := provideOrderApp(app, service, db, client, logger)
 	return mainOrderApp, func() {
+		cleanup7()
 		cleanup6()
 		cleanup5()
 		cleanup4()

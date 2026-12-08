@@ -108,6 +108,34 @@ func (s *Service) Claim(ctx context.Context, req *pb.RefundOpsClaimRequest) (*pb
 	return &pb.RefundOpsActionReply{State: "CLAIMED"}, nil
 }
 
+func (s *Service) Execute(ctx context.Context, req *pb.RefundOpsExecuteRequest) (*pb.RefundOpsActionReply, error) {
+	actor, err := s.authenticateRefundOps(req.GetToken(), "ops", "admin")
+	if err != nil {
+		return nil, err
+	}
+	state, version, err := s.executeRefundOpsAction(ctx, req.GetAuthorizationId(), actor)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.RefundOpsActionReply{
+		AuthorizationId: req.GetAuthorizationId(), State: state, Version: version,
+	}, nil
+}
+
+func (s *Service) Retry(ctx context.Context, req *pb.RefundOpsRetryRequest) (*pb.RefundOpsActionReply, error) {
+	actor, err := s.authenticateRefundOps(req.GetToken(), "ops", "admin")
+	if err != nil {
+		return nil, err
+	}
+	state, version, err := s.retryRefundOpsAction(ctx, req.GetAuthorizationId(), actor)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.RefundOpsActionReply{
+		AuthorizationId: req.GetAuthorizationId(), State: state, Version: version,
+	}, nil
+}
+
 func (s *Service) refundOpsActionReply(ctx context.Context, authorizationID string) (*pb.RefundOpsActionReply, error) {
 	var state string
 	var version int64

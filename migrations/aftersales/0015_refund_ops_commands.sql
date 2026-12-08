@@ -9,5 +9,5 @@ CREATE TABLE IF NOT EXISTS refund_ops_task_commands (
   PRIMARY KEY (op_id, branch),
   KEY idx_refund_ops_command_refund (refund_id),
   CONSTRAINT chk_task_action CHECK (action IN ('REARM','ABANDON')),
-  CONSTRAINT chk_task_branch CHECK (branch IN ('PREPARE','COMMIT'))
+  CONSTRAINT chk_task_branch CHECK (branch IN ('APPLY'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -84,6 +84,8 @@ func main() {
 		FreightResponsibilityEnabled: cfg.FreightResponsibilityEnabled,
 		RefundOrchestratorEnabled:    os.Getenv("REFUND_ORCHESTRATOR_ENABLED") == "true",
 		RefundCases:                  refundCases,
+		RefundOpsSecret:              os.Getenv("REFUND_OPS_SECRET"),
+		RefundOpsSecretPrev:          os.Getenv("REFUND_OPS_SECRET_PREV"),
 	})
 	workers.Go(func(ctx context.Context) { aftersales.RunShortageConsumer(ctx, client, svc, logger) })
 	workers.Go(func(ctx context.Context) { aftersales.RunDisputeConsumer(ctx, client, svc, logger) })

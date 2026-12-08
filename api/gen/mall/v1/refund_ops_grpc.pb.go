@@ -281,9 +281,8 @@ var RefundOpsService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	RefundTaskCommandService_Prepare_FullMethodName  = "/mall.v1.RefundTaskCommandService/Prepare"
-	RefundTaskCommandService_Commit_FullMethodName   = "/mall.v1.RefundTaskCommandService/Commit"
-	RefundTaskCommandService_Precheck_FullMethodName = "/mall.v1.RefundTaskCommandService/Precheck"
+	RefundTaskCommandService_Precheck_FullMethodName     = "/mall.v1.RefundTaskCommandService/Precheck"
+	RefundTaskCommandService_ApplyCommand_FullMethodName = "/mall.v1.RefundTaskCommandService/ApplyCommand"
 )
 
 // RefundTaskCommandServiceClient is the client API for RefundTaskCommandService service.
@@ -291,13 +290,15 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // RefundTaskCommandService is the AfterSales-owned, internal-only command
-// surface used by the Order refund-ops saga. It never changes admissions or
-// commitments; it only applies idempotent task commands with a lease/fencing
-// token (op_id).
+// surface used by the Order refund-ops durable command worker. It never changes
+// admissions or commitments; it only applies idempotent task commands with a
+// signed, short-lived token (ADR-0015 §11).
 type RefundTaskCommandServiceClient interface {
-	Prepare(ctx context.Context, in *RefundTaskCommandRequest, opts ...grpc.CallOption) (*RefundTaskCommandReply, error)
-	Commit(ctx context.Context, in *RefundTaskCommandRequest, opts ...grpc.CallOption) (*RefundTaskCommandReply, error)
 	Precheck(ctx context.Context, in *RefundTaskPrecheckRequest, opts ...grpc.CallOption) (*RefundTaskCommandReply, error)
+	// ApplyCommand is the durable-command replacement for the DTM AfterSales
+	// branches (ADR-0015 §11): the caller proves the Order-side APPLY with a
+	// short-lived signed token; AfterSales only touches its own task row.
+	ApplyCommand(ctx context.Context, in *RefundTaskApplyCommandRequest, opts ...grpc.CallOption) (*RefundTaskCommandReply, error)
 }
 
 type refundTaskCommandServiceClient struct {
@@ -306,26 +307,6 @@ type refundTaskCommandServiceClient struct {
 
 func NewRefundTaskCommandServiceClient(cc grpc.ClientConnInterface) RefundTaskCommandServiceClient {
 	return &refundTaskCommandServiceClient{cc}
-}
-
-func (c *refundTaskCommandServiceClient) Prepare(ctx context.Context, in *RefundTaskCommandRequest, opts ...grpc.CallOption) (*RefundTaskCommandReply, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RefundTaskCommandReply)
-	err := c.cc.Invoke(ctx, RefundTaskCommandService_Prepare_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *refundTaskCommandServiceClient) Commit(ctx context.Context, in *RefundTaskCommandRequest, opts ...grpc.CallOption) (*RefundTaskCommandReply, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RefundTaskCommandReply)
-	err := c.cc.Invoke(ctx, RefundTaskCommandService_Commit_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 func (c *refundTaskCommandServiceClient) Precheck(ctx context.Context, in *RefundTaskPrecheckRequest, opts ...grpc.CallOption) (*RefundTaskCommandReply, error) {
@@ -338,18 +319,30 @@ func (c *refundTaskCommandServiceClient) Precheck(ctx context.Context, in *Refun
 	return out, nil
 }
 
+func (c *refundTaskCommandServiceClient) ApplyCommand(ctx context.Context, in *RefundTaskApplyCommandRequest, opts ...grpc.CallOption) (*RefundTaskCommandReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RefundTaskCommandReply)
+	err := c.cc.Invoke(ctx, RefundTaskCommandService_ApplyCommand_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RefundTaskCommandServiceServer is the server API for RefundTaskCommandService service.
 // All implementations must embed UnimplementedRefundTaskCommandServiceServer
 // for forward compatibility.
 //
 // RefundTaskCommandService is the AfterSales-owned, internal-only command
-// surface used by the Order refund-ops saga. It never changes admissions or
-// commitments; it only applies idempotent task commands with a lease/fencing
-// token (op_id).
+// surface used by the Order refund-ops durable command worker. It never changes
+// admissions or commitments; it only applies idempotent task commands with a
+// signed, short-lived token (ADR-0015 §11).
 type RefundTaskCommandServiceServer interface {
-	Prepare(context.Context, *RefundTaskCommandRequest) (*RefundTaskCommandReply, error)
-	Commit(context.Context, *RefundTaskCommandRequest) (*RefundTaskCommandReply, error)
 	Precheck(context.Context, *RefundTaskPrecheckRequest) (*RefundTaskCommandReply, error)
+	// ApplyCommand is the durable-command replacement for the DTM AfterSales
+	// branches (ADR-0015 §11): the caller proves the Order-side APPLY with a
+	// short-lived signed token; AfterSales only touches its own task row.
+	ApplyCommand(context.Context, *RefundTaskApplyCommandRequest) (*RefundTaskCommandReply, error)
 	mustEmbedUnimplementedRefundTaskCommandServiceServer()
 }
 
@@ -360,14 +353,11 @@ type RefundTaskCommandServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedRefundTaskCommandServiceServer struct{}
 
-func (UnimplementedRefundTaskCommandServiceServer) Prepare(context.Context, *RefundTaskCommandRequest) (*RefundTaskCommandReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Prepare not implemented")
-}
-func (UnimplementedRefundTaskCommandServiceServer) Commit(context.Context, *RefundTaskCommandRequest) (*RefundTaskCommandReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Commit not implemented")
-}
 func (UnimplementedRefundTaskCommandServiceServer) Precheck(context.Context, *RefundTaskPrecheckRequest) (*RefundTaskCommandReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Precheck not implemented")
+}
+func (UnimplementedRefundTaskCommandServiceServer) ApplyCommand(context.Context, *RefundTaskApplyCommandRequest) (*RefundTaskCommandReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ApplyCommand not implemented")
 }
 func (UnimplementedRefundTaskCommandServiceServer) mustEmbedUnimplementedRefundTaskCommandServiceServer() {
 }
@@ -391,42 +381,6 @@ func RegisterRefundTaskCommandServiceServer(s grpc.ServiceRegistrar, srv RefundT
 	s.RegisterService(&RefundTaskCommandService_ServiceDesc, srv)
 }
 
-func _RefundTaskCommandService_Prepare_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RefundTaskCommandRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RefundTaskCommandServiceServer).Prepare(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RefundTaskCommandService_Prepare_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RefundTaskCommandServiceServer).Prepare(ctx, req.(*RefundTaskCommandRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _RefundTaskCommandService_Commit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RefundTaskCommandRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RefundTaskCommandServiceServer).Commit(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RefundTaskCommandService_Commit_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RefundTaskCommandServiceServer).Commit(ctx, req.(*RefundTaskCommandRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _RefundTaskCommandService_Precheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RefundTaskPrecheckRequest)
 	if err := dec(in); err != nil {
@@ -445,6 +399,24 @@ func _RefundTaskCommandService_Precheck_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RefundTaskCommandService_ApplyCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RefundTaskApplyCommandRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RefundTaskCommandServiceServer).ApplyCommand(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RefundTaskCommandService_ApplyCommand_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RefundTaskCommandServiceServer).ApplyCommand(ctx, req.(*RefundTaskApplyCommandRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RefundTaskCommandService_ServiceDesc is the grpc.ServiceDesc for RefundTaskCommandService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -453,16 +425,12 @@ var RefundTaskCommandService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*RefundTaskCommandServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "Prepare",
-			Handler:    _RefundTaskCommandService_Prepare_Handler,
-		},
-		{
-			MethodName: "Commit",
-			Handler:    _RefundTaskCommandService_Commit_Handler,
-		},
-		{
 			MethodName: "Precheck",
 			Handler:    _RefundTaskCommandService_Precheck_Handler,
+		},
+		{
+			MethodName: "ApplyCommand",
+			Handler:    _RefundTaskCommandService_ApplyCommand_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

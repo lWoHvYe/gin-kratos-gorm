@@ -613,30 +613,31 @@ func (x *RefundOpsActionReply) GetVersion() int64 {
 	return 0
 }
 
-type RefundTaskCommandRequest struct {
+type RefundTaskApplyCommandRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          string                 `protobuf:"bytes,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	RefundId      string                 `protobuf:"bytes,2,opt,name=refund_id,json=refundId,proto3" json:"refund_id,omitempty"`
-	Action        string                 `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"` // REARM|ABANDON
-	OperatorId    int64                  `protobuf:"varint,4,opt,name=operator_id,json=operatorId,proto3" json:"operator_id,omitempty"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	OpId          string                 `protobuf:"bytes,2,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	RefundId      string                 `protobuf:"bytes,3,opt,name=refund_id,json=refundId,proto3" json:"refund_id,omitempty"`
+	Action        string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"` // REARM|ABANDON
+	OperatorId    int64                  `protobuf:"varint,5,opt,name=operator_id,json=operatorId,proto3" json:"operator_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RefundTaskCommandRequest) Reset() {
-	*x = RefundTaskCommandRequest{}
+func (x *RefundTaskApplyCommandRequest) Reset() {
+	*x = RefundTaskApplyCommandRequest{}
 	mi := &file_mall_v1_refund_ops_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RefundTaskCommandRequest) String() string {
+func (x *RefundTaskApplyCommandRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RefundTaskCommandRequest) ProtoMessage() {}
+func (*RefundTaskApplyCommandRequest) ProtoMessage() {}
 
-func (x *RefundTaskCommandRequest) ProtoReflect() protoreflect.Message {
+func (x *RefundTaskApplyCommandRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_mall_v1_refund_ops_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -648,33 +649,40 @@ func (x *RefundTaskCommandRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RefundTaskCommandRequest.ProtoReflect.Descriptor instead.
-func (*RefundTaskCommandRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use RefundTaskApplyCommandRequest.ProtoReflect.Descriptor instead.
+func (*RefundTaskApplyCommandRequest) Descriptor() ([]byte, []int) {
 	return file_mall_v1_refund_ops_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *RefundTaskCommandRequest) GetOpId() string {
+func (x *RefundTaskApplyCommandRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *RefundTaskApplyCommandRequest) GetOpId() string {
 	if x != nil {
 		return x.OpId
 	}
 	return ""
 }
 
-func (x *RefundTaskCommandRequest) GetRefundId() string {
+func (x *RefundTaskApplyCommandRequest) GetRefundId() string {
 	if x != nil {
 		return x.RefundId
 	}
 	return ""
 }
 
-func (x *RefundTaskCommandRequest) GetAction() string {
+func (x *RefundTaskApplyCommandRequest) GetAction() string {
 	if x != nil {
 		return x.Action
 	}
 	return ""
 }
 
-func (x *RefundTaskCommandRequest) GetOperatorId() int64 {
+func (x *RefundTaskApplyCommandRequest) GetOperatorId() int64 {
 	if x != nil {
 		return x.OperatorId
 	}
@@ -857,12 +865,13 @@ const file_mall_v1_refund_ops_proto_rawDesc = "" +
 	"\x14RefundOpsActionReply\x12)\n" +
 	"\x10authorization_id\x18\x01 \x01(\tR\x0fauthorizationId\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\x03R\aversion\"\x85\x01\n" +
-	"\x18RefundTaskCommandRequest\x12\x13\n" +
-	"\x05op_id\x18\x01 \x01(\tR\x04opId\x12\x1b\n" +
-	"\trefund_id\x18\x02 \x01(\tR\brefundId\x12\x16\n" +
-	"\x06action\x18\x03 \x01(\tR\x06action\x12\x1f\n" +
-	"\voperator_id\x18\x04 \x01(\x03R\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\"\xa0\x01\n" +
+	"\x1dRefundTaskApplyCommandRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12\x13\n" +
+	"\x05op_id\x18\x02 \x01(\tR\x04opId\x12\x1b\n" +
+	"\trefund_id\x18\x03 \x01(\tR\brefundId\x12\x16\n" +
+	"\x06action\x18\x04 \x01(\tR\x06action\x12\x1f\n" +
+	"\voperator_id\x18\x05 \x01(\x03R\n" +
 	"operatorId\"8\n" +
 	"\x19RefundTaskPrecheckRequest\x12\x1b\n" +
 	"\trefund_id\x18\x01 \x01(\tR\brefundId\"\xb2\x01\n" +
@@ -878,11 +887,10 @@ const file_mall_v1_refund_ops_proto_rawDesc = "" +
 	"\aRequest\x12\x1f.mall.v1.RefundOpsRequestAction\x1a\x1d.mall.v1.RefundOpsActionReply\x12J\n" +
 	"\aApprove\x12 .mall.v1.RefundOpsApproveRequest\x1a\x1d.mall.v1.RefundOpsActionReply\x12H\n" +
 	"\x06Review\x12\x1f.mall.v1.RefundOpsReviewRequest\x1a\x1d.mall.v1.RefundOpsActionReply\x12F\n" +
-	"\x05Claim\x12\x1e.mall.v1.RefundOpsClaimRequest\x1a\x1d.mall.v1.RefundOpsActionReply2\x88\x02\n" +
-	"\x18RefundTaskCommandService\x12M\n" +
-	"\aPrepare\x12!.mall.v1.RefundTaskCommandRequest\x1a\x1f.mall.v1.RefundTaskCommandReply\x12L\n" +
-	"\x06Commit\x12!.mall.v1.RefundTaskCommandRequest\x1a\x1f.mall.v1.RefundTaskCommandReply\x12O\n" +
-	"\bPrecheck\x12\".mall.v1.RefundTaskPrecheckRequest\x1a\x1f.mall.v1.RefundTaskCommandReplyB(Z&gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
+	"\x05Claim\x12\x1e.mall.v1.RefundOpsClaimRequest\x1a\x1d.mall.v1.RefundOpsActionReply2\xc4\x01\n" +
+	"\x18RefundTaskCommandService\x12O\n" +
+	"\bPrecheck\x12\".mall.v1.RefundTaskPrecheckRequest\x1a\x1f.mall.v1.RefundTaskCommandReply\x12W\n" +
+	"\fApplyCommand\x12&.mall.v1.RefundTaskApplyCommandRequest\x1a\x1f.mall.v1.RefundTaskCommandReplyB(Z&gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
 
 var (
 	file_mall_v1_refund_ops_proto_rawDescOnce sync.Once
@@ -898,17 +906,17 @@ func file_mall_v1_refund_ops_proto_rawDescGZIP() []byte {
 
 var file_mall_v1_refund_ops_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_mall_v1_refund_ops_proto_goTypes = []any{
-	(*RefundOpsQueueRequest)(nil),     // 0: mall.v1.RefundOpsQueueRequest
-	(*RefundOpsQueueItem)(nil),        // 1: mall.v1.RefundOpsQueueItem
-	(*RefundOpsQueueReply)(nil),       // 2: mall.v1.RefundOpsQueueReply
-	(*RefundOpsRequestAction)(nil),    // 3: mall.v1.RefundOpsRequestAction
-	(*RefundOpsApproveRequest)(nil),   // 4: mall.v1.RefundOpsApproveRequest
-	(*RefundOpsReviewRequest)(nil),    // 5: mall.v1.RefundOpsReviewRequest
-	(*RefundOpsClaimRequest)(nil),     // 6: mall.v1.RefundOpsClaimRequest
-	(*RefundOpsActionReply)(nil),      // 7: mall.v1.RefundOpsActionReply
-	(*RefundTaskCommandRequest)(nil),  // 8: mall.v1.RefundTaskCommandRequest
-	(*RefundTaskPrecheckRequest)(nil), // 9: mall.v1.RefundTaskPrecheckRequest
-	(*RefundTaskCommandReply)(nil),    // 10: mall.v1.RefundTaskCommandReply
+	(*RefundOpsQueueRequest)(nil),         // 0: mall.v1.RefundOpsQueueRequest
+	(*RefundOpsQueueItem)(nil),            // 1: mall.v1.RefundOpsQueueItem
+	(*RefundOpsQueueReply)(nil),           // 2: mall.v1.RefundOpsQueueReply
+	(*RefundOpsRequestAction)(nil),        // 3: mall.v1.RefundOpsRequestAction
+	(*RefundOpsApproveRequest)(nil),       // 4: mall.v1.RefundOpsApproveRequest
+	(*RefundOpsReviewRequest)(nil),        // 5: mall.v1.RefundOpsReviewRequest
+	(*RefundOpsClaimRequest)(nil),         // 6: mall.v1.RefundOpsClaimRequest
+	(*RefundOpsActionReply)(nil),          // 7: mall.v1.RefundOpsActionReply
+	(*RefundTaskApplyCommandRequest)(nil), // 8: mall.v1.RefundTaskApplyCommandRequest
+	(*RefundTaskPrecheckRequest)(nil),     // 9: mall.v1.RefundTaskPrecheckRequest
+	(*RefundTaskCommandReply)(nil),        // 10: mall.v1.RefundTaskCommandReply
 }
 var file_mall_v1_refund_ops_proto_depIdxs = []int32{
 	1,  // 0: mall.v1.RefundOpsQueueReply.items:type_name -> mall.v1.RefundOpsQueueItem
@@ -917,19 +925,17 @@ var file_mall_v1_refund_ops_proto_depIdxs = []int32{
 	4,  // 3: mall.v1.RefundOpsService.Approve:input_type -> mall.v1.RefundOpsApproveRequest
 	5,  // 4: mall.v1.RefundOpsService.Review:input_type -> mall.v1.RefundOpsReviewRequest
 	6,  // 5: mall.v1.RefundOpsService.Claim:input_type -> mall.v1.RefundOpsClaimRequest
-	8,  // 6: mall.v1.RefundTaskCommandService.Prepare:input_type -> mall.v1.RefundTaskCommandRequest
-	8,  // 7: mall.v1.RefundTaskCommandService.Commit:input_type -> mall.v1.RefundTaskCommandRequest
-	9,  // 8: mall.v1.RefundTaskCommandService.Precheck:input_type -> mall.v1.RefundTaskPrecheckRequest
-	2,  // 9: mall.v1.RefundOpsService.Queue:output_type -> mall.v1.RefundOpsQueueReply
-	7,  // 10: mall.v1.RefundOpsService.Request:output_type -> mall.v1.RefundOpsActionReply
-	7,  // 11: mall.v1.RefundOpsService.Approve:output_type -> mall.v1.RefundOpsActionReply
-	7,  // 12: mall.v1.RefundOpsService.Review:output_type -> mall.v1.RefundOpsActionReply
-	7,  // 13: mall.v1.RefundOpsService.Claim:output_type -> mall.v1.RefundOpsActionReply
-	10, // 14: mall.v1.RefundTaskCommandService.Prepare:output_type -> mall.v1.RefundTaskCommandReply
-	10, // 15: mall.v1.RefundTaskCommandService.Commit:output_type -> mall.v1.RefundTaskCommandReply
-	10, // 16: mall.v1.RefundTaskCommandService.Precheck:output_type -> mall.v1.RefundTaskCommandReply
-	9,  // [9:17] is the sub-list for method output_type
-	1,  // [1:9] is the sub-list for method input_type
+	9,  // 6: mall.v1.RefundTaskCommandService.Precheck:input_type -> mall.v1.RefundTaskPrecheckRequest
+	8,  // 7: mall.v1.RefundTaskCommandService.ApplyCommand:input_type -> mall.v1.RefundTaskApplyCommandRequest
+	2,  // 8: mall.v1.RefundOpsService.Queue:output_type -> mall.v1.RefundOpsQueueReply
+	7,  // 9: mall.v1.RefundOpsService.Request:output_type -> mall.v1.RefundOpsActionReply
+	7,  // 10: mall.v1.RefundOpsService.Approve:output_type -> mall.v1.RefundOpsActionReply
+	7,  // 11: mall.v1.RefundOpsService.Review:output_type -> mall.v1.RefundOpsActionReply
+	7,  // 12: mall.v1.RefundOpsService.Claim:output_type -> mall.v1.RefundOpsActionReply
+	10, // 13: mall.v1.RefundTaskCommandService.Precheck:output_type -> mall.v1.RefundTaskCommandReply
+	10, // 14: mall.v1.RefundTaskCommandService.ApplyCommand:output_type -> mall.v1.RefundTaskCommandReply
+	8,  // [8:15] is the sub-list for method output_type
+	1,  // [1:8] is the sub-list for method input_type
 	1,  // [1:1] is the sub-list for extension type_name
 	1,  // [1:1] is the sub-list for extension extendee
 	0,  // [0:1] is the sub-list for field type_name

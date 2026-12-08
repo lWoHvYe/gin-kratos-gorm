@@ -85,6 +85,8 @@ type Service struct {
 	orders                    pb.OrderServiceClient
 	refundCases               pb.RefundCaseServiceClient
 	refundOrchestratorEnabled bool
+	refundOpsSecret           string
+	refundOpsSecretPrev       string
 	log                       *slog.Logger
 	// freightResponsibilityEnabled gates responsibility/holds; off keeps the
 	// legacy unshipped-full/otherwise-none behavior.
@@ -96,6 +98,8 @@ type Options struct {
 	FreightResponsibilityEnabled bool
 	RefundOrchestratorEnabled    bool
 	RefundCases                  pb.RefundCaseServiceClient
+	RefundOpsSecret              string
+	RefundOpsSecretPrev          string
 }
 
 func New(db *sql.DB, client *mq.Client, payments pb.PaymentServiceClient, inventory pb.InventoryServiceClient, orders pb.OrderServiceClient, logger *slog.Logger) *Service {
@@ -106,6 +110,8 @@ func NewWithOptions(db *sql.DB, client *mq.Client, payments pb.PaymentServiceCli
 	return &Service{
 		db: db, mq: client, payments: payments, inventory: inventory, orders: orders, log: logger,
 		refundCases:                  opts.RefundCases,
+		refundOpsSecret:              opts.RefundOpsSecret,
+		refundOpsSecretPrev:          opts.RefundOpsSecretPrev,
 		refundOrchestratorEnabled:    opts.RefundOrchestratorEnabled,
 		freightResponsibilityEnabled: opts.FreightResponsibilityEnabled,
 	}

@@ -78,20 +78,23 @@ message RefundOpsActionReply {
 }
 
 // RefundTaskCommandService is the AfterSales-owned, internal-only command
-// surface used by the Order refund-ops saga. It never changes admissions or
-// commitments; it only applies idempotent task commands with a lease/fencing
-// token (op_id).
+// surface used by the Order refund-ops durable command worker. It never changes
+// admissions or commitments; it only applies idempotent task commands with a
+// signed, short-lived token (ADR-0015 §11).
 service RefundTaskCommandService {
-  rpc Prepare (RefundTaskCommandRequest) returns (RefundTaskCommandReply);
-  rpc Commit (RefundTaskCommandRequest) returns (RefundTaskCommandReply);
   rpc Precheck (RefundTaskPrecheckRequest) returns (RefundTaskCommandReply);
+  // ApplyCommand is the durable-command replacement for the DTM AfterSales
+  // branches (ADR-0015 §11): the caller proves the Order-side APPLY with a
+  // short-lived signed token; AfterSales only touches its own task row.
+  rpc ApplyCommand (RefundTaskApplyCommandRequest) returns (RefundTaskCommandReply);
 }
 
-message RefundTaskCommandRequest {
-  string op_id = 1;
-  string refund_id = 2;
-  string action = 3; // REARM|ABANDON
-  int64 operator_id = 4;
+message RefundTaskApplyCommandRequest {
+  string token = 1;
+  string op_id = 2;
+  string refund_id = 3;
+  string action = 4; // REARM|ABANDON
+  int64 operator_id = 5;
 }
 
 message RefundTaskPrecheckRequest {

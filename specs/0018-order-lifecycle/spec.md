@@ -78,7 +78,7 @@ domain: order
 | AC | behavior | check type | check ref（拟） | status |
 |---|---|---|---|---|
 | AC-A1 | 下单请求校验/自动 client_request_id/ASCII/长度 | test | `order/service_test.go` `TestNormalizeCreateOrder`（含 receiver 65/33/256 负例）、`TestValidateCreateOrderInner` | 有引用 |
-| AC-A2 | `(user_id, client_request_id)` 幂等；重复/并发返回同一订单 | test | `order/create_idempotency_test.go` `TestCreateOrderReturnsExistingByClientRequest`、`TestClientRequestIdIsUniqueAtRepo`（全链路并发仍缺） | 有引用 |
+| AC-A2 | `(user_id, client_request_id)` 幂等；重复/并发返回同一订单 | test | `order/create_idempotency_test.go` `TestCreateOrderReturnsExistingByClientRequest`、`TestClientRequestIdIsUniqueAtRepo`；`order/create_idempotency_race_test.go` `TestCreateOrderConcurrentSameClientRequestCreatesOneOrder` | 有引用 |
 | AC-A3 | DTM saga branch 顺序/header/TTL；submit 失败返回 `UNAVAILABLE` 并释放 coupon/promotion | test | `order/create_saga_test.go` `TestCreateOrderSagaSubmitsBranchesAndReleasesOnFailure`（fake DTM Submit；不执行 DTM 调度） | 有引用 |
 | AC-A4 | 失败补偿只取消 `PENDING_PAYMENT`；已 PAID/CANCELLED 不反向 | test | `order/dtm_branch_test.go` `TestCancelOrderInnerCompensatesOnlyPendingPayment`（真实 barrier context；PAID 守卫引 AC-46） | 有引用 |
 | AC-A5 | Inner 分支仅 branch 内、按 order_no 幂等、同 tx 写 order/items/groups/snapshot/status/outbox | test | `order/dtm_branch_test.go` `TestCreateOrderInnerIsBranchOnlyAndIdempotent` | 有引用 |
@@ -115,7 +115,7 @@ domain: order
 
 | # | 缺口 | owner/expiry |
 |---|---|---|
-| 1 | A2 全链路并发仍缺（重复/DB 唯一已测，ORDER-SPEC-018-T2） | lead/2026-12-31 |
+| 1 | ~~A2 全链路并发仍缺~~ **已关闭 2026-12-08（ORDER-SPEC-018-T4；两并发同键、一单/输家赢家）** | closed |
 | 2 | ~~A3/A4 saga 补偿/超时无测试~~ **已关闭 2026-12-07（ORDER-SPEC-018-T3；branch-level harness）**；真实 DTM 调度（happy path）由 `scripts/e2e-phase15.sh` 覆盖；失败补偿/超时调度未覆盖 | closed |
 | 3 | ~~A5 Inner barrier/幂等无直接测试~~ **已关闭 2026-12-07（ORDER-SPEC-018-T3；真实 barrier context）** | closed |
 | 4 | B1 `ORDER BY expire_at`/LIMIT 100/每分钟、B2 瞬时失败与下一 tick 成功仍缺；扫描触发、持久失败不阻塞已测（ORDER-SPEC-018-T2） | lead/2026-12-31 |
@@ -132,7 +132,7 @@ domain: order
 ## 10. 回填置信度/未决
 
 - 高：A1、A6、C1/C2/C3 主干从代码+测试直接还原，批次 1 已补断言。
-- 高：A3/A4/A5 已用 fake DTM Submit + 真实 branch barrier 测试（T3）；happy path 的真实 DTM 调度由 e2e 覆盖，失败补偿/超时调度未覆盖。中：A2/B1/B2 部分测试（T2），剩余见 gaps #1/#4。
+- 高：A3/A4/A5 已用 fake DTM Submit + 真实 branch barrier 测试（T3）；happy path 的真实 DTM 调度由 e2e 覆盖，失败补偿/超时调度未覆盖。中：A2 已全链路并发（T4）；B1/B2 部分测试（T2），剩余见 gap #4。
 - 事实：没有专用 admin 过期扫描入口；admin 可走 `CancelOrder`。`GetOrderStats` 归 admin/统计后续，不在本 Spec。
 - 未决：CLOSED 仅作为 legacy ListOrders 过滤值、不由 Order 写入（已按此写）；如未来要写入需人类裁决/新 ADR。
 

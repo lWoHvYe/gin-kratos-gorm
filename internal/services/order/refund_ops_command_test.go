@@ -1198,3 +1198,48 @@ func TestRefundOpsRearmEvidenceAndShipmentGate(t *testing.T) {
 		})
 	}
 }
+
+func TestTCCReviewOpsRearmResumesBatch(t *testing.T) {
+	sc := newRefundOpsScenario(t, "ORD-TCC-OPS-REARM", "PAY-TCC-OPS-REARM", refundOpsActionRearm, refundOpsApproved)
+	sc.ff.setStatus("CANCELLED")
+	sc.execute(t)
+	sc.runWorker(t)
+	if result, state, _ := refundOpsAdmission(t, sc.db, sc.refundID); result != refundPending || state != refundPending {
+		t.Fatalf("after ops re-arm admission = %s/%s, want PENDING_REMOTE/PENDING_REMOTE", result, state)
+	}
+	if batchState, _, _ := refundOpsBatch(t, sc.db, sc.batchID); batchState != refundBatchAdmitting {
+		t.Fatalf("after ops re-arm batch = %s, want ADMITTING", batchState)
+	}
+	if _, err := sc.svc.TccCancelMarkPaid(context.Background(), &pb.TccPaymentRequest{
+		OrderNo: sc.orderNo, PaymentNo: "PAY-TCC-OPS-REARM", PaidCent: 10000,
+	}); err != nil {
+		t.Fatalf("resume after ops re-arm: %v", err)
+	}
+	if result, _, _ := refundOpsAdmission(t, sc.db, sc.refundID); result != refundResultPre {
+		t.Fatalf("resumed admission = %s, want PRE", result)
+	}
+	if got := len(sc.payments.batchCalls); got != 1 {
+		t.Fatalf("Payment.RefundBatch calls = %d, want 1", got)
+	}
+}
+
+func TestTCCReviewOpsRearmStillUnclassifiableReturnsManualHold(t *testing.T) {
+	sc := newRefundOpsScenario(t, "ORD-TCC-OPS-STILL", "PAY-TCC-OPS-STILL", refundOpsActionRearm, refundOpsApproved)
+	sc.execute(t)
+	sc.runWorker(t)
+	_, err := sc.svc.TccCancelMarkPaid(context.Background(), &pb.TccPaymentRequest{
+		OrderNo: sc.orderNo, PaymentNo: "PAY-TCC-OPS-STILL", PaidCent: 10000,
+	})
+	if err == nil {
+		t.Fatal("still-unclassifiable after ops re-arm must return MANUAL_HOLD")
+	}
+	if got, _ := apperr.From(err).Details["tcc_error"].(string); got != tccErrBatchManual {
+		t.Fatalf("tcc_error = %q (details=%v)", got, apperr.From(err).Details)
+	}
+	if batchState, _, _ := refundOpsBatch(t, sc.db, sc.batchID); batchState != refundBatchManualHold {
+		t.Fatalf("batch = %s, want MANUAL_HOLD", batchState)
+	}
+	if len(sc.payments.batchCalls) != 0 {
+		t.Fatalf("Payment.RefundBatch calls = %d, want 0", len(sc.payments.batchCalls))
+	}
+}

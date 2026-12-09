@@ -463,3 +463,66 @@ func TestTCCReviewOtherBatchUnaffected(t *testing.T) {
 		t.Fatalf("payment batches = %d, want 1 (batch A must pay nothing)", got)
 	}
 }
+
+func TestTCCReviewSameOrderMultiGroupHeld(t *testing.T) {
+	ctx := context.Background()
+	db := orderTestDB(t)
+	payments := &fakePaymentPort{captured: 20000}
+	ff := &fakeFulfillmentPort{status: probeStatusNoWaybill}
+	svc := tccTestServiceWithFulfillment(t, db, payments, ff)
+	seedTccOrder(t, db, "ORD-TCC-MULTI", 20000, 20000, 0, 0, "PAY-TCC-MULTI")
+	for i, group := range []string{"G1", "G2"} {
+		seedTccGroup(t, db, "ORD-TCC-MULTI", group, i+1, 0)
+		seedTccLine(t, db, "ORD-TCC-MULTI", i+1, group, 10000)
+		seedTccPermit(t, db, "ORD-TCC-MULTI", group, permitConsumed, "SHIP-"+group)
+	}
+	_, err := svc.TccCancelMarkPaid(ctx, &pb.TccPaymentRequest{
+		OrderNo: "ORD-TCC-MULTI", PaymentNo: "PAY-TCC-MULTI", PaidCent: 20000,
+	})
+	if err == nil {
+		t.Fatal("same-order multi-group review: expected MANUAL_HOLD")
+	}
+	if got, _ := apperr.From(err).Details["tcc_error"].(string); got != tccErrBatchManual {
+		t.Fatalf("tcc_error = %q (details=%v)", got, apperr.From(err).Details)
+	}
+	batch := loadTccBatchRow(t, db, "ORD-TCC-MULTI", "PAY-TCC-MULTI")
+	if batch.State != refundBatchManualHold {
+		t.Fatalf("batch = %s, want MANUAL_HOLD", batch.State)
+	}
+	g1Refund := tccGroupRefundID("PAY-TCC-MULTI", "G1")
+	appState, appResult, _, _, _ := loadTccApplication(t, ctx, db, g1Refund)
+	if appState != refundApplicationPending || appResult != refundReviewRequired {
+		t.Fatalf("G1 application = %s/%s, want PENDING/REVIEW_REQUIRED", appState, appResult)
+	}
+	if admResult, admState, _ := ac50Admission(t, db, g1Refund); admResult != refundReviewRequired || admState != refundPending {
+		t.Fatalf("G1 admission = %s/%s, want REVIEW_REQUIRED/PENDING_REMOTE", admResult, admState)
+	}
+	// G2 is the same-order healthy group: it must stay unclosed and unpaid
+	// while G1 holds the batch, and must not receive a PRE/POST result.
+	g2Refund := tccGroupRefundID("PAY-TCC-MULTI", "G2")
+	g2AppState, g2AppResult, _, _, _ := loadTccApplication(t, ctx, db, g2Refund)
+	if g2AppState != refundApplicationPending || g2AppResult == refundResultPre || g2AppResult == refundResultPost {
+		t.Fatalf("G2 application = %s/%s, want PENDING and not PRE/POST", g2AppState, g2AppResult)
+	}
+	if g2AdmResult, _, _ := ac50Admission(t, db, g2Refund); g2AdmResult == refundResultPre || g2AdmResult == refundResultPost {
+		t.Fatalf("G2 admission = %s, want not PRE/POST while batch held", g2AdmResult)
+	}
+	if len(payments.batchCalls) != 0 {
+		t.Fatalf("Payment.RefundBatch calls = %d, want 0 (whole batch held)", len(payments.batchCalls))
+	}
+	var completedGroups int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM order_fulfillment_groups
+		WHERE order_no = 'ORD-TCC-MULTI' AND refund_state = 'REFUNDED'`).Scan(&completedGroups); err != nil {
+		t.Fatal(err)
+	}
+	if completedGroups != 0 {
+		t.Fatalf("group refund_state REFUNDED for %d groups, want none (batch held)", completedGroups)
+	}
+	var refundedCent int64
+	if err := db.QueryRow(`SELECT refunded_cent FROM orders WHERE order_no = 'ORD-TCC-MULTI'`).Scan(&refundedCent); err != nil {
+		t.Fatal(err)
+	}
+	if refundedCent != 0 {
+		t.Fatalf("order refunded_cent = %d, want 0", refundedCent)
+	}
+}

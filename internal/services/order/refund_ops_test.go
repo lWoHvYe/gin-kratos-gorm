@@ -140,3 +140,25 @@ func TestRefundOpsClaimAndQueue(t *testing.T) {
 		t.Fatalf("queue = %+v", items)
 	}
 }
+
+func TestRefundOpsAuthorizationRequiresReasonAndEvidence(t *testing.T) {
+	db := refundOpsTestDB(t)
+	svc := &Service{db: db, now: time.Now}
+	for _, tc := range []struct {
+		name   string
+		mutate func(*RefundOpsAuthorization)
+	}{
+		{"missing-reason", func(a *RefundOpsAuthorization) { a.ReasonCode = "" }},
+		{"missing-evidence", func(a *RefundOpsAuthorization) { a.EvidenceRef = "" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := baseAuthorization(t, refundOpsActionRearm, 1000)
+			a.AuthorizationID += "-" + tc.name
+			a.OpID += "-" + tc.name
+			tc.mutate(a)
+			if err := svc.createRefundOpsAuthorization(context.Background(), a); err == nil {
+				t.Fatal("authorization without reason/evidence must be rejected")
+			}
+		})
+	}
+}

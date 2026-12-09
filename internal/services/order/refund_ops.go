@@ -91,6 +91,12 @@ func validateRefundOpsAuthorization(a *RefundOpsAuthorization, now time.Time) er
 	if strings.TrimSpace(a.RefundID) == "" || strings.TrimSpace(a.OrderNo) == "" {
 		return apperr.Invalid("refund_id and order_no are required")
 	}
+	if strings.TrimSpace(a.ReasonCode) == "" {
+		return apperr.Invalid("reason_code is required")
+	}
+	if strings.TrimSpace(a.EvidenceRef) == "" {
+		return apperr.Invalid("evidence_ref is required")
+	}
 	if a.AmountCent <= 0 {
 		return apperr.Invalid("amount_cent must be positive")
 	}

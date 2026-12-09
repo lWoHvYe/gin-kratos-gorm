@@ -130,16 +130,32 @@ func TestRunAllSubcommandsAndRequestFields(t *testing.T) {
 	}
 }
 
-func TestRunRejectsReleaseAndUnknownCommand(t *testing.T) {
+func TestRunReleaseRequestAndSubcommand(t *testing.T) {
+	_, fake := runForTest(t, "request",
+		"-authorization-id", "AUTH-REL", "-op-id", "OP-REL", "-action", "RELEASE",
+		"-refund-id", "REF-REL", "-order-no", "ORD-REL", "-group-no", "G1",
+		"-amount-cent", "1000", "-reason-code", "MANUAL_ABANDON", "-evidence-ref", "EV-REL",
+		"-ticket", "RVW:REF-REL", "-expires-at", "2030-01-01T00:00:00Z")
+	if fake.requestReq.GetAction() != "RELEASE" || fake.requestReq.GetAuthorizationId() != "AUTH-REL" {
+		t.Fatalf("RELEASE request = %+v", fake.requestReq)
+	}
+
+	body, fake := runForTest(t, "release", "-authorization-id", "AUTH-REL")
+	if fake.executeReq.GetAuthorizationId() != "AUTH-REL" || fake.executeReq.GetToken() != "tok" {
+		t.Fatalf("release execute request = %+v", fake.executeReq)
+	}
+	if !strings.Contains(body, `"state": "EXECUTING"`) {
+		t.Fatalf("release output = %s", body)
+	}
+}
+
+func TestRunRejectsUnknownOrMissingCommand(t *testing.T) {
 	fake := &fakeClient{}
 	file, err := os.CreateTemp(t.TempDir(), "refund-ops-*.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = file.Close() }()
-	if err := run(context.Background(), "tok", []string{"request", "-action", "RELEASE", "-authorization-id", "A"}, fake, file); err == nil {
-		t.Fatal("RELEASE request must be rejected until S4-2")
-	}
 	if err := run(context.Background(), "tok", []string{"bogus"}, fake, file); err == nil {
 		t.Fatal("unknown subcommand must fail")
 	}

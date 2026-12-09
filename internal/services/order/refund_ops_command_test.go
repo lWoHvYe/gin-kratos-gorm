@@ -290,7 +290,7 @@ func TestRefundOpsExecuteRejectsIneligibleAuthorization(t *testing.T) {
 		{"expired", refundOpsActionRearm, refundOpsApproved, 10000, time.Now().Add(-time.Minute), false, "EXPIRED"},
 		{"already-used", refundOpsActionRearm, refundOpsApproved, 10000, time.Now().Add(time.Hour), true, "USED"},
 		{"needs-second-approval", refundOpsActionRearm, refundOpsApproved, 100000, time.Now().Add(time.Hour), false, "SECOND"},
-		{"release-not-durable", refundOpsActionRelease, refundOpsApproved, 10000, time.Now().Add(time.Hour), false, "RELEASE"},
+		{"revoked", refundOpsActionRearm, refundOpsRevoked, 10000, time.Now().Add(time.Hour), false, "REVOKED"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

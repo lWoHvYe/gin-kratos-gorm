@@ -1,8 +1,10 @@
 package order
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"log/slog"
 	"strings"
 	"sync"
 	"testing"
@@ -373,5 +375,62 @@ func TestReleaseCommitmentTCCChildPerGroup(t *testing.T) {
 		if !tc.allowed && err == nil {
 			t.Fatalf("%s release must be rejected", tc.refundID)
 		}
+	}
+}
+
+func TestReleaseCommitmentDryRunDoesNotCommitOrLog(t *testing.T) {
+	db := orderTestDB(t)
+	svc := legacyService(db)
+	seedReleaseOrder(t, db, "ORD-REL", 1000, 1000, "PAY-REL", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 1000, groupNo: "G1"},
+	}, permitRevoked)
+	seedReleaseGroup(t, db, "ORD-REL", "G1", 1, "SHIPPED", refundStateNone)
+	seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-DRY", 1000, commitmentReserved)
+	var logs bytes.Buffer
+	svc.log = slog.New(slog.NewTextHandler(&logs, nil))
+	req := releaseRequest("R-DRY", 1000)
+	req.DryRun = true
+	res, err := svc.ReleaseRefundCommitment(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.State != commitmentReserved || res.AlreadyReleased {
+		t.Fatalf("dry-run result = %+v", res)
+	}
+	if strings.Contains(logs.String(), "refund commitment released") {
+		t.Fatalf("dry run emitted the success log: %s", logs.String())
+	}
+	if got := countRows(t, db, `SELECT COUNT(*) FROM refund_commitment_releases WHERE refund_id = 'R-DRY'`); got != 0 {
+		t.Fatalf("dry-run release rows = %d, want 0", got)
+	}
+}
+
+func TestReleaseCommitmentIdempotentReplayDoesNotLogAgain(t *testing.T) {
+	db := orderTestDB(t)
+	svc := legacyService(db)
+	seedReleaseOrder(t, db, "ORD-REL", 1000, 1000, "PAY-REL", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 1000, groupNo: "G1"},
+	}, permitRevoked)
+	seedReleaseGroup(t, db, "ORD-REL", "G1", 1, "SHIPPED", refundStateNone)
+	seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-REPLAY", 1000, commitmentReserved)
+	var logs bytes.Buffer
+	svc.log = slog.New(slog.NewTextHandler(&logs, nil))
+	req := releaseRequest("R-REPLAY", 1000)
+	if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	logs.Reset()
+	res, err := svc.ReleaseRefundCommitment(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.AlreadyReleased {
+		t.Fatalf("replay result = %+v, want AlreadyReleased", res)
+	}
+	if strings.Contains(logs.String(), "refund commitment released") {
+		t.Fatalf("idempotent replay emitted the success log: %s", logs.String())
+	}
+	if got := countRows(t, db, `SELECT COUNT(*) FROM refund_commitment_releases WHERE refund_id = 'R-REPLAY'`); got != 1 {
+		t.Fatalf("release rows after replay = %d, want 1", got)
 	}
 }

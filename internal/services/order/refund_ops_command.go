@@ -27,6 +27,7 @@ const (
 	refundOpsBranchOrderApply           = "ORDER_APPLY"
 	refundOpsBranchAfterSalesApply      = "AFTERSALES_APPLY"
 	refundOpsBranchAfterSalesApplyRetry = "AFTERSALES_APPLY_RETRY"
+	refundOpsBranchRelease              = "RELEASE"
 	refundOpsBranchRetry                = "RETRY"
 	refundOpsResultOK                   = "OK"
 	refundOpsResultUnknown              = "UNKNOWN"
@@ -82,22 +83,35 @@ func refundOpsReject(format string, args ...any) error {
 // enqueues the durable command in one Order transaction. It returns EXECUTING:
 // completion is owned by the command worker, not by this call.
 func (s *Service) executeRefundOpsAction(ctx context.Context, authorizationID string, actor RefundOpsClaims) (string, int64, error) {
-	if err := s.refundOpsCommandReady(); err != nil {
-		return "", 0, apperr.Unavailable("refund-ops command execution is not configured", err)
-	}
 	authorizationID = strings.TrimSpace(authorizationID)
 	if authorizationID == "" {
 		return "", 0, apperr.Invalid("authorization_id is required")
 	}
 	// ADR-0015 §11.2: Execute performs a read-only precheck before consuming the
 	// authorization, so an unsafe target is a CONFLICT rather than a consumed
-	// authorization that the worker later parks in UNKNOWN.
+	// authorization that the worker later parks in UNKNOWN. RELEASE has no
+	// durable command and is applied in one Order transaction below.
 	pre, err := s.loadRefundOpsAuthorization(ctx, authorizationID)
 	if err != nil {
 		return "", 0, err
 	}
-	if pre.Action != refundOpsActionRearm && pre.Action != refundOpsActionAbandon {
-		return "", 0, apperr.Conflict("REFUND_OPS_ACTION: only REARM|ABANDON use a durable command")
+	switch pre.Action {
+	case refundOpsActionRelease:
+		// ADR-0015 §11.4: Execute fails closed without the shared secret even
+		// though RELEASE does not sign an ApplyCommand token. Payment/Fulfillment
+		// clients are not needed: RELEASE has no durable command or shipment
+		// precheck.
+		if strings.TrimSpace(s.refundOpsSecret) == "" {
+			return "", 0, apperr.Unavailable("refund-ops command execution is not configured",
+				errors.New("REFUND_OPS_SECRET is not configured"))
+		}
+		return s.executeRefundOpsRelease(ctx, pre, actor)
+	case refundOpsActionRearm, refundOpsActionAbandon:
+	default:
+		return "", 0, apperr.Conflict("REFUND_OPS_ACTION: only REARM|ABANDON|RELEASE are executable")
+	}
+	if err := s.refundOpsCommandReady(); err != nil {
+		return "", 0, apperr.Unavailable("refund-ops command execution is not configured", err)
 	}
 	if pre.UsedAt.Valid {
 		return "", 0, apperr.Conflict("REFUND_OPS_USED: authorization was already consumed")
@@ -319,11 +333,12 @@ func insertRefundOpsActionTx(ctx context.Context, tx *sql.Tx, a *refundOpsAction
 func loadRefundOpsAuthorizationTx(ctx context.Context, tx *sql.Tx, authorizationID string) (*RefundOpsAuthorization, error) {
 	var a RefundOpsAuthorization
 	if err := tx.QueryRowContext(ctx, `SELECT authorization_id, op_id, action, refund_id, order_no,
-		group_no, after_sale_no, batch_id, amount_cent, state, operator_id, expires_at, used_at, version
+		group_no, after_sale_no, batch_id, amount_cent, state, operator_id, reason_code, evidence_ref,
+		authorized_at, reviewed_at, expires_at, used_at, version
 		FROM refund_ops_authorizations WHERE authorization_id = ? FOR UPDATE`, authorizationID).
 		Scan(&a.AuthorizationID, &a.OpID, &a.Action, &a.RefundID, &a.OrderNo, &a.GroupNo,
-			&a.AfterSaleNo, &a.BatchID, &a.AmountCent, &a.State, &a.OperatorID, &a.ExpiresAt,
-			&a.UsedAt, &a.Version); err != nil {
+			&a.AfterSaleNo, &a.BatchID, &a.AmountCent, &a.State, &a.OperatorID, &a.ReasonCode,
+			&a.EvidenceRef, &a.AuthorizedAt, &a.ReviewedAt, &a.ExpiresAt, &a.UsedAt, &a.Version); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, apperr.NotFound("refund ops authorization not found")
 		}
@@ -484,11 +499,12 @@ func (s *Service) processRefundOpsCommand(ctx context.Context, db *sql.DB, cmd *
 func (s *Service) loadRefundOpsAuthorization(ctx context.Context, authorizationID string) (*RefundOpsAuthorization, error) {
 	var a RefundOpsAuthorization
 	if err := s.db.QueryRowContext(ctx, `SELECT authorization_id, op_id, action, refund_id, order_no,
-		group_no, after_sale_no, batch_id, amount_cent, state, operator_id, expires_at, used_at, version
+		group_no, after_sale_no, batch_id, amount_cent, state, operator_id, reason_code, evidence_ref,
+		authorized_at, reviewed_at, expires_at, used_at, version
 		FROM refund_ops_authorizations WHERE authorization_id = ?`, authorizationID).
 		Scan(&a.AuthorizationID, &a.OpID, &a.Action, &a.RefundID, &a.OrderNo, &a.GroupNo,
-			&a.AfterSaleNo, &a.BatchID, &a.AmountCent, &a.State, &a.OperatorID, &a.ExpiresAt,
-			&a.UsedAt, &a.Version); err != nil {
+			&a.AfterSaleNo, &a.BatchID, &a.AmountCent, &a.State, &a.OperatorID, &a.ReasonCode,
+			&a.EvidenceRef, &a.AuthorizedAt, &a.ReviewedAt, &a.ExpiresAt, &a.UsedAt, &a.Version); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, apperr.NotFound("refund ops authorization not found")
 		}

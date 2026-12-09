@@ -231,4 +231,4 @@ CREATE TABLE refund_ops_commands (
 6. **端口**：Order → AfterSales gRPC 默认 `aftersales:9009`（9002 是 catalog）。
 7. **迁移（in-flight 0026）**：`refund_ops_actions.result` 增加 `SKIPPED`；branch 增加 `AFTERSALES_APPLY_RETRY`，`branch` 宽度 32；`refund_ops_commands` 增加 `(status,next_at)` 索引。
 
-AC-62/69/71 仍不升级；S4 CLI/release、S5 全量负例/E2E 仍开放。
+AC-62/69/71 仍不升级；S4-1 CLI 与 S4-2 Execute RELEASE/release 外部 tx 已实现（2026-12-09）；S5 全量负例/E2E 仍开放。

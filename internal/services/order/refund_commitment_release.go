@@ -40,6 +40,13 @@ type RefundCommitmentReleaseRequest struct {
 	ReviewedAt      time.Time
 	ExpiresAt       time.Time
 	DryRun          bool
+	// triggerVerified is set only by the refund-ops Execute RELEASE path after
+	// it has verified the AC-62 trigger against the AfterSales task mirror. An
+	// ordinary after-sale refund has no Order-side refund_applications row, so
+	// validateReleaseTrigger cannot prove the trigger there. The field is
+	// intentionally unexported: the public release entry point never skips the
+	// trigger check.
+	triggerVerified bool
 }
 
 type RefundCommitmentReleaseResult struct {
@@ -95,6 +102,34 @@ func (s *Service) ReleaseRefundCommitment(ctx context.Context, req RefundCommitm
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	result, err = releaseRefundCommitmentTx(ctx, tx, req)
+	if err != nil {
+		return result, err
+	}
+	if req.DryRun || result.AlreadyReleased {
+		// Keep the base contract for the two early-success returns: a dry run
+		// and an idempotent replay neither commit an empty tx nor emit the
+		// "released" success log.
+		return result, nil
+	}
+	if err := tx.Commit(); err != nil {
+		return RefundCommitmentReleaseResult{}, apperr.Internal("commit refund release", err)
+	}
+	if s.log != nil {
+		s.log.InfoContext(ctx, "refund commitment released",
+			"refund_id", req.RefundID, "release_id", req.ReleaseID,
+			"amount_cent", result.AmountCent, "authorized_by", req.AuthorizedBy,
+			"reason_code", req.ReasonCode, "evidence_ref", req.EvidenceRef)
+	}
+	return result, nil
+}
+
+// releaseRefundCommitmentTx applies the full RESERVED->RELEASED transition on
+// the caller's transaction. It never commits: the caller owns commit/rollback so
+// an operator command can record its own authorization/action rows in the same
+// transaction.
+func releaseRefundCommitmentTx(ctx context.Context, tx *sql.Tx, req RefundCommitmentReleaseRequest) (RefundCommitmentReleaseResult, error) {
+	var result RefundCommitmentReleaseResult
 	var (
 		orderNo, groupNo, state string
 		amount                  int64
@@ -174,8 +209,10 @@ func (s *Service) ReleaseRefundCommitment(ctx context.Context, req RefundCommitm
 		return result, releaseConflict("commitment is not RESERVED", map[string]any{
 			"refund_id": req.RefundID, "state": state})
 	}
-	if err := validateReleaseTrigger(ctx, tx, req.RefundID, req.ReasonCode); err != nil {
-		return result, err
+	if !req.triggerVerified {
+		if err := validateReleaseTrigger(ctx, tx, req.RefundID, req.ReasonCode); err != nil {
+			return result, err
+		}
 	}
 	if req.DryRun {
 		return RefundCommitmentReleaseResult{
@@ -204,15 +241,6 @@ func (s *Service) ReleaseRefundCommitment(ctx context.Context, req RefundCommitm
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
 		return result, releaseConflict("commitment state changed during release", map[string]any{"refund_id": req.RefundID})
-	}
-	if err := tx.Commit(); err != nil {
-		return result, apperr.Internal("commit refund release", err)
-	}
-	if s.log != nil {
-		s.log.InfoContext(ctx, "refund commitment released",
-			"refund_id", req.RefundID, "release_id", req.ReleaseID,
-			"amount_cent", amount, "authorized_by", req.AuthorizedBy,
-			"reason_code", req.ReasonCode, "evidence_ref", req.EvidenceRef)
 	}
 	return RefundCommitmentReleaseResult{
 		ReleaseID: req.ReleaseID, RefundID: req.RefundID, AmountCent: amount,

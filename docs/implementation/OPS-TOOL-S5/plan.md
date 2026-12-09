@@ -1,0 +1,29 @@
+# OPS-TOOL-S5 plan（R3 evidence；full negatives/E2E/AC）
+
+| 项 | 值 |
+|---|---|
+| change_id | `OPS-TOOL-S5` |
+| 级别 / 风险层 / 阶段 | 证据（test-only）/ R3 / 代码 |
+| base | `7b25f4a`（治理） |
+| Spec/ADR | ADR-0015 §4.4/§11；SPEC-0002 AC-62/69/71（不升级） |
+| outcome | 补齐 ADR §4.4 负例矩阵；真实 AfterSales gRPC + Order durable command E2E；CLI/Release E2E；AC-62/69/71 证据映射（AC 状态仍由审查者写） |
+| 本片（S5-1） | ADR §4.4 10 类负例/允许项矩阵（Order worker 边界，真实 MySQL，fake external）；11 子例 PASS，2026-12-09 |
+| 后续 | S5-2 真实 AfterSales gRPC（两 DB）E2E；S5-3 CLI/release E2E + AC 证据；S5-4 独立代码 B |
+| verification | `go test -race ./internal/services/order -run 'TestRefundOpsADR44NegativeMatrix|TestRefundOps'`；build/lint |
+| deadline | 2026-12-20 |
+| blockers | 无 |
+| follow_ups | AC-62/69/71 仍 有引用；真实 Payment/AfterSales 跨进程；deploy secret |
+
+## S5-1 覆盖
+
+| ADR §4.4 | 测试 |
+|---|---|
+| re-arm DONE / FAILED_PERMANENT | matrix |
+| re-arm PROCESSING active lease | matrix |
+| re-arm PROCESSING expired lease | matrix（允许接管） |
+| abandon DONE/REJECTED/CANCELLED | matrix |
+| abandon active lease | matrix |
+| abandon PROCESSING expired + Payment success | matrix |
+| abandon Payment success | matrix |
+| release SETTLED | `TestRefundOpsExecuteReleaseRejectsSettled` |
+| repeat/revoked execute | `TestRefundOpsExecuteReleaseRepeatedRejected` + state tests |

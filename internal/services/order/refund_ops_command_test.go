@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -938,5 +939,106 @@ func TestRefundOpsExecuteRejectsOrdinaryMissingAfterSaleNo(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("ordinary missing after_sale_no enqueued %d commands", count)
+	}
+}
+
+// TestRefundOpsADR44NegativeMatrix covers ADR-0015 §4.4 at the Order worker
+// boundary. Each case starts from an approved authorization/queued command,
+// injects the external fact, runs one worker pass, and asserts either a
+// fail-closed rejection (zero business write) or the one explicitly allowed
+// expired-lease takeover.
+func TestRefundOpsADR44NegativeMatrix(t *testing.T) {
+	cases := []struct {
+		name          string
+		action        string
+		taskStatus    string
+		leaseOwner    string
+		leaseUntil    time.Time
+		paymentStatus string
+		allow         bool
+	}{
+		{name: "rearm-done", action: refundOpsActionRearm, taskStatus: "DONE"},
+		{name: "rearm-failed-permanent", action: refundOpsActionRearm, taskStatus: "FAILED_PERMANENT"},
+		{name: "rearm-processing-active-lease", action: refundOpsActionRearm, taskStatus: "PROCESSING", leaseOwner: "other", leaseUntil: time.Now().Add(time.Minute)},
+		{name: "rearm-processing-expired-lease", action: refundOpsActionRearm, taskStatus: "PROCESSING", leaseOwner: "other", leaseUntil: time.Now().Add(-time.Minute), allow: true},
+		{name: "abandon-done", action: refundOpsActionAbandon, taskStatus: "DONE"},
+		{name: "abandon-rejected", action: refundOpsActionAbandon, taskStatus: "REJECTED"},
+		{name: "abandon-cancelled", action: refundOpsActionAbandon, taskStatus: "CANCELLED"},
+		{name: "abandon-active-lease", action: refundOpsActionAbandon, taskStatus: "PENDING", leaseOwner: "other", leaseUntil: time.Now().Add(time.Minute)},
+		{name: "abandon-processing-expired-lease-payment-succeeded", action: refundOpsActionAbandon, taskStatus: "PROCESSING", leaseOwner: "other", leaseUntil: time.Now().Add(-time.Minute), paymentStatus: tccRefundStatusSucceeded},
+		{name: "abandon-payment-succeeded", action: refundOpsActionAbandon, taskStatus: "PENDING", paymentStatus: tccRefundStatusSucceeded},
+		{name: "abandon-payment-refunded", action: refundOpsActionAbandon, taskStatus: "PENDING", paymentStatus: tccRefundStatusRefunded},
+	}
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sc := newRefundOpsScenario(t, "ORD-ADR44-"+strconv.Itoa(i), "PAY-ADR44-"+strconv.Itoa(i), tc.action, refundOpsApproved)
+			baseAdmResult, baseAdmState, baseAdmVersion := refundOpsAdmission(t, sc.db, sc.refundID)
+			baseBatchState, _, baseBatchVersion := refundOpsBatch(t, sc.db, sc.batchID)
+			baseAppState := refundOpsApplicationState(t, sc.db, sc.refundID)
+			sc.execute(t)
+			sc.tasks.precheckStatus = tc.taskStatus
+			sc.tasks.precheckOwner = tc.leaseOwner
+			if !tc.leaseUntil.IsZero() {
+				sc.tasks.precheckLeaseUntil = tc.leaseUntil.Unix()
+			}
+			if tc.paymentStatus != "" {
+				sc.payments.refundFacts = map[string]*pb.Refund{
+					sc.refundID: {RefundId: sc.refundID, Status: tc.paymentStatus, AmountCent: 10000},
+				}
+			}
+			sc.runWorker(t)
+			status, lastError, _ := sc.commandStatus(t)
+			if tc.allow {
+				if status != refundOpsCommandDone {
+					t.Fatalf("command = %s last_error=%q, want DONE for allowed takeover", status, lastError)
+				}
+				if state, _, _ := sc.authState(t); state != refundOpsExecuted {
+					t.Fatalf("authorization = %s, want EXECUTED", state)
+				}
+				if result, ok := refundOpsActionResult(t, sc.db, sc.opID, refundOpsBranchOrderApply); !ok || result != refundOpsResultOK {
+					t.Fatalf("ORDER_APPLY action = %q ok=%v, want OK", result, ok)
+				}
+				if result, state, version := refundOpsAdmission(t, sc.db, sc.refundID); result != refundPending ||
+					state != refundPending || version != baseAdmVersion+1 {
+					t.Fatalf("admission = %s/%s v%d, want PENDING_REMOTE/PENDING_REMOTE v%d", result, state, version, baseAdmVersion+1)
+				}
+				if state, _, version := refundOpsBatch(t, sc.db, sc.batchID); state != refundBatchAdmitting || version != baseBatchVersion+1 {
+					t.Fatalf("batch = %s v%d, want ADMITTING v%d", state, version, baseBatchVersion+1)
+				}
+				if appState := refundOpsApplicationState(t, sc.db, sc.refundID); appState != baseAppState {
+					t.Fatalf("application = %s, want unchanged %s", appState, baseAppState)
+				}
+				if sc.tasks.applyCount() != 1 {
+					t.Fatalf("ApplyCommand calls = %d, want 1", sc.tasks.applyCount())
+				}
+				return
+			}
+			if status != refundOpsCommandFailed || lastError == "" {
+				t.Fatalf("command = %s last_error=%q, want FAILED with reason", status, lastError)
+			}
+			if state, _, _ := sc.authState(t); state != refundOpsUnknown {
+				t.Fatalf("authorization = %s, want UNKNOWN", state)
+			}
+			if sc.tasks.applyCount() != 0 {
+				t.Fatalf("ApplyCommand calls = %d, want 0", sc.tasks.applyCount())
+			}
+			if result, ok := refundOpsActionResult(t, sc.db, sc.opID, refundOpsBranchOrderApply); !ok || result != refundOpsResultRejected {
+				t.Fatalf("ORDER_APPLY action = %q ok=%v, want REJECTED", result, ok)
+			}
+			if result, state, version := refundOpsAdmission(t, sc.db, sc.refundID); result != baseAdmResult ||
+				state != baseAdmState || version != baseAdmVersion {
+				t.Fatalf("admission changed on rejection: %s/%s v%d, want %s/%s v%d",
+					result, state, version, baseAdmResult, baseAdmState, baseAdmVersion)
+			}
+			if state, _, version := refundOpsBatch(t, sc.db, sc.batchID); state != baseBatchState || version != baseBatchVersion {
+				t.Fatalf("batch changed on rejection: %s v%d, want %s v%d", state, version, baseBatchState, baseBatchVersion)
+			}
+			if appState := refundOpsApplicationState(t, sc.db, sc.refundID); appState != baseAppState {
+				t.Fatalf("application changed on rejection: %s, want %s", appState, baseAppState)
+			}
+			if tc.paymentStatus != "" && !strings.Contains(lastError, "payment refund") {
+				t.Fatalf("last_error = %q, want a payment-refund rejection", lastError)
+			}
+		})
 	}
 }

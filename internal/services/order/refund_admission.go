@@ -215,17 +215,34 @@ func refundReviewConflict(row *refundAdmissionRow, reason, probeStatus string) *
 	return apperr.Failed(message).WithDetails(details)
 }
 
+// reviewConflict adds the TCC batch_id (when the refund has an application
+// row) to the stable conflict details. AC-71 requires group-level conflicts to
+// be attributable to the batch; ordinary after-sales have no batch_id.
+func (s *Service) reviewConflict(row *refundAdmissionRow, reason, probeStatus string) *apperr.Error {
+	err := refundReviewConflict(row, reason, probeStatus)
+	var batch sql.NullString
+	if qerr := s.db.QueryRowContext(context.Background(),
+		`SELECT batch_id FROM refund_applications WHERE refund_id = ?`, row.RefundID).Scan(&batch); qerr == nil &&
+		batch.Valid && strings.TrimSpace(batch.String) != "" {
+		if err.Details == nil {
+			err.Details = map[string]any{}
+		}
+		err.Details["batch_id"] = strings.TrimSpace(batch.String)
+	}
+	return err
+}
+
 // replayReviewConflict reconstructs the stable details of a persisted review
 // from Order-owned facts (the admission row stores no reason column).
 func (s *Service) replayReviewConflict(ctx context.Context, row *refundAdmissionRow) *apperr.Error {
 	if remaining, err := loadGroupRemainingExcluding(ctx, s.db, row.OrderNo, row.GroupNo, row.RefundID); err == nil && row.AmountCent < remaining {
-		return refundReviewConflict(row, refundReasonPartialUnclassifiable, "")
+		return s.reviewConflict(row, refundReasonPartialUnclassifiable, "")
 	}
 	permit, err := loadPermitState(ctx, s.db, row.OrderNo, row.GroupNo)
 	if err == nil && permit == permitConsumed {
-		return refundReviewConflict(row, refundReasonConsumedWithoutShipment, probeStatusNoWaybill)
+		return s.reviewConflict(row, refundReasonConsumedWithoutShipment, probeStatusNoWaybill)
 	}
-	return refundReviewConflict(row, refundReasonLegacyShipmentUnknown, "")
+	return s.reviewConflict(row, refundReasonLegacyShipmentUnknown, "")
 }
 
 func partialRefundError(groupRemaining, requested int64) *apperr.Error {
@@ -634,7 +651,7 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 				"source", source, "result", refundReviewRequired, "state", refundPending,
 				"reason", reviewReason, "ticket", refundReviewTicket(refundID), "manual_queue", manualQueueNowb)
 		}
-		return nil, refundReviewConflict(row, reviewReason, "")
+		return nil, s.reviewConflict(row, reviewReason, "")
 	}
 	if needsProbe {
 		return s.finishRemoteAdmission(ctx, row, source, req.GetBatchId())
@@ -1128,7 +1145,7 @@ func (s *Service) writeAdmissionTx2(ctx context.Context, row *refundAdmissionRow
 	}
 	row.Result, row.State, row.Version = result, state, row.Version+1
 	if result == refundReviewRequired {
-		return nil, refundReviewConflict(row, reason, probeStatus)
+		return nil, s.reviewConflict(row, reason, probeStatus)
 	}
 	return admissionReply(row), nil
 }

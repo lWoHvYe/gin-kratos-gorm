@@ -29,7 +29,12 @@ func legacyTestDB(t *testing.T) *sql.DB {
 }
 
 func legacyService(db *sql.DB) *Service {
-	return &Service{db: db, log: slog.New(slog.NewTextHandler(io.Discard, nil)), now: time.Now}
+	return &Service{
+		db: db, log: slog.New(slog.NewTextHandler(io.Discard, nil)), now: time.Now,
+		// Release's ordinary no-application path fails closed without a task
+		// mirror; the legacy test service supplies a terminal one.
+		refundTasks: &fakeRefundTaskClient{precheckStatus: "FAILED_PERMANENT"},
+	}
 }
 
 func legacyIntent(paymentNo, orderNo, status string, captured, refunded int64) *pb.Intent {

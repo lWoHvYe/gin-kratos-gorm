@@ -259,6 +259,9 @@ func TestTCCReviewFreshSourceGate(t *testing.T) {
 	if got, _ := ae.Details["state"].(string); got != refundPending {
 		t.Fatalf("state = %q", got)
 	}
+	if got, _ := ae.Details["batch_id"].(string); got != "B-TCC-FP" {
+		t.Fatalf("batch_id detail = %q, want B-TCC-FP (details=%v)", got, ae.Details)
+	}
 	var batchState, lastError string
 	if err := db.QueryRow(`SELECT state, last_error FROM refund_batches WHERE batch_id = 'B-TCC-FP'`).
 		Scan(&batchState, &lastError); err != nil {

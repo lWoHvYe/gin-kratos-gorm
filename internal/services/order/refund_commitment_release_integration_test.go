@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"io"
 	"log/slog"
 	"strings"
 	"sync"
@@ -455,5 +456,21 @@ func TestReleaseCommitmentOrdinaryTaskMustBeTerminalWhenConfigured(t *testing.T)
 	tasks.precheckStatus = "FAILED_PERMANENT"
 	if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err != nil {
 		t.Fatalf("ordinary release with a terminal task: %v", err)
+	}
+}
+
+func TestReleaseCommitmentUnconfiguredTaskClientFailsClosed(t *testing.T) {
+	db := orderTestDB(t)
+	svc := &Service{db: db, log: slog.New(slog.NewTextHandler(io.Discard, nil)), now: time.Now}
+	seedReleaseOrder(t, db, "ORD-REL", 1000, 1000, "PAY-REL", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 1000, groupNo: "G1"},
+	}, permitRevoked)
+	seedReleaseGroup(t, db, "ORD-REL", "G1", 1, "SHIPPED", refundStateNone)
+	seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-NOCLIENT", 1000, commitmentReserved)
+	if _, err := svc.ReleaseRefundCommitment(context.Background(), releaseRequest("R-NOCLIENT", 1000)); err == nil {
+		t.Fatal("ordinary release without a task client must fail closed")
+	}
+	if state, version := loadReleaseCommitment(t, db, "R-NOCLIENT"); state != commitmentReserved || version != 1 {
+		t.Fatalf("commitment = %s v%d, want RESERVED v1", state, version)
 	}
 }

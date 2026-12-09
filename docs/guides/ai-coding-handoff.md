@@ -106,8 +106,8 @@ R2: A Existing Spec + Thin Plan → A Implement/Test → B Code → Human Merge
 - 不用“减少 B blocker/测试/Review 次数”制造效率提升；改善的定义是：缺陷逃逸不增加，完成同一目标所需交互、返工和交付时间减少。
 - 停止/回滚见 [`GOV-EXEC-BINDING-01`](../lead/GOV-EXEC-BINDING-01/README.md)。
 
-## 9. A 交付前验证（试点）
+## 9. A 交付前验证（R3 高风险最小版，见 AGENTS §5）
 
-- A 在交付 B 前做结果型 preflight：实际检查、变更 AC 对照 diff、反向自审、范围/残留检查；见 [`author-verification.md`](author-verification.md)。
+- A 在交付 B 前做结果型 preflight：实际检查、变更 AC 对照 diff、反向自检、范围/残留检查；见 [`author-verification.md`](author-verification.md)。
 - `A-VERIFY` 是 `.tmp/review/<change_id>/` 工作底稿，不提交、不是 evidence、不是 PASS；B 仍独立审查。
-- 试点记录：[`GOV-A-PREFLIGHT-01`](../lead/GOV-A-PREFLIGHT-01/README.md)。
+- 提升记录：[`GOV-AUTHOR-QUALITY-03`](../lead/GOV-AUTHOR-QUALITY-03/README.md)；历史试点见 [`GOV-A-PREFLIGHT-01`](../lead/GOV-A-PREFLIGHT-01/README.md)。

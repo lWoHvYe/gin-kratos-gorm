@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | **PILOT PAUSED（2026-12-07）**：5 个真实样本；未写入 AGENTS/review-task；A-Preflight 仅保留为非规范 guide；`review-task v3.2.0` 仅含 B 诊断字段 |
+| 状态 | **PILOT PAUSED（2026-12-07）→ 2026-12-09 PARTIAL PROMOTION**：仅 R3 高风险最小版写入 AGENTS §5（[GOV-AUTHOR-QUALITY-03](../GOV-AUTHOR-QUALITY-03/README.md)）；完整 guide 仍非规范；`review-task v3.2.1` 仅增加同类实例扫描 |
 | 触发 | 2026-12-06 第二轮治理分析：A 的交付前质量控制缺口 |
 | base | GOV-EXEC-BINDING-01 工作树（0dc9b27 + 执行层修改） |
 | 范围 | [`docs/guides/author-verification.md`](../../guides/author-verification.md) + 本记录 |
@@ -49,7 +49,7 @@ blocker 标 `fact|design|implementation` + `author_preventable: yes|no|uncertain
 
 - 阶段 1（先做）：2 个真实 change（1 个 R2 + 1 个 R3）；优先选有实际代码/测试的。
 - 阶段 2（仅当阶段 1 有改善）：扩展到 6 个，覆盖 R2 test-only/bugfix、R3 code-only/跨服务/高风险；不制造模拟样本。
-- 基线：当前 v6.1.0/v3.1.0 治理；记录试点前最近 2 个 change（无自动数据则首轮只观察）。
+- 基线：2026-12-07 v6.1.0/v3.1.0；2026-12-09 部分提升后为 AGENTS v6.2.0 / review-task v3.2.1。
 - A：按 `author-verification.md` 做四层 preflight，产出 `.tmp/review/<change_id>/A-VERIFY.md`。
 - B：正常独立审查；在 blocker 上临时标 `author_preventable` + `prevention_mechanism`。
 - Human：不因 A-VERIFY 存在而跳过 B；只决定是否继续/停止试点。

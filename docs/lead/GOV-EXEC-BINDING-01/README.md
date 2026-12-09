@@ -63,4 +63,4 @@ GOV-DELIVERY-01 的方向正确，但执行层仍有三套方式并存：
 - GitHub Rulesets/分支保护未确认（查询受限）；需在仓库设置核实 main 必需检查、独立审查、R3 合入条件。
 - CI 的 `lint-new` 在首次 push（`github.event.before` 为全零）会退出 2；建议单独修 CI 的 `BASE_SHA` 回退，不在本治理包内。
 - 3-change pilot 尚未开始；baseline 与首批指标待记录。
-- A-Preflight 试点见 [`GOV-A-PREFLIGHT-01`](../GOV-A-PREFLIGHT-01/README.md)；尚未写入 AGENTS/review-task。
+- A-Preflight 试点见 [`GOV-A-PREFLIGHT-01`](../GOV-A-PREFLIGHT-01/README.md)；**2026-12-09 更新**：仅 R3 高风险最小版写入 AGENTS §5（[GOV-AUTHOR-QUALITY-03](../GOV-AUTHOR-QUALITY-03/README.md)），完整试点仍暂停。

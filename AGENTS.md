@@ -1,6 +1,6 @@
 # AGENTS.md v6.2.0
 
-> 2026-12-09 v6.2.0（MINOR：R3 高风险最小 A-Preflight：early-return/反向变异/权限三角）。人类 2026-12-09 指示（GOV-AUTHOR-QUALITY-03）；只写操作细节，冲突以宪法 v7.0.0 为准。
+> 2026-12-09 v6.2.0（MINOR：R3 高风险最小 A-Preflight：early-return/反向变异/授权审批三角）。人类 2026-12-09 指示（GOV-AUTHOR-QUALITY-03）；只写操作细节，冲突以宪法 v7.0.0 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR。
@@ -72,7 +72,7 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 - Evidence 是证明不是契约；默认不提交；误提交同 change 删。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
 - 按风险层核验：R2 受影响测试+负例；R3 普通一行 E2E；R3 高风险 E2E+负例/并发/race。`make verify` ≠ 完整 CI（无 lint/集成）。
-- R3 高风险（资金/权限/跨服务状态机/迁移）：A 送 B 前做最小 A-Preflight（`docs/guides/author-verification.md`），至少覆盖 public 入口 early-return 的 commit/log、核心不变量反向变异、D-24/权限三角；底稿 `.tmp`，不提交，不是 gate/PASS。
+- R3 高风险（资金/库存/权限/跨服务状态机/迁移）：A 送 B 前做最小 A-Preflight（`docs/guides/author-verification.md`），至少覆盖 public 入口 early-return 的 commit/log、核心不变量反向变异、授权/审批三角（operator/authorizer/reviewer 两两互异，金额取权威行/双人复核）；底稿 `.tmp`，不提交，不是 gate/PASS，不替代 B/不写 AC。
 ## 6. 提交边界
 
 - 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体（`specs/<id>/spec.md/plan.md/tasks.md` 及辅助文件）。

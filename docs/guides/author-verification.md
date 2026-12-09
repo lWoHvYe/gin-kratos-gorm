@@ -7,12 +7,12 @@
 - **A 对自己提交的代码质量负责；B 对 A 是否遗漏问题负责。** B 不是 A 的质量检查员。
 - A-Preflight 是 A 在交付 B **之前**的动作：实际跑检查、逐条对照 AC、做一次反向自审、查范围与残留。
 - 它不是 gate，不产生 PASS，不替代 B；B 仍独立读原始契约、diff 和检查结果。
-- R2/R3 使用；R0/R1 只做 diff/引用核对，不声称测试。
+- 完整指南 R2/R3 按需；强制最小版仅 R3 高风险（AGENTS §5）；R0/R1 只做 diff/引用核对，不声称测试。
 - 不恢复旧 `author-check.md`，不做几十项打勾清单。
 
 ## 2. 与现有规则的关系
 
-- `plan.md` 的 `outcome/done_when/scope/verification` 是输入；A-VERIFY 只补充**实际结果、AC 对照、反向自审、残留风险**，不另写一份 plan。
+- `plan.md` 的 `outcome/done_when/scope/verification` 是输入；A-VERIFY 只补充**实际结果、AC 对照、反向自检、残留风险**，不另写一份 plan。
 - AGENTS §5 仍有效：证据最小、默认不提交。A-VERIFY 是 `.tmp/review/<change_id>/A-VERIFY.md` 工作底稿，**不是 evidence，不是提交物，不是 PASS**。
 - B 仍读原始 Spec/ADR、精确 diff、命令/退出码；A-VERIFY 只是索引，不是证据。
 - B 仍应独立读测试源码，并至少核验/复跑一个关键 outcome/AC 检查；A-VERIFY 不是免检凭证。
@@ -54,7 +54,7 @@
 - 未覆盖的 AC 如实写，不为了全绿改 AC 或删测试。
 - 一个 AC 可以由多个检查共同证明；不要为了表格硬凑一一对应。
 
-### 4.1 测试真实性八问
+### 4.1 测试/高风险真实性清单（按风险选问）
 
 1. **起始状态**：测试是否在真实允许的业务状态上触发？
 2. **实际路径**：调用是否进入声称的事务、CAS、锁、消息消费者或状态转换？
@@ -69,13 +69,16 @@
 11. **事件/状态是否双向且幂等**：事件型变更是否同时覆盖 shipped/received（或等价的两个方向）、重复投递和乱序？只测一个方向或只测首事件，容易漏掉重试/DLQ 和状态跳变。
 12. **异步 UI 是否有停止条件和中性文案**：轮询/订阅是否在卸载/路由离开时停止？超时文案是否声称了服务端未确认的事实？状态变化后旧提示是否会残留？
 13. **断言是否证明值，而不只是行存在**：金额/总额/状态/唯一键/聚合是否被直接断言？`COUNT(*)>0`、`MAX`、latest-row 单独使用时，能否被多行或错行通过？
+
+**R3 高风险补充（按需，非穷举）**
+
 14. **抽事务/抽公共入口**：是否枚举了所有 early return（DryRun/幂等重放/error）的 commit/log 副作用，并用测试钉住？public 行为不变是重构的硬约束。
 15. **反向变异**：删除/改错核心分支后，测试是否 FAIL？核心不变量至少做一次 overlay/临时副本变异，不能只看“正常路径能过”。
 16. **资金/权限三角**：operator/authorizer/reviewer 是否两两互异？金额是否来自权威行，而不是调用方自报？
 17. **迁移**：是否 in-flight/已应用？已应用只加新迁移，不改旧 checksum；发布前确认环境。
 18. **target 交叉校验**：authorization 的 order/group/batch/app 是否在 tx 内与 canonical 行比对，防止换 target/空 batch/缺 app 假成功？
 
-## 5. 第三层：反向代码审查
+## 5. 第三层：反向代码审查（反向自检，不是 AGENTS §1 的“自审”）
 
 假设这份代码不是你写的，而是另一个 AI 提交的；你的任务是找问题，不是证明它对。
 
@@ -161,7 +164,7 @@
 - 结果必须来自实际命令/diff；不能凭主观判断填 PASS。
 - 只列变更 AC；不做全量 AC 矩阵；不复制 plan/tasks。
 - B 可以看这份底稿，但必须自己检查原始代码和证据；A 写 “PASS” 不构成 B 的结论。
-- R2 可直接用 plan 的 `verification` + 命令输出，不强制新建文件；R3 建议有；R3 高风险在 pilot 中必须有。
+- R2 可直接用 plan 的 `verification` + 命令输出，不强制新建文件；R3 建议有；R3 高风险按 AGENTS §5 必须有最小版（本指南是细节，非规范）。
 
 ## 8. 反形式主义
 
@@ -169,13 +172,11 @@
 - 如果 A-VERIFY 需要超过一个 turn 才能填完，或变成“为了交差而写”，停，回到实际代码/测试。
 - 不用 A-VERIFY 换 B 的通过；B 的价值是发现 A 认真验证后仍遗漏的问题。
 - 不把 A-VERIFY 提交 Git；不把它当 Release/AC 证据。
-- 如果连续两个 change 的 A-VERIFY 没有减少 B 的可预防 blocker，停用这个试点。
+- 最小版按 [GOV-AUTHOR-QUALITY-03](../lead/GOV-AUTHOR-QUALITY-03/README.md) 指标停止/回滚；完整指南若连续两个 change 没有减少可预防 blocker，停止扩展（不是停用最小版）。
 
-## 9. 试点
+## 9. 提升状态
 
-- 阶段 1：2 个真实 change（1 个 R2 + 1 个 R3）。
-- 阶段 2：仅当阶段 1 有改善，扩展到 6 个；不制造模拟样本。
-- B 在 blocker 上临时标 `author_preventable: yes|no|uncertain` + `prevention_mechanism`，用于诊断，不改变裁决。
-- `yes` 必须能指出 A 漏掉的检查/AC/命令；`uncertain` 是默认，不猜。
-- 指标与停止条件见 [`GOV-A-PREFLIGHT-01`](../lead/GOV-A-PREFLIGHT-01/README.md)。
+- **2026-12-09 部分提升**：R3 高风险最小版写入 AGENTS §5；完整四层/模板仍是非规范指南，不扩 R2/R0/R1，不新增角色/状态/审批门。
+- 指标/停止/回滚见 [`GOV-AUTHOR-QUALITY-03`](../lead/GOV-AUTHOR-QUALITY-03/README.md)；历史试点见 [`GOV-A-PREFLIGHT-01`](../lead/GOV-A-PREFLIGHT-01/README.md)。
+- B 的 `author_preventable`/`prevention_mechanism` 诊断字段继续使用，不改变裁决。
 - 完整设计见 [`GOV-AUTHOR-QUALITY-01`](../lead/GOV-AUTHOR-QUALITY-01/README.md)。

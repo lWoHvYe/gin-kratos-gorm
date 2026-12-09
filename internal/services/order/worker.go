@@ -65,8 +65,10 @@ func RunExpiry(ctx context.Context, db *sql.DB, svc *Service, logger *slog.Logge
 // write these rows, so they are excluded by construction.
 func refreshRefundReviewGauges(ctx context.Context, db *sql.DB) error {
 	var backlog, oldest int64
+	// The SLA clock starts when the item enters review (created_at); re-arm
+	// updates updated_at and must not reset the 24h/7d deadline.
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(*),
-		COALESCE(TIMESTAMPDIFF(SECOND, MIN(updated_at), NOW(3)), 0)
+		COALESCE(TIMESTAMPDIFF(SECOND, MIN(created_at), NOW(3)), 0)
 		FROM order_refund_admissions
 		WHERE result = ? AND state = ?`, "REVIEW_REQUIRED", "PENDING_REMOTE").
 		Scan(&backlog, &oldest); err != nil {
@@ -75,7 +77,7 @@ func refreshRefundReviewGauges(ctx context.Context, db *sql.DB) error {
 	metrics.RefundReviewBacklog.Set(float64(backlog))
 	metrics.RefundReviewOldestSeconds.Set(float64(oldest))
 	var unclaimed int64
-	if err := db.QueryRowContext(ctx, `SELECT COALESCE(TIMESTAMPDIFF(SECOND, MIN(a.updated_at), NOW(3)), 0)
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(TIMESTAMPDIFF(SECOND, MIN(a.created_at), NOW(3)), 0)
 		FROM order_refund_admissions a
 		LEFT JOIN refund_review_claims c ON c.refund_id = a.refund_id
 		WHERE a.result = ? AND a.state = ? AND c.refund_id IS NULL`,

@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v3.2.0
+# 审查任务书（review-task）v3.2.1
 
-> 2026-12-07 v3.2.0（MINOR：B 诊断字段 `author_preventable`/`prevention_mechanism` + B 时间优先说明；不改变 blocker、轮次、AC、Release）。人类 2026-12-07 指示补齐（GOV-AUTHOR-QUALITY-02）；低于宪法 v7.0.0 与 AGENTS v6.1.0。
+> 2026-12-09 v3.2.1（PATCH：B 首轮扫同一失败类的所有实例）。人类 2026-12-09 指示（GOV-AUTHOR-QUALITY-03）；低于宪法 v7.0.0 与 AGENTS v6.2.0。
 ## 0. 任务书
 
 ```text
@@ -35,7 +35,7 @@ B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、out
 - **顺序**：1 Outcome（先自建状态模型，diff 是否完成调用方可见结果）→ 2 Contract（Spec/ADR/AC/INV）→ 3 Implementation（逻辑/状态迁移/遗漏）→ 4 Verification（测试是否证明行为；命令/退出码/未覆盖）→ 5 Boundary（越界/半接线/静默降级/遗留）。先写自己的判断，再看 A 的 checks 摘要。
 - B 时间优先用于语义/状态所有权/边界/测试假绿/兼容/回滚；仍至少复跑一个关键 outcome/AC 检查，不重复 A 已提供且风险相称的全部命令。
 - 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见且由**非作者**确认；**R3 高风险另查 `baseline_impact/stop_conditions/AC→check`**；Gate 使用处查 writer/ALLOW/BLOCK。
-- 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC 状态由审查者写。
+- 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC 状态由审查者写；同一失败类的所有实例一次列全（如多个 early-return/多角色），只报单点视为漏审。
 - **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。
 - R3：一行 E2E/受影响测试；高风险加一个负例/并发；不建 evidence/逐 AC 矩阵；能复跑就复跑。
 - R2：check refs + 能复跑；行为变更至少一个异常/负例。

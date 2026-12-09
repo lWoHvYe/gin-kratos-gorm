@@ -1,6 +1,7 @@
 package order
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -1040,5 +1041,43 @@ func TestRefundOpsADR44NegativeMatrix(t *testing.T) {
 				t.Fatalf("last_error = %q, want a payment-refund rejection", lastError)
 			}
 		})
+	}
+}
+
+func TestRefundOpsRearmStillUnclassifiableKeepsReview(t *testing.T) {
+	sc := newRefundOpsScenario(t, "ORD-OPS-STILL-REVIEW", "PAY-OPS-STILL-REVIEW", refundOpsActionRearm, refundOpsApproved)
+	sc.execute(t)
+	sc.runWorker(t)
+	if result, state, _ := refundOpsAdmission(t, sc.db, sc.refundID); result != refundPending || state != refundPending {
+		t.Fatalf("after re-arm admission = %s/%s, want PENDING_REMOTE/PENDING_REMOTE", result, state)
+	}
+	_, err := sc.svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
+		RefundId: sc.refundID, OrderNo: sc.orderNo, GroupNo: "G1", AmountCent: 10000,
+		Source: refundApplicationSourceTCC, BatchId: sc.batchID,
+	})
+	if err == nil {
+		t.Fatal("still-unclassifiable refund must return REVIEW_REQUIRED, not a result")
+	}
+	ae := apperr.From(err)
+	if ae == nil || ae.Details["result"] != refundReviewRequired {
+		t.Fatalf("re-admission error = %v details=%v, want REVIEW_REQUIRED", err, ae)
+	}
+	if result, state, _ := refundOpsAdmission(t, sc.db, sc.refundID); result != refundReviewRequired || state != refundPending {
+		t.Fatalf("admission after re-admission = %s/%s, want REVIEW_REQUIRED/PENDING_REMOTE", result, state)
+	}
+}
+
+func TestRefundOpsStructuredLogs(t *testing.T) {
+	sc := newRefundOpsScenario(t, "ORD-OPS-LOG", "PAY-OPS-LOG", refundOpsActionRearm, refundOpsApproved)
+	var logs bytes.Buffer
+	sc.svc.log = slog.New(slog.NewTextHandler(&logs, nil))
+	sc.execute(t)
+	sc.runWorker(t)
+	text := logs.String()
+	if !strings.Contains(text, "refund-ops command enqueued") {
+		t.Fatalf("missing enqueue log: %s", text)
+	}
+	if !strings.Contains(text, "refund-ops command applied") {
+		t.Fatalf("missing applied log: %s", text)
 	}
 }

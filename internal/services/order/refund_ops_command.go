@@ -204,6 +204,11 @@ func (s *Service) executeRefundOpsAction(ctx context.Context, authorizationID st
 	if err := tx.Commit(); err != nil {
 		return "", 0, apperr.Internal("commit refund ops execute", err)
 	}
+	if s.log != nil {
+		s.log.InfoContext(ctx, "refund-ops command enqueued",
+			"op_id", a.OpID, "authorization_id", a.AuthorizationID,
+			"action", a.Action, "refund_id", a.RefundID)
+	}
 	return refundOpsExecuting, a.Version + 1, nil
 }
 
@@ -963,6 +968,12 @@ func (s *Service) completeRefundOpsCommand(ctx context.Context, db *sql.DB, cmd 
 	}
 	if err := tx.Commit(); err != nil {
 		return apperr.Internal("commit refund ops command completion", err)
+	}
+	if s.log != nil {
+		s.log.InfoContext(ctx, "refund-ops command applied",
+			"op_id", auth.OpID, "authorization_id", auth.AuthorizationID,
+			"action", auth.Action, "refund_id", auth.RefundID,
+			"after_sales_status", reply.GetStatus())
 	}
 	return nil
 }

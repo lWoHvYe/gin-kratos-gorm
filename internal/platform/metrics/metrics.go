@@ -90,6 +90,10 @@ var (
 		Name: "mall_refund_review_oldest_seconds",
 		Help: "Age of the oldest persisted refund admission review in seconds.",
 	})
+	RefundReviewUnclaimedOldestSeconds = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "mall_refund_review_unclaimed_oldest_seconds",
+		Help: "Age of the oldest persisted refund review without an ops claim, in seconds.",
+	})
 
 	// RefundCaseBacklog/Oldest expose the unified refund case worker queue.
 	RefundCaseBacklog = prometheus.NewGaugeVec(prometheus.GaugeOpts{
@@ -332,7 +336,7 @@ func init() {
 		InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,
 		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,
-		RefundReviewBacklog, RefundReviewOldestSeconds,
+		RefundReviewBacklog, RefundReviewOldestSeconds, RefundReviewUnclaimedOldestSeconds,
 		OrderAC27AConsumedWithoutValidPRE,
 		OrderAC27ALateShipmentReopened,
 		LegacyPaymentResolutionBacklog, LegacyPaymentResolutionOldestSeconds)

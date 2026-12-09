@@ -18,6 +18,8 @@ tests:
         values: '0x5 1x15'
       - series: 'mall_refund_review_oldest_seconds'
         values: '0x5 301x15'
+      - series: 'mall_refund_review_unclaimed_oldest_seconds'
+        values: '0x5 86401x15'
       - series: 'mall_order_ac27a_consumed_without_valid_pre_total'
         values: '0x5 1x15'
       - series: 'mall_order_ac27a_late_shipment_reopened_total'
@@ -68,6 +70,12 @@ tests:
           - exp_labels: { severity: critical }
             exp_annotations:
               summary: Oldest REVIEW_REQUIRED refund item is older than 5 minutes
+      - eval_time: 11m
+        alertname: MallRefundReviewUnclaimed24h
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: A refund review has had no ops first response for 24 hours
       - eval_time: 5m
         alertname: MallAC27AConsumedWithoutValidPRE
         exp_alerts: []
@@ -86,3 +94,17 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: AC-27A late shipment reopened a closed fulfillment group
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_refund_review_backlog'
+        values: '1x20'
+      - series: 'mall_refund_review_oldest_seconds'
+        values: '604801x20'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: MallRefundReviewDisposition7d
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: A refund review has not been disposed within 7 days

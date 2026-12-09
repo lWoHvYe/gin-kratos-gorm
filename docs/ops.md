@@ -1009,11 +1009,17 @@ SELECT batch_id, last_error FROM refund_batches WHERE state = 'MANUAL_HOLD';
 The 5-minute SLA alert is `MallRefundReviewPending` (backlog > 0, `for: 1m`;
 the gauge refreshes every minute, so it fires about 1–2m after entry).
 `MallRefundReviewStalled` (oldest > 300s, `for: 1m`) is the **>5m escalation**
-and fires about 7m after entry; it is not the 5-minute SLA carrier. Both are in
+and fires about 7m after entry; it is not the 5-minute SLA carrier. The 24h
+first-response and 7d disposition escalations are
+`MallRefundReviewUnclaimed24h` (`mall_refund_review_unclaimed_oldest_seconds >
+86400`, `for: 5m`) and `MallRefundReviewDisposition7d`
+(`mall_refund_review_oldest_seconds > 604800 and
+mall_refund_review_backlog > 0`, `for: 5m`). All rules are in
 `deploy/compose/observability/alerts.yml`, with promtool boundary cases in
 `alerts_test.yml` and the structural guard `scripts/check-alerts.sh`. The backend gauges (`mall_refund_review_backlog`,
-`mall_refund_review_oldest_seconds`) feed them; deployment/duty routing remains
-an ops responsibility (`REVIEW-REQUIRED-ALERTS-01`).
+`mall_refund_review_oldest_seconds`, `mall_refund_review_unclaimed_oldest_seconds`)
+feed them; deployment/duty routing remains an ops responsibility
+(`REVIEW-REQUIRED-ALERTS-01`).
 
 ## Manual ops runbook (PAY-OPS-REPLAY-01: DLQ replay + NOWB re-arm/abandon)
 

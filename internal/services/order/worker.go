@@ -74,5 +74,14 @@ func refreshRefundReviewGauges(ctx context.Context, db *sql.DB) error {
 	}
 	metrics.RefundReviewBacklog.Set(float64(backlog))
 	metrics.RefundReviewOldestSeconds.Set(float64(oldest))
+	var unclaimed int64
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(TIMESTAMPDIFF(SECOND, MIN(a.updated_at), NOW(3)), 0)
+		FROM order_refund_admissions a
+		LEFT JOIN refund_review_claims c ON c.refund_id = a.refund_id
+		WHERE a.result = ? AND a.state = ? AND c.refund_id IS NULL`,
+		"REVIEW_REQUIRED", "PENDING_REMOTE").Scan(&unclaimed); err != nil {
+		return err
+	}
+	metrics.RefundReviewUnclaimedOldestSeconds.Set(float64(unclaimed))
 	return nil
 }

@@ -79,6 +79,18 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: Oldest REVIEW_REQUIRED refund item is older than 5 minutes
+      - alert: MallRefundReviewUnclaimed24h
+        expr: mall_refund_review_unclaimed_oldest_seconds > 86400
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: A refund review has had no ops first response for 24 hours
+      - alert: MallRefundReviewDisposition7d
+        expr: mall_refund_review_oldest_seconds > 604800 and mall_refund_review_backlog > 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: A refund review has not been disposed within 7 days
       - alert: MallAC27AConsumedWithoutValidPRE
         expr: increase(mall_order_ac27a_consumed_without_valid_pre_total[10m]) > 0
         for: 1m

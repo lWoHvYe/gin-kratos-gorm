@@ -31,6 +31,19 @@ func TestRefundReviewGauges(t *testing.T) {
 	if got := gaugeValue(t, "mall_refund_review_oldest_seconds"); got < 10*24*3600 {
 		t.Fatalf("oldest seconds = %v, want >= 10 days", got)
 	}
+	if got := gaugeValue(t, "mall_refund_review_unclaimed_oldest_seconds"); got < 10*24*3600 {
+		t.Fatalf("unclaimed oldest seconds = %v, want >= 10 days", got)
+	}
+	if _, err := db.Exec(`INSERT INTO refund_review_claims
+		(refund_id, owner_id, ticket, claimed_at, version) VALUES ('R-GAUGE-OLD', 7, 'RVW:R-GAUGE-OLD', NOW(3), 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := refreshRefundReviewGauges(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	if got := gaugeValue(t, "mall_refund_review_unclaimed_oldest_seconds"); got > 60 {
+		t.Fatalf("unclaimed oldest seconds after claim = %v, want <= 60", got)
+	}
 	// The 7-day overdue query used by the ops runbook.
 	if got := countRows(t, db, `SELECT COUNT(*) FROM order_refund_admissions
 		WHERE result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE'

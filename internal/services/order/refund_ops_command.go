@@ -113,6 +113,9 @@ func (s *Service) executeRefundOpsAction(ctx context.Context, authorizationID st
 	if err := s.refundOpsCommandReady(); err != nil {
 		return "", 0, apperr.Unavailable("refund-ops command execution is not configured", err)
 	}
+	if err := s.validateRefundOpsActorSeparation(ctx, pre, actor); err != nil {
+		return "", 0, err
+	}
 	if pre.UsedAt.Valid {
 		return "", 0, apperr.Conflict("REFUND_OPS_USED: authorization was already consumed")
 	}
@@ -623,6 +626,9 @@ func (s *Service) precheckRefundOpsShipment(ctx context.Context, auth *RefundOps
 		return "shipment facts are incomplete", nil
 	}
 	group := permitGroup(auth.GroupNo)
+	if auth.Action == refundOpsActionRearm {
+		return rearmShipmentEvidence(auth, reply.GetShipments(), group)
+	}
 	for _, shipment := range reply.GetShipments() {
 		if shipment == nil {
 			return "shipment facts contain an empty shipment", nil
@@ -630,17 +636,55 @@ func (s *Service) precheckRefundOpsShipment(ctx context.Context, auth *RefundOps
 		if shipment.GetStatus() != "SHIPPED" && shipment.GetStatus() != "RECEIVED" {
 			continue
 		}
-		if auth.GroupNo != "" && permitGroup(shipment.GetFulfillmentGroupNo()) != group {
-			continue
-		}
-		// ADR-0015 D6: a shipped/received group may be re-armed (the new
-		// admission converges to POST); abandon is not allowed after shipment.
-		if auth.Action == refundOpsActionRearm {
+		if permitGroup(shipment.GetFulfillmentGroupNo()) != group {
 			continue
 		}
 		return "shipment already left the warehouse (" + shipment.GetStatus() + ")", nil
 	}
 	return "", nil
+}
+
+// rearmShipmentEvidence implements ADR-0015 §4's S6 gate: a real S6 reference
+// must match the exact group, a live CREATED waybill always rejects, shipped
+// groups require S6:<shipment_no>, and the no-waybill path requires
+// S6:NO_WAYBILL:<order>/<group>.
+func rearmShipmentEvidence(auth *RefundOpsAuthorization, shipments []*pb.Shipment, group string) (string, error) {
+	ref := strings.TrimSpace(auth.EvidenceRef)
+	if !strings.HasPrefix(ref, "S6:") {
+		return "evidence_ref is not a verifiable S6 reference", nil
+	}
+	var shipped []*pb.Shipment
+	liveCREATED := false
+	for _, shipment := range shipments {
+		if shipment == nil {
+			return "shipment facts contain an empty shipment", nil
+		}
+		if permitGroup(shipment.GetFulfillmentGroupNo()) != group {
+			continue
+		}
+		switch shipment.GetStatus() {
+		case "SHIPPED", "RECEIVED":
+			shipped = append(shipped, shipment)
+		case "CREATED":
+			liveCREATED = true
+		}
+	}
+	if liveCREATED {
+		return "live CREATED shipment blocks re-arm", nil
+	}
+	if ref == "S6:NO_WAYBILL:"+strings.TrimSpace(auth.OrderNo)+"/"+group {
+		if len(shipped) != 0 {
+			return "S6 NO_WAYBILL evidence contradicts a shipped waybill", nil
+		}
+		return "", nil
+	}
+	shipmentNo := strings.TrimPrefix(ref, "S6:")
+	for _, shipment := range shipped {
+		if shipment.GetShipmentNo() == shipmentNo {
+			return "", nil
+		}
+	}
+	return "S6 evidence does not match an exact-group waybill", nil
 }
 
 func (s *Service) precheckRefundOpsTask(ctx context.Context, auth *RefundOpsAuthorization) (string, error) {
@@ -1260,6 +1304,40 @@ func (s *Service) completeRefundOpsOrderOnly(ctx context.Context, db *sql.DB, cm
 	}
 	if logger != nil {
 		logger.Info("refund-ops order-only command completed", "op_id", auth.OpID, "action", auth.Action)
+	}
+	return nil
+}
+
+// validateRefundOpsActorSeparation enforces ADR-0015 §1 for REARM/ABANDON:
+// the operator, authorizer and (for >=100000) reviewer must be different
+// people. Release uses the same rule while building its release request.
+func (s *Service) validateRefundOpsActorSeparation(ctx context.Context, auth *RefundOpsAuthorization, actor RefundOpsClaims) error {
+	approvals, err := loadRefundOpsApprovals(ctx, s.db, auth.AuthorizationID, false)
+	if err != nil {
+		return err
+	}
+	var authorizer, reviewer *refundOpsApproval
+	for i := range approvals {
+		switch approvals[i].Role {
+		case "authorizer":
+			authorizer = &approvals[i]
+		case "reviewer":
+			reviewer = &approvals[i]
+		}
+	}
+	if authorizer == nil {
+		return apperr.Conflict("REFUND_OPS_APPROVAL: authorizer approval is missing")
+	}
+	if actor.UserID == authorizer.UserID {
+		return apperr.Conflict("REFUND_OPS_APPROVAL: operator must differ from authorizer")
+	}
+	if auth.AmountCent >= refundOpsReviewThreshold {
+		if reviewer == nil {
+			return apperr.Conflict("REFUND_OPS_APPROVAL: amount >= 100000 requires a second reviewer")
+		}
+		if reviewer.UserID == authorizer.UserID || reviewer.UserID == actor.UserID {
+			return apperr.Conflict("REFUND_OPS_APPROVAL: reviewer must differ from operator/authorizer")
+		}
 	}
 	return nil
 }

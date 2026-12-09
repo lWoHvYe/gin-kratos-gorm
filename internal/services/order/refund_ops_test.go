@@ -39,7 +39,7 @@ func baseAuthorization(t *testing.T, action string, amount int64) *RefundOpsAuth
 		AmountCent:       amount,
 		OperatorID:       10,
 		ReasonCode:       "FAILED_PERMANENT",
-		EvidenceRef:      "S6-1",
+		EvidenceRef:      "S6:NO_WAYBILL:ORD-1/G1",
 		Ticket:           "RVW:RFD-1",
 		OwnerApprovalRef: "OWNER-1",
 		ExpiresAt:        time.Now().Add(time.Hour).UTC(),

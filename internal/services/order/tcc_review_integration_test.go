@@ -1,9 +1,11 @@
 package order
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -35,6 +37,8 @@ func TestTCCReviewManualHold(t *testing.T) {
 	ctx := context.Background()
 	svc, payments, ff, refundID := tccReviewFixture(t, "ORD-TCC-R1", "PAY-TCC-R1")
 	db := svc.db
+	var logs bytes.Buffer
+	svc.log = slog.New(slog.NewTextHandler(&logs, nil))
 
 	_, err := svc.TccCancelMarkPaid(ctx, &pb.TccPaymentRequest{
 		OrderNo: "ORD-TCC-R1", PaymentNo: "PAY-TCC-R1", PaidCent: 10000,
@@ -48,6 +52,9 @@ func TestTCCReviewManualHold(t *testing.T) {
 	}
 	if got, _ := ae.Details["tcc_error"].(string); got != tccErrBatchManual {
 		t.Fatalf("tcc_error = %q, want %q (details=%v)", got, tccErrBatchManual, ae.Details)
+	}
+	if !strings.Contains(logs.String(), "refund admission review required") {
+		t.Fatalf("missing structured review-entry log: %s", logs.String())
 	}
 	batch := loadTccBatchRow(t, db, "ORD-TCC-R1", "PAY-TCC-R1")
 	if batch.State != refundBatchManualHold {

@@ -744,8 +744,9 @@ func TestAdmitRefundRejectsDuplicateQuota(t *testing.T) {
 
 func TestReleaseReturnsQuotaForNewRefund(t *testing.T) {
 	db := orderTestDB(t)
+	payments := &fakePaymentPort{captured: 10000}
 	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
-	svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "CANCELLED"})
+	svc.EnableSettlementClients(payments, &fakeFulfillmentPort{status: "CANCELLED"})
 	seedAdmissionQuotaOrder(t, db, "ORD-RETURN")
 	if _, err := svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
 		RefundId: "R-RETURN-A", OrderNo: "ORD-RETURN", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
@@ -756,13 +757,45 @@ func TestReleaseReturnsQuotaForNewRefund(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
+	oldAdmResult, oldAdmState, oldAdmVersion := refundOpsAdmission(t, db, "R-RETURN-A")
+	oldPermit := func() string {
+		var state string
+		if err := db.QueryRow(`SELECT state FROM order_shipping_permits WHERE order_no = 'ORD-RETURN' AND fulfillment_group_no = 'G1'`).Scan(&state); err != nil {
+			t.Fatal(err)
+		}
+		return state
+	}()
 	if _, err := svc.ReleaseRefundCommitment(context.Background(), RefundCommitmentReleaseRequest{
 		ReleaseID: "REL-RETURN-A", RefundID: "R-RETURN-A", OrderNo: "ORD-RETURN", GroupNo: "G1",
 		AmountCent: 10000, AuthorizationID: "AUTH-RETURN-A", Operator: "ops", AuthorizedBy: "lead",
-		ReasonCode: "MANUAL_ABANDON", EvidenceRef: "OPS-RETURN", AuthorizedAt: now.Add(-time.Hour),
+		ReasonCode: "MANUAL_ABANDON", EvidenceRef: "S6:NO_WAYBILL:ORD-RETURN/G1", AuthorizedAt: now.Add(-time.Hour),
 		ExpiresAt: now.Add(time.Hour),
 	}); err != nil {
 		t.Fatalf("release: %v", err)
+	}
+	if state, version := loadReleaseCommitment(t, db, "R-RETURN-A"); state != commitmentReleased || version != 2 {
+		t.Fatalf("old commitment = %s v%d, want RELEASED v2", state, version)
+	}
+	if result, state, version := refundOpsAdmission(t, db, "R-RETURN-A"); result != oldAdmResult ||
+		state != oldAdmState || version != oldAdmVersion {
+		t.Fatalf("old admission changed: %s/%s v%d -> %s/%s v%d",
+			oldAdmResult, oldAdmState, oldAdmVersion, result, state, version)
+	}
+	var refunded int64
+	if err := db.QueryRow(`SELECT refunded_cent FROM orders WHERE order_no = 'ORD-RETURN'`).Scan(&refunded); err != nil {
+		t.Fatal(err)
+	}
+	if refunded != 0 {
+		t.Fatalf("order refunded_cent = %d, want 0 (release must not refund)", refunded)
+	}
+	if got := func() string {
+		var state string
+		if err := db.QueryRow(`SELECT state FROM order_shipping_permits WHERE order_no = 'ORD-RETURN' AND fulfillment_group_no = 'G1'`).Scan(&state); err != nil {
+			t.Fatal(err)
+		}
+		return state
+	}(); got != oldPermit {
+		t.Fatalf("permit changed by release: %s -> %s", oldPermit, got)
 	}
 	reply, err := svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
 		RefundId: "R-RETURN-B", OrderNo: "ORD-RETURN", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
@@ -770,7 +803,18 @@ func TestReleaseReturnsQuotaForNewRefund(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new refund after quota return: %v", err)
 	}
-	if reply.GetResult() == "" {
-		t.Fatal("new refund admission returned no result")
+	if reply.GetResult() != refundResultPre && reply.GetResult() != refundResultPost {
+		t.Fatalf("new refund result = %q, want PRE/POST", reply.GetResult())
+	}
+	var newCommitment int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM order_refund_commitments
+		WHERE refund_id = 'R-RETURN-B' AND state = 'RESERVED'`).Scan(&newCommitment); err != nil {
+		t.Fatal(err)
+	}
+	if newCommitment != 1 {
+		t.Fatalf("new refund commitment rows = %d, want 1 RESERVED", newCommitment)
+	}
+	if len(payments.refundCalls) != 0 {
+		t.Fatalf("release/new admission issued %d Payment.Refund calls, want 0", len(payments.refundCalls))
 	}
 }

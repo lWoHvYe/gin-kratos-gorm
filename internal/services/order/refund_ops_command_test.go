@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -148,11 +149,19 @@ func (sc *refundOpsScenario) seedAuthorization(t *testing.T, state string, amoun
 		(authorization_id, op_id, action, refund_id, order_no, group_no, after_sale_no, batch_id,
 		 amount_cent, state, operator_id, reason_code, evidence_ref, ticket, owner_approval_ref,
 		 authorized_at, reviewed_at, expires_at, used_at, version, created_at, updated_at)
-		VALUES (?,?,?,?,?,'',?,?,?,?,?, 'RC','EV', ?, ?, ?, ?, ?, ?, 1,
+		VALUES (?,?,?,?,?,'G1',?,?,?,?,?, 'RC',?,?,?,?,?,?,?, 1,
 		        DATE_SUB(NOW(3), INTERVAL 1 HOUR), NOW(3))`,
 		sc.authID, sc.opID, sc.action, sc.refundID, sc.orderNo, sc.refundID, sc.batchID, amount, state, 77,
+		"S6:NO_WAYBILL:"+sc.orderNo+"/G1",
 		"RVW:"+sc.refundID, ownerApproval, authorizedAt, reviewedAt, expires.UTC(), usedAt); err != nil {
 		t.Fatalf("seed refund ops authorization: %v", err)
+	}
+	if state != refundOpsDraft {
+		if _, err := sc.db.Exec(`INSERT INTO refund_ops_approvals
+			(authorization_id, role, user_id, token_id, approved_at) VALUES (?, 'authorizer', 11, 'tok:authorizer', NOW(3))`,
+			sc.authID); err != nil {
+			t.Fatalf("seed refund ops authorizer: %v", err)
+		}
 	}
 }
 
@@ -739,6 +748,9 @@ func TestRefundOpsWorkerRearmAllowsShipped(t *testing.T) {
 		ShipmentNo: "SHIP-REARM", OrderNo: sc.orderNo,
 		FulfillmentGroupNo: "G1", Status: "SHIPPED",
 	}}
+	if _, err := sc.db.Exec(`UPDATE refund_ops_authorizations SET evidence_ref = 'S6:SHIP-REARM' WHERE authorization_id = ?`, sc.authID); err != nil {
+		t.Fatal(err)
+	}
 	sc.execute(t)
 	sc.runWorker(t)
 	if status, lastError, _ := sc.commandStatus(t); status != refundOpsCommandDone {
@@ -948,6 +960,38 @@ func TestRefundOpsExecuteRejectsOrdinaryMissingAfterSaleNo(t *testing.T) {
 // injects the external fact, runs one worker pass, and asserts either a
 // fail-closed rejection (zero business write) or the one explicitly allowed
 // expired-lease takeover.
+func refundOpsBusinessSnapshot(t *testing.T, db *sql.DB, orderNo, groupNo, refundID string) map[string]string {
+	t.Helper()
+	snap := map[string]string{}
+	var orderStatus string
+	if err := db.QueryRow(`SELECT status FROM orders WHERE order_no = ?`, orderNo).Scan(&orderStatus); err != nil {
+		t.Fatal(err)
+	}
+	snap["order_status"] = orderStatus
+	var groupStatus, groupRefund string
+	if err := db.QueryRow(`SELECT status, refund_state FROM order_fulfillment_groups
+		WHERE order_no = ? AND group_no = ?`, orderNo, groupNo).Scan(&groupStatus, &groupRefund); err != nil {
+		t.Fatal(err)
+	}
+	snap["group_status"] = groupStatus
+	snap["group_refund_state"] = groupRefund
+	var permit string
+	if err := db.QueryRow(`SELECT state FROM order_shipping_permits
+		WHERE order_no = ? AND fulfillment_group_no = ?`, orderNo, groupNo).Scan(&permit); err != nil {
+		t.Fatal(err)
+	}
+	snap["permit_state"] = permit
+	var commitmentState string
+	var commitmentVersion int64
+	if err := db.QueryRow(`SELECT state, version FROM order_refund_commitments
+		WHERE refund_id = ?`, refundID).Scan(&commitmentState, &commitmentVersion); err != nil {
+		t.Fatal(err)
+	}
+	snap["commitment_state"] = commitmentState
+	snap["commitment_version"] = strconv.FormatInt(commitmentVersion, 10)
+	return snap
+}
+
 func TestRefundOpsADR44NegativeMatrix(t *testing.T) {
 	cases := []struct {
 		name          string
@@ -976,6 +1020,7 @@ func TestRefundOpsADR44NegativeMatrix(t *testing.T) {
 			baseAdmResult, baseAdmState, baseAdmVersion := refundOpsAdmission(t, sc.db, sc.refundID)
 			baseBatchState, _, baseBatchVersion := refundOpsBatch(t, sc.db, sc.batchID)
 			baseAppState := refundOpsApplicationState(t, sc.db, sc.refundID)
+			baseBusiness := refundOpsBusinessSnapshot(t, sc.db, sc.orderNo, "G1", sc.refundID)
 			sc.execute(t)
 			sc.tasks.precheckStatus = tc.taskStatus
 			sc.tasks.precheckOwner = tc.leaseOwner
@@ -1012,6 +1057,9 @@ func TestRefundOpsADR44NegativeMatrix(t *testing.T) {
 				if sc.tasks.applyCount() != 1 {
 					t.Fatalf("ApplyCommand calls = %d, want 1", sc.tasks.applyCount())
 				}
+				if got := refundOpsBusinessSnapshot(t, sc.db, sc.orderNo, "G1", sc.refundID); !reflect.DeepEqual(got, baseBusiness) {
+					t.Fatalf("allowed re-arm changed lifecycle/group/permit/commitment: got %v want %v", got, baseBusiness)
+				}
 				return
 			}
 			if status != refundOpsCommandFailed || lastError == "" {
@@ -1039,6 +1087,9 @@ func TestRefundOpsADR44NegativeMatrix(t *testing.T) {
 			}
 			if tc.paymentStatus != "" && !strings.Contains(lastError, "payment refund") {
 				t.Fatalf("last_error = %q, want a payment-refund rejection", lastError)
+			}
+			if got := refundOpsBusinessSnapshot(t, sc.db, sc.orderNo, "G1", sc.refundID); !reflect.DeepEqual(got, baseBusiness) {
+				t.Fatalf("rejection changed lifecycle/group/permit/commitment: got %v want %v", got, baseBusiness)
 			}
 		})
 	}
@@ -1079,5 +1130,71 @@ func TestRefundOpsStructuredLogs(t *testing.T) {
 	}
 	if !strings.Contains(text, "refund-ops command applied") {
 		t.Fatalf("missing applied log: %s", text)
+	}
+}
+
+func TestRefundOpsExecuteRejectsSameOperatorAuthorizer(t *testing.T) {
+	sc := newRefundOpsScenario(t, "ORD-OPS-SAME-AUTH", "PAY-OPS-SAME-AUTH", refundOpsActionRearm, refundOpsApproved)
+	if _, err := sc.db.Exec(`UPDATE refund_ops_approvals SET user_id = 77 WHERE authorization_id = ?`, sc.authID); err != nil {
+		t.Fatal(err)
+	}
+	sc.executeExpectConflict(t)
+}
+
+func TestRefundOpsExecuteRejectsSameOperatorReviewer(t *testing.T) {
+	sc := newRefundOpsScenario(t, "ORD-OPS-SAME-REV", "PAY-OPS-SAME-REV", refundOpsActionRearm, refundOpsApproved)
+	if _, err := sc.db.Exec(`UPDATE refund_ops_authorizations
+		SET amount_cent = 100000, state = 'SECOND_APPROVED' WHERE authorization_id = ?`, sc.authID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sc.db.Exec(`INSERT INTO refund_ops_approvals
+		(authorization_id, role, user_id, token_id, approved_at)
+		VALUES (?, 'reviewer', 77, 'tok:reviewer', NOW(3))`, sc.authID); err != nil {
+		t.Fatal(err)
+	}
+	sc.executeExpectConflict(t)
+}
+
+func TestRefundOpsStructuredLogsAbandon(t *testing.T) {
+	sc := newRefundOpsScenario(t, "ORD-OPS-LOG-ABANDON", "PAY-OPS-LOG-ABANDON", refundOpsActionAbandon, refundOpsApproved)
+	var logs bytes.Buffer
+	sc.svc.log = slog.New(slog.NewTextHandler(&logs, nil))
+	sc.execute(t)
+	sc.runWorker(t)
+	text := logs.String()
+	if !strings.Contains(text, "refund-ops command enqueued") || !strings.Contains(text, "refund-ops command applied") {
+		t.Fatalf("missing abandon enqueue/applied logs: %s", text)
+	}
+}
+
+func TestRefundOpsRearmEvidenceAndShipmentGate(t *testing.T) {
+	cases := []struct {
+		name     string
+		status   string
+		evidence string
+	}{
+		{"non-s6-evidence", "SHIPPED", "EV-NOT-S6"},
+		{"live-created", "CREATED", "S6:NO_WAYBILL:ORD-S6/G1"},
+		{"shipped-with-no-waybill", "SHIPPED", "S6:NO_WAYBILL:ORD-S6/G1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sc := newRefundOpsScenario(t, "ORD-S6-"+tc.name, "PAY-S6-"+tc.name, refundOpsActionRearm, refundOpsApproved)
+			if _, err := sc.db.Exec(`UPDATE refund_ops_authorizations SET evidence_ref = ? WHERE authorization_id = ?`, tc.evidence, sc.authID); err != nil {
+				t.Fatal(err)
+			}
+			sc.ff.shipments = []*pb.Shipment{{
+				ShipmentNo: "SHIP-S6", OrderNo: sc.orderNo,
+				FulfillmentGroupNo: "G1", Status: tc.status,
+			}}
+			// Execute performs the S6 precheck before consuming the auth.
+			sc.executeExpectConflict(t)
+			if state, used, _ := sc.authState(t); state != refundOpsApproved || used {
+				t.Fatalf("authorization = %s used=%v, want APPROVED/unused", state, used)
+			}
+			if sc.tasks.applyCount() != 0 {
+				t.Fatalf("ApplyCommand calls = %d, want 0", sc.tasks.applyCount())
+			}
+		})
 	}
 }

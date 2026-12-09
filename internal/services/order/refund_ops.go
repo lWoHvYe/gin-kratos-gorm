@@ -97,6 +97,9 @@ func validateRefundOpsAuthorization(a *RefundOpsAuthorization, now time.Time) er
 	if strings.TrimSpace(a.EvidenceRef) == "" {
 		return apperr.Invalid("evidence_ref is required")
 	}
+	if a.Action == refundOpsActionRearm && !strings.HasPrefix(strings.TrimSpace(a.EvidenceRef), "S6:") {
+		return apperr.Invalid("re-arm evidence_ref must be an S6 reference")
+	}
 	if a.AmountCent <= 0 {
 		return apperr.Invalid("amount_cent must be positive")
 	}

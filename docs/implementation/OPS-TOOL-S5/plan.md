@@ -9,7 +9,9 @@
 | outcome | 补齐 ADR §4.4 负例矩阵；真实 AfterSales gRPC + Order durable command E2E；CLI/Release E2E；AC-62/69/71 证据映射（AC 状态仍由审查者写） |
 | 本片（S5-1） | ADR §4.4 10 类负例/允许项矩阵（Order worker 边界，真实 MySQL，fake external）；11 子例 PASS，2026-12-09 |
 | S5-2（done） | 真实 AfterSales gRPC + 独立 DB E2E：PROCESSING+expired lease 接管，REARM→PENDING/attempts=0/lease NULL，ABANDON→FAILED_PERMANENT/lease NULL，last_error 保留；2026-12-09 PASS |
-| 后续 | S5-3 CLI/release E2E + AC 证据；S5-4 独立代码 B；旧 worker fencing 负例 |
+| S5-3（done） | CLI→Order gRPC→MySQL 的 queue/release E2E；AC-62/69/71 证据映射；2026-12-09 PASS |
+| S5-4（done） | 分片独立代码 B：S5-1/S5-2/S5-3 各 PASS；完整 AC/Release 仍由人类决定 |
+| 剩余 | 旧 worker fencing、真实 Payment/Fulfillment、生产 secret/deploy；AC 不升级 |
 | verification | `go test -race ./internal/services/order -run 'TestRefundOpsADR44NegativeMatrix|TestRefundOps'`；build/lint |
 | deadline | 2026-12-20 |
 | blockers | 无 |

@@ -1,0 +1,12 @@
+# OPS-TOOL-S5 AC evidence map（非规范；AC 状态仍由审查者写）
+
+| AC | 关键子句 | check ref | 已证明 | 未证明 |
+|---|---|---|---|---|
+| AC-62 | ①/② release 触发；`RESERVED→RELEASED` 同 tx；D-24 三角；SETTLED/重复拒绝 | `TestReleaseCommitment*`；`TestRefundOpsExecuteRelease*`；`TestRefundOpsExecuteReleaseLateFailureRollsBackWholeTx`；`TestRefundOpsCLIE2EQueueAndRelease` | release row/commitment CAS/auth used_at/RELEASE action/EXECUTED 同 tx；D-24 operator/authorizer/reviewer；SETTLED/重复/晚失败回滚；CLI→gRPC→MySQL | 普通售后 release 的跨服务 task 校验（SPEC-0002 N-2，owner lead/2026-12-31）；CLI E2E 的 AfterSales/token 为 fake；真实 Payment 对账窗口；生产 secret/deploy；AC-62 全量人工矩阵 |
+| AC-69 | REVIEW_REQUIRED 的 re-arm/abandon；task 终态/lease/负例；admission 不变 | `TestRefundOpsADR44NegativeMatrix`；`TestRefundOpsE2ERealAfterSalesApplyCommand`；`TestRefundOpsWorkerOrdinaryAbandonAdmissionOnly`；`TestRefundOpsExecuteReleaseOrdinaryRequiresTerminalTask` | re-arm/abandon 的 task/lease/终态；ordinary admission-only；真实 AfterSales gRPC；负例零业务写 | 旧 worker lease fencing；真实 Payment/Shipment facts；ordinary 真实 task 全链路 |
+| AC-71 | TCC batch MANUAL_HOLD→ADMITTING；全组非终态；abandon batch 保持 MANUAL_HOLD | `TestRefundOpsWorkerRearmCompletesOrderAndAfterSales`；`TestRefundOpsADR44NegativeMatrix`（admission/batch version）；`TestAC71*` | batch CAS、admission version、abandon 不改 admission | 真实 TCC batch 多组并发；Payment 真实回调 |
+
+## 结论
+
+- 证据支持 S5 范围内的 AC-62/69/71 子句，但**不声称 AC 已验证**；AC 状态仍由独立审查者/人类决定。
+- 未覆盖项见上表；S5 不改变自动路径/AC 正文/Release。

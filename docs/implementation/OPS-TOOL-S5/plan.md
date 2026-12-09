@@ -8,7 +8,8 @@
 | Spec/ADR | ADR-0015 §4.4/§11；SPEC-0002 AC-62/69/71（不升级） |
 | outcome | 补齐 ADR §4.4 负例矩阵；真实 AfterSales gRPC + Order durable command E2E；CLI/Release E2E；AC-62/69/71 证据映射（AC 状态仍由审查者写） |
 | 本片（S5-1） | ADR §4.4 10 类负例/允许项矩阵（Order worker 边界，真实 MySQL，fake external）；11 子例 PASS，2026-12-09 |
-| 后续 | S5-2 真实 AfterSales gRPC（两 DB）E2E；S5-3 CLI/release E2E + AC 证据；S5-4 独立代码 B |
+| S5-2（done） | 真实 AfterSales gRPC + 独立 DB E2E：PROCESSING+expired lease 接管，REARM→PENDING/attempts=0/lease NULL，ABANDON→FAILED_PERMANENT/lease NULL，last_error 保留；2026-12-09 PASS |
+| 后续 | S5-3 CLI/release E2E + AC 证据；S5-4 独立代码 B；旧 worker fencing 负例 |
 | verification | `go test -race ./internal/services/order -run 'TestRefundOpsADR44NegativeMatrix|TestRefundOps'`；build/lint |
 | deadline | 2026-12-20 |
 | blockers | 无 |

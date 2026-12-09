@@ -699,3 +699,78 @@ func TestZeroApplicationCheckConstraint(t *testing.T) {
 		t.Fatalf("valid system_zero row rejected: %v", err)
 	}
 }
+
+func seedAdmissionQuotaOrder(t *testing.T, db *sql.DB, orderNo string) {
+	t.Helper()
+	if _, err := db.Exec(`INSERT INTO orders
+		(order_no,user_id,status,total_cent,discount_cent,promotion_discount_cent,applied_promotions_json,
+		 freight_cent,pay_cent,paid_cent,settlement_payment_no,refunded_cent,refund_status,refund_state,
+		 receiver_name,receiver_phone,receiver_address,quote_id,client_request_id,
+		 allocation_frozen_at,allocation_hash,package_count,warehouse_count,expire_at,created_at)
+		VALUES (?,1,'PAID',10000,0,0,'[]',0,10000,10000,'PAY-QUOTA',0,'','NONE',
+		 'A','1','R','','',NOW(3),'h',1,1,NOW(3),NOW(3))`, orderNo); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO order_items
+		(order_no,line_no,sku_id,name,quantity,warehouse_id,fulfillment_group_no,line_paid_cent,unit_paid_cent)
+		VALUES (?,1,1,'x',1,1,'G1',10000,10000)`, orderNo); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAdmitRefundRejectsDuplicateQuota(t *testing.T) {
+	db := orderTestDB(t)
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "CANCELLED"})
+	seedAdmissionQuotaOrder(t, db, "ORD-QUOTA")
+	if _, err := svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
+		RefundId: "R-QUOTA-A", OrderNo: "ORD-QUOTA", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
+		RefundId: "R-QUOTA-B", OrderNo: "ORD-QUOTA", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
+	})
+	if err == nil {
+		t.Fatal("second refund must not double-commit the same quota")
+	}
+	if n := countRows(t, db, `SELECT COUNT(*) FROM order_refund_commitments WHERE refund_id = 'R-QUOTA-B'`); n != 0 {
+		t.Fatalf("second commitment rows = %d, want 0", n)
+	}
+	if n := countRows(t, db, `SELECT COUNT(*) FROM order_refund_admissions WHERE refund_id = 'R-QUOTA-B'`); n != 0 {
+		t.Fatalf("second admission rows = %d, want 0", n)
+	}
+}
+
+func TestReleaseReturnsQuotaForNewRefund(t *testing.T) {
+	db := orderTestDB(t)
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "CANCELLED"})
+	seedAdmissionQuotaOrder(t, db, "ORD-RETURN")
+	if _, err := svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
+		RefundId: "R-RETURN-A", OrderNo: "ORD-RETURN", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE refund_applications SET state = 'FAILED_PERMANENT' WHERE refund_id = 'R-RETURN-A'`); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	if _, err := svc.ReleaseRefundCommitment(context.Background(), RefundCommitmentReleaseRequest{
+		ReleaseID: "REL-RETURN-A", RefundID: "R-RETURN-A", OrderNo: "ORD-RETURN", GroupNo: "G1",
+		AmountCent: 10000, AuthorizationID: "AUTH-RETURN-A", Operator: "ops", AuthorizedBy: "lead",
+		ReasonCode: "MANUAL_ABANDON", EvidenceRef: "OPS-RETURN", AuthorizedAt: now.Add(-time.Hour),
+		ExpiresAt: now.Add(time.Hour),
+	}); err != nil {
+		t.Fatalf("release: %v", err)
+	}
+	reply, err := svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
+		RefundId: "R-RETURN-B", OrderNo: "ORD-RETURN", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
+	})
+	if err != nil {
+		t.Fatalf("new refund after quota return: %v", err)
+	}
+	if reply.GetResult() == "" {
+		t.Fatal("new refund admission returned no result")
+	}
+}

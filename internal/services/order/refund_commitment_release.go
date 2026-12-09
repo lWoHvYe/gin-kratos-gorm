@@ -431,9 +431,6 @@ func releaseConflict(message string, details map[string]any) error {
 // ReleaseRefundCommitment tests; the supported operator entry always configures
 // the client.
 func (s *Service) precheckReleaseTask(ctx context.Context, refundID string) (string, error) {
-	if s.refundTasks == nil {
-		return "refund task client is not configured", nil
-	}
 	var batch sql.NullString
 	err := s.db.QueryRowContext(ctx, `SELECT batch_id FROM refund_applications WHERE refund_id = ?`, refundID).Scan(&batch)
 	if err == nil {
@@ -441,6 +438,9 @@ func (s *Service) precheckReleaseTask(ctx context.Context, refundID string) (str
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return "", apperr.Internal("load refund application for release task precheck", err)
+	}
+	if s.refundTasks == nil {
+		return "refund task client is not configured", nil
 	}
 	reply, err := s.refundTasks.Precheck(ctx, &pb.RefundTaskPrecheckRequest{RefundId: refundID})
 	if err != nil {

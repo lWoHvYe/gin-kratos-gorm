@@ -434,3 +434,26 @@ func TestReleaseCommitmentIdempotentReplayDoesNotLogAgain(t *testing.T) {
 		t.Fatalf("release rows after replay = %d, want 1", got)
 	}
 }
+
+func TestReleaseCommitmentOrdinaryTaskMustBeTerminalWhenConfigured(t *testing.T) {
+	db := orderTestDB(t)
+	svc := legacyService(db)
+	tasks := &fakeRefundTaskClient{precheckStatus: "PENDING"}
+	svc.EnableRefundOpsCommand(tasks, "secret", "")
+	seedReleaseOrder(t, db, "ORD-REL", 1000, 1000, "PAY-REL", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 1000, groupNo: "G1"},
+	}, permitRevoked)
+	seedReleaseGroup(t, db, "ORD-REL", "G1", 1, "SHIPPED", refundStateNone)
+	seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-TASK", 1000, commitmentReserved)
+	req := releaseRequest("R-TASK", 1000)
+	if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err == nil {
+		t.Fatal("ordinary release with a PENDING task must be rejected")
+	}
+	if state, version := loadReleaseCommitment(t, db, "R-TASK"); state != commitmentReserved || version != 1 {
+		t.Fatalf("commitment after rejection = %s v%d, want RESERVED v1", state, version)
+	}
+	tasks.precheckStatus = "FAILED_PERMANENT"
+	if _, err := svc.ReleaseRefundCommitment(context.Background(), req); err != nil {
+		t.Fatalf("ordinary release with a terminal task: %v", err)
+	}
+}

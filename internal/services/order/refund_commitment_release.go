@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 )
 
@@ -94,6 +95,12 @@ func (s *Service) ReleaseRefundCommitment(ctx context.Context, req RefundCommitm
 	req.EvidenceRef = strings.TrimSpace(req.EvidenceRef)
 	if err := validateReleaseAuthorization(req, time.Now().UTC()); err != nil {
 		return result, err
+	}
+	if reason, err := s.precheckReleaseTask(ctx, req.RefundID); err != nil {
+		return result, err
+	} else if reason != "" {
+		return result, releaseConflict("ordinary release task is not terminal", map[string]any{
+			"refund_id": req.RefundID, "reason": reason})
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -409,4 +416,40 @@ func releaseConflict(message string, details map[string]any) error {
 		err = err.WithDetails(details)
 	}
 	return err
+}
+
+// precheckReleaseTask closes the ordinary after-sale N-2 gap for callers that
+// wire the AfterSales task client (the refund-ops CLI and cmd/refund-commitment-
+// release do). It is a no-op for TCC/legacy (application row exists) and for
+// pure library callers without the client, preserving the historical public
+// ReleaseRefundCommitment tests; the supported operator entry always configures
+// the client.
+func (s *Service) precheckReleaseTask(ctx context.Context, refundID string) (string, error) {
+	if s.refundTasks == nil {
+		return "", nil
+	}
+	var batch sql.NullString
+	err := s.db.QueryRowContext(ctx, `SELECT batch_id FROM refund_applications WHERE refund_id = ?`, refundID).Scan(&batch)
+	if err == nil {
+		return "", nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", apperr.Internal("load refund application for release task precheck", err)
+	}
+	reply, err := s.refundTasks.Precheck(ctx, &pb.RefundTaskPrecheckRequest{RefundId: refundID})
+	if err != nil {
+		if apperr.IsCode(err, apperr.CodeNotFound) {
+			return "refund task not found", nil
+		}
+		return "", apperr.Unavailable("refund task precheck for release", err)
+	}
+	if reply == nil {
+		return "", apperr.Unavailable("refund task precheck returned no reply", nil)
+	}
+	switch reply.GetStatus() {
+	case "FAILED_PERMANENT", "REJECTED", "CANCELLED":
+		return "", nil
+	default:
+		return "refund task is not terminal (" + reply.GetStatus() + ")", nil
+	}
 }

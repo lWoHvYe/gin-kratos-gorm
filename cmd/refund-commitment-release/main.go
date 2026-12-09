@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/grpcx"
 	"gin-kratos-gorm/internal/services/order"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -36,6 +38,7 @@ func main() {
 	authorizedAt := flag.String("authorized-at", "", "RFC3339 authorization time")
 	reviewedAt := flag.String("reviewed-at", "", "RFC3339 second-review time")
 	expiresAt := flag.String("expires-at", "", "RFC3339 authorization expiry")
+	afterSalesAddr := flag.String("aftersales-addr", env("AFTERSALES_ADDR", "aftersales:9009"), "AfterSales gRPC address for the ordinary task precheck")
 	apply := flag.Bool("apply", false, "write the release; default is a read-only dry run")
 	timeout := flag.Duration("timeout", 30*time.Second, "overall timeout")
 	flag.Parse()
@@ -74,6 +77,13 @@ func main() {
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	svc := order.NewWithOptions(db, nil, logger, nil, nil, nil, nil, order.Options{})
+	conn, err := grpcx.Dial(ctx, *afterSalesAddr)
+	if err != nil {
+		fatal("dial after-sales: " + err.Error())
+	}
+	defer func() { _ = conn.Close() }()
+	svc.EnableRefundOpsCommand(pb.NewRefundTaskCommandServiceClient(conn),
+		os.Getenv("REFUND_OPS_SECRET"), os.Getenv("REFUND_OPS_SECRET_PREV"))
 	result, err := svc.ReleaseRefundCommitment(ctx, order.RefundCommitmentReleaseRequest{
 		ReleaseID: *releaseID, RefundID: *refundID, OrderNo: *orderNo, GroupNo: *groupNo,
 		AmountCent: *amount, AuthorizationID: *authorizationID, Operator: *operator,

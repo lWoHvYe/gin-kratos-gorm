@@ -1088,10 +1088,14 @@ func (s *Service) completeRefundTask(ctx context.Context, afterSaleNo, owner str
 		return apperr.Internal("begin complete refund task", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
+	res, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
 		SET status = ?, last_error = '', lease_owner = '', lease_until = NULL, updated_at = NOW(3)
-		WHERE after_sale_no = ? AND lease_owner = ?`, taskDone, afterSaleNo, owner); err != nil {
+		WHERE after_sale_no = ? AND lease_owner = ?`, taskDone, afterSaleNo, owner)
+	if err != nil {
 		return apperr.Internal("complete refund task", err)
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return apperr.Conflict("refund task lease was lost before completion")
 	}
 	return tx.Commit()
 }

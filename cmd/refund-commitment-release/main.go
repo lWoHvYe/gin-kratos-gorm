@@ -39,6 +39,7 @@ func main() {
 	reviewedAt := flag.String("reviewed-at", "", "RFC3339 second-review time")
 	expiresAt := flag.String("expires-at", "", "RFC3339 authorization expiry")
 	afterSalesAddr := flag.String("aftersales-addr", env("AFTERSALES_ADDR", "aftersales:9009"), "AfterSales gRPC address for the ordinary task precheck")
+	paymentAddr := flag.String("payment-addr", env("PAYMENT_ADDR", "payment:9007"), "Payment gRPC address for the refund-fact convergence")
 	apply := flag.Bool("apply", false, "write the release; default is a read-only dry run")
 	timeout := flag.Duration("timeout", 30*time.Second, "overall timeout")
 	flag.Parse()
@@ -84,6 +85,12 @@ func main() {
 	defer func() { _ = conn.Close() }()
 	svc.EnableRefundOpsCommand(pb.NewRefundTaskCommandServiceClient(conn),
 		os.Getenv("REFUND_OPS_SECRET"), os.Getenv("REFUND_OPS_SECRET_PREV"))
+	paymentConn, err := grpcx.Dial(ctx, *paymentAddr)
+	if err != nil {
+		fatal("dial payment: " + err.Error())
+	}
+	defer func() { _ = paymentConn.Close() }()
+	svc.EnableSettlementClients(pb.NewPaymentServiceClient(paymentConn), nil)
 	result, err := svc.ReleaseRefundCommitment(ctx, order.RefundCommitmentReleaseRequest{
 		ReleaseID: *releaseID, RefundID: *refundID, OrderNo: *orderNo, GroupNo: *groupNo,
 		AmountCent: *amount, AuthorizationID: *authorizationID, Operator: *operator,

@@ -11,7 +11,7 @@
 | S5-2（done） | 真实 AfterSales gRPC + 独立 DB E2E：PROCESSING+expired lease 接管，REARM→PENDING/attempts=0/lease NULL，ABANDON→FAILED_PERMANENT/lease NULL，last_error 保留；2026-12-09 PASS |
 | S5-3（done） | CLI→Order gRPC→MySQL 的 queue/release E2E；AC-62/69/71 证据映射；2026-12-09 PASS |
 | S5-4（done） | 分片独立代码 B：S5-1/S5-2/S5-3 各 PASS；完整 AC/Release 仍由人类决定 |
-| 剩余 | AC-62 Payment fact/重复额度/非人工入口/额度归还；AC-69 S6/新 refund_id/日志；AC-71 同订单多组/Σ/SLA；真实 Payment/Fulfillment、生产 secret/deploy |
+| 剩余 | AC-62 重复额度/非人工入口/额度归还；AC-69 S6/新 refund_id/日志；AC-71 同订单多组/Σ/SLA；真实 Payment/Fulfillment、生产 secret/deploy |
 | verification | `go test -race ./internal/services/order -run 'TestRefundOpsADR44NegativeMatrix|TestRefundOps'`；build/lint |
 | deadline | 2026-12-20 |
 | blockers | 无 |

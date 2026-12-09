@@ -102,6 +102,12 @@ func (s *Service) ReleaseRefundCommitment(ctx context.Context, req RefundCommitm
 		return result, releaseConflict("ordinary release task is not terminal", map[string]any{
 			"refund_id": req.RefundID, "reason": reason})
 	}
+	if settled, err := s.settleCommitmentFromPayment(ctx, req.RefundID, req.DryRun); err != nil {
+		return result, err
+	} else if settled {
+		return result, releaseConflict("commitment was settled from the Payment refund fact", map[string]any{
+			"refund_id": req.RefundID})
+	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -452,4 +458,85 @@ func (s *Service) precheckReleaseTask(ctx context.Context, refundID string) (str
 	default:
 		return "refund task is not terminal (" + reply.GetStatus() + ")", nil
 	}
+}
+
+// settleCommitmentFromPayment closes the AC-62 "Payment already refunded but
+// commitment still RESERVED" window. The Payment fact is authoritative; the
+// commitment is converged to SETTLED and the release is refused. A dry run
+// reports the fact without writing.
+func (s *Service) settleCommitmentFromPayment(ctx context.Context, refundID string, dryRun bool) (bool, error) {
+	if s.payments == nil {
+		return false, nil
+	}
+	paymentNo, err := s.refundPaymentNo(ctx, refundID)
+	if err != nil {
+		return false, err
+	}
+	if paymentNo == "" {
+		return false, nil
+	}
+	fact, err := s.payments.GetRefundByKey(ctx, &pb.GetRefundByKeyRequest{PaymentNo: paymentNo, RefundId: refundID})
+	if err != nil {
+		if apperr.IsCode(err, apperr.CodeNotFound) {
+			return false, nil
+		}
+		return false, apperr.Unavailable("read Payment refund fact for release", err)
+	}
+	if fact == nil || (fact.GetStatus() != tccRefundStatusSucceeded && fact.GetStatus() != tccRefundStatusRefunded) {
+		return false, nil
+	}
+	if dryRun {
+		return true, nil
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE order_refund_commitments
+		SET state = ?, version = version + 1, updated_at = NOW(3)
+		WHERE refund_id = ? AND state = ?`, commitmentSettled, refundID, commitmentReserved)
+	if err != nil {
+		return false, apperr.Internal("settle commitment from Payment fact", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		// Already SETTLED/RELEASED is still not releasable.
+		return true, nil
+	}
+	if s.log != nil {
+		s.log.InfoContext(ctx, "refund commitment settled from Payment fact",
+			"refund_id", refundID, "payment_no", paymentNo, "refund_status", fact.GetStatus())
+	}
+	return true, nil
+}
+
+func (s *Service) refundPaymentNo(ctx context.Context, refundID string) (string, error) {
+	var orderNo string
+	if err := s.db.QueryRowContext(ctx, `SELECT order_no FROM order_refund_commitments
+		WHERE refund_id = ?`, refundID).Scan(&orderNo); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", nil
+		}
+		return "", apperr.Internal("load commitment order for payment fact", err)
+	}
+	var batchID sql.NullString
+	err := s.db.QueryRowContext(ctx, `SELECT batch_id FROM refund_applications WHERE refund_id = ?`, refundID).Scan(&batchID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", apperr.Internal("load application batch for payment fact", err)
+	}
+	if batchID.Valid && strings.TrimSpace(batchID.String) != "" {
+		var paymentNo string
+		if err := s.db.QueryRowContext(ctx, `SELECT payment_no FROM refund_batches WHERE batch_id = ?`,
+			batchID.String).Scan(&paymentNo); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return "", nil
+			}
+			return "", apperr.Internal("load batch payment for payment fact", err)
+		}
+		return strings.TrimSpace(paymentNo), nil
+	}
+	var paymentNo string
+	if err := s.db.QueryRowContext(ctx, `SELECT settlement_payment_no FROM orders WHERE order_no = ?`,
+		orderNo).Scan(&paymentNo); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", nil
+		}
+		return "", apperr.Internal("load order payment for payment fact", err)
+	}
+	return strings.TrimSpace(paymentNo), nil
 }

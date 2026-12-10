@@ -78,6 +78,7 @@ func main() {
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	svc := order.NewWithOptions(db, nil, logger, nil, nil, nil, nil, order.Options{})
+	svc.EnableManualRefundRelease()
 	conn, err := grpcx.Dial(ctx, *afterSalesAddr)
 	if err != nil {
 		fatal("dial after-sales: " + err.Error())

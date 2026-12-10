@@ -12,6 +12,7 @@ import (
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 )
 
 func seedReleaseCommitment(t *testing.T, db *sql.DB, orderNo, groupNo, refundID string, amount int64, state string) {
@@ -464,6 +465,7 @@ func TestReleaseCommitmentOrdinaryTaskMustBeTerminalWhenConfigured(t *testing.T)
 func TestReleaseCommitmentUnconfiguredTaskClientFailsClosed(t *testing.T) {
 	db := orderTestDB(t)
 	svc := &Service{db: db, log: slog.New(slog.NewTextHandler(io.Discard, nil)), now: time.Now}
+	svc.EnableManualRefundRelease()
 	seedReleaseOrder(t, db, "ORD-REL", 1000, 1000, "PAY-REL", []releaseTestItem{
 		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 1000, groupNo: "G1"},
 	}, permitRevoked)
@@ -498,5 +500,29 @@ func TestReleaseCommitmentPaymentFactSettlesCommitment(t *testing.T) {
 	}
 	if got := countRows(t, db, `SELECT COUNT(*) FROM refund_commitment_releases WHERE refund_id = 'R-PAY'`); got != 0 {
 		t.Fatalf("release rows = %d, want 0", got)
+	}
+}
+
+func TestReleaseCommitmentRejectsNonManualEntry(t *testing.T) {
+	db := orderTestDB(t)
+	var logs bytes.Buffer
+	svc := &Service{
+		db: db, log: slog.New(slog.NewTextHandler(&logs, nil)), now: time.Now,
+		refundTasks: &fakeRefundTaskClient{precheckStatus: "FAILED_PERMANENT"},
+	}
+	seedReleaseOrder(t, db, "ORD-REL", 1000, 1000, "PAY-REL", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 1000, groupNo: "G1"},
+	}, permitRevoked)
+	seedReleaseGroup(t, db, "ORD-REL", "G1", 1, "SHIPPED", refundStateNone)
+	seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-NONMANUAL", 1000, commitmentReserved)
+	_, err := svc.ReleaseRefundCommitment(context.Background(), releaseRequest("R-NONMANUAL", 1000))
+	if !apperr.IsCode(err, apperr.CodePermissionDenied) {
+		t.Fatalf("non-manual release error = %v, want PERMISSION_DENIED", err)
+	}
+	if state, version := loadReleaseCommitment(t, db, "R-NONMANUAL"); state != commitmentReserved || version != 1 {
+		t.Fatalf("commitment = %s v%d, want RESERVED v1", state, version)
+	}
+	if !strings.Contains(logs.String(), "manual release is not enabled") {
+		t.Fatalf("missing non-manual rejection log: %s", logs.String())
 	}
 }

@@ -22,6 +22,7 @@ func tccTestService(t *testing.T, db *sql.DB, payments paymentPort) *Service {
 	// normal case for a group that has not left the warehouse.
 	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
 	svc.EnableSettlementClients(payments, &fakeFulfillmentPort{status: "CANCELLED"})
+	svc.EnableManualRefundRelease()
 	return svc
 }
 
@@ -29,6 +30,7 @@ func tccTestServiceWithFulfillment(t *testing.T, db *sql.DB, payments paymentPor
 	t.Helper()
 	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
 	svc.EnableSettlementClients(payments, fulfillment)
+	svc.EnableManualRefundRelease()
 	return svc
 }
 

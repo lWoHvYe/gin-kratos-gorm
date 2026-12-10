@@ -79,6 +79,11 @@ var (
 		Help: "Age of the oldest pending after-sale restock task in seconds.",
 	})
 
+	RefundCommitmentReleaseRejected = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_refund_commitment_release_rejected_total",
+		Help: "Refund commitment release attempts rejected by reason.",
+	}, []string{"reason"})
+
 	// RefundReviewBacklog/OldestSeconds expose the AC-72 refund review queue
 	// (order_refund_admissions result=REVIEW_REQUIRED, state=PENDING_REMOTE).
 	// Zero-amount conflicts never write that row and are therefore not counted.
@@ -337,6 +342,7 @@ func init() {
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,
 		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,
 		RefundReviewBacklog, RefundReviewOldestSeconds, RefundReviewUnclaimedOldestSeconds,
+		RefundCommitmentReleaseRejected,
 		OrderAC27AConsumedWithoutValidPRE,
 		OrderAC27ALateShipmentReopened,
 		LegacyPaymentResolutionBacklog, LegacyPaymentResolutionOldestSeconds)

@@ -9,6 +9,7 @@ import (
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	"gin-kratos-gorm/internal/platform/metrics"
 )
 
 // commitmentReleased is the terminal AC-62 state. A release only removes the
@@ -80,6 +81,14 @@ type refundCommitmentReleaseRow struct {
 // trigger in this package.
 func (s *Service) ReleaseRefundCommitment(ctx context.Context, req RefundCommitmentReleaseRequest) (RefundCommitmentReleaseResult, error) {
 	var result RefundCommitmentReleaseResult
+	if !s.manualReleaseEnabled {
+		metrics.RefundCommitmentReleaseRejected.WithLabelValues("non_manual_entry").Inc()
+		if s.log != nil {
+			s.log.ErrorContext(ctx, "refund commitment release rejected: manual release is not enabled",
+				"refund_id", req.RefundID, "authorization_id", req.AuthorizationID)
+		}
+		return result, apperr.Forbidden("REFUND_RELEASE_NOT_AUTHORIZED: manual release is not enabled")
+	}
 	if s == nil || s.db == nil {
 		return result, apperr.Internal("order service db is required for commitment release", nil)
 	}

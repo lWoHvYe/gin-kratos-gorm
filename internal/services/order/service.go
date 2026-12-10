@@ -75,6 +75,7 @@ type Service struct {
 	refundTasks               refundTasks
 	refundOpsSecret           string
 	refundOpsSecretPrev       string
+	manualReleaseEnabled      bool
 
 	inventoryDTM          string
 	orderDTM              string
@@ -82,6 +83,13 @@ type Service struct {
 	warehouseSplitEnabled bool
 	shortageCaseEnabled   bool
 	now                   func() time.Time
+}
+
+// EnableManualRefundRelease marks this Service instance as a manual operator
+// entry (the refund-commitment-release CLI). Background workers never call it,
+// so ReleaseRefundCommitment fails closed there even if a caller invokes it.
+func (s *Service) EnableManualRefundRelease() {
+	s.manualReleaseEnabled = true
 }
 
 // EnableRefundOpsCommand wires the AfterSales task client and the shared

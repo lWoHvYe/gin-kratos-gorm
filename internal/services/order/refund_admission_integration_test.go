@@ -747,6 +747,7 @@ func TestReleaseReturnsQuotaForNewRefund(t *testing.T) {
 	payments := &fakePaymentPort{captured: 10000}
 	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
 	svc.EnableSettlementClients(payments, &fakeFulfillmentPort{status: "CANCELLED"})
+	svc.EnableManualRefundRelease()
 	seedAdmissionQuotaOrder(t, db, "ORD-RETURN")
 	if _, err := svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
 		RefundId: "R-RETURN-A", OrderNo: "ORD-RETURN", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",

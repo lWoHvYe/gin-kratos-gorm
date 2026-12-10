@@ -33,7 +33,8 @@ func legacyService(db *sql.DB) *Service {
 		db: db, log: slog.New(slog.NewTextHandler(io.Discard, nil)), now: time.Now,
 		// Release's ordinary no-application path fails closed without a task
 		// mirror; the legacy test service supplies a terminal one.
-		refundTasks: &fakeRefundTaskClient{precheckStatus: "FAILED_PERMANENT"},
+		refundTasks:          &fakeRefundTaskClient{precheckStatus: "FAILED_PERMANENT"},
+		manualReleaseEnabled: true,
 	}
 }
 

@@ -1,6 +1,6 @@
 # Open work — 剩余工作总览（快照，非权威）
 
-> **快照**：2026-12-05 21:05，`HEAD` = 本快照提交；工作树干净。
+> **快照**：2026-12-11 07:30，`HEAD` = 本快照提交；`origin/main` = `85b337d`；工作树干净。
 >
 > **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md)、[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) 为准；运行/裁决/冻结以 [review-tracking](review-tracking.md) 为准；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
 >
@@ -8,7 +8,8 @@
 
 ## 0. 一句话现状
 
-- **Spec**：SPEC-0002 active v1.13（AC-50 已验证；AC-62/69/71/61 有引用）；**T5 已解冻**（`T5-UNFREEZE-01`），E/T 18 条已由 `PAY-T5-01` 绑定证据（B4 6/6 SCOPED-PASS）；SPEC-0001 historical v1.7（AC-27 整体 **SCOPED-PASS**，不是 AC-VERIFIED）；`sdd-struct-align-01` historical。
+- **Spec**：SPEC-0002 active v1.13（AC-50/62/69/71 已验证；AC-61 有引用）；**T5 已解冻**（`T5-UNFREEZE-01`），E/T 18 条已由 `PAY-T5-01` 绑定证据（B4 6/6 SCOPED-PASS）；SPEC-0001 historical v1.7（AC-27 整体 **SCOPED-PASS**，不是 AC-VERIFIED）；`sdd-struct-align-01` historical。
+- **OPS-TOOL**：ADR-0015 refund-ops S1–S5 已落，**AC-62/69/71 已于 2026-12-10 升 `已验证`**（AC-71:491 投递/值班为人类 waiver，交 `REVIEW-REQUIRED-ALERTS-01`）；生产 Release/secret/`REVIEW-REQUIRED-ALERTS-01` 未完成。
 - **Refund**：`REFUND-IMPLEMENT-01` UAT **RELEASED (SCOPED-PASS)**（release_id `REFUND-IMPLEMENT-01-RELEASE-2026-12-05`，commit `c353acc`，CI success）；Order 单一 RefundCase/Payment executor；no-history cutover 已在 UAT 执行；生产 cutover 未执行，`REFUND_ORCHESTRATOR_ENABLED` 默认关。AC F1–F31 `有引用`/F20 `historical`，无 `已验证`。
 - **AI**：Phase 1–5/7 done；**6/8/9 partial**；Phase 10 deferred；P3 AI（Turn/Action、版本化 RAG）被 Spec/ADR 门禁阻塞。**2026-11-29 人类决定 `AI-READY-UAT-01`：AI 生产就绪 = UAT；指标适度，无硬门槛；6/8/9 partial 与 hardening #1-5 作观察项。** **2026-12-03：AI 模块 Spec/ADR baseline approved（SPEC-0006..0011/ADR-0019..0024）；不等于 P3/Release 完成。**
 - **UAT 可信**：`UAT-TRUST-01`（R2 2/2 PASS）→ `mall-uat` rev 8；权限矩阵落地、`check-ai-mesh.sh` 4/4；AI/RAG 已开（mock+hash）。
@@ -23,21 +24,21 @@
 
 | # | 事项 | 来源 | 状态 | 下一步 | 谁 |
 |---|---|---|---|---|---|
-| P0-1 | **推送本批 commit** | `git log origin/main..HEAD` | 待推送 | push；CI 复跑 | 人类 |
+| P0-1 | **推送本批 commit** | `git log origin/main..HEAD` | `85b337d` 已推送；本快照 commit 待推送；CI 未确认 | push；CI 复跑 | 人类 |
 | P0-2 | ~~v5 治理草案决策~~ | [PROMOTED](archive/2026-11-29-v5-draft/PROMOTED.md) | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
-| P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**（2026-11-29 `T5-UNFREEZE-01`）；`PAY-T5-01` 已补 E/T 证据 | 人类合入；AC-62/69/71 仍“有引用” | 人类 |
-| P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；全仓 `NOT RELEASE` | 生产 refund cutover/记录另立；全仓仍受 AC-27/62/69/71/61 有引用限制 | 人类 |
+| P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**；`PAY-T5-01` 已补 E/T 证据；**AC-62/69/71 已于 2026-12-10 升 `已验证`** | 无（AC-61 仍 `有引用`） | 人类 |
+| P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；OPS-TOOL **AC 已验证但未生产 Release**；全仓 `NOT RELEASE` | OPS-TOOL 生产 Release 需真实 Payment/UAT、迁移/secret/CLI、Release record；全仓仍受 AC-27/61 有引用限制 | 人类 |
 
 ## 2. P1 — 高优先（spec/AI 收口）
 
 | # | 事项 | 来源 | 状态 | 下一步 |
 |---|---|---|---|---|
-| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；[T5 plan](implementation/PAY-T5-01/plan.md) | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；**AC-58 跨服务边界** `PAY-AC58-CHAIN-01` SCOPED-PASS（receipt 半段；因果边未覆盖）；AC-62/69/71 仍“有引用” | 人类合入；F/B 12 条与 AC-58 因果边按 owner/expiry 跟踪 |
+| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；[T5 plan](implementation/PAY-T5-01/plan.md) | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；**AC-58 跨服务边界** `PAY-AC58-CHAIN-01` SCOPED-PASS（receipt 半段；因果边未覆盖）；**AC-62/69/71 已于 2026-12-10 升 `已验证`** | F/B 12 条与 AC-58 因果边按 owner/expiry 跟踪；AC-61 另列 |
 | P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | open：只“未关闭”，无告警路径 | code/test（读模型告警）；独立 change |
 | P1-3 | **explicit `Refund` RPC 重开 `FAILED_PERMANENT`** | ADR-0007 §8；`AC27-TASK-GUARD-01` | **已关闭**（`3885969`；R3 PASS `975d18f`；`ensureRefundTaskTx` 拒绝重开，要求新 refund_id；ADR 注记 2026-12-07） | 无（`0007-amd1-addendum-ops-manual.md` §4.1/§8 原文已按 guard 事实更新；`0007-amd1-addendum-ops-replay.md` 2026-12-07 实现注） |
 | P1-7 | **生产 refund cutover** | SPEC-0016 §9/Release record | UAT only；flag 默认关 | 生产 flag on/drain + split TRUNCATE + E2E + 生产 Release record |
 | P1-8 | **Payment refund AC 补证** | SPEC-0013/0015 | **C1/C2 已关闭**（`PAY-IDEM-EVIDENCE-01`：幂等/并发/异 payment 冲突；AC 仍 `有引用`）；C7/C8、S3/S4 仍 known gap；S5 有引用 | 下一片：C7 outbox 全字段 + C8 只读行为；再 S3/S4；owner lead/2026-12-31 |
-| P1-9 | **OPS-TOOL-01 S5（AC-62/69/71 人工入口）** | ADR-0015 §12；[OPS-TOOL-01](implementation/OPS-TOOL-01/plan.md) | **S1/S2/S3a + S3b + S4-1 CLI + S4-2 Execute RELEASE/release tx 已落**；S4-2 R3 PASS（2026-12-09）；**S5-1 负例矩阵 + S5-2 真实 AfterSales gRPC E2E + S5-3 CLI/release E2E/AC 证据映射已落（2026-12-09 PASS）**；AC-62/69/71 仍 `有引用`（不升级）；剩余旧 worker fencing、真实 Payment/Fulfillment、生产 secret/deploy | 人类决定 AC/Release；owner lead/2026-12-31 |
+| P1-9 | **OPS-TOOL-01 S5（AC-62/69/71 人工入口）** | ADR-0015 §12；[OPS-TOOL-01](implementation/OPS-TOOL-01/plan.md) | **S1–S5 已落**；S4-2/S5-1/S5-2/S5-3 独立审查 PASS；旧 worker fencing、N-2、Payment 事实收敛、非人工入口 gate 已补；**AC-62/69/71 已于 2026-12-10 升 `已验证`**（AC-71:491 人类 waiver） | 真实 Payment/Fulfillment 联调、生产 secret/deploy、OPS-TOOL Release record；owner lead/2026-12-31 |
 | P1-4 | **AI hardening #1：RAG Job/CronJob UAT crash/restart drill** | [ai-hardening-review](ai-hardening-review.md) | **done**：`AI-RAG-LIVE-01` R3 PASS（crash/restart + build + rollback） | 人类合入；失败 build/并发 build 仍为观察项 |
 | P1-5 | **AI hardening #2：浏览器 E2E** | 同上 | 观察项；UAT 已有 handler/Redis 测试 | 补 Playwright E2E（可选） |
 | P1-6 | **AI Phase 6 剩余：指标 + 质量 + rollback** | [ai-roadmap](ai-roadmap.md) Phase 6 | rollback drill 已做（`AI-RAG-LIVE-01`）；指标/质量仍 UAT 观察 | 指标按 UAT 适度；`ai-rag-live-check` 硬化 backlog |
@@ -46,7 +47,7 @@
 
 | # | 事项 | 来源 | 状态 | 下一步 |
 |---|---|---|---|---|
-| P2-1 | **AC-61 人工入口/30min/每日对账** | SPEC-0002 AC-61 | DEFERRED（RUNBOOK 文本）；人工入口归 P1-9（OPS-TOOL-01 S3b/S4） | `PAY-AC61-RECON-01`/`PAY-AC72-SLA-01`；入口随 P1-9 |
+| P2-1 | **AC-61 人工入口/30min/每日对账** | SPEC-0002 AC-61 | DEFERRED（RUNBOOK 文本）；入口随 P1-9；AC-72 后端 metric/24h/7d 规则已交付（`3af765c`/`2f1f9c9`），投递/值班仍 `REVIEW-REQUIRED-ALERTS-01` | `PAY-AC61-RECON-01`；AC-72 receiver/值班另立 |
 | P2-2 | **部署式多服务 LIVE** | AC-27-LIVE-01 | test-only/in-process | 真实部署验证（非本仓库单测） |
 | P2-3 | **AI hardening #3：Phase 8 cross-user/no-memory eval** | ai-hardening-review | benchmark 一个 prompt family | 多 prompt family + 无记忆/跨用户 |
 | P2-4 | **AI hardening #4：Phase 9 异常解释** | ai-hardening-review | HMAC/links/feedback 已做；解释有限 | 取消/退款异常解释 |
@@ -122,7 +123,7 @@ git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD
 
 ## 8. 建议顺序（不替代来源）
 
-1. P0-1 推送本批 commit；CI 复跑。
+1. P0-1 `85b337d` 已推送；本快照 commit 待推送；CI 复跑。
 2. P1-7 生产 refund cutover（若生产目标就绪；当前 UAT only、flag 默认关）；P1-3 代码 guard 已完成，不再作为备选。
 3. P1-8 剩余片：C7/C8 → S3/S4（C1/C2 已完成）；P1-2 AC-27A 需先定历史 SPEC-0001 的处置。
 4. P2 的 AC-61/部署 LIVE/Seckill S4/Frontend/`aftersales-0012`；P3 的 P3 deferred。

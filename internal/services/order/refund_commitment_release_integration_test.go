@@ -140,6 +140,7 @@ func TestReleaseCommitmentRejectsSettled(t *testing.T) {
 	db := orderTestDB(t)
 	svc := legacyService(db)
 	seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-SETTLED", 1000, commitmentSettled)
+	before := counterValue(t, "mall_refund_commitment_release_rejected_total", "settled")
 	if _, err := svc.ReleaseRefundCommitment(context.Background(), releaseRequest("R-SETTLED", 1000)); err == nil ||
 		!strings.Contains(err.Error(), "REFUND_COMMITMENT_CONFLICT") {
 		t.Fatalf("settled release error = %v", err)
@@ -148,6 +149,9 @@ func TestReleaseCommitmentRejectsSettled(t *testing.T) {
 		t.Fatalf("settled release rows = %d", got)
 	}
 	assertReleaseRejectedNoStateChange(t, db, "R-SETTLED", commitmentSettled)
+	if after := counterValue(t, "mall_refund_commitment_release_rejected_total", "settled"); after <= before {
+		t.Fatalf("settled rejection metric = %v, want > %v", after, before)
+	}
 }
 
 func TestReleaseCommitmentSecondReview(t *testing.T) {

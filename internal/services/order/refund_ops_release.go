@@ -136,6 +136,13 @@ func (s *Service) executeRefundOpsRelease(ctx context.Context, pre *RefundOpsAut
 	if reason != "" {
 		return "", 0, apperr.Conflict("REFUND_OPS_PRECHECK: " + reason)
 	}
+	// AC-62: the Payment refund fact is authoritative. Converge a RESERVED
+	// commitment to SETTLED and refuse the release before consuming the auth.
+	if settled, err := s.settleCommitmentFromPayment(ctx, pre.RefundID, false); err != nil {
+		return "", 0, err
+	} else if settled {
+		return "", 0, apperr.Conflict("REFUND_COMMITMENT_CONFLICT: commitment was settled from the Payment refund fact")
+	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

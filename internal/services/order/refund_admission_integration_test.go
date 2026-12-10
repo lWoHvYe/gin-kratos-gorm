@@ -728,6 +728,7 @@ func TestAdmitRefundRejectsDuplicateQuota(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	before := counterValue(t, "mall_refund_commitment_release_rejected_total", "duplicate_quota")
 	_, err := svc.AdmitRefund(context.Background(), &pb.AdmitRefundRequest{
 		RefundId: "R-QUOTA-B", OrderNo: "ORD-QUOTA", GroupNo: "G1", AmountCent: 10000, Source: "aftersale",
 	})
@@ -739,6 +740,9 @@ func TestAdmitRefundRejectsDuplicateQuota(t *testing.T) {
 	}
 	if n := countRows(t, db, `SELECT COUNT(*) FROM order_refund_admissions WHERE refund_id = 'R-QUOTA-B'`); n != 0 {
 		t.Fatalf("second admission rows = %d, want 0", n)
+	}
+	if after := counterValue(t, "mall_refund_commitment_release_rejected_total", "duplicate_quota"); after <= before {
+		t.Fatalf("duplicate quota metric = %v, want > %v", after, before)
 	}
 }
 

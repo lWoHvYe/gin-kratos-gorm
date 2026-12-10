@@ -212,6 +212,7 @@ func releaseRefundCommitmentTx(ctx context.Context, tx *sql.Tx, req RefundCommit
 		return result, err
 	}
 	if byRefund != nil {
+		metrics.RefundCommitmentReleaseRejected.WithLabelValues("duplicate_release").Inc()
 		return result, releaseConflict("commitment already has a release", map[string]any{
 			"refund_id": req.RefundID, "release_id": byRefund.ReleaseID})
 	}
@@ -220,19 +221,23 @@ func releaseRefundCommitmentTx(ctx context.Context, tx *sql.Tx, req RefundCommit
 		return result, err
 	}
 	if byAuthorization != nil {
+		metrics.RefundCommitmentReleaseRejected.WithLabelValues("duplicate_authorization").Inc()
 		return result, releaseConflict("authorization_id is already used", map[string]any{
 			"authorization_id": req.AuthorizationID, "release_id": byAuthorization.ReleaseID})
 	}
 	if state == commitmentSettled {
+		metrics.RefundCommitmentReleaseRejected.WithLabelValues("settled").Inc()
 		return result, releaseConflict("commitment is SETTLED; payment already refunded", map[string]any{
 			"refund_id": req.RefundID, "state": state})
 	}
 	if state != commitmentReserved {
+		metrics.RefundCommitmentReleaseRejected.WithLabelValues("non_reserved").Inc()
 		return result, releaseConflict("commitment is not RESERVED", map[string]any{
 			"refund_id": req.RefundID, "state": state})
 	}
 	if !req.triggerVerified {
 		if err := validateReleaseTrigger(ctx, tx, req.RefundID, req.ReasonCode); err != nil {
+			metrics.RefundCommitmentReleaseRejected.WithLabelValues("invalid_trigger").Inc()
 			return result, err
 		}
 	}
@@ -548,4 +553,12 @@ func (s *Service) refundPaymentNo(ctx context.Context, refundID string) (string,
 		return "", apperr.Internal("load order payment for payment fact", err)
 	}
 	return strings.TrimSpace(paymentNo), nil
+}
+
+func (s *Service) releaseRejected(ctx context.Context, reason string, req RefundCommitmentReleaseRequest) {
+	metrics.RefundCommitmentReleaseRejected.WithLabelValues(reason).Inc()
+	if s.log != nil {
+		s.log.ErrorContext(ctx, "refund commitment release rejected",
+			"reason", reason, "refund_id", req.RefundID, "authorization_id", req.AuthorizationID)
+	}
 }

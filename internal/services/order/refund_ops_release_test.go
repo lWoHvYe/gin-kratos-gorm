@@ -517,3 +517,33 @@ func TestRefundOpsExecuteReleaseRejectsOperatorAsReviewer(t *testing.T) {
 		t.Fatalf("release rows after rejection = %d, want 0", got)
 	}
 }
+
+func TestRefundOpsExecuteReleasePaymentFactSettles(t *testing.T) {
+	svc, db := newRefundOpsReleaseService(t, "FAILED_PERMANENT", nil)
+	svc.EnableSettlementClients(&fakePaymentPort{refundFacts: map[string]*pb.Refund{
+		"R-OPS-PAY": {RefundId: "R-OPS-PAY", PaymentNo: "PAY-REL", Status: tccRefundStatusSucceeded, AmountCent: 1000},
+	}}, nil)
+	now := time.Now().UTC()
+	authID := "AUTH-R-OPS-PAY"
+	seedReleaseOrder(t, db, "ORD-REL", 1000, 1000, "PAY-REL", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 1000, groupNo: "G1"},
+	}, permitRevoked)
+	seedReleaseCommitment(t, db, "ORD-REL", "G1", "R-OPS-PAY", 1000, commitmentReserved)
+	seedRefundOpsReleaseAuthorization(t, db, authID, "OP-R-OPS-PAY", "R-OPS-PAY", "ORD-REL", "", "MANUAL_ABANDON", refundOpsApproved, 1000, now.Add(-time.Hour), time.Time{})
+	seedRefundOpsReleaseApproval(t, db, authID, "authorizer", 11, now.Add(-time.Hour))
+
+	if _, err := executeRefundOpsRelease(t, svc, authID); err == nil {
+		t.Fatal("RELEASE must be refused when Payment already refunded")
+	}
+	state, version := loadReleaseCommitment(t, db, "R-OPS-PAY")
+	if state != commitmentSettled || version != 2 {
+		t.Fatalf("commitment = %s v%d, want SETTLED v2", state, version)
+	}
+	authState, used, _ := refundOpsReleaseAuthState(t, db, authID)
+	if authState != refundOpsApproved || used {
+		t.Fatalf("authorization = %s used=%v, want APPROVED/unused", authState, used)
+	}
+	if got := countRows(t, db, `SELECT COUNT(*) FROM refund_commitment_releases WHERE refund_id = 'R-OPS-PAY'`); got != 0 {
+		t.Fatalf("release rows = %d, want 0", got)
+	}
+}

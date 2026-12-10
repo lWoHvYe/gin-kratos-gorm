@@ -9,6 +9,7 @@ import (
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	"gin-kratos-gorm/internal/platform/metrics"
 	"gin-kratos-gorm/internal/platform/outbox"
 )
 
@@ -517,6 +518,7 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		return nil, apperr.Internal("sum refund commitments", err)
 	}
 	if req.GetAmountCent()+reserved > captured-refunded {
+		s.refundCommitmentDuplicate(ctx, orderNo, groupNo, refundID, "captured_quota")
 		return nil, apperr.Failed("refund exceeds the remaining captured amount").
 			WithDetails(map[string]any{"captured_cent": captured, "refunded_cent": refunded, "reserved_cent": reserved})
 	}
@@ -525,6 +527,7 @@ func (s *Service) AdmitRefund(ctx context.Context, req *pb.AdmitRefundRequest) (
 		return nil, err
 	}
 	if req.GetAmountCent() > groupRemaining {
+		s.refundCommitmentDuplicate(ctx, orderNo, groupNo, refundID, "group_quota")
 		return nil, apperr.Failed("refund exceeds the group remaining amount").
 			WithDetails(map[string]any{"group_remaining_cent": groupRemaining, "requested_cent": req.GetAmountCent()})
 	}
@@ -1188,4 +1191,12 @@ func appendRefundAdmitted(ctx context.Context, tx *sql.Tx, refundID, orderNo, gr
 			"result": result, "amount_cent": amount, "version": version, "state": state,
 		},
 	})
+}
+
+func (s *Service) refundCommitmentDuplicate(ctx context.Context, orderNo, groupNo, refundID, reason string) {
+	metrics.RefundCommitmentReleaseRejected.WithLabelValues("duplicate_quota").Inc()
+	if s.log != nil {
+		s.log.ErrorContext(ctx, "refund admission rejected: duplicate quota",
+			"reason", reason, "order_no", orderNo, "group_no", groupNo, "refund_id", refundID)
+	}
 }

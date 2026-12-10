@@ -844,15 +844,15 @@ no Payment command ran, and the group is not closed. Zero-amount conflicts are
 ```sql
 -- backlog + oldest (the two AC-72 gauges; per source/reason via logs)
 SELECT COUNT(*) AS backlog,
-       COALESCE(TIMESTAMPDIFF(SECOND, MIN(updated_at), NOW(3)), 0) AS oldest_seconds
+       COALESCE(TIMESTAMPDIFF(SECOND, MIN(created_at), NOW(3)), 0) AS oldest_seconds
   FROM order_refund_admissions
  WHERE result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE';
 
 -- 7-day overdue rows (must be zero; non-zero is an ops blocker for the daily report)
-SELECT refund_id, order_no, group_no, updated_at
+SELECT refund_id, order_no, group_no, created_at
   FROM order_refund_admissions
  WHERE result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE'
-   AND updated_at < DATE_SUB(NOW(3), INTERVAL 7 DAY);
+   AND created_at < DATE_SUB(NOW(3), INTERVAL 7 DAY);
 
 -- per-item detail for the manual queue
 SELECT refund_id, order_no, group_no, amount_cent, version, created_at, updated_at

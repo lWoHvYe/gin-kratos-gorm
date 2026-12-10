@@ -526,3 +526,60 @@ func TestTCCReviewSameOrderMultiGroupHeld(t *testing.T) {
 		t.Fatalf("order refunded_cent = %d, want 0", refundedCent)
 	}
 }
+
+func TestTCCReviewRearmSkipsSettledGroup(t *testing.T) {
+	ctx := context.Background()
+	db := orderTestDB(t)
+	payments := &fakePaymentPort{captured: 20000, refunded: 10000}
+	ff := &fakeFulfillmentPort{status: probeStatusNoWaybill}
+	svc := tccTestServiceWithFulfillment(t, db, payments, ff)
+	seedTccOrder(t, db, "ORD-TCC-SETTLED", 20000, 20000, 0, 10000, "PAY-TCC-SETTLED")
+	for i, group := range []string{"G1", "G2"} {
+		seedTccGroup(t, db, "ORD-TCC-SETTLED", group, i+1, 0)
+		seedTccLine(t, db, "ORD-TCC-SETTLED", i+1, group, 10000)
+	}
+	seedTccPermit(t, db, "ORD-TCC-SETTLED", "G2", permitConsumed, "SHIP-G2")
+	seedTccCommitment(t, db, "ORD-TCC-SETTLED", "G1", "R-TCC-SETTLED-G1", 10000, "SETTLED")
+	if _, err := db.Exec(`UPDATE order_fulfillment_groups SET refund_state = 'REFUNDED'
+		WHERE order_no = 'ORD-TCC-SETTLED' AND group_no = 'G1'`); err != nil {
+		t.Fatal(err)
+	}
+	_, err := svc.TccCancelMarkPaid(ctx, &pb.TccPaymentRequest{
+		OrderNo: "ORD-TCC-SETTLED", PaymentNo: "PAY-TCC-SETTLED", PaidCent: 20000,
+	})
+	if err == nil {
+		t.Fatal("G2 review must hold the batch")
+	}
+	batch := loadTccBatchRow(t, db, "ORD-TCC-SETTLED", "PAY-TCC-SETTLED")
+	if batch.State != refundBatchManualHold {
+		t.Fatalf("batch = %s, want MANUAL_HOLD", batch.State)
+	}
+	// Re-arm G2 only (the settled G1 must not be re-admitted or re-paid).
+	if _, err := db.Exec(`UPDATE order_refund_admissions
+		SET result = ?, version = version + 1, updated_at = NOW(3)
+		WHERE refund_id = ? AND result = ? AND state = ?`,
+		refundPending, tccGroupRefundID("PAY-TCC-SETTLED", "G2"), refundReviewRequired, refundPending); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE refund_batches
+		SET state = ?, version = version + 1, updated_at = NOW(3)
+		WHERE batch_id = ? AND state = ?`, refundBatchAdmitting, batch.BatchID, refundBatchManualHold); err != nil {
+		t.Fatal(err)
+	}
+	ff.setStatus("CANCELLED")
+	if _, err := svc.TccCancelMarkPaid(ctx, &pb.TccPaymentRequest{
+		OrderNo: "ORD-TCC-SETTLED", PaymentNo: "PAY-TCC-SETTLED", PaidCent: 20000,
+	}); err != nil {
+		t.Fatalf("re-armed TCC: %v", err)
+	}
+	if len(payments.batchCalls) != 1 {
+		t.Fatalf("Payment.RefundBatch calls = %d, want 1", len(payments.batchCalls))
+	}
+	items := payments.batchCalls[0].GetItems()
+	if len(items) != 1 || items[0].GetRefundId() != tccGroupRefundID("PAY-TCC-SETTLED", "G2") {
+		t.Fatalf("RefundBatch items = %+v, want only G2", items)
+	}
+	if got := payments.batchCalls[0].GetExpectedTotalCent(); got != 10000 {
+		t.Fatalf("expected total = %d, want 10000 (G1 settled, not re-paid)", got)
+	}
+}

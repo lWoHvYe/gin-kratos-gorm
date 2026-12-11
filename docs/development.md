@@ -188,5 +188,6 @@ make governance-check-test                  # checker fixtures
 - `AGENTS.md` non-empty budget: hard limit 100; `>70` is an observation warning until GOV-HEALTH-01 01b completes.
 - Check refs are only enforced for **test** rows; `未验证`/`historical` are skipped, `有引用` warns, `已验证` fails（但同名 basename 歧义只 warning，不保证绝对失败）。
 - Scanner scope: current `docs/**` + `specs/**` + AGENTS/README/Spec + `.specify/memory|templates`; it excludes `docs/implementation|collab|lead|archive`, `*/evidence/`, `*/qc-reports/`, `.tmp/`, `review-tracking*`. Check refs are parsed only in `spec.md`.
-- No `BASE_SHA`: forbidden-path check is skipped with a warning (not a pass). Anchors are not validated; contract/metric/oracle refs are skipped.
-- Baseline is an allowlist; add a new entry only with human/B approval. New-branch push uses `HEAD~1` fallback, so a cumulative range is left to PR; GitHub has not been run yet.
+- No `BASE_SHA`: forbidden-path check is skipped with a warning; overall checker may still print PASS. Anchors are not validated; contract/metric/oracle refs are skipped.
+- Check refs recognize only `检查引用`/`check ref`; SPEC-0016 `planned ref` and mode-card/copy paths are not covered.
+- Baseline is an allowlist; add a new entry only after B 核对 + 人类批准. New-branch push uses `HEAD~1` fallback, so a cumulative range is left to PR; GitHub has not been run yet.

@@ -156,6 +156,11 @@ def resolve_ref(p):
     return False
 
 
+def normalize_header(cell):
+    """状态 (未验证/...) / 检查类型 (测试/...) -> 状态 / 检查类型."""
+    return re.split(r"[(（]", cell.strip().lower(), maxsplit=1)[0].strip()
+
+
 def check_refs(f, text):
     lines = text.splitlines()
     i = 0
@@ -163,7 +168,7 @@ def check_refs(f, text):
         if not lines[i].startswith("|"):
             i += 1
             continue
-        header = [c.lower() for c in table_cells(lines[i])]
+        header = [normalize_header(c) for c in table_cells(lines[i])]
         ref_idx = next(
             (j for j, c in enumerate(header)
              if c == "check ref" or c.startswith("检查引用")),

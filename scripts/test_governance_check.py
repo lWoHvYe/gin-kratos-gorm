@@ -42,11 +42,11 @@ class GovernanceCheckTest(unittest.TestCase):
             with tempfile.TemporaryDirectory(dir=HERE) as td:
                 f = pathlib.Path(td) / "spec.md"
                 f.write_text(
-                    "| AC | 状态 | 检查类型 | 检查引用 | 审查者 |\n"
+                    "| AC | 状态 (未验证/有引用/已验证/historical) | 检查类型 (测试/契约检查/可观测指标/oracle) | 检查引用 | 审查者/日期 |\n"
                     "|---|---|---|---|---|\n"
-                    "| AC-1 | 已验证 | test | `missing/foo_test.go` | r |\n"
-                    "| AC-2 | 有引用 | test | `missing/bar_test.go` | r |\n"
-                    "| AC-3 | 未验证 | test | `missing/baz_test.go` | r |\n",
+                    "| AC-1 | 已验证 | 测试 | `missing/foo_test.go` | r |\n"
+                    "| AC-2 | 有引用 | 测试 | `missing/bar_test.go` | r |\n"
+                    "| AC-3 | 未验证 | 测试 | `missing/baz_test.go` | r |\n",
                     encoding="utf-8",
                 )
                 gc.check_refs(f, f.read_text(encoding="utf-8"))

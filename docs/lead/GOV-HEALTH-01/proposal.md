@@ -8,9 +8,9 @@
 - **仓库**：`.git` 存在；01a/01b checkpoint 已提交 `0650e37`（分支 `gov-health-01`），提交时工作树干净。R2 复审的 base=`6839f2b`，head=N1/N2/N3/N7/N9 修复后的 follow-up commit。
 - **行数**：AGENTS 82 非空行 / 98 总行；宪法 50 / 66；review-task 55 / 65；三件套 187 非空 / 229 总。
 - **状态源现状**：`review-tracking.md` 已于 2026-12-02 退役（顶部横幅、`docs/development.md`、`specs/README.md` 都已写明）；v3 写作时 `docs/open-work.md:5/110`、`docs/handoff.md:5` 仍把它当现行，01a 已收口这三处（已提交 `0650e37`）。2.1 的剩余动作只是引用收口，不是重建权威。
-- **现行状态源**：active Spec 的验收状态表（当前 SPEC-0002 §15，含 §15.2 baseline/§15.3；SPEC-0001 §16–17 为历史裁决记录；新 Spec 需模板固化）、Spec/ADR 的 Release record、Gate record（SPEC-0002 §5.9.1）、代码/接口契约。Gate 是宪法 §16 允许的状态源。
+- **现行状态源**：active Spec 的验收状态表（当前 SPEC-0002 §15，含 §15.2 baseline/§15.3；SPEC-0013/0015/0016 见各自 Spec；SPEC-0001 §16–17 为历史裁决记录；新 Spec 需模板固化）、Spec/ADR 的 Release record、Gate record（SPEC-0002 §5.9.1）、代码/接口契约。Gate 是宪法 §16 允许的状态源。
 - **`release_status`**：不是 Spec Kit 宪法模板字段（模板只有 Version/Ratified/Last Amended）；它是本仓自定义，见宪法头部/§10/§66、review-task 输出、ADR-0016 Release record。移除需同步这些位置。
-- **归档面**：`docs/` 根有 33 个 md；16 个 Spec/ADR 文件仍引用 `docs/implementation|lead|collab`；`HISTORICAL.md` 明示 `docs/implementation` 里有 in-flight 子集（`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02`、SPEC-0002 evidence）。
+- **归档面**：`docs/` 根有 29 个 md（C 删除后；base 时 33）；16 个 Spec/ADR 文件仍引用 `docs/implementation|lead|collab`；`HISTORICAL.md` 明示 `docs/implementation` 里有 in-flight 子集（`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02`、SPEC-0002 evidence）。
 - **Spec 模板**：`.specify/templates/spec-template.md` 没有 AC 状态表，也没有 §15/§16；现有 Spec 的编号是各自加的，不能把“§15/§16”当成统一路径。
 
 ## 1. 目标与骨架
@@ -28,7 +28,7 @@
 
 ### 2.1 统一状态权威（修改版）
 
-- **AC 状态** → active Spec 的验收状态表（当前 SPEC-0002 §15，含 §15.2 baseline/§15.3；SPEC-0001 §16–17 为历史；不写死统一的“§15/§16”）。
+- **AC 状态** → active Spec 的验收状态表（当前 SPEC-0002 §15，含 §15.2 baseline/§15.3；SPEC-0013/0015/0016 见各自 Spec；SPEC-0001 §16–17 为历史；不写死统一的“§15/§16”）。
 - **Release** → Spec/ADR 的 Release record（已有 ADR-0016、ADR-0030、SPEC-0016 §16 先例）。
 - **Gate** → Gate record（宪法 §16；SPEC-0002 §5.9.1）；不并入 Release。
 - **active work** → `.tmp/review/<change_id>/`（不提交；AGENTS §6）；不设第二个 board 文件。
@@ -51,7 +51,7 @@
 - **归档**：先做 inventory（路径、owner、active/historical、referenced-by）；只移动 historical 且无 active 引用的文件；`docs/implementation` 的 in-flight 子集保留；`docs/` 根 33 个文档先分类，不做“只放现行”的一刀切。
 - **review-tracking**：旧路径留 redirect stub，历史移 `docs/archive/2026-12-02-governance/`；不删内容。
 - **AGENTS §6**：保持“只提交 X”，不写例外；新增 `*/evidence/`、`*/qc-reports/` 的拒绝规则写入脚本，按 diff 检查（树级检查会撞历史文件）。
-- **README**：顶部加 2–3 行 “Start here”：AGENTS、宪法、`specs/README.md`、`docs/development.md` §1、`docs/ops.md`（未落，待 2.3）。
+- **README**：顶部加 2–3 行 “Start here”：AGENTS、宪法、`specs/README.md`、`docs/development.md` §1、`docs/ops.md`（未落，待 01b 后续）。
 
 ### 2.4 去重与预算
 
@@ -110,7 +110,7 @@
 
 不再“归档先行”；改为“检查器先行、归档其次、规则最后”。
 
-**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交 `0650e37`；N1/N2/N3/N7/N9 修复在 follow-up commit。当前 `BASE_SHA=HEAD~1 make governance-check` 为 PASS（8 条历史断链 baseline，27 条 warning）。归档 inventory 与 AGENTS 逐行预算已出；**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留；当前 docs 链接已修。** 2.4 去重、AGENTS/review-task 正文重写未做，待 R2 复审/人类。
+**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交 `0650e37`；N1/N2/N3/N7/N9 修复在 follow-up commit。当前 `BASE_SHA=HEAD~1 make governance-check` 为 PASS（8 条历史断链 baseline，28 条 warning）。归档 inventory 与 AGENTS 逐行预算已出；**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留；当前 docs 链接已修。** 2.4 去重、AGENTS/review-task 正文重写未做，待 R2 复审/人类。
 
 ## 4. 指标 / 停止 / 回滚
 
@@ -133,7 +133,7 @@
 
 | # | 裁决题 | 建议 |
 |---|---|---|
-| D-1 | 状态权威 = active Spec 验收表（0002 §15；0001 §16–17 历史）+ Release record + Gate record + `.tmp/review/<change_id>/` active work | 接受（含 Gate；不写“§15/§16”） |
+| D-1 | 状态权威 = 各 active Spec 验收表（0002 §15/§15.2；0013/0015/0016 各自；0001 §16–17 历史）+ Release record + Gate record + `.tmp/review/<change_id>/` active work | 接受（含 Gate；不写“§15/§16”） |
 | D-2 | 移除 `release_status` 字段（同步 §10/§66、review-task；历史 ADR 不改） | 接受；保留人类批准/日期 |
 | D-3a | 治理语义变更 = 1 个独立 B 做一致性 + 人类做取舍 | 接受 |
 | D-3b | 无语义编辑走 R0 轻路径 | 接受；定义“无语义”，归档移动若改权威引用不算 |

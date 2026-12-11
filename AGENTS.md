@@ -1,12 +1,12 @@
-# AGENTS.md v6.2.0
+# AGENTS.md v6.2.1
 
-> 2026-12-09 v6.2.0（MINOR：R3 高风险最小 A-Preflight：early-return/反向变异/授权审批三角）。人类 2026-12-09 指示（GOV-AUTHOR-QUALITY-03）；只写操作细节，冲突以宪法 v7.0.0 为准。
+> 2026-12-11 v6.2.1（PATCH：GOV-HEALTH-01 01b 去重/预算；不改变规则语义）。人类 2026-12-11 指示；冲突以宪法 v7.0.0 为准。
 ## 0. 读取
 
-- **必读**：本文件、宪法、目标 Spec/ADR。
-- **运行命令前**：读 `docs/development.md` §1。
+- **必读**：本文件、宪法、目标 Spec/ADR；运行命令前读 `docs/development.md` §1。
 - **审查者**：另读 `review-task.md`；不默认加载整个 `docs/`。
-- **预算**：常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤75、AGENTS ≤100、review-task ≤65。
+- **预算**：常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤75、AGENTS ≤70、review-task ≤65。
+- 超预算先移细节到引用，不加行；删除/归档旧过程材料，不删契约。
 ## 1. 角色
 
 | 角色 | 做 | 不做 |
@@ -31,45 +31,36 @@
 | G1 首个生产 | 补 Spec/AC/ADR + 高风险证据；契约 B + 代码 B | 2 |
 | G2 生产 | R0–R3 | 按层 |
 
-- G0 禁止资金/库存/权限/跨服务/迁移/真实用户。
-- R2 的一页 plan 用 §8 交付合同（outcome/done_when/scope/verification）；不单独送 B，代码 B 核对 outcome。
+- G0 禁止资金/库存/权限/跨服务/迁移/真实用户；R2 的一页 plan 用 §8 交付合同（outcome/done_when/scope/verification），不单独送 B，代码 B 核对 outcome。
 ### 2.1 R3
 
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
-2. 契约 B：AC、状态所有权、兼容/回滚、未决。已有批 Spec/ADR 且不改这些的 code-only，不重复契约 B；否则必须。
-3. 人类批准 Spec+ADR（一次）。
-4. plan：`outcome/done_when/scope/verification/deadline/blockers/follow_ups`；一页，不是独立 B 门；R3 高风险另写 `baseline_impact/stop_conditions/AC→check`，普通不强制。
-5. 代码/测试/check refs；高风险一行 evidence。
-6. 代码 B：核对 outcome 是否在 diff；plan/tasks 不是独立 PASS。
-7. 人类合入/Release；Release record 写 Spec/ADR。
+2. 契约 B：AC、状态所有权、兼容/回滚、未决；已有批 Spec/ADR 且不改这些的 code-only，不重复契约 B。人类批准 Spec+ADR（一次）。
+3. plan：`outcome/done_when/scope/verification/deadline/blockers/follow_ups`；一页，不是独立 B 门；R3 高风险另写 `baseline_impact/stop_conditions/AC→check`，普通不强制。
+4. 代码/测试/check refs；高风险一行 evidence；代码 B 核对 outcome 是否在 diff；plan/tasks 不是独立 PASS；人类合入/Release，Release record 写 Spec/ADR。
 ### 2.2 轮次
 
 - R0–R2 最多 1 B；R3 最多 2 B（契约/代码）。
-- 2 次 FAIL 人类一 turn 裁决；重开最多 1 次；不自动 reset。
+- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。
 - 审查开始后升级风险层 → 停审/重送/轮次重置；不得降级。
 ## 3. 任务书
 
 ```text
 change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写"无">
-声称受影响的其他 Spec AC: <编号，没有写"无">
-base: <sha>; head: <sha>; 阶段: Spec|代码
-风险层: R0|R1|R2|R3（作者声明；审查者可升级）
+声称受影响的其他 Spec AC: <编号，没有写"无">; base: <sha>; head: <sha>; 阶段: Spec|代码; 风险层: R0|R1|R2|R3（作者声明；审查者可升级）
 ```
-
 - 审查者先独立建模型/事实，再读作者材料；自述不是证据。
 - 一次给全 blocker；只列问题；设计缺口回 Spec/ADR；复审只验失败项/diff/相邻状态。
 ## 4. AC/Release
 
-- AC 列：`AC | 状态 | 检查类型 | 检查引用 | 审查者/日期`。
-- 状态：未验证/有引用/已验证/historical；审查者写；Release record 单独写。
+- AC 列：`AC | 状态 | 检查类型 | 检查引用 | 审查者/日期`；状态：未验证/有引用/已验证/historical，审查者写；Release record 单独写。
 - AC 不链接 evidence；check ref 指 test/contract/metric/oracle；无 ref 只能有引用/未验证；check ref 失效必须降级。
 - Release record：release_id/批准人/日期/scope/AC 状态/KL；写 Spec/ADR。
 - 运行状态只落 AC/Release/Gate/代码；Gate record：审查者写当前行、人类批准、作者不写；`ALLOW/BLOCK`；与 Release 分开。
 ## 5. 证据
 
-- R0/R1 不执行、不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加一个负例/并发。
-- 不建 evidence 文件/逐 AC 矩阵；B 能复跑就复跑；不能复跑写原因/未覆盖 + 人类书面豁免。
-- Evidence 是证明不是契约；默认不提交；误提交同 change 删。
+- R0/R1 不执行/不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加一个负例/并发。
+- 不建 evidence 文件/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 是证明不是契约，默认不提交，误提交同 change 删。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
 - 按风险层核验：R2 受影响测试+负例；R3 普通一行 E2E；R3 高风险 E2E+负例/并发/race。`make verify` ≠ 完整 CI（无 lint/集成）。
 - R3 高风险（资金/库存/权限/跨服务状态机/迁移）：A 送 B 前做最小 A-Preflight（`docs/guides/author-verification.md`），至少覆盖 public 入口 early-return 的 commit/log、核心不变量反向变异、授权/审批三角（operator/authorizer/reviewer 两两互异，金额取权威行/双人复核）；底稿 `.tmp`，不提交，不是 gate/PASS，不替代 B/不写 AC。
@@ -82,17 +73,11 @@ base: <sha>; head: <sha>; 阶段: Spec|代码
 
 - Spec Kit 可选；G0/G1 short path；R3 新 feature 可用；不默认 full SDD；`analyze` 只作 lint。
 - **Spec Kit short path（覆盖 skill 默认）**：R2 只写一页 plan；不生成 Phase 0/1 的 research/data-model/contracts/quickstart；R3 仅按需。`speckit-tasks` 的 “tests optional” 不适用本仓：行为变更必须有测试/验证任务。`speckit-implement` 不得顺手创建/扩展 ignore 文件、整理目录或做无关重构；这些记 follow-up。
-- 一套 canonical：`specs/<id>/`；plan/tasks 只放一处，不双写。
-- `docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
+- 一套 canonical：`specs/<id>/`；plan/tasks 只放一处；`docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
 ## 8. 交付合同
 
 - **WIP=1**：一个作者一个 active change；`next outcome`/`done_when` 由人类或人类书面指定的非作者 lead 确认（或 AC 客观决定）；只有 blocker 可插队，且写阻塞哪个 outcome。
 - **只做 outcome/blocker**：follow-up（索引/格式/文档/边角测试/额外重构）记录但不做、不计进度；升 blocker 须人类/reviewer 书面；不得拆同一 outcome 规避上限，拆分需非作者批准。
-- **审计**：由人类或书面指定的非作者 lead 在 1-turn checkpoint 看 diff 是否缩小 outcome 差距（代码/测试/接线），记录 `.tmp/review/<change_id>/PROGRESS.md`（不提交）；同时记 time-to-first-code/time-to-outcome；连续 2 turn 只有边角 → 停；不采用作者自报。
-- **时间盒**：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；到上限/无人类裁决默认停/降级；>2 服务/3 AC 组需人类例外，否则拆。turn 只作上限，另看“到首个有效代码/测试的 turn”和“outcome 差距是否缩小”。
+- **审计/时间盒**：人类或书面指定的非作者 lead 在 1-turn checkpoint 看 diff 是否缩小 outcome 差距（代码/测试/接线），记 `.tmp/review/<change_id>/PROGRESS.md`（不提交）；记 time-to-first-code/time-to-outcome；连续 2 turn 只有边角 → 停；不采用作者自报。时间盒：R0/R1 1 turn；R2 1–2；R3 2–3、上限 4；R2 连续 2 turn 无代码/测试 → 停；R3 超 3 turn 无 caller switch → 人类；任何 2 turn 只有边角 → 停；到上限/无人类裁决默认停/降级；>2 服务/3 AC 组需人类例外，否则拆。turn 只作上限，另看“到首个有效代码/测试的 turn”和“outcome 差距是否缩小”。
 - **暗发布**：默认关、无用户路径、下一批切换允许；B 核验无用户路径；半接线线上可达不算完成。
-- **2-FAIL**：人类一 turn 裁决；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
-## 9. 上下文
-
-- 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；不默认加载整个 `docs/`。
-- 超预算时先移细节到引用，不加行；删除/归档旧过程材料，不删契约。
+- **2-FAIL**：人类一次裁决；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。

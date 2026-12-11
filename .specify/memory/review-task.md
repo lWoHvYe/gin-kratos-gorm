@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v3.2.1
+# 审查任务书（review-task）v3.2.2
 
-> 2026-12-09 v3.2.1（PATCH：B 首轮扫同一失败类的所有实例）。人类 2026-12-09 指示（GOV-AUTHOR-QUALITY-03）；低于宪法 v7.0.0 与 AGENTS v6.2.0。
+> 2026-12-11 v3.2.2（PATCH：GOV-HEALTH-01 01b 计数器措辞；不改变裁决）。人类 2026-12-11 指示；低于宪法 v7.0.0 与 AGENTS v6.2.1。
 ## 0. 任务书
 
 ```text
@@ -44,7 +44,7 @@ B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、out
 ## 4. 失败
 
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。
-- 2 次 FAIL 人类一 turn 裁决：继续/缩范围/放弃/重开；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
+- 2 次 FAIL 人类一次裁决：继续/缩范围/放弃/重开；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
 - blocker 标 `fact|design|implementation`；design→Spec/ADR/人类，implementation→代码，fact→当前 change；复审：失败项/diff/相邻状态；不扩无关文本；仅症状不算关闭。
 - 诊断字段（可选，不改变裁决）：`author_preventable: yes|no|uncertain` + `prevention_mechanism: command|test_design|contract_trace|diff_review|cold_read|unknown`。`yes` 必须指出 A 漏掉的检查/AC/命令；`no` 为依赖 B 独立视角/新设计判断；`uncertain` 为证据不足/契约歧义，默认不猜。该字段只用于根因分析，不改变 blocker 是否成立、轮次、AC 状态或 Release。
 ## 5. AC/Release

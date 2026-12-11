@@ -5,7 +5,7 @@
 - 链接：同时按“文件相对”和“仓库根相对”解析；剥 <...>/title/反引号；报行号。
 - check ref：只看“测试”类型；跳过 historical；剥反引号、:TestName、:line、::；
   拆分多引用；优先仓库根路径，裸文件名只接受唯一 basename；歧义只告警。
-- 预算：硬限用宪法 75/100/65；AGENTS 70 为观察目标（60 未实现）。
+- 预算：硬限 70/75/65（AGENTS 70 是更严格的本仓限；60 未实现）。
 - 禁用路径：用 --base 或 BASE_SHA，diff-filter=AMR（允许删除/重命名）；检查 evidence/
   qc-reports/review/checklists/threads/MEMORY/ACTIVE.md；git 失败不再静默通过。
 - 默认跳过 docs/implementation|collab|lead、*/evidence/、*/qc-reports/、archive、tmp。
@@ -38,11 +38,11 @@ FORBIDDEN = re.compile(
     r"(^|/)ACTIVE\.md$"
 )
 HARD_BUDGET = {
-    "AGENTS.md": 100,
+    "AGENTS.md": 70,
     ".specify/memory/constitution.md": 75,
     ".specify/memory/review-task.md": 65,
 }
-TARGET_BUDGET = {"AGENTS.md": 70}
+TARGET_BUDGET = {}
 
 LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)]+)\)")
 

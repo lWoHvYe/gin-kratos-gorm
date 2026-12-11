@@ -1,5 +1,7 @@
 # gin-kratos-gorm
 
+> **Start here**: [AGENTS](AGENTS.md) · [宪法](.specify/memory/constitution.md) · [Spec index](specs/README.md) · [development §1](docs/development.md#1-toolchain-and-local-go-environment) · [ops](docs/ops.md)
+
 A production-oriented microservice mall written in Go 1.27: Kratos v3 gRPC
 services, Gin BFFs, MySQL via `database/sql` for the transactional core and a
 GORM read side for catalog, NATS JetStream

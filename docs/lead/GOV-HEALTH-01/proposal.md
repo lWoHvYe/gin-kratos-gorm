@@ -60,13 +60,13 @@
 - **风险表/角色表/验证规则**：不喊“各留一处”，先做 ownership matrix——宪法保留不可协商原则，AGENTS 保留操作表，review-task 保留 B 程序；重复行改链接。
 - **§8 不整体移 guide**：宪法 §21 指向 AGENTS §8，guides 非规范；只把例子/模板移 guide，规范细则留在 AGENTS，或移到独立规范文件并改 §21。
 - **命令前置**：只放 2–3 行 pointer 到 `docs/development.md` §1，不复制命令（避免双源）。
-- **目标**：AGENTS 先设 ≤70 非空行作观察目标；≤60 仅在逐行预算表证明“不删规则”后成立；若 60 只能靠删规则，回退 70。
+- **目标**：AGENTS 70 已落地（v6.2.1，69 非空行，硬限 70）；60 未做，仅在逐行预算表证明“不删规则”后再考虑；若 60 只能靠删规则，停在 70。
 - 预算表作为附录（每行 keep/move/delete + 去向），随 01b 提交。
 
 ### 2.5 机械检查（定义）
 
 - **6a**：链接目标 + AC test path 存在性（锚点 follow-up）；范围、baseline、parser 如 2.3。
-- **6b**：治理文档非空行预算；配置 AGENTS 70（若 D-6 通过 60）/宪法 75/review-task 65。
+- **6b**：治理文档非空行预算；AGENTS 70（已落地；60 未做）/宪法 75/review-task 65。
 - **CI**：新增 docs-only workflow（实际 paths: `**/*.md`、`.specify/**`、`scripts/governance_check.py`、`scripts/governance_baseline.txt`、`scripts/test_governance_check.py`、`Makefile`、`.github/workflows/docs.yml`；不触发 `go.yml`）；Makefile 加 `governance-check`。
 - **误报**：连续 2 个 change 误报 >1 次 → 停用该项；“误报”= 检查器报断但人工确认有效。
 - 不查禁用词、旧版本引用（主观策略，留人工）。
@@ -110,12 +110,12 @@
 
 不再“归档先行”；改为“检查器先行、归档其次、规则最后”。
 
-**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交 `0650e37`；N1/N2/N3/N7/N9 修复在 follow-up commit。当前 `BASE_SHA=HEAD~1 make governance-check` 为 PASS（8 条历史断链 baseline，28 条 warning）。归档 inventory 与 AGENTS 逐行预算已出；**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留；当前 docs 链接已修。** 2.4 去重、AGENTS/review-task 正文重写未做，待 R2 复审/人类。
+**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交；R2 治理复审 SCOPED-PASS（head `5fbc907`）。**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留。** 2.4 的 AGENTS 70/去重已落地（v6.2.1，69 非空行）；2.6 计数器措辞已统一；README Start here 已加。D-2/D-5/D-9、2.8/2.9、60 行目标未做，待 B/人类。
 
 ## 4. 指标 / 停止 / 回滚
 
 - **指标**：
-  - AGENTS 非空行 82 → 70（观察目标）；60 仅在预算表证明不删规则后成立。
+  - AGENTS 非空行 82 → 69（硬限 ≤70）；60 未做，仅在预算表证明不删规则后再考虑。
   - docs-only 机械检查覆盖：新 docs-only workflow 对 docs-only PR 的执行率（baseline 0，目标 100%）。
   - R0/治理审查开销：B 轮次 + 人类裁决次数；先记 2 个 change 作 baseline，只观察。
 - **停止**：检查器连续 2 个 change 误报 >1 次 → 停用该项；减重导致规则语义丢失 → 回退该项；60 目标导致删规则 → 回退 70。
@@ -139,7 +139,7 @@
 | D-3b | 无语义编辑走 R0 轻路径 | 接受；定义“无语义”，归档移动若改权威引用不算 |
 | D-4 | R0 不送独立 B | 接受 |
 | D-5 | G0-G2 标 dormant，人类书面宣布 greenfield 时唤醒 | 接受；三处同步 |
-| D-6 | AGENTS 70 观察 / 60 仅在预算表成立；§8 不整体移 guide；命令只放 pointer | 接受 70；60 后置；§8 留 AGENTS |
+| D-6 | AGENTS 70 已落地 / 60 仅在预算表成立；§8 不整体移 guide；命令只放 pointer | 接受 70（已落地 69）；60 后置；§8 留 AGENTS |
 | D-7 | R1 是否保留 1 B | 建议保留（低风险但仍是引用/版本变更） |
 | D-8 | review-tracking 历史：保留/归档 + redirect | 建议归档 + redirect，不删 |
 | D-9 | 是否跳过试点 | 建议先试点，或人类书面直接落地 + KL |

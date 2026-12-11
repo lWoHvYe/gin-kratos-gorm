@@ -1,6 +1,6 @@
-# AGENTS.md v6.2.1
+# AGENTS.md v6.3.0
 
-> 2026-12-11 v6.2.1（PATCH：GOV-HEALTH-01 01b 去重/预算；规则语义不变，预算收紧到 70）。人类 2026-12-11 指示；冲突以宪法 v7.0.0 为准。
+> 2026-12-11 v6.3.0（MINOR：GOV-HEALTH-01 2.8 R3 高风险 B 换模型/人类抽查；G0-G2 dormant；AGENTS 70）。人类 2026-12-11 指示；冲突以宪法 v7.0.1 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR；运行命令前读 `docs/development.md` §1。
@@ -27,11 +27,11 @@
 | R1 非行为引用/版本 | diff + 核对 | 1 |
 | R2 已批 Spec 的实现 | 现有 Spec + 一页 plan → 代码/测试/check refs | 1 |
 | R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2（契约/代码；code-only 可 1 代码） |
-| G0 原型 | 1–2 周、仅非生产；1 页 Spec/pitch + ADR-lite + demo + 一次 B + 人类 go/no-go | 1 |
-| G1 首个生产 | 补 Spec/AC/ADR + 高风险证据；契约 B + 代码 B | 2 |
-| G2 生产 | R0–R3 | 按层 |
+| G0 原型（dormant） | 1–2 周、仅非生产；1 页 Spec/pitch + ADR-lite + demo + 一次 B + 人类 go/no-go | 1 |
+| G1 首个生产（dormant） | 补 Spec/AC/ADR + 高风险证据；契约 B + 代码 B | 2 |
+| G2 生产（dormant） | R0–R3 | 按层 |
 
-- G0 禁止资金/库存/权限/跨服务/迁移/真实用户；R2 的一页 plan 用 §8 交付合同（outcome/done_when/scope/verification），不单独送 B，代码 B 核对 outcome。
+- G0 禁止资金/库存/权限/跨服务/迁移/真实用户；R2 的一页 plan 用 §8 交付合同（outcome/done_when/scope/verification），不单独送 B，代码 B 核对 outcome。G0-G2 非 greenfield 期间标 dormant；人类书面宣布 greenfield 时启用。
 ### 2.1 R3
 
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
@@ -64,6 +64,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
 - 按风险层核验：R2 受影响测试+负例；R3 普通一行 E2E；R3 高风险 E2E+负例/并发/race。`make verify` ≠ 完整 CI（无 lint/集成）。
 - R3 高风险（资金/库存/权限/跨服务状态机/迁移）：A 送 B 前做最小 A-Preflight（`docs/guides/author-verification.md`），至少覆盖 public 入口 early-return 的 commit/log、核心不变量反向变异、授权/审批三角（operator/authorizer/reviewer 两两互异，金额取权威行/双人复核）；底稿 `.tmp`，不提交，不是 gate/PASS，不替代 B/不写 AC。
+- R3 高风险：B 换不同模型（不可用时人类全量读关键 diff）+ 人类抽查关键 diff；review-task 输出记 `reviewer_model`/`human_spot_check`。
 ## 6. 提交边界
 
 - 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体（`specs/<id>/spec.md/plan.md/tasks.md` 及辅助文件）。

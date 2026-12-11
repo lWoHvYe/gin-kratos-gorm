@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v3.2.2
+# 审查任务书（review-task）v3.3.0
 
-> 2026-12-11 v3.2.2（PATCH：GOV-HEALTH-01 01b 计数器措辞；不改变裁决）。人类 2026-12-11 指示；低于宪法 v7.0.0 与 AGENTS v6.2.1。
+> 2026-12-11 v3.3.0（MINOR：GOV-HEALTH-01 2.8 R3 高风险换模型/人类抽查；输出去 release_status；G0-G2 dormant）。人类 2026-12-11 指示；低于宪法 v7.0.1 与 AGENTS v6.3.0。
 ## 0. 任务书
 
 ```text
@@ -30,6 +30,7 @@ B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、out
 - G0：仅非生产、1–2 周、1 页 pitch + ADR-lite + demo；1 B；不建正式 AC/ledger。
 - G1：补 Spec/AC/ADR + 高风险证据；契约 B + 代码 B。
 - G2：R0–R3。资金/库存/权限/跨服务/迁移/真实用户不得 G0。
+- G0-G2 在非 greenfield 期间标 dormant；人类书面宣布 greenfield 时启用。
 ## 3. 审查
 
 - **顺序**：1 Outcome（先自建状态模型，diff 是否完成调用方可见结果）→ 2 Contract（Spec/ADR/AC/INV）→ 3 Implementation（逻辑/状态迁移/遗漏）→ 4 Verification（测试是否证明行为；命令/退出码/未覆盖）→ 5 Boundary（越界/半接线/静默降级/遗留）。先写自己的判断，再看 A 的 checks 摘要。
@@ -41,6 +42,7 @@ B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、out
 - R2：check refs + 能复跑；行为变更至少一个异常/负例。
 - R0/R1：不要求执行证据；不声称测试通过。
 - 暗发布：默认关、无用户路径、下一批切换可 PASS；半接线线上可达 FAIL。
+- R3 高风险：B 换不同模型（不可用时人类全量读关键 diff）+ 人类抽查关键 diff；输出记 `reviewer_model`/`human_spot_check`。
 ## 4. 失败
 
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。
@@ -55,11 +57,12 @@ B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、out
 
 ```text
 change_id/级别/阶段/风险层/base/head/审查者
-裁决: PASS|SCOPED-PASS|FAIL; 轮次: n/上限; release_status: NOT RELEASE
+裁决: PASS|SCOPED-PASS|FAIL; 轮次: n/上限
 review_scope: ...
 outcome: done|partial|not_started
 blocker: B1 ...（文件:行号 + 关闭判据 + must-fix-now|follow-up + author_preventable/prevention_mechanism（可选））
 非阻断: N1 ...; AC 位移: ...; 未覆盖: ...
+reviewer_model/human_spot_check: ...
 ```
 ## 7. 禁止
 - 格式/版本/工作树/建议当阻断；给补丁/替作者设计；作者声明范围当边界；逐轮加严；边角测试冒充 outcome；扩大范围须写“为何阻塞本 outcome”，否则进 follow-up；新标准须人类批准。

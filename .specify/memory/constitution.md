@@ -1,6 +1,6 @@
-# 项目宪法 v7.0.0
+# 项目宪法 v7.0.1
 
-> 2026-12-04 v7.0.0（MAJOR：原则/操作分层；WIP=1/outcome/时间盒/独立审计）。人类 2026-12-04 批准（GOV-DELIVERY-01）；R3 SCOPED-PASS；live 生效。只写原则与不变量；操作细节在 AGENTS.md。release_status: NOT RELEASE。
+> 2026-12-11 v7.0.1（PATCH：GOV-HEALTH-01 D-2 移除 release_status；D-5 G0-G2 dormant）。人类 2026-12-11 指示；B 审查中。只写原则与不变量；操作细节在 AGENTS.md。
 ## I. 契约
 
 1. **行为变更先有 Spec。** 新/改行为或 AC：Spec 经独立审查、人类批准后实现；一个 change 一个 outcome。
@@ -14,7 +14,7 @@
 7. **风险分层。** R0 文档；R1 非行为引用；R2 已批 Spec 的实现；R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限/安全。R0–R2 最多 1 B；R3 最多 2 B（契约、代码）。
 8. **审查范围。** 审查者写明；覆盖 AC、状态所有权、兼容/回滚、代码/测试/check ref；R3 加相邻状态/迁移/后置；不扩无关文本。
 9. **证据最小。** R0/R1 不执行、不声称测试；R2 一行命令/结果；R3 普通一行 E2E；R3 高风险加一个负例/并发；不建 evidence 文件/逐 AC 矩阵；能复跑就复跑。
-10. **PASS/Release。** SCOPED-PASS 列未覆盖；Release 只人类；`release_status: PASS` 不是 Release；高危未覆盖无豁免不得 PASS。
+10. **PASS/Release。** SCOPED-PASS 列未覆盖；Release 只人类；PASS 不等于 Release；高危未覆盖无豁免不得 PASS。
 ## III. 人类与记录
 
 11. **人类批准。** Spec+ADR（同批一次）、合入、Release；KL/豁免必须人类书面，写 owner/expiry/范围/INV，放 Spec/ADR；实际缺陷不得转 KL，到期裁决。
@@ -28,9 +28,9 @@
 17. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤75、AGENTS ≤100、review-task ≤65。
 ## V. Greenfield
 
-18. **G0 原型。** 仅非生产；1–2 周 timebox；1 页 Spec/pitch + ADR-lite + demo；一次 B + 人类 go/no-go；资金/库存/权限/跨服务/迁移/真实用户不得 G0。
-19. **G1 首个生产。** 补 Spec/AC/ADR、高风险证据；契约 B + 代码 B；Release record；不许原型默认晋级。
-20. **G2 生产。** 按 R0–R3。
+18. **G0 原型。** 仅非生产；1–2 周 timebox；1 页 Spec/pitch + ADR-lite + demo；一次 B + 人类 go/no-go；资金/库存/权限/跨服务/迁移/真实用户不得 G0（dormant：非 greenfield 期间；人类书面宣布 greenfield 时启用）。
+19. **G1 首个生产。** 补 Spec/AC/ADR、高风险证据；契约 B + 代码 B；Release record；不许原型默认晋级（dormant：非 greenfield 期间；人类书面宣布 greenfield 时启用）。
+20. **G2 生产。** 按 R0–R3（dormant：非 greenfield 期间；人类书面宣布 greenfield 时启用）。
 
 ## VI. 交付合同
 
@@ -63,4 +63,4 @@ C5. **技术栈。** 不引入未批准技术栈；无测量不做极值优化�
 
 - 宪法 > AGENTS；冲突以宪法为准。
 - 修订：作者起草、审查者审查、人类批准；删除/重定义为 MAJOR，新增为 MINOR，澄清为 PATCH。
-- 版本 v7.0.0（2026-12-04 人类批准）；release_status: NOT RELEASE。
+- 版本 v7.0.1（2026-12-11 PATCH：D-2/D-5；v7.0.0 2026-12-04 人类批准）。

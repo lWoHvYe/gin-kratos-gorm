@@ -42,6 +42,10 @@ tmp/
 .gocache/
 .gotmp/
 
+# Python caches (governance checker tests)
+__pycache__/
+*.pyc
+
 # Local databases / test artifacts
 *.db
 *.sqlite

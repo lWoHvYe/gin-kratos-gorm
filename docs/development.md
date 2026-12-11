@@ -175,3 +175,15 @@ pnpm test:e2e
 | Operations / compose / Helm | [`ops.md`](ops.md) |
 | UAT | [`runbooks/uat-environment.md`](runbooks/uat-environment.md) |
 | Session boundary | Spec §15 + ADR Release record；旧 ledger 为 historical |
+
+## 9. Governance docs check
+
+```bash
+BASE_SHA=<base> make governance-check       # links / test check refs / budgets / forbidden paths
+make governance-check-test                  # checker fixtures
+```
+
+- CI runs the same check in `.github/workflows/docs.yml`; `BASE_SHA` comes from the PR base (push: `before`), with `HEAD~1` fallback.
+- Historical broken links are baselined in `scripts/governance_baseline.txt`; fix the link or delete its entry when resolved.
+- `AGENTS.md` non-empty budget: hard limit 100; `>70` is an observation warning until GOV-HEALTH-01 01b completes.
+- Check refs are only enforced for **test** rows; `未验证`/`historical` are skipped, `有引用` warns, `已验证` fails.

@@ -1,7 +1,7 @@
 # 外部复审（2026-11-23）问题分类与规则路由
 
 > **性质**：分析/路由建议，**不是契约**。任何业务口径变更须走 `docs/specs/**`（PO），设计变更须走 `docs/adr/**`（Architect），并按 `docs/collab/CONVENTIONS.md` §2 经 QC 与人类批准。
-> **输入**：[`docs/ext-review-1123.md`](ext-review-1123.md)
+> **输入**：`docs/ext-review-1123.md`（已删除，GOV-HEALTH-01 01b，见 git history）
 > **核对基线**：`HEAD=38c221b`（AGENTS.md V2），工作区干净。
 > **方法**：抽取问题 → 静态复核代码/文档 → 定性 → 定责 → 映射规则条款 → 给出下一步与门禁。
 > **声明**：本轮只做静态核对，**未运行** Go/前端/MySQL/NATS/Redis/DTM/Helm/集群/浏览器。下表「复核」列：✅ = 本轮亲自读到代码或文档事实；📄 = 方向成立但未逐行复核；❓ = 仓库内无法验证。

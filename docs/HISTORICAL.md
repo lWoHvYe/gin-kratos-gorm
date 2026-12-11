@@ -1,17 +1,21 @@
 # Historical process materials
 
-2026-12-02 `GOV-THIN-CORE-01`（constitution v6.0.0）后，过程材料默认不提交；同日删除 140 个未被 Spec/ADR 引用的历史过程目录/文件（展开 264 个文件）；其中 31 个 `plan.md/tasks.md` 已恢复：plan/tasks 不默认删除，可保留为执行记录。
-以下目录/文件**并非全部 historical**：已 Release 的部分是历史；`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02` 及 active SPEC-0002 evidence 仍是 in-flight/active，保留至 Release/迁移。历史部分保留是因为 Spec/ADR 仍引用它们，直接删除会断链：
+2026-12-02 `GOV-THIN-CORE-01`（constitution v6.0.0）后，过程材料默认不提交；同日删除 140 个未被 Spec/ADR 引用的历史过程目录/文件（展开 264 个文件）；其中 31 个 `plan.md/tasks.md` 已恢复。
 
-- `docs/implementation/**`（evidence/review/plan/tasks/selfcheck）
-- `docs/lead/**`（历史 plan/tasks/review 包）
-- `docs/collab/**`（QC reports/threads/CONVENTIONS）
-- `docs/review-tracking.md`（旧 ledger）
-- `specs/*/evidence/**`（旧 AC evidence）
-- `docs/architect/**`、`docs/po/**`（历史角色材料；MEMORY 已删）
+**2026-12-11 `GOV-HEALTH-01` 01b（人类裁决 C）**：再删除 199 个历史过程文件：60 archive + 58 历史 plan/tasks + 36 implementation 其他 + 6 threads + 21 lead 历史 + 3 docs 根历史 + 14 旧 evidence + 1 旧 ledger archive。**历史只保留在 git history（`git show 6839f2b:<path>`）**；不再按“目录 historical”默认保留。明细见 `docs/lead/GOV-HEALTH-01/01b-delete-manifest.tsv`。
 
-访问历史内容：`git show 3a4de6e:<path>`（清理前最后一个治理提交；更早的在父提交）。
-新工作不要写入这些目录；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI；plan/tasks 按 AGENTS §6（Spec Kit 主体提交；ad-hoc 可保留）。
+保留的 process/active 例外：
+
+- `docs/implementation/`：6 个 active/in-flight（`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02`、`PAY-T5-01`、`OPS-TOOL-S5`、`REFUND-IMPLEMENT-01`）+ 6 个被 Spec/ADR 引用的文件（45 + 6 = 51 文件）。
+- `docs/lead/`：现行治理记录（`GOV-AUTHOR-QUALITY-03`、`GOV-DELIVERY-01`、`GOV-DEV-READ-01`、`GOV-EXEC-BINDING-01`、`GOV-HEALTH-01`）+ 4 个被引用的 `PAY-*`/`OPS-TOOL-S5` + `GOV-AB-BALANCE-01` 的 2 个被 active evidence 引用的文件。
+- `docs/collab/`：`CONVENTIONS.md`、`ac-baseline.txt`、`ac-coverage.tsv`、`qc-reports/`（被引用）；threads 已删。
+- `docs/review-tracking.md`（旧 ledger，横幅已标 RETIRED）与 `docs/handoff.md`（retired stub）保留；`docs/review-tracking-archive.md` 已删。
+- `specs/0003-business-error-codes/evidence/errcode-01/review.md`（被 SPEC-0003 引用）；其余 specs evidence 已删。
+- `docs/architect/**`、`docs/po/**`（历史角色材料；本轮未动）。
+- 被 ADR/active evidence 引用的 4 个历史文件保留：`docs/c-warehouse-review.md`、`docs/ext-review-1123-triage.md`、`docs/lead/GOV-AB-BALANCE-01/{C5-LINT-PLAN,HUMAN-DECISION}.md`。
+
+访问历史内容：`git show 6839f2b:<path>`（删除前 HEAD；更早的在父提交）。
+新工作不要写入这些目录；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI；plan/tasks 按 AGENTS §6。
 契约（Spec/ADR/AC/接口/schema/migration/runbook/代码/测试）不在本清单。
 
-剩余约 190 个过程文件（implementation 119 = 88 historical + 31 恢复的 plan/tasks；lead 41；qc 15；specs evidence 15）；其中 31 个 plan/tasks 不是待删 historical（所以 historical 约 159）。已 Release 的部分标 historical；in-flight 部分保留为 active process，待 Release/迁移后再删。
+当前剩余 process 文件：implementation 51、lead 40、collab 18、archive 2、specs evidence 1、docs 根 29 个 md（其中 4 个历史文件 held）。

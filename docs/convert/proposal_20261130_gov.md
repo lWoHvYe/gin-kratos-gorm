@@ -1,3 +1,3 @@
 # 迁移说明
 
-本提案 v2 已移至 [`docs/lead/GOV-AB-BALANCE-01/proposal.md`](../../lead/GOV-AB-BALANCE-01/proposal.md)；本目录已 retired。
+本提案 v2 已删除（GOV-HEALTH-01 01b，2026-12-11，见 git history）；本目录已 retired。

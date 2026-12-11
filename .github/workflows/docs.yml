@@ -1,0 +1,50 @@
+name: Docs
+
+on:
+  push:
+    paths:
+      - "**/*.md"
+      - ".specify/**"
+      - "scripts/governance_check.py"
+      - "scripts/governance_baseline.txt"
+      - "scripts/test_governance_check.py"
+      - "Makefile"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "**/*.md"
+      - ".specify/**"
+      - "scripts/governance_check.py"
+      - "scripts/governance_baseline.txt"
+      - "scripts/test_governance_check.py"
+      - "Makefile"
+      - ".github/workflows/docs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Checker unit tests
+        run: python3 scripts/test_governance_check.py
+
+      - name: Governance check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="${BASE_SHA:-}"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base="$(git rev-parse HEAD~1 2>/dev/null || true)"
+          fi
+          python3 scripts/governance_check.py --base "$base"

@@ -177,6 +177,6 @@
 ## 9. 提升状态
 
 - **2026-12-09 部分提升**：R3 高风险最小版写入 AGENTS §5；完整四层/模板仍是非规范指南，不扩 R2/R0/R1，不新增角色/状态/审批门。
-- 指标/停止/回滚见 [`GOV-AUTHOR-QUALITY-03`](../lead/GOV-AUTHOR-QUALITY-03/README.md)；历史试点见 [`GOV-A-PREFLIGHT-01`](../lead/GOV-A-PREFLIGHT-01/README.md)。
+- 指标/停止/回滚见 [`GOV-AUTHOR-QUALITY-03`](../lead/GOV-AUTHOR-QUALITY-03/README.md)；历史试点记录已删除（GOV-HEALTH-01 01b）。
 - B 的 `author_preventable`/`prevention_mechanism` 诊断字段继续使用，不改变裁决。
-- 完整设计见 [`GOV-AUTHOR-QUALITY-01`](../lead/GOV-AUTHOR-QUALITY-01/README.md)。
+- 完整设计记录已删除（GOV-HEALTH-01 01b）。

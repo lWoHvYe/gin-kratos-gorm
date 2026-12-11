@@ -1,0 +1,11 @@
+# Governance check baseline — 已知历史断链（GOV-HEALTH-01 01b）。
+# 只允许新增失败；修好或删掉的条目请同步删除，脚本会报“baseline 未再失败（可删）”。
+# key: <repo-relative path> -> <link target>
+docs/open-work.md -> implementation/ab-mode-observation.md
+docs/open-work.md -> implementation/aftersales-0012-remediation.md
+docs/adr/0006-collab-gates.md -> ../collab/po-architect/threads/T-002.md
+docs/adr/0006-collab-gates.md -> ../collab/po-architect/threads/T-003.md
+docs/adr/0005-fulfillment-quantity-split.md -> ../collab/po-architect/threads/T-001.md
+docs/adr/0013-business-error-codes.md -> ../specs/0003-business-error-codes/spec.md
+docs/spec-backfill/SPEC-BACKFILL-01/tasks.md -> ../../specs/0004-seckill/DISCOVERY.md
+docs/spec-backfill/SPEC-BACKFILL-01/tasks.md -> ../../specs/0005-catalog/DISCOVERY.md

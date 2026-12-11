@@ -2,7 +2,7 @@
 
 > **快照**：2026-12-11 07:30，`HEAD` = 本快照提交；`origin/main` = `85b337d`；工作树干净。
 >
-> **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md)、[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) 为准；运行/裁决/冻结以 [review-tracking](review-tracking.md) 为准；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
+> **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md)、[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) 为准；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准（[review-tracking](review-tracking.md) 已于 2026-12-02 退役，仅作历史）；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
 >
 > **维护方式**：不随每次 change 更新。只在以下情况改：P0/P1 项关闭或新增、来源文档的状态发生实质变化、或本快照已误导。平时看来源；需要时看本文件。
 
@@ -25,7 +25,7 @@
 | # | 事项 | 来源 | 状态 | 下一步 | 谁 |
 |---|---|---|---|---|---|
 | P0-1 | **推送本批 commit** | `git log origin/main..HEAD` | `85b337d` 已推送；本快照 commit 待推送；CI 未确认 | push；CI 复跑 | 人类 |
-| P0-2 | ~~v5 治理草案决策~~ | [PROMOTED](archive/2026-11-29-v5-draft/PROMOTED.md) | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
+| P0-2 | ~~v5 治理草案决策~~ | PROMOTED（已删除，见 git history） | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
 | P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**；`PAY-T5-01` 已补 E/T 证据；**AC-62/69/71 已于 2026-12-10 升 `已验证`** | 无（AC-61 仍 `有引用`） | 人类 |
 | P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；OPS-TOOL **AC 已验证但未生产 Release**；全仓 `NOT RELEASE` | OPS-TOOL 生产 Release 需真实 Payment/UAT、迁移/secret/CLI、Release record；全仓仍受 AC-27/61 有引用限制 | 人类 |
 
@@ -55,9 +55,9 @@
 | P2-6 | **Seckill S4** | [seckill-design](seckill-design.md) | S3 实现；S4 in progress | HA/load/WAF/自动对账；k6/chaos/runbook |
 | P2-7 | **Frontend C-end** | [frontend-plan](frontend-plan.md) | **缺货选择/退款进度已收口**（`D01-SHORTAGE-C-END`，2026-12-05；adr-0005 D-01 关闭）；支付状态同步/售后创建 UI 仍有缺口 | 支付状态同步；其余按 frontend-plan follow-ups |
 | P2-8 | **`aftersales-0012` 拆分链** | [implementation](implementation/aftersales-0012-remediation.md) | 方案待批；**未实施** | Architect 签字 + 拆分链设计 + 回填工具 + 一次库演练 |
-| P2-9 | **v5 pilot（若批准）** | [PILOT](archive/2026-11-29-v5-draft/PILOT.md) | 未生效 | 2 个 change（1 R2 + 1 R3，至少一个含代码/测试）；不设日历期限 |
+| P2-9 | **v5 pilot（若批准）** | PILOT（已删除，见 git history） | 未生效 | 2 个 change（1 R2 + 1 R3，至少一个含代码/测试）；不设日历期限 |
 | P2-10 | **`INV-44-MULTI-01`** | SPEC-0001 §16.2 | DEFERRED；AC-27/27A PASS 不蕴含 | 2 组订单不产生组级释放请求；归 Inventory |
-| P2-11 | **phase-legacy Batch A/B/C** | [phase-legacy](phase-legacy-cleanup-and-optimization-plan.md) | 部分待执行；A-2a 需人类一句话 | L0 文档/治理文本/AC 台账清理 |
+| P2-11 | **phase-legacy Batch A/B/C** | phase-legacy（已删除，见 git history） | 部分待执行；A-2a 需人类一句话 | L0 文档/治理文本/AC 台账清理 |
 | P2-12 | **HA/Ambient 落地** | [production-ha](production-ha.md)、[istio-ambient](istio-ambient.md) | 目标/opt-in runbook | 确认当前部署状态；按需启用 |
 
 ## 4. P3 — 未来/低优先
@@ -107,12 +107,12 @@
 | 要核对什么 | 看哪里 |
 |---|---|
 | AC 状态 | SPEC-0002 §15；SPEC-0001 §16/§17 |
-| 运行/裁决/冻结 | [review-tracking](review-tracking.md) 顶部 |
+| 运行/裁决/冻结 | 代码/接口契约、Spec/ADR 的 Release/Gate record、相关 ADR；[review-tracking](review-tracking.md) 仅历史 |
 | AI 进度 | [ai-roadmap](ai-roadmap.md) 表；[ai-hardening-review](ai-hardening-review.md) §Remaining |
 | P0–P3 | [roadmap-status](roadmap-status.md) |
 | 前端/秒杀/HA/Ambient | [frontend-plan](frontend-plan.md) §Implementation status；[seckill-design](seckill-design.md) 状态行；[production-ha](production-ha.md)；[istio-ambient](istio-ambient.md) |
 | 半成品/方案 | [implementation](implementation/) |
-| 治理草案 | [v5 draft](archive/2026-11-29-v5-draft/README.md) |
+| 治理草案 | v5 draft（已删除，见 git history） |
 
 再核对命令（不重复细节）：
 

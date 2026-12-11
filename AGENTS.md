@@ -1,6 +1,6 @@
 # AGENTS.md v6.3.0
 
-> 2026-12-11 v6.3.0（MINOR：GOV-HEALTH-01 2.8 R3 高风险 B 换模型/人类抽查；G0-G2 dormant；AGENTS 70）。人类 2026-12-11 指示；冲突以宪法 v7.0.1 为准。
+> 2026-12-11 v6.3.0（MINOR：GOV-HEALTH-01 2.8 R3 高风险 B 换模型/人类抽查；G0-G2 dormant；AGENTS 70）。人类 2026-12-11 指示；冲突以宪法 v7.1.0 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR；运行命令前读 `docs/development.md` §1。
@@ -64,7 +64,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
 - 按风险层核验：R2 受影响测试+负例；R3 普通一行 E2E；R3 高风险 E2E+负例/并发/race。`make verify` ≠ 完整 CI（无 lint/集成）。
 - R3 高风险（资金/库存/权限/跨服务状态机/迁移）：A 送 B 前做最小 A-Preflight（`docs/guides/author-verification.md`），至少覆盖 public 入口 early-return 的 commit/log、核心不变量反向变异、授权/审批三角（operator/authorizer/reviewer 两两互异，金额取权威行/双人复核）；底稿 `.tmp`，不提交，不是 gate/PASS，不替代 B/不写 AC。
-- R3 高风险：B 换不同模型（不可用时人类全量读关键 diff）+ 人类抽查关键 diff；review-task 输出记 `reviewer_model`/`human_spot_check`。
+- R3 高风险：B 换不同模型（不可用=无第二模型可用；人类全量读关键 diff）+ 人类抽查关键 diff；review-task 输出记 `reviewer_model`（模型名或 `not_run`）/`human_spot_check`。
 ## 6. 提交边界
 
 - 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体（`specs/<id>/spec.md/plan.md/tasks.md` 及辅助文件）。

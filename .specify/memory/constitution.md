@@ -1,6 +1,6 @@
-# 项目宪法 v7.0.1
+# 项目宪法 v7.1.0
 
-> 2026-12-11 v7.0.1（PATCH：GOV-HEALTH-01 D-2 移除 release_status；D-5 G0-G2 dormant）。人类 2026-12-11 指示；B 审查中。只写原则与不变量；操作细节在 AGENTS.md。
+> 2026-12-11 v7.1.0（MINOR：GOV-HEALTH-01 D-2 移除 release_status；D-5 G0-G2 dormant）。人类 2026-12-11 指示；B 审查中。只写原则与不变量；操作细节在 AGENTS.md。
 ## I. 契约
 
 1. **行为变更先有 Spec。** 新/改行为或 AC：Spec 经独立审查、人类批准后实现；一个 change 一个 outcome。
@@ -25,7 +25,7 @@
 
 15. **治理变更。** 先试点；人类可书面直接落地；写目标/指标/停止/回滚；无指标不落地。
 16. **三角色/状态。** 作者/审查者/人类；状态只落 AC、Release、Gate record、代码/接口契约；不新增状态文件。
-17. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤75、AGENTS ≤100、review-task ≤65。
+17. **上下文预算。** 常驻=宪法+AGENTS；review-task 仅审查者；guides 按需；宪法 ≤75、AGENTS ≤100（本仓 70）、review-task ≤65。
 ## V. Greenfield
 
 18. **G0 原型。** 仅非生产；1–2 周 timebox；1 页 Spec/pitch + ADR-lite + demo；一次 B + 人类 go/no-go；资金/库存/权限/跨服务/迁移/真实用户不得 G0（dormant：非 greenfield 期间；人类书面宣布 greenfield 时启用）。
@@ -63,4 +63,4 @@ C5. **技术栈。** 不引入未批准技术栈；无测量不做极值优化�
 
 - 宪法 > AGENTS；冲突以宪法为准。
 - 修订：作者起草、审查者审查、人类批准；删除/重定义为 MAJOR，新增为 MINOR，澄清为 PATCH。
-- 版本 v7.0.1（2026-12-11 PATCH：D-2/D-5；v7.0.0 2026-12-04 人类批准）。
+- 版本 v7.1.0（2026-12-11 MINOR：D-2/D-5；v7.0.0 2026-12-04 人类批准）。

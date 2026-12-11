@@ -1,6 +1,6 @@
 # 审查任务书（review-task）v3.3.0
 
-> 2026-12-11 v3.3.0（MINOR：GOV-HEALTH-01 2.8 R3 高风险换模型/人类抽查；输出去 release_status；G0-G2 dormant）。人类 2026-12-11 指示；低于宪法 v7.0.1 与 AGENTS v6.3.0。
+> 2026-12-11 v3.3.0（MINOR：GOV-HEALTH-01 2.8 R3 高风险换模型/人类抽查；输出去 release_status；G0-G2 dormant）。人类 2026-12-11 指示；低于宪法 v7.1.0 与 AGENTS v6.3.0。
 ## 0. 任务书
 
 ```text
@@ -42,7 +42,7 @@ B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、out
 - R2：check refs + 能复跑；行为变更至少一个异常/负例。
 - R0/R1：不要求执行证据；不声称测试通过。
 - 暗发布：默认关、无用户路径、下一批切换可 PASS；半接线线上可达 FAIL。
-- R3 高风险：B 换不同模型（不可用时人类全量读关键 diff）+ 人类抽查关键 diff；输出记 `reviewer_model`/`human_spot_check`。
+- R3 高风险：B 换不同模型（不可用=无第二模型可用；人类全量读关键 diff）+ 人类抽查关键 diff；输出记 `reviewer_model`（模型名或 `not_run`）/`human_spot_check`。
 ## 4. 失败
 
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。

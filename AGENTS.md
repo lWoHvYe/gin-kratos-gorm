@@ -18,7 +18,7 @@
 - 只用作者/审查者/人类；R0–R3/G0–G2 是分类，不是角色/状态/审批点。
 - `lead` 是职责帽，不是第四角色：由人类或人类书面指定的非作者承担；未指定即人类。lead 不写代码、不改裁决。
 - A 的内部模式：定界 → 契约（仅 R3 契约变更）→ 实现 → 自验交接；不是 gate，不单独产出报告；A 不自判 PASS。
-- B 只拿原始 Spec/ADR、精确 base/head diff、检查命令/结果、未覆盖、人类裁决与 outcome/done_when 等元数据；先自建事实模型，再看 A 的摘要。A 的推理/自述不是输入。
+- B 的输入与独立性见 review-task §0/§1；A 的推理/自述不是输入。
 ## 2. 流程
 
 | 变更 | 流程 | B |
@@ -63,7 +63,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 - 不建 evidence 文件/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 是证明不是契约，默认不提交，误提交同 change 删。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
 - 按风险层核验：R2 受影响测试+负例；R3 普通一行 E2E；R3 高风险 E2E+负例/并发/race。`make verify` ≠ 完整 CI（无 lint/集成）。
-- R3 高风险（资金/库存/权限/跨服务状态机/迁移）：A 送 B 前做最小 A-Preflight（`docs/guides/author-verification.md`），至少覆盖 public 入口 early-return 的 commit/log、核心不变量反向变异、授权/审批三角（operator/authorizer/reviewer 两两互异，金额取权威行/双人复核）；底稿 `.tmp`，不提交，不是 gate/PASS，不替代 B/不写 AC。
+- R3 高风险（资金/库存/权限/跨服务状态机/迁移）：A 送 B 前做最小 A-Preflight（`docs/guides/author-verification.md` §4.1 第 14–16 项：public 入口 early-return、核心不变量反向变异、授权/审批三角）；底稿 `.tmp`，不提交，不是 gate/PASS，不替代 B/不写 AC。
 - R3 高风险：B 换不同模型（不可用=无第二模型可用；人类全量读关键 diff）+ 人类抽查关键 diff；review-task 输出记 `reviewer_model`（模型名或 `not_run`）/`human_spot_check`。
 ## 6. 提交边界
 
@@ -73,7 +73,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 ## 7. 工具
 
 - Spec Kit 可选；G0/G1 short path；R3 新 feature 可用；不默认 full SDD；`analyze` 只作 lint。
-- **Spec Kit short path（覆盖 skill 默认）**：R2 只写一页 plan；不生成 Phase 0/1 的 research/data-model/contracts/quickstart；R3 仅按需。`speckit-tasks` 的 “tests optional” 不适用本仓：行为变更必须有测试/验证任务。`speckit-implement` 不得顺手创建/扩展 ignore 文件、整理目录或做无关重构；这些记 follow-up。
+- **Spec Kit short path（覆盖 skill 默认）**：R2 只写一页 plan、不生成 Phase 0/1 的 research/data-model/contracts/quickstart；R3 按需；行为变更必须有测试；`speckit-implement` 不顺手创建/扩展 ignore、整理目录或做无关重构。工具细节见 `docs/guides/spec-guide.md` §6。
 - 一套 canonical：`specs/<id>/`；plan/tasks 只放一处；`docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
 ## 8. 交付合同
 

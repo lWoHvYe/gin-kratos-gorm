@@ -37,3 +37,9 @@
 
 - 模块 Spec 用 `spec-backfill.md`；AI 模块见其 AI 节。
 - 不要全仓一次性反推；一个模块一个 Spec；标 `backfilled`。
+
+## 6. Short path（覆盖 skill 默认）
+
+- R2 只写一页 plan；不生成 Phase 0/1 的 research/data-model/contracts/quickstart；R3 按需。
+- `speckit-tasks` 的 “tests optional” 不适用本仓：行为变更必须有测试/验证任务。
+- `speckit-implement` 不得顺手创建/扩展 ignore 文件、整理目录或做无关重构；这些记 follow-up。

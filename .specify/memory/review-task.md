@@ -1,15 +1,10 @@
 # 审查任务书（review-task）v3.4.0
 
 > 2026-12-11 v3.4.0（MINOR：GOV-HEALTH-01 2.9 R0 轻路径/治理 1 B；2.8/G0 dormant 保留）。人类 2026-12-11 指示；低于宪法 v7.1.0 与 AGENTS v6.4.0。
-## 0. 任务书
+## 0. 任务书与输入
 
-```text
-change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写"无">
-声称受影响的其他 Spec AC: <编号，没有写"无">
-base: <sha>; head: <sha>; 阶段: Spec|代码
-风险层: R0|R1|R2|R3（作者声明；审查者可升级）
-```
-B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、outcome/done_when、Spec/ADR 及版本、受影响 AC/INV、base/head、diff、checks（命令/退出码/范围）、uncovered、human_decisions。A 的推理链、聊天记录、自评不入包。
+- 任务书格式见 `AGENTS.md` §3；不在此重复。
+- B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、outcome/done_when、Spec/ADR 及版本、受影响 AC/INV、base/head、diff、checks（命令/退出码/范围）、uncovered、human_decisions。A 的推理链、聊天记录、自评不入包。
 ## 1. 独立性
 
 - 不审自己；不改代码/正文；不给补丁；不替作者设计。

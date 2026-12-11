@@ -60,7 +60,7 @@
 - **风险表/角色表/验证规则**：不喊“各留一处”，先做 ownership matrix——宪法保留不可协商原则，AGENTS 保留操作表，review-task 保留 B 程序；重复行改链接。
 - **§8 不整体移 guide**：宪法 §21 指向 AGENTS §8，guides 非规范；只把例子/模板移 guide，规范细则留在 AGENTS，或移到独立规范文件并改 §21。
 - **命令前置**：只放 2–3 行 pointer 到 `docs/development.md` §1，不复制命令（避免双源）。
-- **目标**：AGENTS 70 已落地（v6.3.0，70 非空行，硬限 70）；60 未做，仅在逐行预算表证明“不删规则”后再考虑；若 60 只能靠删规则，停在 70。
+- **目标**：AGENTS 70 已落地（v6.3.0，70 非空行，硬限 70）；60 不作为目标；按 §2.4 的 ownership/placement 审计，不为了行数删规则。
 - 预算表作为附录（每行 keep/move/delete + 去向），随 01b 提交。
 
 ### 2.5 机械检查（定义）
@@ -110,15 +110,15 @@
 
 不再“归档先行”；改为“检查器先行、归档其次、规则最后”。
 
-**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交；R2 治理复审 SCOPED-PASS（head `5fbc907`）。**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留。** 2.4 的 AGENTS 70/去重已落地（v6.3.0，70 非空行）；2.6 计数器、README Start here 已落；D-1 Spec 模板、D-2 release_status、D-5 G0 dormant、2.8 R3 高风险输出、2.9 R0 轻路径已落；ADR-0031 已 ACCEPTED（GOV-HEALTH-01C-R1）。D-9 已按人类直接落地记录（pilot 未跑）；60 行目标未做。
+**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交；R2 治理复审 SCOPED-PASS（head `5fbc907`）。**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留。** 2.4 的 AGENTS 70/去重已落地（v6.3.0，70 非空行）；2.6 计数器、README Start here 已落；D-1 Spec 模板、D-2 release_status、D-5 G0 dormant、2.8 R3 高风险输出、2.9 R0 轻路径已落；ADR-0031 已 ACCEPTED（GOV-HEALTH-01C-R1）。D-9 已按人类直接落地记录（pilot 未跑）；60 不作为目标（placement audit）。
 
 ## 4. 指标 / 停止 / 回滚
 
 - **指标**：
-  - AGENTS 非空行 82 → 70（硬限 ≤70）；60 未做，仅在预算表证明不删规则后再考虑。
+  - AGENTS 非空行 82 → 70（硬限 ≤70）；60 不作为目标，改用 ownership/placement 审计。
   - docs-only 机械检查覆盖：新 docs-only workflow 对 docs-only PR 的执行率（baseline 0，目标 100%）。
   - R0/治理审查开销：B 轮次 + 人类裁决次数；先记 2 个 change 作 baseline，只观察。
-- **停止**：检查器连续 2 个 change 误报 >1 次 → 停用该项；减重导致规则语义丢失 → 回退该项；60 目标导致删规则 → 回退 70。
+- **停止**：检查器连续 2 个 change 误报 >1 次 → 停用该项；减重导致规则语义丢失 → 回退该项；60 不再作为目标。
 - **回滚**：revert 治理 commit；ADR 不删，用新 ADR supersede；Release record 保留。
 - **试点**：按宪法 §15，先试点或人类书面直接落地；若跳过，按 ADR-0030 先例在 Release record 写 `pilot 未跑` KL。
 
@@ -139,7 +139,7 @@
 | D-3b | 无语义编辑走 R0 轻路径 | 接受；定义“无语义”，归档移动若改权威引用不算 |
 | D-4 | R0 不送独立 B | 接受 |
 | D-5 | G0-G2 标 dormant，人类书面宣布 greenfield 时唤醒 | 接受；三处同步 |
-| D-6 | AGENTS 70 已落地 / 60 仅在预算表成立；§8 不整体移 guide；命令只放 pointer | 接受 70（已落地 70）；60 后置；§8 留 AGENTS |
+| D-6 | AGENTS 70 已落地；60 不作为目标（placement audit）；§8 不整体移 guide；命令只放 pointer | 接受 70（已落地 70）；60 不采用；§8 留 AGENTS |
 | D-7 | R1 是否保留 1 B | 建议保留（低风险但仍是引用/版本变更） |
 | D-8 | review-tracking 历史：保留/归档 + redirect | 建议归档 + redirect，不删 |
 | D-9 | 是否跳过试点 | 建议先试点，或人类书面直接落地 + KL |

@@ -1,6 +1,6 @@
 # 项目宪法 v7.1.0
 
-> 2026-12-11 v7.1.0（MINOR：GOV-HEALTH-01 D-2 移除 release_status；D-5 G0-G2 dormant）。人类 2026-12-11 指示；B PASS at 02abd3a；2026-12-11 人类批准。只写原则与不变量；操作细节在 AGENTS.md。
+> 2026-12-11 v7.1.0（MINOR：GOV-HEALTH-01 D-2 移除 release_status；D-5 G0-G2 dormant）。人类 2026-12-11 指示；B PASS at 02abd3a；09ff535 non-blocking；3806234 2.9 复验 PASS；2026-12-11 人类批准。只写原则与不变量；操作细节在 AGENTS.md。
 ## I. 契约
 
 1. **行为变更先有 Spec。** 新/改行为或 AC：Spec 经独立审查、人类批准后实现；一个 change 一个 outcome。

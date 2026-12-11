@@ -17,7 +17,7 @@
 3. **D-5 G0-G2 dormant**：宪法 §18–20、AGENTS §2 表、review-task §2.1 标注 dormant；非 greenfield 期间不启用，人类书面宣布 greenfield 时启用。
 4. **2.8 R3 独立性**：R3 高风险 B 换不同模型（不可用时人类全量读关键 diff）+ 人类抽查关键 diff；review-task 输出记 `reviewer_model`/`human_spot_check`。
 5. **2.4/AGENTS 70**：AGENTS v6.3.0 = 70 非空行（≤70）；契约 B/人类批准/2-FAIL/A-Preflight/Gate/提交边界保留；不把 §8 移到非规范 guide。
-6. **2.9 R0 轻路径**：R0 无语义编辑 = 错字/纯链接/纯归档且不改权威引用（6a = `tools`/`governance_check` 客观项）；diff + 6a + 人类抽查，不送独立 B；治理语义变更 = 1 B 做一致性、人类做取舍。Spec/ADR/代码/脚本不得 R0。决策 6 于 2026-12-11 人类“继续剩余”后追加，B 复审 284e7dc。
+6. **2.9 R0 轻路径**：R0 无语义编辑 = 错字/纯链接/纯归档且不改权威引用（6a = `scripts/governance_check.py` / `make governance-check` 客观项）；diff + 6a + 人类抽查，不送独立 B；治理语义变更 = 1 B 做一致性、人类做取舍。Spec/ADR/代码/脚本不得 R0。决策 6 于 2026-12-11 人类“继续剩余”后追加；284e7dc 初审 FAIL，3806234 修复验证 PASS。
 
 ## 后果
 

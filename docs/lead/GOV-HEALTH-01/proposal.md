@@ -5,9 +5,9 @@
 
 ## 0. 事实基线（可复核）
 
-- **仓库**：`.git` 存在；01a/01b checkpoint 已提交 `0650e37`（分支 `gov-health-01`），提交时工作树干净。R2 复审的 base=`6839f2b`，head=N1/N2/N3/N7/N9 修复后的 follow-up commit。
+- **仓库**：`.git` 存在；01a/01b checkpoint 已提交 `0650e37`（分支 `gov-health-01`），提交时工作树干净。R2 复审的 base=`6839f2b`，head=`5fbc907`（R2 修复验证）；后续非阻断修复单独 commit。
 - **行数**：AGENTS 82 非空行 / 98 总行；宪法 50 / 66；review-task 55 / 65；三件套 187 非空 / 229 总。
-- **状态源现状**：`review-tracking.md` 已于 2026-12-02 退役（顶部横幅、`docs/development.md`、`specs/README.md` 都已写明）；v3 写作时 `docs/open-work.md:5/110`、`docs/handoff.md:5` 仍把它当现行，01a 已收口这三处（已提交 `0650e37`）。2.1 的剩余动作只是引用收口，不是重建权威。
+- **状态源现状**：`review-tracking.md` 已于 2026-12-02 退役（顶部横幅、`docs/development.md`、`specs/README.md` 都已写明）；v3 写作时 `docs/open-work.md:5/109`、`docs/handoff.md:5` 仍把它当现行，01a 已收口这三处（已提交 `0650e37`）。2.1 的剩余动作只是引用收口，不是重建权威。
 - **现行状态源**：active Spec 的验收状态表（当前 SPEC-0002 §15，含 §15.2 baseline/§15.3；SPEC-0013/0015/0016 见各自 Spec；SPEC-0001 §16–17 为历史裁决记录；新 Spec 需模板固化）、Spec/ADR 的 Release record、Gate record（SPEC-0002 §5.9.1）、代码/接口契约。Gate 是宪法 §16 允许的状态源。
 - **`release_status`**：不是 Spec Kit 宪法模板字段（模板只有 Version/Ratified/Last Amended）；它是本仓自定义，见宪法头部/§10/§66、review-task 输出、ADR-0016 Release record。移除需同步这些位置。
 - **归档面**：`docs/` 根有 29 个 md（C 删除后；base 时 33）；16 个 Spec/ADR 文件仍引用 `docs/implementation|lead|collab`；`HISTORICAL.md` 明示 `docs/implementation` 里有 in-flight 子集（`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02`、SPEC-0002 evidence）。
@@ -48,7 +48,7 @@
 顺序改为：**6a 检查器（只读）→ 归档 inventory → 规则重写 → 6b 预算检查**。
 
 - **6a**：Markdown 相对链接目标存在（锚点暂不校验，作为 follow-up）；AC check ref 仅对“测试”类型解析 `path[:line]`，contract/metric/oracle 跳过；范围 = 全树 current docs/specs（排除历史目录/evidence/qc，见 2.5）；允许 baseline 历史断链，只失败新增断链。
-- **归档**：先做 inventory（路径、owner、active/historical、referenced-by）；只移动 historical 且无 active 引用的文件；`docs/implementation` 的 in-flight 子集保留；`docs/` 根 33 个文档先分类，不做“只放现行”的一刀切。
+- **归档**：先做 inventory（路径、owner、active/historical、referenced-by）；只移动 historical 且无 active 引用的文件；`docs/implementation` 的 in-flight 子集保留；`docs/` 根 29 个文档先分类，不做“只放现行”的一刀切。
 - **review-tracking**：旧路径留 redirect stub，历史移 `docs/archive/2026-12-02-governance/`；不删内容。
 - **AGENTS §6**：保持“只提交 X”，不写例外；新增 `*/evidence/`、`*/qc-reports/` 的拒绝规则写入脚本，按 diff 检查（树级检查会撞历史文件）。
 - **README**：顶部加 2–3 行 “Start here”：AGENTS、宪法、`specs/README.md`、`docs/development.md` §1、`docs/ops.md`（未落，待 01b 后续）。

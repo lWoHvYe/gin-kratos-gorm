@@ -42,11 +42,12 @@ class GovernanceCheckTest(unittest.TestCase):
             with tempfile.TemporaryDirectory(dir=HERE) as td:
                 f = pathlib.Path(td) / "spec.md"
                 f.write_text(
-                    "| AC | 状态 (未验证/有引用/已验证/historical) | 检查类型 (测试/契约检查/可观测指标/oracle) | 检查引用 | 审查者/日期 |\n"
+                    "| AC | 状态 (未验证/有引用/已验证/historical) | 检查类型 (测试/契约检查/可观测指标/oracle) | 检查引用（test/...） | 审查者/日期 |\n"
                     "|---|---|---|---|---|\n"
                     "| AC-1 | 已验证 | 测试 | `missing/foo_test.go` | r |\n"
                     "| AC-2 | 有引用 | 测试 | `missing/bar_test.go` | r |\n"
-                    "| AC-3 | 未验证 | 测试 | `missing/baz_test.go` | r |\n",
+                    "| AC-3 | 未验证 | 测试 | `missing/baz_test.go` | r |\n"
+                    "| AC-4 | 已验证 | 契约检查 | `missing/contract.md` | r |\n",
                     encoding="utf-8",
                 )
                 gc.check_refs(f, f.read_text(encoding="utf-8"))
@@ -54,6 +55,19 @@ class GovernanceCheckTest(unittest.TestCase):
             self.assertEqual(len(gc.WARNS), 1)
         finally:
             gc.FAILS, gc.WARNS = old_fails, old_warns
+
+    def test_link_not_baseline_fails(self):
+        old_base, old_fails, old_warns = gc.BASELINE, gc.FAILS, gc.WARNS
+        gc.BASELINE, gc.FAILS, gc.WARNS = set(), [], []
+        try:
+            with tempfile.TemporaryDirectory(dir=HERE) as td:
+                f = pathlib.Path(td) / "x.md"
+                f.write_text("[x](missing2.md)\n", encoding="utf-8")
+                gc.check_links(f, f.read_text(encoding="utf-8"))
+            self.assertEqual(len(gc.FAILS), 1)
+            self.assertEqual(gc.WARNS, [])
+        finally:
+            gc.BASELINE, gc.FAILS, gc.WARNS = old_base, old_fails, old_warns
 
     def test_link_baseline(self):
         old_base, old_fails, old_warns = gc.BASELINE, gc.FAILS, gc.WARNS

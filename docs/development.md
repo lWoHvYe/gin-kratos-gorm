@@ -168,7 +168,7 @@ pnpm test:e2e
 
 | Need | Canonical |
 |---|---|
-| Current state / gaps | active Spec §15（含 §15.2）+ ADR Release record |
+| Current state / gaps | 各 active Spec 验收表（0002 §15/§15.2；0013/0015/0016 各自）+ ADR Release record |
 | Roadmap / deferred work | [`roadmap-status.md`](roadmap-status.md) |
 | Contracts | [`specs/`](specs/), [`adr/`](adr/) |
 | Architecture baseline | [`architecture-baseline.md`](architecture-baseline.md) |

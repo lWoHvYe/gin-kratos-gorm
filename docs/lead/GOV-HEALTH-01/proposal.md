@@ -1,6 +1,6 @@
 # GOV-HEALTH-01 — 治理调整说明（v4 草案）
 
-> **PROPOSED (2026-12-11, v4)**：作者草案，未经独立 B，未获人类批准；不是现行规则。冲突以宪法、AGENTS.md、review-task.md 为准。
+> **DRAFT (2026-12-11, v4)**：作者草案；其中 D-1/D-2/D-5/2.8/2.9 已由 ADR-0031 ACCEPTED（release `GOV-HEALTH-01C-R1`）；D-9 记录为人类直接落地（pilot 未跑）；60 未做。冲突以宪法、AGENTS.md、review-task.md 为准。
 > v4 修订：修正 v3 的事实基础（`.git`/HEAD、宪法 §6、Spec 验收表编号、`release_status` 模板、行数口径、active board 路径）；补 R1/Gate/ledger 历史/pilot 裁决；拆分 D-3/D-6；执行顺序改为“检查器先行、归档其次、规则最后”；把“治理类 A-Preflight”改为 2.5 客观项 + 交叉引用矩阵。
 
 ## 0. 事实基线（可复核）

@@ -110,7 +110,7 @@
 
 不再“归档先行”；改为“检查器先行、归档其次、规则最后”。
 
-**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交；R2 治理复审 SCOPED-PASS（head `5fbc907`）。**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留。** 2.4 的 AGENTS 70/去重已落地（v6.3.0，70 非空行）；2.6 计数器、README Start here 已落；D-1 Spec 模板、D-2 release_status、D-5 G0 dormant、2.8 R3 高风险输出已落；ADR-0031 为 PROPOSED。D-9、2.9、60 行目标未做，待 B/人类。
+**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交；R2 治理复审 SCOPED-PASS（head `5fbc907`）。**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留。** 2.4 的 AGENTS 70/去重已落地（v6.3.0，70 非空行）；2.6 计数器、README Start here 已落；D-1 Spec 模板、D-2 release_status、D-5 G0 dormant、2.8 R3 高风险输出、2.9 R0 轻路径已落；ADR-0031 已 ACCEPTED（GOV-HEALTH-01C-R1）。D-9 已按人类直接落地记录（pilot 未跑）；60 行目标未做。
 
 ## 4. 指标 / 停止 / 回滚
 

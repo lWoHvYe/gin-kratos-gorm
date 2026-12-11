@@ -2,13 +2,13 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-11（B 审查中；人类未批准）** |
+| Status | **ACCEPTED 2026-12-11（human approved；B PASS at 02abd3a；09ff535 non-blocking）** |
 | Change ID | `GOV-HEALTH-01C` |
 | Tier | 治理 |
 | Base | `cf087e6` |
 | Deciders | human 2026-12-11（继续剩余项）；lead（起草） |
 | Supersedes | 无 |
-| Related | 宪法 v7.1.0、AGENTS v6.3.0、review-task v3.3.0、`docs/lead/GOV-HEALTH-01/proposal.md` |
+| Related | 宪法 v7.1.0、AGENTS v6.4.0、review-task v3.4.0、`docs/lead/GOV-HEALTH-01/proposal.md` |
 
 ## 决策
 
@@ -17,6 +17,7 @@
 3. **D-5 G0-G2 dormant**：宪法 §18–20、AGENTS §2 表、review-task §2.1 标注 dormant；非 greenfield 期间不启用，人类书面宣布 greenfield 时启用。
 4. **2.8 R3 独立性**：R3 高风险 B 换不同模型（不可用时人类全量读关键 diff）+ 人类抽查关键 diff；review-task 输出记 `reviewer_model`/`human_spot_check`。
 5. **2.4/AGENTS 70**：AGENTS v6.3.0 = 70 非空行（≤70）；契约 B/人类批准/2-FAIL/A-Preflight/Gate/提交边界保留；不把 §8 移到非规范 guide。
+6. **2.9 R0 轻路径**：R0 无语义编辑 = diff + 6a + 人类抽查，不送独立 B；治理语义变更 = 1 B 做一致性、人类做取舍。
 
 ## 后果
 
@@ -34,4 +35,12 @@
 
 ## Release record
 
-待人类批准；本 ADR 为 PROPOSED，不预填 release_id/批准人/日期，不声称 Release。
+| 项 | 值 |
+|---|---|
+| release_id | `GOV-HEALTH-01C-R1` |
+| approved_by | human |
+| approved_at | 2026-12-11 |
+| scope | 宪法 v7.1.0、AGENTS v6.4.0、review-task v3.4.0、Spec template、D-1/D-2/D-5/2.8/2.9 |
+| AC | 无（治理变更） |
+| known_limitation | D-9（pilot/直接落地）未单独另批，本 ADR 按人类直接落地记录，pilot 未跑；2.9/60 未做；B 同模型独立实例；GitHub CI 未实跑；不是产品 Release |
+| rollback | revert 治理 commits；ADR 不删，用新 ADR supersede；历史 ADR/ledger 不回改 |

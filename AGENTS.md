@@ -1,6 +1,6 @@
-# AGENTS.md v6.3.0
+# AGENTS.md v6.4.0
 
-> 2026-12-11 v6.3.0（MINOR：GOV-HEALTH-01 2.8 R3 高风险 B 换模型/人类抽查；G0-G2 dormant；AGENTS 70）。人类 2026-12-11 指示；冲突以宪法 v7.1.0 为准。
+> 2026-12-11 v6.4.0（MINOR：GOV-HEALTH-01 2.9 R0 轻路径/治理 1 B；2.8/G0 dormant/70 保留）。人类 2026-12-11 指示；冲突以宪法 v7.1.0 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR；运行命令前读 `docs/development.md` §1。
@@ -23,7 +23,7 @@
 
 | 变更 | 流程 | B |
 |---|---|---|
-| R0 文档/索引 | 直接改 | 1 |
+| R0 文档/索引 | 直接改（无语义编辑：diff + 6a + 人类抽查，不送 B） | 0 |
 | R1 非行为引用/版本 | diff + 核对 | 1 |
 | R2 已批 Spec 的实现 | 现有 Spec + 一页 plan → 代码/测试/check refs | 1 |
 | R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2（契约/代码；code-only 可 1 代码） |
@@ -40,7 +40,7 @@
 4. 代码/测试/check refs；高风险一行 evidence；代码 B 核对 outcome 是否在 diff；plan/tasks 不是独立 PASS；人类合入/Release，Release record 写 Spec/ADR。
 ### 2.2 轮次
 
-- R0–R2 最多 1 B；R3 最多 2 B（契约/代码）。
+- R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍，无语义编辑走 R0。
 - 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。
 - 审查开始后升级风险层 → 停审/重送/轮次重置；不得降级。
 ## 3. 任务书

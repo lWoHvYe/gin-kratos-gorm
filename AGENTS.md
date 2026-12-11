@@ -1,6 +1,6 @@
 # AGENTS.md v6.2.1
 
-> 2026-12-11 v6.2.1（PATCH：GOV-HEALTH-01 01b 去重/预算；不改变规则语义）。人类 2026-12-11 指示；冲突以宪法 v7.0.0 为准。
+> 2026-12-11 v6.2.1（PATCH：GOV-HEALTH-01 01b 去重/预算；规则语义不变，预算收紧到 70）。人类 2026-12-11 指示；冲突以宪法 v7.0.0 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR；运行命令前读 `docs/development.md` §1。
@@ -35,7 +35,7 @@
 ### 2.1 R3
 
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
-2. 契约 B：AC、状态所有权、兼容/回滚、未决；已有批 Spec/ADR 且不改这些的 code-only，不重复契约 B。人类批准 Spec+ADR（一次）。
+2. 契约 B：AC、状态所有权、兼容/回滚、未决；已有批 Spec/ADR 且不改这些的 code-only，不重复契约 B；否则必须。人类批准 Spec+ADR（一次）。
 3. plan：`outcome/done_when/scope/verification/deadline/blockers/follow_ups`；一页，不是独立 B 门；R3 高风险另写 `baseline_impact/stop_conditions/AC→check`，普通不强制。
 4. 代码/测试/check refs；高风险一行 evidence；代码 B 核对 outcome 是否在 diff；plan/tasks 不是独立 PASS；人类合入/Release，Release record 写 Spec/ADR。
 ### 2.2 轮次

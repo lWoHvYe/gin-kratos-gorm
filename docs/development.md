@@ -185,7 +185,7 @@ make governance-check-test                  # checker fixtures
 
 - CI runs the same check in `.github/workflows/docs.yml`; `BASE_SHA` comes from the PR base (push: `before`), with `HEAD~1` fallback.
 - Historical broken links are baselined in `scripts/governance_baseline.txt`; fix the link or delete its entry when resolved.
-- `AGENTS.md` non-empty budget: hard limit 70 (constitution 100; stricter local); 60 is not implemented.
+- `AGENTS.md` non-empty budget: hard limit 70 (constitution permits AGENTS 100; local stricter); 60 is not implemented.
 - Check refs are only enforced for **test** rows; `未验证`/`historical` are skipped, `有引用` warns, `已验证` fails（但同名 basename 歧义只 warning，不保证绝对失败）。
 - Scanner scope: current `docs/**` + `specs/**` + AGENTS/README/Spec + `.specify/memory|templates`; it excludes `docs/implementation|collab|lead|archive`, `*/evidence/`, `*/qc-reports/`, `.tmp/`, `review-tracking*`. Check refs are parsed only in `spec.md`.
 - No `BASE_SHA`: forbidden-path check is skipped with a warning; overall checker may still print PASS. Anchors are not validated; contract/metric/oracle refs are skipped.

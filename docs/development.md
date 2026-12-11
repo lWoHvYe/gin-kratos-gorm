@@ -168,7 +168,7 @@ pnpm test:e2e
 
 | Need | Canonical |
 |---|---|
-| Current state / gaps | Spec §15 + ADR Release record |
+| Current state / gaps | active Spec §15（含 §15.2）+ ADR Release record |
 | Roadmap / deferred work | [`roadmap-status.md`](roadmap-status.md) |
 | Contracts | [`specs/`](specs/), [`adr/`](adr/) |
 | Architecture baseline | [`architecture-baseline.md`](architecture-baseline.md) |
@@ -186,4 +186,7 @@ make governance-check-test                  # checker fixtures
 - CI runs the same check in `.github/workflows/docs.yml`; `BASE_SHA` comes from the PR base (push: `before`), with `HEAD~1` fallback.
 - Historical broken links are baselined in `scripts/governance_baseline.txt`; fix the link or delete its entry when resolved.
 - `AGENTS.md` non-empty budget: hard limit 100; `>70` is an observation warning until GOV-HEALTH-01 01b completes.
-- Check refs are only enforced for **test** rows; `未验证`/`historical` are skipped, `有引用` warns, `已验证` fails.
+- Check refs are only enforced for **test** rows; `未验证`/`historical` are skipped, `有引用` warns, `已验证` fails（但同名 basename 歧义只 warning，不保证绝对失败）。
+- Scanner scope: current `docs/**` + `specs/**` + AGENTS/README/Spec + `.specify/memory|templates`; it excludes `docs/implementation|collab|lead|archive`, `*/evidence/`, `*/qc-reports/`, `.tmp/`, `review-tracking*`. Check refs are parsed only in `spec.md`.
+- No `BASE_SHA`: forbidden-path check is skipped with a warning (not a pass). Anchors are not validated; contract/metric/oracle refs are skipped.
+- Baseline is an allowlist; add a new entry only with human/B approval. New-branch push uses `HEAD~1` fallback, so a cumulative range is left to PR; GitHub has not been run yet.

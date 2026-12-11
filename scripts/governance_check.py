@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""治理文档客观项检查（GOV-HEALTH-01 01b 候选；未提交、未获独立 B）。
+"""治理文档客观项检查（GOV-HEALTH-01 01b；checkpoint 0650e37；R2 复审中）。
 
-相对 v1 的改动：
+相对初版脚本的改动：
 - 链接：同时按“文件相对”和“仓库根相对”解析；剥 <...>/title/反引号；报行号。
 - check ref：只看“测试”类型；跳过 historical；剥反引号、:TestName、:line、::；
   拆分多引用；优先仓库根路径，裸文件名只接受唯一 basename；歧义只告警。
-- 预算：硬限仍用宪法 75/100/65；另报 70/60 目标差（不失败）。
+- 预算：硬限用宪法 75/100/65；AGENTS 70 为观察目标（60 未实现）。
 - 禁用路径：用 --base 或 BASE_SHA，diff-filter=AMR（允许删除/重命名）；检查 evidence/
   qc-reports/review/checklists/threads/MEMORY/ACTIVE.md；git 失败不再静默通过。
 - 默认跳过 docs/implementation|collab|lead、*/evidence/、*/qc-reports/、archive、tmp。

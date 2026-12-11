@@ -2,6 +2,7 @@
 """Fixtures for scripts/governance_check.py (no network, no git writes)."""
 import importlib.util
 import pathlib
+import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -34,9 +35,40 @@ class GovernanceCheckTest(unittest.TestCase):
         self.assertTrue(gc.resolve_ref("payment/ac_s3s4_test.go"))
         self.assertFalse(gc.resolve_ref("refund_ops_lock_test.go"))
 
-    def test_baseline_key_shape(self):
-        # The checker stores "<path> -> <target>"; keep the format stable.
-        self.assertTrue(gc.BASELINE == set())
+    def test_check_refs_status_policy(self):
+        old_fails, old_warns = gc.FAILS, gc.WARNS
+        gc.FAILS, gc.WARNS = [], []
+        try:
+            with tempfile.TemporaryDirectory(dir=HERE) as td:
+                f = pathlib.Path(td) / "spec.md"
+                f.write_text(
+                    "| AC | 状态 | 检查类型 | 检查引用 | 审查者 |\n"
+                    "|---|---|---|---|---|\n"
+                    "| AC-1 | 已验证 | test | `missing/foo_test.go` | r |\n"
+                    "| AC-2 | 有引用 | test | `missing/bar_test.go` | r |\n"
+                    "| AC-3 | 未验证 | test | `missing/baz_test.go` | r |\n",
+                    encoding="utf-8",
+                )
+                gc.check_refs(f, f.read_text(encoding="utf-8"))
+            self.assertEqual(len(gc.FAILS), 1)
+            self.assertEqual(len(gc.WARNS), 1)
+        finally:
+            gc.FAILS, gc.WARNS = old_fails, old_warns
+
+    def test_link_baseline(self):
+        old_base, old_fails, old_warns = gc.BASELINE, gc.FAILS, gc.WARNS
+        gc.BASELINE, gc.FAILS, gc.WARNS = set(), [], []
+        try:
+            with tempfile.TemporaryDirectory(dir=HERE) as td:
+                f = pathlib.Path(td) / "x.md"
+                f.write_text("[x](missing.md)\n", encoding="utf-8")
+                rel = str(f.relative_to(gc.ROOT))
+                gc.BASELINE = {f"{rel} -> missing.md"}
+                gc.check_links(f, f.read_text(encoding="utf-8"))
+            self.assertEqual(gc.FAILS, [])
+            self.assertEqual(len(gc.WARNS), 1)
+        finally:
+            gc.BASELINE, gc.FAILS, gc.WARNS = old_base, old_fails, old_warns
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-> **RETIRED 2026-12-02（GOV-THIN-CORE-01）**：仅作历史；不再新增/更新（2026-12-11 仅修本横幅的失效引用/路径，不改历史条目）。当前 AC 状态看各 Spec 的验收状态表/裁决记录（SPEC-0001 §16–17 / SPEC-0002 §15），Release 看 Spec/ADR 的 Release record，Gate 看 Gate record；active board/work 放 `.tmp/review/<change_id>/`（不提交，见 AGENTS §6）。
+> **RETIRED 2026-12-02（GOV-THIN-CORE-01）**：仅作历史；不再新增/更新（2026-12-11 仅修本横幅的失效引用/路径，不改历史条目）。当前 AC 状态看 SPEC-0002 §15（含 §15.2 baseline）；SPEC-0001 §16–17 为历史，Release 看 Spec/ADR 的 Release record，Gate 看 Gate record；active board/work 放 `.tmp/review/<change_id>/`（不提交，见 AGENTS §6）。
 >
 > 历史条目中的 `证据路径` 不再维护；新 AC 使用 check ref（test/contract/metric/oracle）。
 

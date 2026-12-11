@@ -5,10 +5,10 @@
 
 ## 0. 事实基线（可复核）
 
-- **仓库**：`.git` 存在，HEAD `6839f2b`，工作树干净；本提案落盘并 commit 前没有 diff。正式 B 的 base=`6839f2b`，head=提案 commit。
+- **仓库**：`.git` 存在；01a/01b checkpoint 已提交 `0650e37`（分支 `gov-health-01`），提交时工作树干净。R2 复审的 base=`6839f2b`，head=N1/N2/N3/N7/N9 修复后的 follow-up commit。
 - **行数**：AGENTS 82 非空行 / 98 总行；宪法 50 / 66；review-task 55 / 65；三件套 187 非空 / 229 总。
-- **状态源现状**：`review-tracking.md` 已于 2026-12-02 退役（顶部横幅、`docs/development.md`、`specs/README.md` 都已写明）；v3 写作时 `docs/open-work.md:5/110`、`docs/handoff.md:5` 仍把它当现行，01a 已收口这三处（工作树，未提交）。2.1 的剩余动作只是引用收口，不是重建权威。
-- **现行状态源**：各 Spec 验收状态表/裁决记录（SPEC-0001 §16–17 / SPEC-0002 §15；新 Spec 需模板固化）、Spec/ADR 的 Release record、Gate record（SPEC-0002 §5.9.1）、代码/接口契约。Gate 是宪法 §16 允许的状态源。
+- **状态源现状**：`review-tracking.md` 已于 2026-12-02 退役（顶部横幅、`docs/development.md`、`specs/README.md` 都已写明）；v3 写作时 `docs/open-work.md:5/110`、`docs/handoff.md:5` 仍把它当现行，01a 已收口这三处（已提交 `0650e37`）。2.1 的剩余动作只是引用收口，不是重建权威。
+- **现行状态源**：active Spec 的验收状态表（当前 SPEC-0002 §15，含 §15.2 baseline/§15.3；SPEC-0001 §16–17 为历史裁决记录；新 Spec 需模板固化）、Spec/ADR 的 Release record、Gate record（SPEC-0002 §5.9.1）、代码/接口契约。Gate 是宪法 §16 允许的状态源。
 - **`release_status`**：不是 Spec Kit 宪法模板字段（模板只有 Version/Ratified/Last Amended）；它是本仓自定义，见宪法头部/§10/§66、review-task 输出、ADR-0016 Release record。移除需同步这些位置。
 - **归档面**：`docs/` 根有 33 个 md；16 个 Spec/ADR 文件仍引用 `docs/implementation|lead|collab`；`HISTORICAL.md` 明示 `docs/implementation` 里有 in-flight 子集（`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02`、SPEC-0002 evidence）。
 - **Spec 模板**：`.specify/templates/spec-template.md` 没有 AC 状态表，也没有 §15/§16；现有 Spec 的编号是各自加的，不能把“§15/§16”当成统一路径。
@@ -28,13 +28,13 @@
 
 ### 2.1 统一状态权威（修改版）
 
-- **AC 状态** → 各 Spec 的验收状态表/裁决记录（SPEC-0001 §16–17 / SPEC-0002 §15；不写死统一的“§15/§16”）。
+- **AC 状态** → active Spec 的验收状态表（当前 SPEC-0002 §15，含 §15.2 baseline/§15.3；SPEC-0001 §16–17 为历史；不写死统一的“§15/§16”）。
 - **Release** → Spec/ADR 的 Release record（已有 ADR-0016、ADR-0030、SPEC-0016 §16 先例）。
 - **Gate** → Gate record（宪法 §16；SPEC-0002 §5.9.1）；不并入 Release。
 - **active work** → `.tmp/review/<change_id>/`（不提交；AGENTS §6）；不设第二个 board 文件。
 - **review-tracking** → 保持 RETIRED 横幅；正文作为历史保留或移 archive，旧路径留 redirect；不删 2468 非空行历史，不改写引用它的 Spec/ADR。
 - **裁决/冻结** → 已落地的以 ADR/Release/Gate 为准；未落地的审查记录在 `.tmp`，不冒充状态权威。
-- 改哪里：`docs/open-work.md:5`、`docs/open-work.md:110`、`docs/handoff.md:5`（01a 已改，工作树未提交）；`docs/development.md` 与 `specs/README.md` 已基本对齐。
+- 改哪里：`docs/open-work.md:5`、`docs/open-work.md:110`、`docs/handoff.md:5`（01a 已提交 `0650e37`；N1 修复随 follow-up commit）；`docs/development.md` 与 `specs/README.md` 已基本对齐。
 
 ### 2.2 治理文本不写运行状态
 
@@ -47,11 +47,11 @@
 
 顺序改为：**6a 检查器（只读）→ 归档 inventory → 规则重写 → 6b 预算检查**。
 
-- **6a**：Markdown 相对链接目标存在（锚点暂不校验，作为 follow-up）；AC check ref 仅对“测试”类型解析 `path[:line]`，contract/metric/oracle 跳过；范围 = changed files + 引用它们的文件；允许 baseline 历史断链，只失败新增断链。
+- **6a**：Markdown 相对链接目标存在（锚点暂不校验，作为 follow-up）；AC check ref 仅对“测试”类型解析 `path[:line]`，contract/metric/oracle 跳过；范围 = 全树 current docs/specs（排除历史目录/evidence/qc，见 2.5）；允许 baseline 历史断链，只失败新增断链。
 - **归档**：先做 inventory（路径、owner、active/historical、referenced-by）；只移动 historical 且无 active 引用的文件；`docs/implementation` 的 in-flight 子集保留；`docs/` 根 33 个文档先分类，不做“只放现行”的一刀切。
 - **review-tracking**：旧路径留 redirect stub，历史移 `docs/archive/2026-12-02-governance/`；不删内容。
 - **AGENTS §6**：保持“只提交 X”，不写例外；新增 `*/evidence/`、`*/qc-reports/` 的拒绝规则写入脚本，按 diff 检查（树级检查会撞历史文件）。
-- **README**：顶部加 2–3 行 “Start here”：AGENTS、宪法、`specs/README.md`、`docs/development.md` §1、`docs/ops.md`。
+- **README**：顶部加 2–3 行 “Start here”：AGENTS、宪法、`specs/README.md`、`docs/development.md` §1、`docs/ops.md`（未落，待 2.3）。
 
 ### 2.4 去重与预算
 
@@ -67,7 +67,7 @@
 
 - **6a**：链接目标 + AC test path 存在性（锚点 follow-up）；范围、baseline、parser 如 2.3。
 - **6b**：治理文档非空行预算；配置 AGENTS 70（若 D-6 通过 60）/宪法 75/review-task 65。
-- **CI**：新增 docs-only workflow（paths: `docs/**`、`AGENTS.md`、`.specify/memory/**`、`*.md`；不触发 `go.yml`）；Makefile 加 `governance-check`。
+- **CI**：新增 docs-only workflow（实际 paths: `**/*.md`、`.specify/**`、`scripts/governance_check.py`、`scripts/governance_baseline.txt`、`scripts/test_governance_check.py`、`Makefile`、`.github/workflows/docs.yml`；不触发 `go.yml`）；Makefile 加 `governance-check`。
 - **误报**：连续 2 个 change 误报 >1 次 → 停用该项；“误报”= 检查器报断但人工确认有效。
 - 不查禁用词、旧版本引用（主观策略，留人工）。
 
@@ -110,7 +110,7 @@
 
 不再“归档先行”；改为“检查器先行、归档其次、规则最后”。
 
-**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已落工作树（未提交）；当前 `BASE_SHA=HEAD~1 make governance-check` 为 PASS（8 条历史断链 baseline，27 条 warning）。归档 inventory 与 AGENTS 逐行预算已出；**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留；当前 docs 链接已修。** 2.4 去重、AGENTS/review-task 正文重写未做，待独立 B/人类。
+**01b 进度（2026-12-11）**：6a/6b 检查器、baseline、`make governance-check`、docs-only CI 已提交 `0650e37`；N1/N2/N3/N7/N9 修复在 follow-up commit。当前 `BASE_SHA=HEAD~1 make governance-check` 为 PASS（8 条历史断链 baseline，27 条 warning）。归档 inventory 与 AGENTS 逐行预算已出；**C 档删除已执行：199 个历史文件（明细 `01b-delete-manifest.tsv`），4 个 ADR/active 引用保留，13 个被引用文件保留；当前 docs 链接已修。** 2.4 去重、AGENTS/review-task 正文重写未做，待 R2 复审/人类。
 
 ## 4. 指标 / 停止 / 回滚
 
@@ -133,7 +133,7 @@
 
 | # | 裁决题 | 建议 |
 |---|---|---|
-| D-1 | 状态权威 = 各 Spec 验收表 + Release record + Gate record + `.tmp/review/<change_id>/` active work | 接受（含 Gate；不写“§15/§16”） |
+| D-1 | 状态权威 = active Spec 验收表（0002 §15；0001 §16–17 历史）+ Release record + Gate record + `.tmp/review/<change_id>/` active work | 接受（含 Gate；不写“§15/§16”） |
 | D-2 | 移除 `release_status` 字段（同步 §10/§66、review-task；历史 ADR 不改） | 接受；保留人类批准/日期 |
 | D-3a | 治理语义变更 = 1 个独立 B 做一致性 + 人类做取舍 | 接受 |
 | D-3b | 无语义编辑走 R0 轻路径 | 接受；定义“无语义”，归档移动若改权威引用不算 |

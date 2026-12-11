@@ -2,7 +2,7 @@
 
 > **快照**：2026-12-11 07:30，`HEAD` = 本快照提交；`origin/main` = `85b337d`；工作树干净。
 >
-> **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md)、[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) 为准；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准（[review-tracking](review-tracking.md) 已于 2026-12-02 退役，仅作历史）；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
+> **本文件是视图，不是状态权威。** AC 状态以 [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md)（含 §15.2 baseline）为准；[SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md) 为历史裁决记录；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准（[review-tracking](review-tracking.md) 已于 2026-12-02 退役，仅作历史）；AI/P0-P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
 >
 > **维护方式**：不随每次 change 更新。只在以下情况改：P0/P1 项关闭或新增、来源文档的状态发生实质变化、或本快照已误导。平时看来源；需要时看本文件。
 
@@ -106,7 +106,7 @@
 
 | 要核对什么 | 看哪里 |
 |---|---|
-| AC 状态 | SPEC-0002 §15；SPEC-0001 §16/§17 |
+| AC 状态 | SPEC-0002 §15（§15.2 baseline）；SPEC-0001 §16–17 仅历史 |
 | 运行/裁决/冻结 | 代码/接口契约、Spec/ADR 的 Release/Gate record、相关 ADR；[review-tracking](review-tracking.md) 仅历史 |
 | AI 进度 | [ai-roadmap](ai-roadmap.md) 表；[ai-hardening-review](ai-hardening-review.md) §Remaining |
 | P0–P3 | [roadmap-status](roadmap-status.md) |

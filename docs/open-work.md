@@ -27,7 +27,7 @@
 | P0-1 | **推送本批 commit** | `git log origin/main..HEAD` | `85b337d` 已推送；本快照 commit 待推送；CI 未确认 | push；CI 复跑 | 人类 |
 | P0-2 | ~~v5 治理草案决策~~ | PROMOTED（已删除，见 git history） | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
 | P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**；`PAY-T5-01` 已补 E/T 证据；**AC-62/69/71 已于 2026-12-10 升 `已验证`；AC-61 已于 2026-12-12 升 `已验证`（waiver）** | 无（AC-61 残余见 ADR-0034） | 人类 |
-| P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；OPS-TOOL **AC 已验证但未生产 Release**；全仓 `NOT RELEASE` | OPS-TOOL 生产 Release 需真实 Payment/UAT、迁移/secret/CLI、Release record；全仓仍受 AC-27 有引用与 AC-72 入口/告警投递未验证限制；AC-61 已 waiver verified | 人类 |
+| P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；OPS-TOOL **AC 已验证但未生产 Release**；全仓 `NOT RELEASE` | OPS-TOOL 生产 Release 需真实 Payment/UAT、迁移/secret/CLI、Release record；全仓仍受 AC-27 有引用与 AC-72 用户入口未验证限制；AC-61 已 waiver verified；AC-72 告警投递/值班 2026-12-13 waiver | 人类 |
 
 ## 2. P1 — 高优先（spec/AI 收口）
 

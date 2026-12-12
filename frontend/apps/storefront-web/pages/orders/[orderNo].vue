@@ -4,7 +4,7 @@ import { isPaymentPending, pollOrderUntilPaymentSettled } from '~/utils/payment-
 interface Item { sku_id: number; name: string; price_cent: number; quantity: number; discount_cent: number; warehouse_id?: number; group_no?: string }
 interface FulfillmentGroup { group_no: string; warehouse_id: number; freight_cent: number; status: string; refund_state?: string }
 interface OrderGroupAction { group_no: string; action: string }
-interface Shipment { shipment_no: string; order_no: string; fulfillment_group_no?: string; warehouse_id?: number; status: string; carrier: string; tracking_no: string; delivery_source?: string; track_status?: string; receipt_state?: string; exception_state?: string }
+interface Shipment { shipment_no: string; order_no: string; fulfillment_group_no?: string; warehouse_id?: number; status: string; carrier: string; tracking_no: string; delivery_source?: string; track_status?: string; receipt_state?: string; exception_state?: string; delivered_at_unix?: number; dispute_id?: number; dispute_status?: string; dispute_deadline_at_unix?: number; dispute_reason?: string }
 interface Order { order_no: string; status: string; total_cent: number; discount_cent: number; promotion_discount_cent: number; freight_cent: number; pay_cent: number; paid_cent: number; refunded_cent: number; refund_status: string; refund_state: string; available_actions: string[]; shipment_status: string; package_count?: number; warehouse_count?: number; fulfillment_groups?: FulfillmentGroup[]; group_actions?: OrderGroupAction[]; receiver_name: string; receiver_phone: string; receiver_address: string; items: Item[]; created_at_unix: number; expire_at_unix: number }
 interface ShortageCase { order_no: string; group_no: string; status: string; resolution?: string; notified_at_unix?: number; choose_deadline_unix?: number; restock_eta?: string; refund_after_sale_no?: string; refunded_at_unix?: number; refund_state?: string }
 const route = useRoute()
@@ -71,13 +71,43 @@ function hasGroupAction(action: string, groupNo: string): boolean {
 function shipmentFor(groupNo: string): Shipment | undefined {
   return shipments.value?.shipments?.find((shipment) => shipment.fulfillment_group_no === groupNo)
 }
-function shipmentLabel(shipment: Shipment | undefined): string {
-  if (!shipment) return ''
+function receiptLabel(shipment: Shipment): string {
   if (shipment.exception_state === 'OPEN') return '异常待处理'
   if (shipment.receipt_state === 'CONFIRMED' && !shipment.delivery_source) return '已自动确认收货（无物流轨迹）'
   if (shipment.delivery_source === 'CARRIER_DELIVERED') return '已签收'
   if (shipment.delivery_source === 'USER_CONFIRM') return '已确认收货'
   return shipment.status
+}
+function shipmentLabel(shipment: Shipment | undefined): string {
+  if (!shipment) return ''
+  const base = receiptLabel(shipment)
+  if (shipment.dispute_status === 'OPEN') return '争议处理中'
+  if (shipment.dispute_status === 'RESOLVED_UPHELD') {
+    // AC-36: a post-receipt dispute keeps the confirmation trace, but a user
+    // win must never degrade to a plain carrier "已签收".
+    if (shipment.receipt_state === 'CONFIRMED') {
+      return `${shipment.delivery_source ? '已确认收货' : '已自动确认收货（无物流轨迹）'} · 争议成立（未收到）`
+    }
+    return '未收到 · 争议成立'
+  }
+  if (shipment.dispute_status === 'RESOLVED_REJECTED') return `${base} · 争议未成立`
+  return base
+}
+function canOpenDispute(shipment: Shipment | undefined): boolean {
+  if (!shipment || shipment.dispute_status) return false
+  return (shipment.delivered_at_unix ?? 0) > 0 || shipment.receipt_state === 'CONFIRMED'
+}
+async function openDispute(groupNo: string): Promise<void> {
+  const shipment = shipmentFor(groupNo)
+  if (!canOpenDispute(shipment)) return
+  message.value = ''
+  try {
+    await request(`/api/v1/orders/${orderNo}/receipt-disputes`, {
+      method: 'POST',
+      body: { shipment_no: shipment!.shipment_no, reason: '用户反馈未收到' },
+    })
+    await refresh(); await refreshShipments()
+  } catch (err) { message.value = err instanceof Error ? err.message : '提交争议失败' }
 }
 async function receiveGroup(groupNo: string): Promise<void> {
   const shipment = shipmentFor(groupNo)
@@ -151,7 +181,9 @@ function formatUnix(unix?: number): string {
         <div v-for="group in order.fulfillment_groups" :key="group.group_no" class="group">
           <div class="group-head"><strong>{{ group.group_no }}</strong><span>仓库 {{ group.warehouse_id }}</span><van-tag>{{ group.status }}</van-tag><van-tag v-if="group.refund_state && group.refund_state !== 'NONE'" type="warning">{{ group.refund_state }}</van-tag></div>
           <div v-if="shipmentFor(group.group_no)" class="muted">{{ shipmentFor(group.group_no)?.carrier }} {{ shipmentFor(group.group_no)?.tracking_no }} · {{ shipmentLabel(shipmentFor(group.group_no)) }}</div>
+          <div v-if="shipmentFor(group.group_no)?.dispute_status === 'OPEN'" class="muted">争议处理中，客服将在 {{ formatUnix(shipmentFor(group.group_no)?.dispute_deadline_at_unix ?? 0) }} 前答复</div>
           <div class="group-actions">
+            <van-button v-if="canOpenDispute(shipmentFor(group.group_no))" size="small" type="warning" plain @click="openDispute(group.group_no)">未收到？提交争议</van-button>
             <van-button v-if="hasGroupAction('receive', group.group_no)" size="small" type="primary" @click="receiveGroup(group.group_no)">确认收货</van-button>
             <NuxtLink v-if="hasGroupAction('apply_after_sale', group.group_no)" :to="afterSaleLink(group.group_no)"><van-button size="small" type="warning" plain>申请售后</van-button></NuxtLink>
           </div>

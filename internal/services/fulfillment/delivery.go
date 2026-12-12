@@ -704,6 +704,17 @@ func (s *Service) OpenReceiptDispute(ctx context.Context, req *pb.OpenReceiptDis
 	if !errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.Internal("load open dispute", err)
 	}
+	// no-reopen (human 2026-12-12): a resolved dispute is terminal for this
+	// shipment; later recourse goes through after-sales/AC-36.
+	var resolvedID int64
+	err = tx.QueryRowContext(ctx, `SELECT id FROM delivery_disputes
+		WHERE shipment_no = ? AND status <> ? ORDER BY id DESC LIMIT 1`, shipmentNo, disputeOpen).Scan(&resolvedID)
+	if err == nil {
+		return nil, apperr.Failed("receipt dispute is already resolved")
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return nil, apperr.Internal("check resolved dispute", err)
+	}
 	businessDeadline := addBusinessDays(s.now(), disputeBusinessDeadline)
 	res, err := tx.ExecContext(ctx, `INSERT INTO delivery_disputes
 		(shipment_no, order_no, user_id, status, reason, deadline_at) VALUES (?, ?, ?, ?, ?, ?)`,

@@ -81,6 +81,12 @@ test('split order renders groups and receives one group', async ({ page, request
   expect(labeled.tracking_no).toBe(trackingNo)
   const shipReply = await request.post(`${admin}/shipments/${g2!.shipment_no}/ship`, { headers: adminHeaders, data: {} })
   expect(shipReply.ok()).toBeTruthy()
+  // The shipment -> order projection is async; wait for it before opening the
+  // page so the per-group status assertions are deterministic.
+  await expect.poll(async () => {
+    const reply = await request.get(`${gateway}/orders/${orderNo}`, { headers: userHeaders })
+    return (await reply.json()).shipment_status
+  }, { timeout: 20_000 }).toBe('PARTIALLY_SHIPPED')
 
   await page.goto('/login')
   await page.getByRole('button', { name: '登录', exact: true }).click()

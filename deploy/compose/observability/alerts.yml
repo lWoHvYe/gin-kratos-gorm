@@ -103,3 +103,9 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: AC-27A late shipment reopened a closed fulfillment group
+      - alert: MallReceiptDisputeOverdue
+        expr: mall_receipt_dispute_overdue > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: A receipt dispute is past its 3-business-day SLA

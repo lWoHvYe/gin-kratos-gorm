@@ -108,3 +108,18 @@ tests:
           - exp_labels: { severity: critical }
             exp_annotations:
               summary: A refund review has not been disposed within 7 days
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_receipt_dispute_overdue'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MallReceiptDisputeOverdue
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: MallReceiptDisputeOverdue
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: A receipt dispute is past its 3-business-day SLA

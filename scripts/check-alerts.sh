@@ -21,6 +21,7 @@ required = {
   "MallRefundReviewStalled" => ["mall_refund_review_oldest_seconds > 300", "1m", "critical"],
   "MallAC27AConsumedWithoutValidPRE" => ["increase(mall_order_ac27a_consumed_without_valid_pre_total[10m]) > 0", "1m", "warning"],
   "MallAC27ALateShipmentReopened" => ["increase(mall_order_ac27a_late_shipment_reopened_total[10m]) > 0", "1m", "warning"],
+  "MallReceiptDisputeOverdue" => ["mall_receipt_dispute_overdue > 0", "5m", "warning"],
 }
 by_name = rules.to_h { |r| [r["alert"], r] }
 required.each do |name, (expr, duration, severity)|

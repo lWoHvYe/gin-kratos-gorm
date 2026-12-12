@@ -117,6 +117,9 @@ func main() {
 	workers.Go(func(ctx context.Context) {
 		fulfillment.RunDeliveryAutoConfirmWorker(ctx, svc, logger, 15*time.Second)
 	})
+	workers.Go(func(ctx context.Context) {
+		fulfillment.RunReceiptDisputeSLAWorker(ctx, database, logger, time.Minute)
+	})
 	pb.RegisterFulfillmentServiceServer(gs, svc)
 	app := runtime.NewApp(cfg, logger, gs, runtime.HealthServer(cfg, database, logger, client.Healthy))
 	if err := app.Run(); err != nil {

@@ -100,6 +100,14 @@ var (
 		Help: "Age of the oldest persisted refund review without an ops claim, in seconds.",
 	})
 
+	// ReceiptDisputeOverdue is the AC-22 receipt-dispute SLA gauge: OPEN
+	// delivery disputes past the 3-business-day deadline. Read-only; the worker
+	// never closes or mutates a dispute.
+	ReceiptDisputeOverdue = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "mall_receipt_dispute_overdue",
+		Help: "OPEN receipt disputes past their 3-business-day deadline.",
+	})
+
 	// RefundCaseBacklog/Oldest expose the unified refund case worker queue.
 	RefundCaseBacklog = prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "mall_refund_case_backlog",
@@ -342,6 +350,7 @@ func init() {
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,
 		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,
 		RefundReviewBacklog, RefundReviewOldestSeconds, RefundReviewUnclaimedOldestSeconds,
+		ReceiptDisputeOverdue,
 		RefundCommitmentReleaseRejected,
 		OrderAC27AConsumedWithoutValidPRE,
 		OrderAC27ALateShipmentReopened,

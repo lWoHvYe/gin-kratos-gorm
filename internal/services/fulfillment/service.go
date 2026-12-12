@@ -426,17 +426,24 @@ func (s *Service) loadShipment(ctx context.Context, shipmentNo string) (*pb.Ship
 		createdAt time.Time
 	)
 	var (
-		shippedAt, deliveredAt sql.NullTime
-		receiptSource          sql.NullString
+		shippedAt, deliveredAt, disputeDeadline     sql.NullTime
+		receiptSource, disputeStatus, disputeReason sql.NullString
+		disputeID                                   sql.NullInt64
 	)
 	err := s.db.QueryRowContext(ctx, `SELECT s.shipment_no, s.order_no, s.fulfillment_group_no, s.warehouse_id,
 		s.status, s.carrier, s.tracking_no, s.created_at, s.carrier_code, s.track_status,
-		s.shipped_at, s.delivered_at, s.delivery_source, s.exception_state, r.source
-		FROM shipments s LEFT JOIN shipment_receipts r ON r.shipment_no = s.shipment_no
+		s.shipped_at, s.delivered_at, s.delivery_source, s.exception_state, r.source,
+		d.id, d.status, d.deadline_at, d.reason
+		FROM shipments s
+		LEFT JOIN shipment_receipts r ON r.shipment_no = s.shipment_no
+		LEFT JOIN delivery_disputes d ON d.id = (
+			SELECT d2.id FROM delivery_disputes d2 WHERE d2.shipment_no = s.shipment_no ORDER BY d2.id DESC LIMIT 1
+		)
 		WHERE s.shipment_no = ?`, shipmentNo).
 		Scan(&sh.ShipmentNo, &sh.OrderNo, &sh.FulfillmentGroupNo, &sh.WarehouseId, &sh.Status,
 			&sh.Carrier, &sh.TrackingNo, &createdAt, &sh.CarrierCode, &sh.TrackStatus,
-			&shippedAt, &deliveredAt, &sh.DeliverySource, &sh.ExceptionState, &receiptSource)
+			&shippedAt, &deliveredAt, &sh.DeliverySource, &sh.ExceptionState, &receiptSource,
+			&disputeID, &disputeStatus, &disputeDeadline, &disputeReason)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("shipment not found")
 	}
@@ -452,6 +459,14 @@ func (s *Service) loadShipment(ctx context.Context, shipmentNo string) (*pb.Ship
 	}
 	if receiptSource.Valid {
 		sh.ReceiptState = "CONFIRMED"
+	}
+	if disputeID.Valid {
+		sh.DisputeId = disputeID.Int64
+		sh.DisputeStatus = disputeStatus.String
+		sh.DisputeReason = disputeReason.String
+		if disputeDeadline.Valid {
+			sh.DisputeDeadlineAtUnix = disputeDeadline.Time.Unix()
+		}
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT sku_id, quantity FROM shipment_items WHERE shipment_id =
 		(SELECT id FROM shipments WHERE shipment_no = ?) ORDER BY id`, shipmentNo)

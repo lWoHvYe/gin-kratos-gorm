@@ -1101,6 +1101,11 @@ message Shipment {
   string delivery_source = 14;
   string exception_state = 15;
   string receipt_state = 16;
+  // Latest receipt dispute projection (Fulfillment owns delivery_disputes).
+  int64 dispute_id = 17;
+  string dispute_status = 18;              // OPEN | RESOLVED_UPHELD | RESOLVED_REJECTED | empty
+  int64 dispute_deadline_at_unix = 19;
+  string dispute_reason = 20;
 }
 message CreateShipmentRequest {
   string order_no = 1;

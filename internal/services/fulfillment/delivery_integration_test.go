@@ -240,6 +240,19 @@ func TestAC22ReceiptDisputeFreezesAutoConfirm(t *testing.T) {
 	if _, err := svc.Receive(ctx, &pb.ReceiveRequest{ShipmentNo: "SHIP-DIS"}); !apperr.IsCode(err, apperr.CodeFailedPrecondition) {
 		t.Fatalf("direct receive err = %v", err)
 	}
+	projected, err := svc.loadShipment(ctx, "SHIP-DIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if projected.GetDisputeId() != dispute.GetId() || projected.GetDisputeStatus() != disputeUpheld ||
+		projected.GetDisputeReason() != "not received" || projected.GetDisputeDeadlineAtUnix() == 0 {
+		t.Fatalf("dispute projection = %+v", projected)
+	}
+	if _, err := svc.OpenReceiptDispute(ctx, &pb.OpenReceiptDisputeRequest{
+		ShipmentNo: "SHIP-DIS", UserId: 9, Reason: "again",
+	}); !apperr.IsCode(err, apperr.CodeFailedPrecondition) {
+		t.Fatalf("reopen after resolve err = %v, want FAILED_PRECONDITION", err)
+	}
 }
 
 // AC-24: an exception only opens an operation case; it does not refund or

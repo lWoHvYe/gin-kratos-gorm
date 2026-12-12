@@ -121,6 +121,27 @@ WEB_BASE_URL=http://uat.mall.local AUTO_T7_ORDER_NO=<order_no> \
 
 The page must show `已自动确认收货（无物流轨迹）` and must not contain `已签收`.
 
+### Receipt dispute fixtures (AC-22)
+
+`scripts/seed-receipt-dispute-fixture.sh` selects three demo-owned orders with
+fulfillment groups and rewrites dedicated shipments for the AC-22 suite:
+
+- `DISPUTE_ORDER_NO` / `DISPUTE_SHIPMENT_NO`: carrier DELIVERED, in window;
+- `DISPUTE_WINDOW_ORDER_NO` / `DISPUTE_WINDOW_SHIPMENT_NO`: DELIVERED 25h ago
+  (open must be 422);
+- `DISPUTE_POST_RECEIPT_ORDER_NO` / `DISPUTE_POST_RECEIPT_SHIPMENT_NO`:
+  `AUTO_T7` receipt CONFIRMED (post-receipt UPHELD trace).
+
+It clears old disputes/receipts on those shipments, so it is rerunnable:
+
+```bash
+./scripts/seed-receipt-dispute-fixture.sh > /tmp/receipt-dispute-fixture.env
+set -a; . /tmp/receipt-dispute-fixture.env; set +a
+```
+
+The UAT CI job reads the matching `UAT_DISPUTE_*` variables; `scripts/e2e-uat.sh`
+fails fast when they are absent.
+
 ### Storefront E2E in CI
 
 `.github/workflows/frontend-e2e.yml` is the manual UAT job. It runs on a

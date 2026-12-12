@@ -401,6 +401,22 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Order' }
+  /api/v1/orders/{orderNo}/receipt-disputes:
+    post:
+      summary: Open a receipt dispute
+      tags: [v1]
+      parameters:
+        - { name: orderNo, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
   /api/v1/orders/{orderNo}/receive:
     post:
       parameters:

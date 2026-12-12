@@ -20,6 +20,7 @@ import type {
   SeckillActivity,
   SeckillStock,
   Shipment,
+  ReceiptDispute,
   Sku,
   Stock,
 } from './types'
@@ -234,6 +235,8 @@ export const adminApi = {
         fulfillment_group_no: groupNo, warehouse_id: warehouseId,
       }),
     ship: (shipmentNo: string) => adminPost<Shipment>(`/shipments/${shipmentNo}/ship`, {}),
+    resolveDispute: (disputeId: number, resolution: string, reason: string) =>
+      adminPost<ReceiptDispute>(`/receipt-disputes/${disputeId}/resolve`, { resolution, reason }),
   },
   ai: {
     feedbackSummary: (days = 7) =>

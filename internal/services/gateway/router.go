@@ -104,6 +104,7 @@ func NewEngine(logger *slog.Logger, jwt *auth.Manager, clients *Clients, opts Op
 	authed.GET("/after-sales/:no", h.getAfterSale)
 	authed.POST("/after-sales/:no/return-tracking", h.submitReturnTracking)
 	authed.GET("/orders/:orderNo/shipments", h.getOrderShipment)
+	authed.POST("/orders/:orderNo/receipt-disputes", h.openReceiptDispute)
 	authed.POST("/seckill/activities/:id/reserve", h.reserveSeckill)
 	authed.GET("/seckill/qualifications/:token", h.getSeckillQualification)
 

@@ -147,6 +147,56 @@ func (h *handlers) receiveOrder(c *gin.Context) {
 	httpx.OK(c, received)
 }
 
+type openReceiptDisputeRequest struct {
+	ShipmentNo string `json:"shipment_no"`
+	Reason     string `json:"reason"`
+}
+
+func (h *handlers) openReceiptDispute(c *gin.Context) {
+	uid, err := userID(c)
+	if err != nil {
+		httpx.Error(c, err)
+		return
+	}
+	orderNo := strings.TrimSpace(c.Param("orderNo"))
+	if orderNo == "" {
+		httpx.Error(c, apperr.Invalid("orderNo is required"))
+		return
+	}
+	// Ownership check before touching another service's shipment.
+	if _, err := h.clients.Order.GetOrder(c.Request.Context(), &pb.GetOrderRequest{OrderNo: orderNo, UserId: uid}); err != nil {
+		httpx.Error(c, bff.RemoteError(err))
+		return
+	}
+	var in openReceiptDisputeRequest
+	if err := bff.BindJSON(c, &in); err != nil {
+		httpx.Error(c, err)
+		return
+	}
+	shipmentNo := strings.TrimSpace(in.ShipmentNo)
+	if shipmentNo == "" {
+		httpx.Error(c, apperr.Invalid("shipment_no is required"))
+		return
+	}
+	shipment, err := h.clients.Fulfillment.GetShipment(c.Request.Context(), &pb.GetShipmentRequest{ShipmentNo: shipmentNo})
+	if err != nil {
+		httpx.Error(c, bff.RemoteError(err))
+		return
+	}
+	if shipment.GetOrderNo() != orderNo {
+		httpx.Error(c, apperr.Forbidden("shipment does not belong to this order"))
+		return
+	}
+	dispute, err := h.clients.Fulfillment.OpenReceiptDispute(c.Request.Context(), &pb.OpenReceiptDisputeRequest{
+		ShipmentNo: shipmentNo, UserId: uid, Reason: strings.TrimSpace(in.Reason),
+	})
+	if err != nil {
+		httpx.Error(c, bff.RemoteError(err))
+		return
+	}
+	httpx.OK(c, dispute)
+}
+
 // ---------------------------------------------------------------- payment
 
 // payRequest is the body of POST /payments/:paymentNo/pay. It simulates a

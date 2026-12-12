@@ -11048,8 +11048,13 @@ type Shipment struct {
 	DeliverySource     string                 `protobuf:"bytes,14,opt,name=delivery_source,json=deliverySource,proto3" json:"delivery_source,omitempty"`
 	ExceptionState     string                 `protobuf:"bytes,15,opt,name=exception_state,json=exceptionState,proto3" json:"exception_state,omitempty"`
 	ReceiptState       string                 `protobuf:"bytes,16,opt,name=receipt_state,json=receiptState,proto3" json:"receipt_state,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Latest receipt dispute projection (Fulfillment owns delivery_disputes).
+	DisputeId             int64  `protobuf:"varint,17,opt,name=dispute_id,json=disputeId,proto3" json:"dispute_id,omitempty"`
+	DisputeStatus         string `protobuf:"bytes,18,opt,name=dispute_status,json=disputeStatus,proto3" json:"dispute_status,omitempty"` // OPEN | RESOLVED_UPHELD | RESOLVED_REJECTED | empty
+	DisputeDeadlineAtUnix int64  `protobuf:"varint,19,opt,name=dispute_deadline_at_unix,json=disputeDeadlineAtUnix,proto3" json:"dispute_deadline_at_unix,omitempty"`
+	DisputeReason         string `protobuf:"bytes,20,opt,name=dispute_reason,json=disputeReason,proto3" json:"dispute_reason,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *Shipment) Reset() {
@@ -11190,6 +11195,34 @@ func (x *Shipment) GetExceptionState() string {
 func (x *Shipment) GetReceiptState() string {
 	if x != nil {
 		return x.ReceiptState
+	}
+	return ""
+}
+
+func (x *Shipment) GetDisputeId() int64 {
+	if x != nil {
+		return x.DisputeId
+	}
+	return 0
+}
+
+func (x *Shipment) GetDisputeStatus() string {
+	if x != nil {
+		return x.DisputeStatus
+	}
+	return ""
+}
+
+func (x *Shipment) GetDisputeDeadlineAtUnix() int64 {
+	if x != nil {
+		return x.DisputeDeadlineAtUnix
+	}
+	return 0
+}
+
+func (x *Shipment) GetDisputeReason() string {
+	if x != nil {
+		return x.DisputeReason
 	}
 	return ""
 }
@@ -18489,7 +18522,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\"A\n" +
 	"\fShipmentItem\x12\x15\n" +
 	"\x06sku_id\x18\x01 \x01(\x03R\x05skuId\x12\x1a\n" +
-	"\bquantity\x18\x02 \x01(\x05R\bquantity\"\xd4\x04\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity\"\xfa\x05\n" +
 	"\bShipment\x12\x1f\n" +
 	"\vshipment_no\x18\x01 \x01(\tR\n" +
 	"shipmentNo\x12\x19\n" +
@@ -18509,7 +18542,12 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x11delivered_at_unix\x18\r \x01(\x03R\x0fdeliveredAtUnix\x12'\n" +
 	"\x0fdelivery_source\x18\x0e \x01(\tR\x0edeliverySource\x12'\n" +
 	"\x0fexception_state\x18\x0f \x01(\tR\x0eexceptionState\x12#\n" +
-	"\rreceipt_state\x18\x10 \x01(\tR\freceiptState\"\x92\x02\n" +
+	"\rreceipt_state\x18\x10 \x01(\tR\freceiptState\x12\x1d\n" +
+	"\n" +
+	"dispute_id\x18\x11 \x01(\x03R\tdisputeId\x12%\n" +
+	"\x0edispute_status\x18\x12 \x01(\tR\rdisputeStatus\x127\n" +
+	"\x18dispute_deadline_at_unix\x18\x13 \x01(\x03R\x15disputeDeadlineAtUnix\x12%\n" +
+	"\x0edispute_reason\x18\x14 \x01(\tR\rdisputeReason\"\x92\x02\n" +
 	"\x15CreateShipmentRequest\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12!\n" +
 	"\fwarehouse_id\x18\x02 \x01(\x03R\vwarehouseId\x12\x18\n" +

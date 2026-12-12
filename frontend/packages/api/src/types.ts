@@ -104,6 +104,20 @@ export interface Order extends Required<Omit<GeneratedOrder, 'items' | 'fulfillm
   quote_id: string
 }
 
+export interface ReceiptDispute {
+  id: number
+  shipment_no: string
+  order_no: string
+  user_id: number
+  status: string
+  reason: string
+  resolution_reason: string
+  resolved_by: string
+  deadline_at_unix: number
+  opened_at_unix: number
+  resolved_at_unix: number
+}
+
 export interface Shipment {
   shipment_no: string
   order_no: string
@@ -114,6 +128,10 @@ export interface Shipment {
   tracking_no: string
   items: Array<{ sku_id: number; quantity: number }>
   created_at_unix: number
+  dispute_id?: number
+  dispute_status?: string
+  dispute_deadline_at_unix?: number
+  dispute_reason?: string
 }
 
 type GeneratedAfterSale = components['schemas']['AfterSale']

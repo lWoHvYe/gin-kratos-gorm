@@ -1201,6 +1201,25 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+  /api/admin/v1/receipt-disputes/{param}/resolve:
+    post:
+      summary: Resolve a receipt dispute
+      tags: [v1]
+      parameters:
+        - name: param
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
   /api/admin/v1/shipments/{param}/ship:
     post:
       summary: Create ship

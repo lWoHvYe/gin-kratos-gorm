@@ -2,7 +2,7 @@
 import { isPaymentPending, isPaymentPendingLong, pollOrderUntilPaymentSettled } from '~/utils/payment-status'
 
 interface Item { sku_id: number; name: string; price_cent: number; quantity: number; discount_cent: number; warehouse_id?: number; group_no?: string }
-interface FulfillmentGroup { group_no: string; warehouse_id: number; freight_cent: number; status: string; refund_state?: string }
+interface FulfillmentGroup { group_no: string; warehouse_id: number; freight_cent: number; status: string; refund_state?: string; refund_review_required?: boolean; refund_review_ticket?: string }
 interface OrderGroupAction { group_no: string; action: string }
 interface Shipment { shipment_no: string; order_no: string; fulfillment_group_no?: string; warehouse_id?: number; status: string; carrier: string; tracking_no: string; delivery_source?: string; track_status?: string; receipt_state?: string; exception_state?: string; delivered_at_unix?: number; dispute_id?: number; dispute_status?: string; dispute_deadline_at_unix?: number; dispute_reason?: string }
 interface Order { order_no: string; status: string; total_cent: number; discount_cent: number; promotion_discount_cent: number; freight_cent: number; pay_cent: number; paid_cent: number; refunded_cent: number; refund_status: string; refund_state: string; available_actions: string[]; shipment_status: string; package_count?: number; warehouse_count?: number; fulfillment_groups?: FulfillmentGroup[]; group_actions?: OrderGroupAction[]; receiver_name: string; receiver_phone: string; receiver_address: string; items: Item[]; created_at_unix: number; expire_at_unix: number }
@@ -186,6 +186,11 @@ function formatUnix(unix?: number): string {
         <h3>履约分组</h3>
         <div v-for="group in order.fulfillment_groups" :key="group.group_no" class="group">
           <div class="group-head"><strong>{{ group.group_no }}</strong><span>仓库 {{ group.warehouse_id }}</span><van-tag>{{ group.status }}</van-tag><van-tag v-if="group.refund_state && group.refund_state !== 'NONE'" type="warning">{{ group.refund_state }}</van-tag></div>
+          <div v-if="group.refund_review_required" class="review">
+            退款处理中（需人工核对）
+            <span v-if="group.refund_review_ticket">· 工单 {{ group.refund_review_ticket }}</span>
+            <div>请联系客服并提供工单号，我们会在 24 小时内首次响应。</div>
+          </div>
           <div v-if="shipmentFor(group.group_no)" class="muted">{{ shipmentFor(group.group_no)?.carrier }} {{ shipmentFor(group.group_no)?.tracking_no }} · {{ shipmentLabel(shipmentFor(group.group_no)) }}</div>
           <div v-if="shipmentFor(group.group_no)?.dispute_status === 'OPEN'" class="muted">争议处理中，客服将在 {{ formatUnix(shipmentFor(group.group_no)?.dispute_deadline_at_unix ?? 0) }} 前答复</div>
           <div class="group-actions">
@@ -247,6 +252,7 @@ h3 { font-size:16px; margin:18px 0 8px; }
 .group { border:1px solid var(--mall-border); border-radius:10px; padding:12px; margin:8px 0; display:grid; gap:6px; }
 .group-head { display:flex; gap:10px; align-items:center; }
 .group-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.review { padding:8px 10px; border-radius:8px; background:#fff7ed; color:#9a3412; font-size:13px; }
 .state { padding:40px; text-align:center; color:var(--mall-muted); }
 .notice { margin-top:10px; padding:10px 12px; border-radius:10px; background:#fff7ed; color:#9a3412; font-size:13px; }
 </style>

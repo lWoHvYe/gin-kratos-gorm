@@ -679,6 +679,10 @@ message OrderFulfillmentGroup {
   string status = 4;
   string refund_state = 5;
   int64 freight_share_cent = 6;
+  // REVIEW_REQUIRED is a persisted manual-review marker, not a refund result.
+  bool refund_review_required = 7;
+  string refund_review_ticket = 8;
+  string refund_review_reason = 9;
 }
 message CreateOrderInnerRequest {
   int64 user_id = 1;

@@ -6541,8 +6541,12 @@ type OrderFulfillmentGroup struct {
 	Status           string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	RefundState      string                 `protobuf:"bytes,5,opt,name=refund_state,json=refundState,proto3" json:"refund_state,omitempty"`
 	FreightShareCent int64                  `protobuf:"varint,6,opt,name=freight_share_cent,json=freightShareCent,proto3" json:"freight_share_cent,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// REVIEW_REQUIRED is a persisted manual-review marker, not a refund result.
+	RefundReviewRequired bool   `protobuf:"varint,7,opt,name=refund_review_required,json=refundReviewRequired,proto3" json:"refund_review_required,omitempty"`
+	RefundReviewTicket   string `protobuf:"bytes,8,opt,name=refund_review_ticket,json=refundReviewTicket,proto3" json:"refund_review_ticket,omitempty"`
+	RefundReviewReason   string `protobuf:"bytes,9,opt,name=refund_review_reason,json=refundReviewReason,proto3" json:"refund_review_reason,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *OrderFulfillmentGroup) Reset() {
@@ -6615,6 +6619,27 @@ func (x *OrderFulfillmentGroup) GetFreightShareCent() int64 {
 		return x.FreightShareCent
 	}
 	return 0
+}
+
+func (x *OrderFulfillmentGroup) GetRefundReviewRequired() bool {
+	if x != nil {
+		return x.RefundReviewRequired
+	}
+	return false
+}
+
+func (x *OrderFulfillmentGroup) GetRefundReviewTicket() string {
+	if x != nil {
+		return x.RefundReviewTicket
+	}
+	return ""
+}
+
+func (x *OrderFulfillmentGroup) GetRefundReviewReason() string {
+	if x != nil {
+		return x.RefundReviewReason
+	}
+	return ""
 }
 
 type CreateOrderInnerRequest struct {
@@ -18348,14 +18373,17 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x11client_request_id\x18\x04 \x01(\tR\x0fclientRequestId\x12#\n" +
 	"\rreceiver_name\x18\x05 \x01(\tR\freceiverName\x12%\n" +
 	"\x0ereceiver_phone\x18\x06 \x01(\tR\rreceiverPhone\x12)\n" +
-	"\x10receiver_address\x18\a \x01(\tR\x0freceiverAddress\"\xe1\x01\n" +
+	"\x10receiver_address\x18\a \x01(\tR\x0freceiverAddress\"\xfb\x02\n" +
 	"\x15OrderFulfillmentGroup\x12\x19\n" +
 	"\bgroup_no\x18\x01 \x01(\tR\agroupNo\x12!\n" +
 	"\fwarehouse_id\x18\x02 \x01(\x03R\vwarehouseId\x12!\n" +
 	"\ffreight_cent\x18\x03 \x01(\x03R\vfreightCent\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12!\n" +
 	"\frefund_state\x18\x05 \x01(\tR\vrefundState\x12,\n" +
-	"\x12freight_share_cent\x18\x06 \x01(\x03R\x10freightShareCent\"\x86\x06\n" +
+	"\x12freight_share_cent\x18\x06 \x01(\x03R\x10freightShareCent\x124\n" +
+	"\x16refund_review_required\x18\a \x01(\bR\x14refundReviewRequired\x120\n" +
+	"\x14refund_review_ticket\x18\b \x01(\tR\x12refundReviewTicket\x120\n" +
+	"\x14refund_review_reason\x18\t \x01(\tR\x12refundReviewReason\"\x86\x06\n" +
 	"\x17CreateOrderInnerRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x19\n" +
 	"\border_no\x18\x02 \x01(\tR\aorderNo\x12\x19\n" +

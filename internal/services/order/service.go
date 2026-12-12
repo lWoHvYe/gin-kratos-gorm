@@ -1094,7 +1094,41 @@ func (s *Service) replyFor(ctx context.Context, q querier, record *orderRecord) 
 		return nil, apperr.Internal("load fulfillment groups", err)
 	}
 	observeAC27AAdmissionAlerts(groups)
-	return record.toProto(items, groups), nil
+	out := record.toProto(items, groups)
+	if err := applyRefundReview(ctx, q, record.OrderNo, out); err != nil {
+		return nil, apperr.Internal("load refund review projection", err)
+	}
+	return out, nil
+}
+
+// applyRefundReview exposes REVIEW_REQUIRED as a manual-review marker on the
+// group; it never turns it into a refund result or a paid/closed state.
+func applyRefundReview(ctx context.Context, q querier, orderNo string, out *pb.Order) error {
+	rows, err := q.QueryContext(ctx, `SELECT group_no, refund_id FROM order_refund_admissions
+		WHERE order_no = ? AND result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE'`, orderNo)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	type review struct{ ticket string }
+	byGroup := map[string]review{}
+	for rows.Next() {
+		var groupNo, refundID string
+		if err := rows.Scan(&groupNo, &refundID); err != nil {
+			return err
+		}
+		byGroup[groupNo] = review{ticket: "RVW:" + refundID}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, group := range out.GetFulfillmentGroups() {
+		if r, ok := byGroup[group.GetGroupNo()]; ok {
+			group.RefundReviewRequired = true
+			group.RefundReviewTicket = r.ticket
+		}
+	}
+	return nil
 }
 
 // createOrderInput is the validated CreateOrder request.

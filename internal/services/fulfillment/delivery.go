@@ -566,9 +566,12 @@ func (s *Service) evaluateAutoConfirmJob(ctx context.Context, shipmentNo, reason
 		return err
 	}
 	if receipt > 0 {
-		_, err = tx.ExecContext(ctx, `UPDATE delivery_auto_confirm_jobs SET state = ?, updated_at = NOW(3) WHERE shipment_no = ?`,
-			autoConfirmCancelled, shipmentNo)
-		return err
+		if _, err := tx.ExecContext(ctx, `UPDATE delivery_auto_confirm_jobs
+			SET state = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
+			WHERE shipment_no = ?`, autoConfirmCancelled, shipmentNo); err != nil {
+			return err
+		}
+		return tx.Commit()
 	}
 	var openDisputes int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM delivery_disputes WHERE shipment_no = ? AND status = ?`,
@@ -576,9 +579,12 @@ func (s *Service) evaluateAutoConfirmJob(ctx context.Context, shipmentNo, reason
 		return err
 	}
 	if openDisputes > 0 {
-		_, err = tx.ExecContext(ctx, `UPDATE delivery_auto_confirm_jobs SET state = ?, updated_at = NOW(3) WHERE shipment_no = ?`,
-			autoConfirmCancelled, shipmentNo)
-		return err
+		if _, err := tx.ExecContext(ctx, `UPDATE delivery_auto_confirm_jobs
+			SET state = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
+			WHERE shipment_no = ?`, autoConfirmCancelled, shipmentNo); err != nil {
+			return err
+		}
+		return tx.Commit()
 	}
 	confirm := false
 	switch reason {

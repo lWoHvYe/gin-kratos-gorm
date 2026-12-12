@@ -108,6 +108,33 @@ WEB_BASE_URL=http://uat.mall.local SHORTAGE_ORDER_NO=<order_no> \
 Without `SHORTAGE_ORDER_NO` the spec skips; the UAT job must set it (or fail),
 otherwise the D-01 browser path is not covered.
 
+### AUTO_T7 copy E2E (AC-37)
+
+Seed a `shipment_receipts` row with `source='AUTO_T7'` for a shipment whose
+`delivery_source` is empty, then run:
+
+```bash
+cd frontend
+WEB_BASE_URL=http://uat.mall.local AUTO_T7_ORDER_NO=<order_no> \
+  pnpm exec playwright test --config=e2e/playwright.config.ts e2e/auto-confirm-copy.spec.ts
+```
+
+The page must show `已自动确认收货（无物流轨迹）` and must not contain `已签收`.
+
+### Storefront E2E in CI
+
+`.github/workflows/frontend-e2e.yml` is the manual UAT job. It runs on a
+self-hosted runner labelled `uat` and calls `scripts/e2e-uat.sh` (also exposed
+as `make e2e-uat`). Configure:
+
+- secrets: `UAT_WEB_BASE_URL`, `UAT_API_BASE_URL`, `UAT_ADMIN_API_BASE_URL`
+  (the API URLs can be `kubectl port-forward` endpoints on the runner);
+- variables: `UAT_SPLIT_SKU_A`, `UAT_SPLIT_SKU_B`, `UAT_SHORTAGE_ORDER_NO`,
+  `UAT_AUTO_T7_ORDER_NO` (seed them as described above).
+
+The wrapper fails fast when any of those is absent; the individual specs also
+skip without their fixture so local runs stay usable.
+
 ## UAT evidence (2026-11-22)
 
 - fresh `uat-infra` migration job completed; all services healthy;

@@ -97,9 +97,9 @@ test('split order renders groups and receives one group', async ({ page, request
   await expect(page.getByText(trackingNo)).toBeVisible()
   await expect(page.getByText('SHIPPED', { exact: true })).toBeVisible()
   await expect(page.getByText('ALLOCATED', { exact: true }).first()).toBeVisible()
-  // UAT rev 8 still runs a gateway that calls the legacy ConfirmReceipt RPC;
-  // keep this coverage for a refreshed gateway and let the AC-29 display run
-  // against the current deployment.
+  // The display assertions above are AC-29's scope. The receive assertion is
+  // kept for environments whose gateway implements the current fulfillment
+  // receipt RPC; UAT rev 8 called a legacy ConfirmReceipt method.
   if (process.env.SPLIT_RECEIVE !== '0') {
     await page.getByRole('button', { name: '确认收货' }).click()
     await expect(page.getByText('PARTIALLY_RECEIVED')).toBeVisible({ timeout: 10_000 })

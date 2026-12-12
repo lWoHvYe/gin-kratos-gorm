@@ -6,6 +6,9 @@ const resolver = process.env.WEB_HOST_RESOLVER || '10.211.55.29'
 
 export default defineConfig({
   testDir: '.',
+  // The storefront specs share the demo user's cart, so files must not run in
+  // parallel against the same UAT stack.
+  workers: 1,
   timeout: 60_000,
   retries: 0,
   use: {

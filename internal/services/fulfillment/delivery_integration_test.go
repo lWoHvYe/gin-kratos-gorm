@@ -317,6 +317,91 @@ func TestAC35AppealGraceBeforeAutoConfirm(t *testing.T) {
 	}
 }
 
+// AC-35: the auto-confirm job re-checks an open dispute under the shipment
+// lock. Pre-commit the OPEN dispute directly (the open path also cancels the
+// job, so it cannot exercise the re-check), run the job just after the 60s
+// grace, and assert it stops without a receipt. A no-dispute control must write
+// exactly one receipt; removing the open-dispute re-check makes this test fail.
+func TestAC35AutoConfirmRechecksOpenDispute(t *testing.T) {
+	db := fulfillmentTestDB(t)
+	base := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	svc := deliveryService(db, &fakePermitOrder{order: &pb.Order{OrderNo: "ORD-CONC", UserId: 9}},
+		Options{DeliveryAutoConfirmEnabled: true})
+	svc.now = func() time.Time { return base.Add(24*time.Hour + 61*time.Second) }
+	ctx := context.Background()
+
+	seed := func(shipmentNo, orderNo string) {
+		seedDeliveryShipment(t, db, shipmentNo, orderNo, statusShipped, trackShipped)
+		if _, err := svc.RecordTrackingEvent(ctx, &pb.RecordTrackingEventRequest{
+			ShipmentNo: shipmentNo, CarrierCode: "SF", TrackingNo: "TN-" + shipmentNo, EventId: "D1",
+			Status: trackDelivered, OccurredAtUnix: base.Unix(),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	receipts := func(shipmentNo string) int {
+		t.Helper()
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM shipment_receipts WHERE shipment_no = ?`, shipmentNo).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	jobState := func(shipmentNo string) string {
+		t.Helper()
+		var state string
+		if err := db.QueryRow(`SELECT state FROM delivery_auto_confirm_jobs WHERE shipment_no = ?`, shipmentNo).Scan(&state); err != nil {
+			t.Fatal(err)
+		}
+		return state
+	}
+
+	seed("SHIP-CONC-DIS", "ORD-CONC")
+	if _, err := db.Exec(`INSERT INTO delivery_disputes
+		(shipment_no, order_no, user_id, status, reason, deadline_at)
+		VALUES ('SHIP-CONC-DIS', 'ORD-CONC', 9, 'OPEN', 'not received', ?)`,
+		base.Add(24*time.Hour+72*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.processAutoConfirmJob(ctx, "SHIP-CONC-DIS"); err != nil {
+		t.Fatalf("auto confirm with open dispute: %v", err)
+	}
+	if got := receipts("SHIP-CONC-DIS"); got != 0 {
+		t.Fatalf("auto confirm wrote %d receipts despite an open dispute", got)
+	}
+	if got := jobState("SHIP-CONC-DIS"); got != autoConfirmCancelled {
+		t.Fatalf("dispute job state = %s, want %s", got, autoConfirmCancelled)
+	}
+
+	// A receipt that already exists must not be duplicated; the job is closed.
+	seed("SHIP-CONC-RCPT", "ORD-CONC-3")
+	if _, err := db.Exec(`INSERT INTO shipment_receipts (shipment_no, source, evidence_ref, confirmed_at)
+		VALUES ('SHIP-CONC-RCPT', 'AUTO_T1', 'T1', NOW(3))`); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.processAutoConfirmJob(ctx, "SHIP-CONC-RCPT"); err != nil {
+		t.Fatalf("auto confirm with receipt: %v", err)
+	}
+	if got := receipts("SHIP-CONC-RCPT"); got != 1 {
+		t.Fatalf("receipt branch wrote %d receipts, want 1", got)
+	}
+	if got := jobState("SHIP-CONC-RCPT"); got != autoConfirmCancelled {
+		t.Fatalf("receipt job state = %s, want %s", got, autoConfirmCancelled)
+	}
+
+	// Control: the same timing without a dispute must auto-confirm exactly once.
+	seed("SHIP-CONC-NODIS", "ORD-CONC-2")
+	if err := svc.processAutoConfirmJob(ctx, "SHIP-CONC-NODIS"); err != nil {
+		t.Fatalf("auto confirm control: %v", err)
+	}
+	if got := receipts("SHIP-CONC-NODIS"); got != 1 {
+		t.Fatalf("control receipts = %d, want 1", got)
+	}
+	if got := jobState("SHIP-CONC-NODIS"); got != autoConfirmDone {
+		t.Fatalf("control job state = %s, want %s", got, autoConfirmDone)
+	}
+}
+
 // AC-36: after auto confirmation, a 15-day dispute is accepted but never rolls
 // back the receipt fact.
 func TestAC36PostReceiptDisputeDoesNotRollback(t *testing.T) {

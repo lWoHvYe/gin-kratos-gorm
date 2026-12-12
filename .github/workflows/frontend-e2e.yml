@@ -1,0 +1,49 @@
+name: Frontend E2E (UAT)
+
+# The UAT stack is a private k3s VM (or a port-forwarded equivalent), so this
+# job runs on a self-hosted runner labelled "uat". It is manual: the fixture
+# order numbers are created/seeded by the UAT operator before a run.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-e2e-uat
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: [self-hosted, uat]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@12.16.1 --activate
+
+      - name: Install
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for Playwright
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps chrome
+
+      - name: Run UAT storefront E2E
+        env:
+          WEB_BASE_URL: ${{ secrets.UAT_WEB_BASE_URL }}
+          API_BASE_URL: ${{ secrets.UAT_API_BASE_URL }}
+          ADMIN_API_BASE_URL: ${{ secrets.UAT_ADMIN_API_BASE_URL }}
+          SPLIT_SKU_A: ${{ vars.UAT_SPLIT_SKU_A }}
+          SPLIT_SKU_B: ${{ vars.UAT_SPLIT_SKU_B }}
+          SHORTAGE_ORDER_NO: ${{ vars.UAT_SHORTAGE_ORDER_NO }}
+          AUTO_T7_ORDER_NO: ${{ vars.UAT_AUTO_T7_ORDER_NO }}
+        run: ./scripts/e2e-uat.sh

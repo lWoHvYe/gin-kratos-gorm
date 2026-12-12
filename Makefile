@@ -187,6 +187,9 @@ e2e-phase15:
 e2e-warehouse-split:
 	./scripts/e2e-warehouse-split.sh
 
+e2e-uat:
+	./scripts/e2e-uat.sh
+
 create-split-fixture:
 	./scripts/create-split-fixture.sh
 

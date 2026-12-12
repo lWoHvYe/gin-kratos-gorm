@@ -1131,7 +1131,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 
 ### 15.2 基线 AC（SPEC-0001）
 
-> 以下 AC 属于 **SPEC-0001 v1.6（historical reference）**。SPEC-0001 §17 是历史验收表（全部 historical），不再作为当前 evidence；本子表只记录本次变更受影响的 12 个 baseline AC 的当前回归影响，不修改 SPEC-0001 正文。AC-22/35/37 为 **DEFERRED/未验证**；AC-28/29 为 **已验证**，AC-30 为 **有引用**（明细见本表；`E2E-BASELINE-01` 已把 AC-28/29/30 移出 §15.3 延期清单）。
+> 以下 AC 属于 **SPEC-0001 v1.6（historical reference）**。SPEC-0001 §17 是历史验收表（全部 historical），不再作为当前 evidence；本子表只记录本次变更受影响的 12 个 baseline AC 的当前回归影响，不修改 SPEC-0001 正文。AC-22 为 **DEFERRED/未验证**；AC-28/29/35/37 为 **已验证**，AC-30 为 **有引用**（明细见本表；`E2E-BASELINE-01` 已把 AC-28/29/30、`BASELINE-D3-01` 已把 AC-35/37 移出 §15.3 延期清单）。
 
 | AC 编号 | 状态 (未验证/有引用/已验证/historical) | 检查类型 (测试/契约检查/可观测指标/oracle) | 检查引用（test/contract/metric/oracle） | 审查者 |
 |---|---|---|---|---|
@@ -1145,18 +1145,16 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | AC-28 | 已验证 | 测试 | `internal/services/pricing/service.go:224` `GetQuote` 调 `deriveGroupCounts`（`:228`），从已加载的 `quote_groups` 派生 `package_count=len(groups)`、`warehouse_count=distinct(warehouse_id)`；`CreateQuote` 仍按组设置（`quotes` 表无计数列，`loadQuote` 不写计数）。check refs：`internal/services/pricing/quote_groups_test.go:202` `TestAC28QuoteExposesPackageCount`（2/2）；`frontend/e2e/checkout-split.spec.ts:15`（`/checkout` 预览 `本单将分 2 个包裹、来自 2 个仓` → 下单 → 订单详情 `本单共 2 个包裹、来自 2 个仓`；`GET /orders/{no}` 断言 `package_count=2/warehouse_count=2`）。独立复跑 2026-12-12（UAT `mall-uat`，pricing 镜像重启后）：`go test -count=1 ./internal/services/pricing/...` PASS；`pnpm exec playwright ... e2e/checkout-split.spec.ts` 1 passed。**未覆盖/说明**：单元测试直接调 `deriveGroupCounts`，未经 `GetQuote` 的 DB 读取（端到端由 e2e 覆盖）；e2e 未接入 CI（D3）；历史 0/0 订单未回填（forward-only，未做数据修复）。 | reviewer-e2e-baseline-01（2026-12-12 独立复跑） |
 | AC-29 | 已验证 | 测试 | `frontend/e2e/warehouse-split.spec.ts:93-99`（拆量订单先由后台 POST `/shipments` 给 G2 补 `carrier/tracking_no` 再 `ship`；订单详情分别断言 `仓库 1`、`仓库 2`、真实 `tracking_no`、组状态 `SHIPPED` 与 `ALLOCATED`）；`:103` 的 `SPLIT_RECEIVE=0` 仅跳过确认收货（UAT gateway 仍调 legacy `ConfirmReceipt`；确认收货不属于 AC-29 “已发 1 组”的显示范围）。独立复跑 2026-12-12：`SPLIT_RECEIVE=0 ... e2e/warehouse-split.spec.ts` 1 passed。**未覆盖**：e2e 未接入 CI（D3）；组间关联以页面全局文本断言（未逐行 scoped）；确认收货路径待 gateway 刷新。 | reviewer-e2e-baseline-01（2026-12-12 独立复跑） |
 | AC-30 | 有引用 | 测试 | `frontend/e2e/shortage.spec.ts:10`（NOTIFIED 订单：`缺货处理`/`待选择`/`预计补货`/`前选择`/`等待补货` → 点 `退款` → `已选退款`）；`internal/services/order/settlement_integration_test.go:884` `TestGroupShortageChoiceAndDefaultRefund`（48h 到期默认 `RESOLVED_REFUND`、`reason_code=SHORTAGE_DEFAULT`、`refund_after_sale_no/refund_state=REFUNDED/refunded_at` 可见；warehouse 不重分配）。独立复跑 2026-12-12：integration 1/1 PASS；UAT（新 seed NOTIFIED 订单）`e2e/shortage.spec.ts` 1 passed。**未覆盖**：48h 默认退款后的 C 端可见性未做浏览器断言（由 integration test 的 `GetShortageCase` + `orders/[orderNo].vue` 的 `refund_state` 渲染组合覆盖）；e2e 依赖外部 seed 订单、未接入 CI（D3）。 | reviewer-e2e-baseline-01（2026-12-12 独立复跑） |
-| AC-35 | 未验证 | 测试 | -（DEFERRED；见 §15.3 延期清单，expiry 2026-12-15） | reviewer-syntax（本次补行；未验收） |
-| AC-37 | 未验证 | 测试 | -（DEFERRED；见 §15.3 延期清单，expiry 2026-12-15） | reviewer-syntax（本次补行；未验收） |
+| AC-35 | 已验证 | 测试 | `internal/services/fulfillment/delivery_integration_test.go:325` `TestAC35AutoConfirmRechecksOpenDispute`（固定 `svc.now`=2026-12-01T00:00:00Z+24h+61s；`OccurredAtUnix` 固定 delivered；预置 OPEN `delivery_disputes` 后跑 job：0 receipts + job `CANCELLED`；receipt 分支 1 receipt + `CANCELLED`；无 dispute 对照 1 receipt + `DONE`）；`:277` `TestAC35AppealGraceBeforeAutoConfirm`（60s grace：due 30s→0，61s→1）；`internal/services/fulfillment/delivery.go:568-588` receipt/open-dispute 两分支清 lease 并 `tx.Commit()`。独立复跑 2026-12-12：`go test -count=1 -race -run TestAC35 ./internal/services/fulfillment` 2 PASS；全包 `-race` ok。**AC-35 范围外 follow-up**：`evaluateAutoConfirmJob` 的 T7 到期已有轨迹分支（`:605-608`）与 `!confirm/status!=SHIPPED` 分支（`:611-614`）仍有同类“UPDATE CANCELLED 后未 commit”的 pre-existing 问题（AC-21；正确修法需先定 ADR 0005 §7.5 的 T7→T1 语义）。 | reviewer-baseline-d3-01（2026-12-12 独立复跑） |
+| AC-37 | 已验证 | 测试 | `frontend/e2e/auto-confirm-copy.spec.ts:7`（缺 `AUTO_T7_ORDER_NO` 时 skip；CI wrapper `scripts/e2e-uat.sh:14-20` fail-fast 防静默 skip）；`:15-16`（精确断言 `已自动确认收货（无物流轨迹）`；全页 `已签收` count=0）。独立复跑 2026-12-12（UAT `WEB_BASE_URL=http://uat.mall.local`，`AUTO_T7_ORDER_NO=ORD1796397173776427281475364daa8db141c`）1 passed；fixture API：`receipt_state=CONFIRMED`、`delivery_source=''`、`track_status=CREATED`；页面唯一 `已签收` 来源为 `frontend/apps/storefront-web/pages/orders/[orderNo].vue:78` 的 `CARRIER_DELIVERED`。**未覆盖**：CI job 未实际运行（self-hosted `uat` runner/secrets 为 follow-up）；fixture 外部 seed。 | reviewer-baseline-d3-01（2026-12-12 独立复跑） |
 
 ### 15.3 延期清单（owner / expiry / reason）
 
-> 历史从 `docs/collab/ac-coverage.tsv` 全量迁入 32 行 `DEFERRED`（C-4 归档 tsv 后不丢失；该文件已归档，本表为 current authority）。`AC-22/35/37` 属 **SPEC-0001**，已在 §15.2 补当前值行，SPEC-0001 §17 仅为历史表；12 个 baseline AC 的当前值以本 Spec §15.2 为准。`AC-28/29/30` 已由 `E2E-BASELINE-01` 移出本延期清单（AC-28/29 已验证、AC-30 有引用；见 §15.2）。`REVIEW-AUDIT-01` 为本 Spec D-32 的 DEFERRED 工作项（历史 tsv 未单列，此处补齐）。到期前须由 owner 交付或交人类重新裁决；附录 A v3.0 已定义延期清单格式与到期规则；本表是迁移清单。
+> 历史从 `docs/collab/ac-coverage.tsv` 全量迁入 32 行 `DEFERRED`（C-4 归档 tsv 后不丢失；该文件已归档，本表为 current authority）。`AC-22/35/37` 属 **SPEC-0001**，已在 §15.2 补当前值行，SPEC-0001 §17 仅为历史表；12 个 baseline AC 的当前值以本 Spec §15.2 为准。`AC-28/29/30` 已由 `E2E-BASELINE-01` 移出本延期清单（AC-28/29 已验证、AC-30 有引用；见 §15.2）；`AC-35/37` 已由 `BASELINE-D3-01` 移出本延期清单（已验证；见 §15.2）。`REVIEW-AUDIT-01` 为本 Spec D-32 的 DEFERRED 工作项（历史 tsv 未单列，此处补齐）。到期前须由 owner 交付或交人类重新裁决；附录 A v3.0 已定义延期清单格式与到期规则；本表是迁移清单。
 
 | AC | owner | expiry | reason |
 |---|---|---|---|
 | AC-22（SPEC-0001） | Developer | 2026-12-15 | 3 个工作日 SLA 告警 worker 与页面提示未实现 |
-| AC-35（SPEC-0001） | Developer | 2026-12-15 | 同刻申诉与到期 job 的真实竞态 Playwright/并发用例未跑 |
-| AC-37（SPEC-0001） | Developer | 2026-12-15 | AUTO_T7 页面文案未做浏览器断言 |
 | AC-39 | Developer | 2026-12-31 | T5.3 fault injection: channel exception and amount != pay_cent refund (was orphan) |
 | AC-40 | Developer | 2026-12-31 | WP-R3 |
 | AC-41 | Developer | 2026-12-31 | WP-R1 |

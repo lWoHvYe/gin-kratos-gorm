@@ -55,6 +55,11 @@ test('checkout shows split package/warehouse count and the placed order keeps it
     })
     expect(reply.ok()).toBeTruthy()
   }
+  const selectedReply = await request.get(`${gateway}/cart`, { headers: userHeaders })
+  const selected = ((await selectedReply.json()).items ?? []) as Array<{ sku_id: number; selected?: boolean }>
+  expect(selected.filter((item) => item.selected !== false).map((item) => item.sku_id)).toEqual(
+    expect.arrayContaining([skuA, skuB]),
+  )
 
   await page.goto('/login')
   await page.getByRole('button', { name: '登录', exact: true }).click()

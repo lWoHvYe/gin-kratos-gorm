@@ -7,6 +7,6 @@
 | T3 | Inventory 二次 Try/Confirm | AC-61/INV | stock/reservation/ledger 不变 | done |
 | T4 | Pricing 二次 Try/Confirm | AC-61 | coupon/outbox 不重复 | done |
 | T5 | partial-confirm window | AC-61/INV | 一 CONFIRMED + 一 HELD；二次 Try/Confirm 收敛、ledger 不重复 | done |
-| T6 | 真实 DTM + 三服务 E2E | AC-61 | **blocked**：UAT 新 gid 重放时 `TccConfirmMarkPaid` 对 `ALLOCATED` 返回 `order cannot be paid in status ALLOCATED`，非幂等；先修 Order TCC confirm 再重跑 | blocked |
+| T6 | 真实 DTM + 三服务 E2E | AC-61 | **blocked**：UAT 新 gid 重放时 `TccConfirmMarkPaid` 对 `ALLOCATED` 返回 `order cannot be paid in status ALLOCATED`；本地同一测试 PASS → UAT Order 镜像/代码不一致，先刷新镜像再重跑 | blocked |
 
 T4/T5 已完成；真实 DTM+三服务 E2E 未证，仍不得写 `PAY-AC61-TCC-REPLAY` 生产代码。

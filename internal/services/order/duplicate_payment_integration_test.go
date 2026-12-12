@@ -64,3 +64,24 @@ func TestAC45TccConfirmRejectsSecondPayment(t *testing.T) {
 		t.Fatalf("same payment retry side effects: before=%+v after=%+v", before, after)
 	}
 }
+
+func TestTccConfirmIdempotentOnAllocatedSamePayment(t *testing.T) {
+	db := orderTestDB(t)
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	ctx := context.Background()
+	if _, err := db.Exec(`INSERT INTO orders
+		(order_no,user_id,status,total_cent,discount_cent,promotion_discount_cent,applied_promotions_json,
+		 freight_cent,pay_cent,paid_cent,settlement_payment_no,refunded_cent,refund_status,refund_state,
+		 receiver_name,receiver_phone,receiver_address,quote_id,client_request_id,
+		 allocation_frozen_at,allocation_hash,package_count,warehouse_count,expire_at,created_at)
+		VALUES ('ORD-ALLOC','1','ALLOCATED',10000,0,0,'[]',0,10000,10000,'PAY-ALLOC',0,'','NONE',
+		 'A','1','R','','',NOW(3),'h',1,1,NOW(3),NOW(3))`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.TccConfirmMarkPaid(ctx, &pb.TccPaymentRequest{OrderNo: "ORD-ALLOC", PaymentNo: "PAY-ALLOC", PaidCent: 10000}); err != nil {
+		t.Fatalf("same payment on ALLOCATED: %v", err)
+	}
+	if _, err := svc.TccConfirmMarkPaid(ctx, &pb.TccPaymentRequest{OrderNo: "ORD-ALLOC", PaymentNo: "PAY-OTHER", PaidCent: 10000}); err == nil {
+		t.Fatal("different payment on ALLOCATED accepted")
+	}
+}

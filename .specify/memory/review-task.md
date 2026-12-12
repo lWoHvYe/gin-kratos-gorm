@@ -43,7 +43,7 @@
 
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。
 - 2 次 FAIL 人类一次裁决：继续/缩范围/放弃/重开；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
-- blocker 标 `fact|design|implementation`；design→Spec/ADR/人类，implementation→代码，fact→当前 change；首个 design FAIL → 冻结代码，先改 tasks/plan/ADR 或拆 change，不得逐条补丁；复审只验失败项/diff/相邻状态。
+- blocker 标 `fact|design|implementation`； design→Spec/ADR/人类，implementation→代码，fact→当前 change；代码 B 首个 design FAIL → 冻结代码：tasks/plan-only 同轮；ADR/AC 回契约 B+人类；拆 change 需非作者批准；不得逐条补丁；复审只验失败项/diff/相邻状态。
 - 诊断字段（可选，不改变裁决）：`author_preventable: yes|no|uncertain` + `prevention_mechanism: command|test_design|contract_trace|diff_review|cold_read|unknown`。`yes` 必须指出 A 漏掉的检查/AC/命令；`no` 为依赖 B 独立视角/新设计判断；`uncertain` 为证据不足/契约歧义，默认不猜。该字段只用于根因分析，不改变 blocker 是否成立、轮次、AC 状态或 Release。
 ## 5. AC/Release
 

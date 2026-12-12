@@ -41,7 +41,7 @@
 ### 2.2 轮次
 
 - R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍，无语义编辑走 R0。
-- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker → 停代码，先改 tasks/plan/ADR 或拆 change；不得逐条补丁。
+- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker → 停代码：tasks/plan-only 可在同轮验证；改 ADR/AC/状态所有权 → 回契约 B + 人类批准（按 2-FAIL/重开）；拆 change 需非作者批准且不 reset。
 - 审查开始后升级风险层 → 停审/重送/轮次重置；不得降级。
 ## 3. 任务书
 

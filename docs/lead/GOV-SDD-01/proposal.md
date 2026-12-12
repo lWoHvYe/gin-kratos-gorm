@@ -8,6 +8,12 @@
 | 影响 | AGENTS v6.5.0、review-task v3.5.0、`docs/guides/spec-guide.md` |
 | owner | lead（治理维护）；人类批准 |
 
+## 人类批准
+
+- 2026-12-12 人类批准 **GOV-SDD-01**（顺序 1/2：GOV-SDD-01 → GOV-SDD-02）；
+- direct landing，不试点；无 KL；批准对象为当前 head 的治理文本与本 proposal；
+- 合入后按 proposal 的指标/停止条件观察，下一次 R3 change 试点记录。
+
 ## 目标
 
 修复 AC-61 暴露的执行层问题：Spec/ADR/契约 B 存在，但没有 R3 tasks、没有先红的核心 seam 测试、代码 B 的 design FAIL 被逐条补丁消化。目标不是增加 ceremony，而是让 R3 高风险在**代码前**有可验收任务和核心 seam 证据。

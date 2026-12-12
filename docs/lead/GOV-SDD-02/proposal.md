@@ -8,6 +8,12 @@
 | 影响 | AGENTS v6.5.1、review-task v3.5.1、`docs/guides/spec-guide.md` |
 | owner | lead（治理维护）；人类批准 |
 
+## 人类批准
+
+- 2026-12-12 人类批准 **GOV-SDD-02**（顺序 2/2：GOV-SDD-01 → GOV-SDD-02）；
+- direct landing，不试点；无 KL；批准对象为当前 head 的治理文本与本 proposal；
+- 合入后按 proposal 的指标/停止条件观察，下一次 R3 change 试点记录。
+
 ## 目标
 
 在 GOV-SDD-01 的 tasks/red seam 基础上，补齐三个缺口：

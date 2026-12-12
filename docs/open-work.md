@@ -47,7 +47,7 @@
 
 | # | 事项 | 来源 | 状态 | 下一步 |
 |---|---|---|---|---|
-| P2-1 | **AC-61 残余/AC-72 入口** | SPEC-0002 AC-61/72；ADR-0034 | **AC-61 已验证（waiver）**：TCC batch/capture/legacy/REVIEW abandoned/release replay/cross-service projection 见 ADR-0034；AC-72 后端 metric/24h/7d 已交付，入口/投递仍 `REVIEW-REQUIRED-ENTRY-01`/`REVIEW-REQUIRED-ALERTS-01` | 补 AC-72 入口/值班；AC-61 waiver 项按 owner/expiry | ops/BFF |
+| P2-1 | **AC-61 残余/AC-72 入口** | SPEC-0002 AC-61/72；ADR-0034 | **AC-61 已验证（waiver）**：TCC batch/capture/legacy/REVIEW abandoned/release replay/cross-service projection 见 ADR-0034；AC-72 后端 metric/24h/7d 已交付；告警投递/值班 2026-12-13 waiver；用户入口仍 `REVIEW-REQUIRED-ENTRY-01` | 补 AC-72 用户入口；AC-61/AC-72-alerts waiver 项按 owner/expiry | ops/BFF |
 | P2-2 | **部署式多服务 LIVE** | AC-27-LIVE-01 | test-only/in-process | 真实部署验证（非本仓库单测） |
 | P2-3 | **AI hardening #3：Phase 8 cross-user/no-memory eval** | ai-hardening-review | benchmark 一个 prompt family | 多 prompt family + 无记忆/跨用户 |
 | P2-4 | **AI hardening #4：Phase 9 异常解释** | ai-hardening-review | HMAC/links/feedback 已做；解释有限 | 取消/退款异常解释 |

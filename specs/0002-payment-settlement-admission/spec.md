@@ -1179,5 +1179,5 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | AC-66 | Developer | 2026-12-31 | WP-E4 |
 | AC-68 | Developer | 2026-12-31 | WP-R3 |
 | REVIEW-REQUIRED-ALERTS-01（AC-72-ALERTS） | ops | 2026-12-31 | **WAIVED 2026-12-13**：5-minute alert rule/on-call deployment not delivered；投递/值班由人类 waiver 覆盖（`docs/lead/REVIEW-REQUIRED-ALERTS-01/WAIVER.md`）；规则/指标/promtool 已交付，receiver/值班仍缺 |
-| REVIEW-REQUIRED-ENTRY-01（AC-72-ENTRY） | Lead/BFF/ops | 2026-12-31 | AC-72-ENTRY: User-visible text/manual entry not delivered (frontend/** excluded) |
+| REVIEW-REQUIRED-ENTRY-01（AC-72-ENTRY） | Lead/BFF/ops | 2026-12-31 | **done 2026-12-13**：订单分组文案 + `RVW:<refund_id>` 工单；`TestGetOrderExposesRefundReviewMarker`；无前端 E2E（SCOPED） |
 | REVIEW-AUDIT-01（工作项，非 AC；D-32） | Lead/Architect | 2026-12-31 | 行级历史/独立审计表未交付；另立 L2；tsv 未单列 |

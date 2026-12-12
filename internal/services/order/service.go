@@ -1105,7 +1105,8 @@ func (s *Service) replyFor(ctx context.Context, q querier, record *orderRecord) 
 // group; it never turns it into a refund result or a paid/closed state.
 func applyRefundReview(ctx context.Context, q querier, orderNo string, out *pb.Order) error {
 	rows, err := q.QueryContext(ctx, `SELECT group_no, refund_id FROM order_refund_admissions
-		WHERE order_no = ? AND result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE'`, orderNo)
+		WHERE order_no = ? AND result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE'
+		ORDER BY updated_at DESC, refund_id DESC`, orderNo)
 	if err != nil {
 		return err
 	}

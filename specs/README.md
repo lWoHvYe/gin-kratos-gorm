@@ -27,6 +27,8 @@
 | SPEC-0010 | ai-ops-brief | approved v1.0.0（backfill） | [specs/0010-ai-ops-brief/spec.md](0010-ai-ops-brief/spec.md) | lead |
 | SPEC-0011 | ai-knowledge | approved v1.0.0（backfill） | [specs/0011-ai-knowledge/spec.md](0011-ai-knowledge/spec.md) | lead |
 
+> 回填计划、已完成 Pilot 与下一批候选见 [docs/guides/spec-backfill.md](../docs/guides/spec-backfill.md) §2/§7.1；模块行为契约仍以本索引与各 Spec 为准。
+
 ## Payment refund-ops lock（Proposed）
 
 | ID | Module | Status | Path | Owner |

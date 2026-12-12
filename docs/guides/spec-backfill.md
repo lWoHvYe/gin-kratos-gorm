@@ -1,6 +1,8 @@
 # Spec Backfill（模块化全仓覆盖）
 
 > 非规范；冲突以宪法/AGENTS 为准。目标：把已有代码的模块补成**可判定的模块 Spec**，让 Spec Kit 能在 brownfield 上按 feature 使用。
+>
+> **状态快照：2026-12-12（核对 HEAD `9f80429`）。** 本文件是回填**计划/清单**的主视图，不是模块行为契约：模块状态以 [specs/README.md](../../specs/README.md) 与各 `specs/<id>/spec.md` 为准；本文件不写 AC/Release，也不得据此声称已验证。
 
 ## 1. 模型
 
@@ -12,23 +14,27 @@
 
 ## 2. 模块清单（当前仓库）
 
-| 服务 | Go/测试 | 风险 | 现有 Spec/ADR | 回填优先级 |
-|---|---:|---|---|---|
-| order | 92/59 | 高 | SPEC-0002/0001、ADR-0007/0005 | 高（已在 active Spec 覆盖，不先做） |
-| payment | 24/16 | 高 | SPEC-0002、ADR-0007 | 高（已覆盖，不先做） |
-| aftersales | 20/11 | 高 | SPEC-0002、ADR-0007 | 高（已覆盖，不先做） |
-| inventory | 36/17 | 高 | SPEC-0001/0002、ADR-0005/0007 | 高（已覆盖，不先做） |
-| fulfillment | 14/7 | 高 | SPEC-0001、ADR-0005 | 高（已覆盖，不先做） |
-| **seckill** | **12/3** | **高** | 无 active Spec；ADR 仅提及 | **Pilot 1** |
-| ai | 41/17 | 中高 | 无 active Spec | 后续 |
-| **catalog** | **8/4** | **中** | 无 active Spec | **Pilot 2** |
-| pricing | 14/4 | 中 | 无 active Spec | 候选 |
-| cart | 5/2 | 中 | 无 active Spec | 候选（可能太小） |
-| identity | 4/1 | 中 | 无 active Spec | 候选 |
-| gateway | 19/3 | 中高 | 无 active Spec | 候选 |
-| admin | 17/4 | 中 | 无 active Spec | 候选 |
+> 2026-12-12 核对：`specs/README.md` 已登记 0004/0005/0006–0011（backfill approved）、0013/0015/0016/0017/0018，以及 historical 0001/0012/0014。原 Pilot 1/2 已完成，不再作为待办。
 
-> Pilot 选择原则：**高风险 + 无 active Spec + 边界清晰 + 可在一轮内完成**。seckill/catalog 满足；order/payment 等已被 SPEC-0002 覆盖，不先回填以免双权威。
+| 服务 | Go/测试 | 风险 | 现有 Spec/ADR | 回填状态 |
+|---|---:|---|---|---|
+| order | 92/59 | 高 | SPEC-0002/0001/0018、ADR-0007/0005 | 已覆盖（0018 as-is；不重复回填） |
+| payment | 24/16 | 高 | SPEC-0002/0013/0015/0016、ADR-0007 | 已覆盖（0013/0015 as-is；AC 仍有引用） |
+| aftersales | 20/17 | 高 | SPEC-0002/0001/0016、ADR-0007/0005 | **部分覆盖**：退款/准入/回库边界散在 0001/0002/0016；无独立 as-is 模块 Spec，需审计后再定 |
+| inventory | 36/17 | 高 | SPEC-0001/0002、ADR-0005/0007 | 已覆盖 |
+| fulfillment | 14/7 | 高 | SPEC-0001/0002、ADR-0005 | 已覆盖（AC-22 另立 `AC22-DISPUTE-01` plan） |
+| seckill | 12/3 | 高 | SPEC-0004（backfill approved 1.0.0） | 已完成（Pilot 1） |
+| ai | 41/17 | 中高 | SPEC-0006–0011（backfill approved 1.0.0） | 已完成（6 个模块，2026-12-03 baseline） |
+| catalog | 8/4 | 中 | SPEC-0005（backfill approved 1.0.0） | 已完成（Pilot 2） |
+| pricing | 14/4 | 中 | SPEC-0017（approved 1.0；代码待实现） | 契约已覆盖；不是回填候选 |
+| **cart** | 5/2 | 中 | 无 active Spec | **下一批候选（状态/幂等/选中）** |
+| **identity** | 4/1 | **高（认证/权限）** | 无 active Spec | **下一批首选（安全）** |
+| gateway | 21/4 | 中高 | 无 active Spec | 候选（BFF 路由/契约边界，勿复制领域 AC） |
+| admin | 19/5 | 中 | 无 active Spec | 候选（内部 CRUD/BFF，优先级最低） |
+
+> 选择原则：**高风险 + 无 active Spec + 边界清晰 + 可在一轮内完成 + 不与现有 Spec 争权威**。identity 风险按“认证/权限”上调为高；cart 次之；gateway/admin 只写 BFF 边界与所有权，不重复 order/payment 的领域 AC。
+
+**覆盖率（2026-12-12）**：已回填 seckill/catalog/AI×6（SPEC-0004–0011）；已由领域 Spec 覆盖 order/payment/inventory/fulfillment/pricing（0001/0002/0013/0015/0016/0017/0018）；未覆盖 **identity/cart/gateway/admin**；**aftersales 部分覆盖**（先审计）。因此下一批首选 identity，其次 cart。
 
 ## 3. 回填流程
 
@@ -78,10 +84,11 @@ backfill: <confidence/unknown decisions>
 - 每季度抽样：Spec 行为 vs 代码/测试；漂移项进 known gap，不静默。
 - 过程材料（evidence/review）仍 `.tmp`；模块 Spec/plan/tasks 提交。
 
-## 7. Pilot
+## 7. Pilot（已完成）
 
 ### Pilot 1 — seckill（高风险）
 
+- 状态：**已完成**。`specs/0004-seckill/spec.md` approved 1.0.0（backfill）；discovery 见同目录 `DISCOVERY.md`。
 - 范围：秒杀库存预留/发布/过期/DLQ/对账；不含 order/payment 全链路。
 - 输入：`internal/services/seckill/**`、3 个测试、相关 ADR/ops。
 - 输出：`specs/0004-seckill/spec.md`（as-is + AC + 状态所有权 + 未知项）；必要时 ADR。
@@ -90,6 +97,7 @@ backfill: <confidence/unknown decisions>
 
 ### Pilot 2 — catalog（中）
 
+- 状态：**已完成**。`specs/0005-catalog/spec.md` approved 1.0.0（backfill）；discovery 见同目录 `DISCOVERY.md`。
 - 范围：商品/SKU 读模型、游标、库存投影消费；不含 inventory 写入。
 - 输入：`internal/services/catalog/**`、4 个测试、`stock_consumer.go`/`stock_projection`。
 - 输出：`specs/0005-catalog/spec.md`；如涉及跨服务投影，补 ADR 或明确“无 ADR + 理由”。
@@ -113,6 +121,19 @@ backfill: <confidence/unknown decisions>
 - 找不到 owner；
 - 回填后第一次 change 仍需重写 Spec。
 
+## 7.1 下一批回填建议（2026-12-12）
+
+按“高风险 + 无 active Spec + 边界清晰 + 一轮可完成”排序：
+
+1. **identity（首选，安全）**：4 Go / 1 test，无 active Spec。契约应写清登录/刷新/登出、JWT 声明与过期、密码与 secret 处理、用户/角色/权限的**唯一写者**、失败/锁定/审计；AC 必须有越权/过期/重放负例。这是生产 Release 前最值得先补的高风险缺口；预计 0.5–1 人日 + 契约 B。
+2. **cart（次选，状态）**：5 Go / 2 test，无 active Spec。契约应写清购物车行/选中/数量合并/幂等键/价格与库存校验/清理；AC 用 `AddItem`/`GetCart`/`ClearSelected` 的现有测试做 check ref；与 checkout/pricing 的边界写清，不复制它们的 AC。
+3. **gateway（BFF 边界）**：21 Go / 4 test，无 active Spec。只写路由/鉴权透传/错误映射/上游所有权/契约检查（`make contract-check` 可作 oracle），不重复 order/payment 领域 AC；若发现路由与 spec 冲突，先记 known gap。
+4. **admin（内部 BFF）**：19 Go / 5 test，无 active Spec。CRUD/权限/审核入口；优先级最低，等 identity 的权限模型定稿后做，避免双写权限规则。
+
+另：**aftersales 先审计再决定**。现有 0001/0002/0016/ADR-0005 覆盖退款/准入/回库边界，但 `aftersales` 还有退货/回库 worker、S9 状态与 settlement 细节散在多处；若审计发现无单一 owner，按模块补 as-is Spec，不要直接新增行为。
+
+退出条件与 §7 相同：契约 B PASS、AC 有 check ref 或标未验证、每个未知项有 owner/expiry；回填后第一次 change 能直接复用 Spec。
+
 ## 8. 不做
 
 - 不一次性回填全仓；
@@ -122,17 +143,18 @@ backfill: <confidence/unknown decisions>
 - 不给无 owner 的模块发“已覆盖”；
 - 不把 evidence/review 提交进 repo。
 
-## AI 模块回填
+## AI 模块回填（已完成，2026-12-03 baseline）
 
-| 模块 | 文件 | 风险 | 顺序 |
-|---|---|---|---|
-| ai-tools-hitl | tools/cart_draft/adk_hitl | 高 | 1 |
-| ai-chat | service/session/context/tool_stream/agent | 高 | 2 |
-| ai-rag | rag/consumer/reconcile/lazy | 中高 | 3 |
-| ai-provider | provider/breaker/limiter/usage | 中 | 4 |
-| ai-knowledge | quality/policy/preferences/feedback | 中 | 5 |
-| ai-ops-brief | ops_brief/scheduler | 低 | 6 |
+| 模块 | 文件 | 风险 | 顺序 | 状态 |
+|---|---|---|---|---|
+| ai-tools-hitl | tools/cart_draft/adk_hitl | 高 | 1 | SPEC-0006 approved 1.0.0 |
+| ai-chat | service/session/context/tool_stream/agent | 高 | 2 | SPEC-0007 approved 1.0.0 |
+| ai-rag | rag/consumer/reconcile/lazy | 中高 | 3 | SPEC-0008 approved 1.0.0 |
+| ai-provider | provider/breaker/limiter/usage | 中 | 4 | SPEC-0009 approved 1.0.0 |
+| ai-knowledge | quality/policy/preferences/feedback | 中 | 5 | SPEC-0011 approved 1.0.0 |
+| ai-ops-brief | ops_brief/scheduler | 低 | 6 | SPEC-0010 approved 1.0.0 |
 
 - 顺序：写安全先于对话；对话依赖 tools/provider；RAG 依赖 catalog；knowledge 独立；ops brief 最后。
 - 每个模块 discovery -> `specs/<id>/spec.md`（as-is + AC + known gaps）-> 命中 ADR -> 契约 B -> baseline。
 - 不把 `internal/services/ai` 当一个模块；不启动实现，除 Spec/ADR/discovery。
+- 2026-12-12 核对：6 个模块均已 approved 1.0.0（SPEC-0006–0011）；本节保留为历史计划，不再新增 AI 模块 Spec，除非出现新边界。

@@ -581,3 +581,37 @@ func TestOperationScopeIsBoundToItsID(t *testing.T) {
 		t.Fatalf("scope collision err = %v, want CONFLICT", err)
 	}
 }
+
+// TCC idempotency spike: a new-gid replay re-runs TccTryConfirm/TccConfirm on
+// an already CONFIRMED reservation. It must not change stock, reservations or
+// ledger twice.
+func TestTccConfirmIdempotentOnAlreadyConfirmed(t *testing.T) {
+	db := seckillTestDB(t)
+	ctx := context.Background()
+	const orderNo = "ORD-TCC-IDEM"
+	seedStock(t, db, 1, 10, 1)
+	seedReservation(t, db, orderNo, 1, 1, statusHeld)
+	svc := &Service{db: db}
+	req := &pb.TccPaymentRequest{OrderNo: orderNo, Items: operationItems(1)}
+
+	if _, err := svc.TccTryConfirm(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.TccConfirm(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	onHand1, reserved1 := stockCounters(t, db, 1)
+	status1 := reservationStatus(t, db, orderNo, 1)
+
+	if _, err := svc.TccTryConfirm(ctx, req); err != nil {
+		t.Fatalf("second try: %v", err)
+	}
+	if _, err := svc.TccConfirm(ctx, req); err != nil {
+		t.Fatalf("second confirm: %v", err)
+	}
+	onHand2, reserved2 := stockCounters(t, db, 1)
+	status2 := reservationStatus(t, db, orderNo, 1)
+	if onHand1 != onHand2 || reserved1 != reserved2 || status1 != status2 || status2 != statusConfirmed {
+		t.Fatalf("first=%d/%d/%s second=%d/%d/%s", onHand1, reserved1, status1, onHand2, reserved2, status2)
+	}
+}

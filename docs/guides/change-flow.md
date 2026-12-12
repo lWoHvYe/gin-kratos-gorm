@@ -13,7 +13,7 @@ Spec+ADR
   → plan + tasks
   → 核心 seam 红测试
   → 实现
-  → A-Preflight + 自检
+  → A-Preflight + 自检（R3 高风险）
   → 代码 B
   → AC/Release
 ```

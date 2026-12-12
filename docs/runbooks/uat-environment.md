@@ -57,6 +57,63 @@ BASE_URL=http://127.0.0.1:18090 ADMIN_URL=http://127.0.0.1:18091 \
   ./scripts/e2e-phase15.sh
 ```
 
+## Refresh application images
+
+Build only the services you changed (the Dockerfile selects the binary):
+
+```bash
+docker build --build-arg SERVICE=order -t mall/order:dev .
+docker build --build-arg SERVICE=inventory -t mall/inventory:dev .
+```
+
+Canonical import to the k3s node (requires SSH key for `root@10.211.55.29`):
+
+```bash
+# all images (if you built the full set)
+make k8s-import K8S_REMOTE=root@10.211.55.29
+# or one image
+docker save mall/order:dev | ssh root@10.211.55.29 \
+  "k3s ctr -n k8s.io images import -"
+```
+
+If SSH to the node is unavailable, import through a short-lived privileged pod
+with the host root mounted (same mechanism used for local UAT validation):
+
+```bash
+kubectl apply -f - <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata: { name: image-loader, namespace: default }
+spec:
+  restartPolicy: Never
+  containers:
+    - name: loader
+      image: mall/order:dev
+      command: ["/bin/sh", "-c", "sleep 3600"]
+      securityContext: { privileged: true, runAsUser: 0 }
+      volumeMounts: [{ name: host, mountPath: /host }]
+  volumes:
+    - name: host
+      hostPath: { path: / }
+YAML
+docker save -o /tmp/order.tar mall/order:dev
+kubectl cp /tmp/order.tar default/image-loader:/tmp/order.tar
+kubectl exec -n default image-loader -- sh -c '
+  CTR=$(find /host/home/k3s/data -maxdepth 3 -path "*/bin/ctr" | head -1)
+  $CTR -a /host/run/k3s/containerd/containerd.sock -n k8s.io images import /tmp/order.tar'
+kubectl delete pod image-loader -n default
+```
+
+Then restart only the affected deployments and wait:
+
+```bash
+kubectl -n mall-uat rollout restart deployment/order deployment/inventory deployment/pricing
+kubectl -n mall-uat rollout status deployment/order deployment/inventory deployment/pricing --timeout=180s
+```
+
+`IfNotPresent` plus a same `dev` tag means a pod will not pick up a re-imported
+image without this restart. The UAT data plane (`mall-uat-data`) is unchanged.
+
 ## Split validation
 
 Create two fresh SKUs instead of relying on demo seed:

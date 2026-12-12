@@ -5,15 +5,16 @@
 
 - **必读**：本文件、宪法、目标 Spec/ADR。
 - **按任务加载**（不默认全读）：
-  - 本地 build/test：`docs/development.md` §1
-  - build/镜像/部署：`docs/ops.md`；k3s：`deploy/k8s/install/debian-k3s.md` §6/§7
-  - UAT：`docs/runbooks/uat-environment.md`
-  - Spec/plan/tasks：`docs/guides/spec-guide.md`
-  - R3 流程：`docs/guides/change-flow.md`（规范性引用）
-  - 交付合同：`docs/guides/delivery-contract.md`（规范性引用）
-  - 自检/A-Preflight：`docs/guides/author-verification.md`
-  - A-B 交接：`docs/guides/ai-coding-handoff.md`
-  - 审查：`.specify/memory/review-task.md`
+  - 本地 build/test：[docs/development.md](docs/development.md) §1
+  - build/镜像/部署：[docs/ops.md](docs/ops.md)；k3s：[deploy/k8s/install/debian-k3s.md](deploy/k8s/install/debian-k3s.md) §6/§7
+  - UAT：[docs/runbooks/uat-environment.md](docs/runbooks/uat-environment.md)
+  - Spec/plan/tasks：[docs/guides/spec-guide.md](docs/guides/spec-guide.md)
+  - R3 流程：[docs/guides/change-flow.md](docs/guides/change-flow.md)（规范性引用）
+  - 交付合同：[docs/guides/delivery-contract.md](docs/guides/delivery-contract.md)（规范性引用）
+  - 自检/A-Preflight：[docs/guides/author-verification.md](docs/guides/author-verification.md)
+  - A-B 交接：[docs/guides/ai-coding-handoff.md](docs/guides/ai-coding-handoff.md)
+  - 接口/契约/DTM：[docs/contracts.md](docs/contracts.md)、[docs/dtm.md](docs/dtm.md)；Makefile targets 见 `make help`
+  - 审查：[.specify/memory/review-task.md](.specify/memory/review-task.md)
 - **预算**：宪法 ≤75、AGENTS ≤70、review-task ≤65 非空行；超预算先移细节到引用；删除/归档旧过程材料，不删契约。
 ## 1. 角色
 
@@ -45,11 +46,11 @@
 ### 2.2 轮次
 
 - R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍；无语义编辑走 R0。
-- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker 的冻结/重计划见 `docs/guides/change-flow.md`。
+- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker 的冻结/重计划见 [docs/guides/change-flow.md](docs/guides/change-flow.md)。
 - 审查开始后升级风险层 → 停审/重送/轮次重置；不得降级。
 ## 3. 任务书
 
-- 格式见 `review-task.md` §0；一次给全 blocker，设计缺口回 Spec/ADR，复审只验失败项/diff/相邻状态。
+- 格式见 [review-task.md](.specify/memory/review-task.md) §0；一次给全 blocker，设计缺口回 Spec/ADR，复审只验失败项/diff/相邻状态。
 ## 4. AC/Release
 
 - AC 列：`AC | 状态 | 检查类型 | 检查引用 | 审查者/日期`；状态：未验证/有引用/已验证/historical，审查者写；Release record 单独写。
@@ -61,7 +62,7 @@
 - R0/R1 不执行/不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加负例/并发/race；`make verify` ≠ 完整 CI。
 - 不建 evidence/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 是证明不是契约，默认不提交。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
-- R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 换不同模型（不可用=无第二模型）+ 人类抽查关键 diff；细节见 `author-verification.md`/`review-task.md`。
+- R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 换不同模型（不可用=无第二模型）+ 人类抽查关键 diff；细节见 `author-verification.md`/[review-task.md](.specify/memory/review-task.md)。
 ## 6. 提交边界
 
 - 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体。
@@ -69,9 +70,9 @@
 - 删除前把 release_id/批准/日期/scope/AC 状态/KL 写进 Spec/ADR；check ref 仍存在。
 ## 7. 工具
 
-- Spec Kit 可选；R2 一页 plan，R3 按需；`analyze` 只作 lint；short path 见 `docs/guides/spec-guide.md` §6。
-- canonical：feature-level plan/tasks 在 `specs/<id>/`，change-level 在 `docs/implementation/<change_id>/`；同层只放一处；运行命令前读 `docs/development.md` §1。
+- Spec Kit 可选；R2 一页 plan，R3 按需；`analyze` 只作 lint；short path 见 [docs/guides/spec-guide.md](docs/guides/spec-guide.md) §6。
+- canonical：feature-level plan/tasks 在 `specs/<id>/`，change-level 在 `docs/implementation/<change_id>/`；同层只放一处；运行命令前读 [docs/development.md](docs/development.md) §1。
 ## 8. 交付合同
 
 - **WIP=1/outcome**：一个作者一个 active change；只做 outcome/blocker；follow-up 记录不做；拆 change 需非作者批准。
-- **时间盒/2-FAIL/暗发布/design FAIL**：细则见 `docs/guides/delivery-contract.md` 与 `change-flow.md`；人类一次裁决，无裁决默认停/缩范围。
+- **时间盒/2-FAIL/暗发布/design FAIL**：细则见 [docs/guides/delivery-contract.md](docs/guides/delivery-contract.md) 与 `change-flow.md`；人类一次裁决，无裁决默认停/缩范围。

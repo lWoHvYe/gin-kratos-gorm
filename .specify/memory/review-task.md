@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v3.4.0
+# 审查任务书（review-task）v3.5.0
 
-> 2026-12-11 v3.4.0（MINOR：GOV-HEALTH-01 2.9 R0 轻路径/治理 1 B；2.8/G0 dormant 保留）。人类 2026-12-11 指示；低于宪法 v7.1.0 与 AGENTS v6.4.0。
+> 2026-12-12 v3.5.0（MINOR：R3 高风险 seam 证据/design FAIL 冻结；2.8/G0 dormant 保留）。人类 2026-12-12 指示；低于宪法 v7.1.0 与 AGENTS v6.5.0。
 ## 0. 任务书与输入
 
 - 任务书格式见 `AGENTS.md` §3；不在此重复。
@@ -34,7 +34,7 @@
 - 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；plan 的 outcome 是否调用方/AC 可见且由**非作者**确认；**R3 高风险另查 `baseline_impact/stop_conditions/AC→check`**；Gate 使用处查 writer/ALLOW/BLOCK。
 - 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC 状态由审查者写；首轮在本次 diff/受影响 AC 范围内，同一失败类的所有实例一次列全（如多个 early-return/多角色），只报单点视为漏审。
 - **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。
-- R3：一行 E2E/受影响测试；高风险加一个负例/并发；不建 evidence/逐 AC 矩阵；能复跑就复跑。
+- R3：真实 seam E2E/受影响测试；高风险加负例/并发/race；unit/precheck-only 不能单独作为 outcome 证据（人类 waiver 除外）；不建 evidence/逐 AC 矩阵；能复跑就复跑。
 - R2：check refs + 能复跑；行为变更至少一个异常/负例。
 - R0/R1：不要求执行证据；不声称测试通过。
 - 暗发布：默认关、无用户路径、下一批切换可 PASS；半接线线上可达 FAIL。
@@ -43,7 +43,7 @@
 
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。
 - 2 次 FAIL 人类一次裁决：继续/缩范围/放弃/重开；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
-- blocker 标 `fact|design|implementation`；design→Spec/ADR/人类，implementation→代码，fact→当前 change；复审：失败项/diff/相邻状态；不扩无关文本；仅症状不算关闭。
+- blocker 标 `fact|design|implementation`；design→Spec/ADR/人类，implementation→代码，fact→当前 change；首个 design FAIL → 冻结代码，先改 tasks/plan/ADR 或拆 change，不得逐条补丁；复审只验失败项/diff/相邻状态。
 - 诊断字段（可选，不改变裁决）：`author_preventable: yes|no|uncertain` + `prevention_mechanism: command|test_design|contract_trace|diff_review|cold_read|unknown`。`yes` 必须指出 A 漏掉的检查/AC/命令；`no` 为依赖 B 独立视角/新设计判断；`uncertain` 为证据不足/契约歧义，默认不猜。该字段只用于根因分析，不改变 blocker 是否成立、轮次、AC 状态或 Release。
 ## 5. AC/Release
 

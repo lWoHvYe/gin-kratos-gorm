@@ -20,9 +20,9 @@
 
 ## 3. Spec Kit 主体
 
-- `specs/<id>/spec.md`、`plan.md`、`tasks.md` 提交；`research.md/data-model.md/contracts/quickstart.md/checklists/` 如生成则保留。
-- 一套 canonical；不双写 `docs/lead` 与 `specs/`。
-- `plan` 是交付合同（`outcome/done_when/scope/verification`），不是设计文档；R2 一页。`tasks` 每条带 ADR 引用；行为变更测试不是 optional。
+- 主体：`specs/<id>/spec.md`；feature-level plan/tasks 在 `specs/<id>/`，change-level plan/tasks 在 `docs/implementation/<change_id>/`；一套 canonical，不双写。
+- `plan` 是交付合同（`outcome/done_when/scope/verification`），不是设计文档；R2 一页即可。R3 高风险必须有 `tasks`（AC→check/依赖/红 seam/负例/退出条件）；R2 可无 tasks。
+- `tasks` 每条带 ADR/AC 引用；行为变更测试不是 optional；核心 seam 先红后绿，unit/precheck-only 不能代替 E2E outcome。
 - `/speckit-plan` 默认不生成 Phase 0/1；`/speckit-implement` 不做 ignore/目录整理/无关重构。
 - `analyze` 只作 lint；`converge` 可选；`implement` 按阶段中止。
 - A-B 交接、B 输入包/审查顺序见 [`ai-coding-handoff.md`](ai-coding-handoff.md)；规范以 `AGENTS.md`/`review-task.md` 为准。
@@ -40,6 +40,6 @@
 
 ## 6. Short path（覆盖 skill 默认）
 
-- R2 只写一页 plan；不生成 Phase 0/1 的 research/data-model/contracts/quickstart；R3 按需。
+- R2 只写一页 plan；R3 高风险必须有 tasks；不生成 Phase 0/1 的 research/data-model/contracts/quickstart（R3 按需）。
 - `speckit-tasks` 的 “tests optional” 不适用本仓：行为变更必须有测试/验证任务。
 - `speckit-implement` 不得顺手创建/扩展 ignore 文件、整理目录或做无关重构；这些记 follow-up。

@@ -1,6 +1,6 @@
-# AGENTS.md v6.4.0
+# AGENTS.md v6.5.0
 
-> 2026-12-11 v6.4.0（MINOR：GOV-HEALTH-01 2.9 R0 轻路径/治理 1 B；2.8/G0 dormant/70 保留）。人类 2026-12-11 指示；冲突以宪法 v7.1.0 为准。
+> 2026-12-12 v6.5.0（MINOR：R3 高风险 tasks/红 seam/design FAIL 冻结；2.9/G0 dormant/70 保留）。人类 2026-12-12 指示；冲突以宪法 v7.1.0 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR；运行命令前读 `docs/development.md` §1。
@@ -36,12 +36,12 @@
 
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
 2. 契约 B：AC、状态所有权、兼容/回滚、未决；已有批 Spec/ADR 且不改这些的 code-only，不重复契约 B；否则必须。人类批准 Spec+ADR（一次）。
-3. plan：`outcome/done_when/scope/verification/deadline/blockers/follow_ups`；一页，不是独立 B 门；R3 高风险另写 `baseline_impact/stop_conditions/AC→check`，普通不强制。
-4. 代码/测试/check refs；高风险一行 evidence；代码 B 核对 outcome 是否在 diff；plan/tasks 不是独立 PASS；人类合入/Release，Release record 写 Spec/ADR。
+3. plan/tasks：plan 含 `outcome/done_when/scope/verification/deadline/blockers/follow_ups`；tasks 每条 AC→check/依赖/红 seam/负例/退出条件。R3 高风险必须有 tasks，R2 一页 plan 可无；plan/tasks 不是独立 B 门。高风险另写 `baseline_impact/stop_conditions/AC→check`。
+4. 代码/测试/check refs；核心 seam 测试先写红再实现；高风险一行 evidence；代码 B 核对 outcome 是否在 diff；人类合入/Release，Release record 写 Spec/ADR。
 ### 2.2 轮次
 
 - R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍，无语义编辑走 R0。
-- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。
+- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker → 停代码，先改 tasks/plan/ADR 或拆 change；不得逐条补丁。
 - 审查开始后升级风险层 → 停审/重送/轮次重置；不得降级。
 ## 3. 任务书
 
@@ -74,7 +74,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 
 - Spec Kit 可选；G0/G1 short path；R3 新 feature 可用；不默认 full SDD；`analyze` 只作 lint。
 - **Spec Kit short path（覆盖 skill 默认）**：R2 只写一页 plan、不生成 Phase 0/1 的 research/data-model/contracts/quickstart；R3 按需；行为变更必须有测试；`speckit-implement` 不顺手创建/扩展 ignore、整理目录或做无关重构。工具细节见 `docs/guides/spec-guide.md` §6。
-- 一套 canonical：`specs/<id>/`；plan/tasks 只放一处；`docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
+- 一套 canonical：feature-level plan/tasks 在 `specs/<id>/`，change-level 在 `docs/implementation/<change_id>/`；同一层只放一处；`docs/development.md`：构建/测试/集成/Go 代理/cache；运行命令前读 §1。
 ## 8. 交付合同
 
 - **WIP=1**：一个作者一个 active change；`next outcome`/`done_when` 由人类或人类书面指定的非作者 lead 确认（或 AC 客观决定）；只有 blocker 可插队，且写阻塞哪个 outcome。

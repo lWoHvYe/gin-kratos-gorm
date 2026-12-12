@@ -27,14 +27,14 @@
 | P0-1 | **推送本批 commit** | `git log origin/main..HEAD` | `85b337d` 已推送；本快照 commit 待推送；CI 未确认 | push；CI 复跑 | 人类 |
 | P0-2 | ~~v5 治理草案决策~~ | PROMOTED（已删除，见 git history） | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
 | P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**；`PAY-T5-01` 已补 E/T 证据；**AC-62/69/71 已于 2026-12-10 升 `已验证`；AC-61 已于 2026-12-12 升 `已验证`（waiver）** | 无（AC-61 残余见 ADR-0034） | 人类 |
-| P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；OPS-TOOL **AC 已验证但未生产 Release**；全仓 `NOT RELEASE` | OPS-TOOL 生产 Release 需真实 Payment/UAT、迁移/secret/CLI、Release record；全仓仍受 AC-27 有引用与 AC-72 用户入口未验证限制；AC-61 已 waiver verified；AC-72 告警投递/值班 2026-12-13 waiver | 人类 |
+| P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；OPS-TOOL **AC 已验证但未生产 Release**；全仓 `NOT RELEASE` | OPS-TOOL 生产 Release 需真实 Payment/UAT、迁移/secret/CLI、Release record；全仓 AC-27 NOWB/LIVE 与 AC-72 告警投递/值班已 waiver；AC-61/AC-72 入口 verified；剩余 AC-27A 告警/其他 Release 项 | 人类 |
 
 ## 2. P1 — 高优先（spec/AI 收口）
 
 | # | 事项 | 来源 | 状态 | 下一步 |
 |---|---|---|---|---|
 | P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；[T5 plan](implementation/PAY-T5-01/plan.md) | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；**AC-58 跨服务边界** `PAY-AC58-CHAIN-01` SCOPED-PASS（receipt 半段；因果边未覆盖）；**AC-62/69/71 已于 2026-12-10 升 `已验证`** | F/B 12 条与 AC-58 因果边按 owner/expiry 跟踪；AC-61 已 waiver verified |
-| P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | open：只“未关闭”，无告警路径 | code/test（读模型告警）；独立 change |
+| P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | **done 2026-12-13**：`observeAC27AAdmissionAlerts` + `TestAC27AAlertFromGetOrder`；AC-27A-STATE-01 closed | 无 |
 | P1-3 | **explicit `Refund` RPC 重开 `FAILED_PERMANENT`** | ADR-0007 §8；`AC27-TASK-GUARD-01` | **已关闭**（`3885969`；R3 PASS `975d18f`；`ensureRefundTaskTx` 拒绝重开，要求新 refund_id；ADR 注记 2026-12-07） | 无（`0007-amd1-addendum-ops-manual.md` §4.1/§8 原文已按 guard 事实更新；`0007-amd1-addendum-ops-replay.md` 2026-12-07 实现注） |
 | P1-7 | **生产 refund cutover** | SPEC-0016 §9/Release record | UAT only；flag 默认关 | 生产 flag on/drain + split TRUNCATE + E2E + 生产 Release record |
 | P1-8 | **Payment refund AC 补证** | SPEC-0013/0015 | **C1/C2 已关闭**（`PAY-IDEM-EVIDENCE-01`：幂等/并发/异 payment 冲突；AC 仍 `有引用`）；C7/C8、S3/S4 仍 known gap；S5 有引用 | 下一片：C7 outbox 全字段 + C8 只读行为；再 S3/S4；owner lead/2026-12-31 |

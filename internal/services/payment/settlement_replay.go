@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -38,17 +39,32 @@ func (s *Service) ReplaySettlementTask(ctx context.Context, req *pb.ReplaySettle
 	if err != nil {
 		return nil, err
 	}
-	if before.GetDtmGid() != "" {
-		return nil, apperr.Conflict("TCC settlement replay is not supported in this batch").
-			WithDetails(map[string]any{"dtm_gid": before.GetDtmGid()})
+	nextGID := before.GetDtmGid()
+	switch {
+	case nextGID == "":
+		// direct MarkPaid task; leave the gid empty
+	case strings.HasPrefix(nextGID, "payment-confirm:"):
+		// ADR-0034: TCC replay must use a new gid; the old gid is rejected by DTM.
+		base := nextGID
+		if i := strings.Index(base, ":r"); i >= 0 {
+			base = base[:i]
+		}
+		nextGID = fmt.Sprintf("%s:r%d", base, before.GetVersion()+1)
+	case nextGID == "legacy-unknown":
+		return nil, apperr.Conflict("historical settlement task has no proven replay path").
+			WithDetails(map[string]any{"dtm_gid": nextGID})
+	default:
+		return nil, apperr.Conflict("unknown settlement gid; manual review required").
+			WithDetails(map[string]any{"dtm_gid": nextGID})
 	}
 	res, err := s.db.ExecContext(ctx, `UPDATE payment_settlement_tasks
-		SET state = ?, attempts = 0, lease_owner = '', lease_until = NULL,
+		SET state = ?, attempts = 0, lease_owner = '', lease_until = NULL, dtm_gid = ?,
 		    last_error = LEFT(CONCAT('manual_replay operator=', ?, ' ticket=', ?, ' reason=', ?,
 		        ' previous=', last_error), 1024),
 		    version = version + 1, updated_at = NOW(3)
-		WHERE payment_no = ? AND state = ? AND version = ? AND dtm_gid = ''`,
-		settlementPending, operator, ticket, reason, paymentNo, settlementFailed, req.GetExpectedVersion())
+		WHERE payment_no = ? AND state = ? AND version = ? AND dtm_gid = ?`,
+		settlementPending, nextGID, operator, ticket, reason, paymentNo, settlementFailed,
+		req.GetExpectedVersion(), before.GetDtmGid())
 	if err != nil {
 		return nil, apperr.Internal("replay settlement task", err)
 	}
@@ -73,6 +89,7 @@ func (s *Service) ReplaySettlementTask(ctx context.Context, req *pb.ReplaySettle
 		"request_id", strings.TrimSpace(req.GetRequestId()), "expected_version", req.GetExpectedVersion(),
 		"before_state", before.GetState(), "before_version", before.GetVersion(),
 		"before_attempts", before.GetAttempts(), "before_last_error", before.GetLastError(),
+		"before_gid", before.GetDtmGid(), "after_gid", after.GetDtmGid(),
 		"after_state", after.GetState(), "after_version", after.GetVersion(),
 		"after_attempts", after.GetAttempts(), "after_last_error", after.GetLastError())
 	return after, nil

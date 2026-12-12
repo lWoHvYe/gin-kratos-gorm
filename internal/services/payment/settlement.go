@@ -166,7 +166,7 @@ func runSettlementOnce(ctx context.Context, database *sql.DB, svc *Service, logg
 		// The callback may not have committed the captured fact yet.
 		return releaseSettlementTask(ctx, database, task, "intent is not SUCCEEDED")
 	}
-	if err := svc.markPaidTCC(ctx, in); err != nil {
+	if err := svc.markPaidTCCWithGID(ctx, in, task.GID); err != nil {
 		handled, herr := svc.handleSettlementFailure(ctx, in)
 		if herr != nil {
 			_ = releaseSettlementTask(ctx, database, task, herr.Error())

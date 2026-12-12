@@ -135,16 +135,20 @@ func TestReplaySettlementTaskStateAndTCCGuards(t *testing.T) {
 	if _, err := svc.db.Exec(`UPDATE payment_settlement_tasks SET state=?, dtm_gid='payment-confirm:PAY-REPLAY', version=4 WHERE payment_no='PAY-REPLAY'`, settlementFailed); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.ReplaySettlementTask(ctx, &pb.ReplaySettlementTaskRequest{
+	tcc, err := svc.ReplaySettlementTask(ctx, &pb.ReplaySettlementTaskRequest{
 		PaymentNo: "PAY-REPLAY", ExpectedVersion: 4, Operator: "admin:7", Reason: "x", Ticket: "T",
-	}); !apperr.IsCode(err, apperr.CodeConflict) {
-		t.Fatalf("tcc replay err = %v, want CONFLICT", err)
+	})
+	if err != nil {
+		t.Fatalf("tcc replay: %v", err)
 	}
-	if _, err := svc.db.Exec(`UPDATE payment_settlement_tasks SET state=?, dtm_gid='legacy-unknown', version=5 WHERE payment_no='PAY-REPLAY'`, settlementFailed); err != nil {
+	if tcc.GetState() != settlementPending || tcc.GetDtmGid() != "payment-confirm:PAY-REPLAY:r5" {
+		t.Fatalf("tcc replay = %+v", tcc)
+	}
+	if _, err := svc.db.Exec(`UPDATE payment_settlement_tasks SET state=?, dtm_gid='legacy-unknown', version=6 WHERE payment_no='PAY-REPLAY'`, settlementFailed); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.ReplaySettlementTask(ctx, &pb.ReplaySettlementTaskRequest{
-		PaymentNo: "PAY-REPLAY", ExpectedVersion: 5, Operator: "admin:7", Reason: "x", Ticket: "T",
+		PaymentNo: "PAY-REPLAY", ExpectedVersion: 6, Operator: "admin:7", Reason: "x", Ticket: "T",
 	}); !apperr.IsCode(err, apperr.CodeConflict) {
 		t.Fatalf("legacy replay err = %v, want CONFLICT", err)
 	}

@@ -31,8 +31,15 @@ func (s *Service) EnableTCC(client *dtm.Client, orderURL, inventoryURL, pricingU
 }
 
 func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
+	return s.markPaidTCCWithGID(ctx, in, "payment-confirm:"+in.PaymentNo)
+}
+
+func (s *Service) markPaidTCCWithGID(ctx context.Context, in *intent, gid string) error {
 	if s.tcc == nil || !s.tcc.enabled || s.tcc.client == nil || s.orders == nil {
 		return s.markPaidDirect(ctx, in)
+	}
+	if strings.TrimSpace(gid) == "" {
+		gid = "payment-confirm:" + in.PaymentNo
 	}
 	callCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -67,12 +74,14 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 	pricingTry := strings.TrimRight(envOr("PRICING_TCC_TRY_URL", s.tcc.pricingURL), "/")
 	// Mark the task as TCC-owned so the Admin replay path can reject it; TCC
 	// replay needs its own DTM-gid proof (ADR-0032 stop condition).
-	if _, err := s.db.ExecContext(ctx, `UPDATE payment_settlement_tasks
-		SET dtm_gid = ?, updated_at = NOW(3) WHERE payment_no = ? AND dtm_gid = ''`,
-		"payment-confirm:"+in.PaymentNo, in.PaymentNo); err != nil {
-		return fmt.Errorf("mark TCC settlement task: %w", err)
+	if gid == "payment-confirm:"+in.PaymentNo {
+		if _, err := s.db.ExecContext(ctx, `UPDATE payment_settlement_tasks
+			SET dtm_gid = ?, updated_at = NOW(3) WHERE payment_no = ? AND dtm_gid = ''`,
+			gid, in.PaymentNo); err != nil {
+			return fmt.Errorf("mark TCC settlement task: %w", err)
+		}
 	}
-	err = s.tcc.client.TCC(callCtx, "payment-confirm:"+in.PaymentNo, func(tcc *dtmgrpc.TccGrpc) error {
+	err = s.tcc.client.TCC(callCtx, gid, func(tcc *dtmgrpc.TccGrpc) error {
 		// Try runs in this process, while Confirm/Cancel run from the DTM
 		// container. In Compose these are different addresses; in Kubernetes
 		// both are the same Service DNS name.

@@ -23,6 +23,8 @@
 | legacy `payment_no` 409 | ops 人工核对/新退款单 | payments/ops，2026-12-31 |
 | REVIEW abandoned 双计 | 日切告警接受噪声，owner 后续校准 | ops，2026-12-31 |
 | 完整 Admin→Payment→worker→DTM production E2E | UAT direct DTM + worker 新 gid 单测；Release 前 UAT 再跑一次 | payments，2026-12-31 |
+| Inventory reservation-release `FAILED` 人工重放 | 新增 `MallRefundReleaseFailed` 告警；人工按 Inventory release runbook 处理（无同 task API） | ops/inventory，2026-12-31 |
+| AfterSales task 日切 / Payment-Order 投影跨服务对平 | Order 侧写 `refund_applications`、AfterSales 侧 metric/告警；跨服务视图另立 | ops/order，2026-12-31 |
 
 **不 waiver**：AC-72 告警投递/值班、AC-72 用户入口、AC-27/27A、Release record。它们仍是独立 Release gate。
 AC-61 的 `已验证` 只能由 reviewer 写，且必须记录本 waiver；不把 AC-72 当作 AC-61 已验证。

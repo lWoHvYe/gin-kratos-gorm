@@ -12,6 +12,7 @@ import (
 	"gin-kratos-gorm/internal/platform/consumer"
 	"gin-kratos-gorm/internal/platform/db"
 	"gin-kratos-gorm/internal/platform/events"
+	"gin-kratos-gorm/internal/platform/metrics"
 	"gin-kratos-gorm/internal/platform/mq"
 
 	"github.com/nats-io/nats.go"
@@ -55,6 +56,9 @@ func applyRefundReleaseAck(ctx context.Context, svc *Service, event events.Refun
 		return apperr.Invalid("release ack status is not RELEASED/FAILED")
 	}
 	state := refundReleaseReceiptReleased
+	if event.Status == events.RefundReleaseStatusFailed {
+		metrics.RefundReleaseFailed.Inc()
+	}
 	lastError := ""
 	if event.Status == events.RefundReleaseStatusFailed {
 		state = refundReleaseReceiptFailed

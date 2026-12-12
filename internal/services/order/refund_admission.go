@@ -201,6 +201,7 @@ func refundReviewCanonical(refundID, code string, width int) string {
 // REVIEW_REQUIRED decision with structured (typed) details; callers must not
 // parse the message. The error code table is unchanged (AC-69/AC-72).
 func refundReviewConflict(row *refundAdmissionRow, reason, probeStatus string) *apperr.Error {
+	metrics.RefundAdmissionConflict.WithLabelValues(reason).Inc()
 	details := map[string]any{
 		"refund_id": row.RefundID, "order_no": row.OrderNo, "group_no": row.GroupNo,
 		"result": refundReviewRequired, "state": refundPending,
@@ -709,12 +710,14 @@ func (s *Service) resumePendingAdmission(ctx context.Context, row *refundAdmissi
 // Payment and never moves money.
 func (s *Service) admitZeroRefund(ctx context.Context, req *pb.AdmitRefundRequest, record *orderRecord, refundID, orderNo, groupNo string) (*pb.AdmitRefundReply, error) {
 	if req.GetAmountCent() != 0 {
+		metrics.RefundAdmissionConflict.WithLabelValues("zero_amount").Inc()
 		return nil, apperr.Failed("zero-amount refund requires amount_cent 0 (REFUND_ADMISSION_CONFLICT)").
 			WithDetails(map[string]any{
 				"refund_id": refundID, "order_no": orderNo, "amount_cent": req.GetAmountCent(),
 			})
 	}
 	if record.PayCent != 0 {
+		metrics.RefundAdmissionConflict.WithLabelValues("zero_amount").Inc()
 		return nil, apperr.Failed("zero-amount refund requires a zero-amount order (REFUND_ADMISSION_CONFLICT)").
 			WithDetails(map[string]any{
 				"refund_id": refundID, "order_no": orderNo,
@@ -725,6 +728,7 @@ func (s *Service) admitZeroRefund(ctx context.Context, req *pb.AdmitRefundReques
 		// AC-40/AC-63: only the zero settlement identity proves "no captured
 		// intent". A positive capture or an unresolved historical payment must
 		// not be turned into a zero refund.
+		metrics.RefundAdmissionConflict.WithLabelValues("zero_amount").Inc()
 		return nil, apperr.Failed("zero-amount refund requires the zero:<order_no> settlement identity (REFUND_ADMISSION_CONFLICT)").
 			WithDetails(map[string]any{
 				"refund_id": refundID, "order_no": orderNo,
@@ -791,6 +795,7 @@ func (s *Service) decideZeroRefundResult(ctx context.Context, refundID, orderNo,
 			// no admission/S19/DONE, no REVIEW_REQUIRED marker and no AC-72
 			// review back log entry. The caller returns this conflict before
 			// opening the single write transaction.
+			metrics.RefundAdmissionConflict.WithLabelValues("consumed_without_shipment").Inc()
 			return "", false, apperr.Failed("REFUND_ADMISSION_CONFLICT: consumed permit without shipment; manual review required").
 				WithDetails(map[string]any{
 					"refund_id": refundID, "order_no": orderNo, "group_no": groupNo,

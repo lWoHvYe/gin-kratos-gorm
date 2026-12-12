@@ -95,9 +95,9 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 			// unfinished refund backlog (expected 0 per order).
 			equation: "3_non_effective_capture_backlog",
 			diffSQL: `SELECT order_no, 0, COUNT(*) FROM payment_duplicate_captures
-				WHERE state = 'PENDING' AND created_at < ? GROUP BY order_no`,
+				WHERE state IN ('PENDING','FAILED') AND created_at < ? GROUP BY order_no`,
 			countSQL: `SELECT COUNT(*) FROM payment_duplicate_captures
-				WHERE state = 'PENDING' AND created_at < ?`,
+				WHERE state IN ('PENDING','FAILED') AND created_at < ?`,
 			args: []any{captureCutoff},
 		},
 		{

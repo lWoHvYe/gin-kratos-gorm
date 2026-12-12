@@ -69,6 +69,18 @@ var (
 		Help: "Stuck after-sale refunds retried by result.",
 	}, []string{"result"})
 
+	// RefundAdmissionConflict counts REFUND_ADMISSION_CONFLICT outcomes.
+	RefundAdmissionConflict = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_refund_admission_conflict_total",
+		Help: "Refund admission conflicts by reason.",
+	}, []string{"reason"})
+
+	// RefundReleaseFailed counts inventory release acknowledgements that failed.
+	RefundReleaseFailed = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "mall_refund_release_failed_total",
+		Help: "Refund release acknowledgements that failed.",
+	})
+
 	// AfterSaleRestockBacklog/Oldest expose durable restock work.
 	AfterSaleRestockBacklog = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "mall_aftersale_restock_backlog",

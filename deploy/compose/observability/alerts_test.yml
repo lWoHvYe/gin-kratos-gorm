@@ -153,3 +153,48 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: A payment settlement task is FAILED_PERMANENT and needs manual replay
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_aftersale_refund_recovery_total{result="failed_permanent"}'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MallAfterSaleRefundFailedPermanent
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: MallAfterSaleRefundFailedPermanent
+        exp_alerts:
+          - exp_labels: { severity: warning, result: failed_permanent }
+            exp_annotations:
+              summary: An after-sale refund task reached FAILED_PERMANENT
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_refund_admission_conflict_total'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MallRefundAdmissionConflict
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: MallRefundAdmissionConflict
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: Refund admission returned REFUND_ADMISSION_CONFLICT
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_refund_release_failed_total'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MallRefundReleaseFailed
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: MallRefundReleaseFailed
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: Refund release acknowledgement failed

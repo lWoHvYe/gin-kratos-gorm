@@ -1474,3 +1474,16 @@ directly. `REARM` requires a new authorization and deliberately rejects
 `FAILED_PERMANENT`; only an automatic permanent failure can use the separate
 audited `REPLAY` action. Human abandon remains terminal and requires a new
 authorized refund case.
+
+## Refund failure alerts (AC-61)
+
+- `MallAfterSaleRefundFailedPermanent` (`mall_aftersale_refund_recovery_total{result="failed_permanent"} > 0`):
+  an ordinary after-sale refund task reached `FAILED_PERMANENT`; use the
+  `refund-ops` manual replay path.
+- `MallRefundAdmissionConflict` (`mall_refund_admission_conflict_total > 0`):
+  `REFUND_ADMISSION_CONFLICT` was returned (including zero-amount conflicts);
+  inspect the admission/ticket, do not auto-retry.
+- `MallRefundReleaseFailed` (`mall_refund_release_failed_total > 0`):
+  the Inventory release acknowledgement failed; this is not the AC-62 commitment
+  `RELEASE`; treat it as an Inventory reservation-release failure and follow the
+  Inventory release runbook. No automatic retry.

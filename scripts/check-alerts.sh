@@ -24,6 +24,9 @@ required = {
   "MallReceiptDisputeOverdue" => ["mall_receipt_dispute_overdue > 0", "5m", "warning"],
   "MallPaymentCapturedUnsettled" => ["mall_payment_captured_unsettled > 0", "5m", "warning"],
   "MallPaymentSettlementFailed" => ["mall_payment_settlement_failed > 0", "5m", "warning"],
+  "MallAfterSaleRefundFailedPermanent" => ["mall_aftersale_refund_recovery_total{result=\"failed_permanent\"} > 0", "5m", "warning"],
+  "MallRefundAdmissionConflict" => ["mall_refund_admission_conflict_total > 0", "5m", "warning"],
+  "MallRefundReleaseFailed" => ["mall_refund_release_failed_total > 0", "5m", "warning"],
 }
 by_name = rules.to_h { |r| [r["alert"], r] }
 required.each do |name, (expr, duration, severity)|

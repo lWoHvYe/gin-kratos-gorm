@@ -55,6 +55,7 @@ func (h *handlers) replaySettlementTask(c *gin.Context) {
 	task, err := h.clients.Payment.ReplaySettlementTask(c.Request.Context(), &pb.ReplaySettlementTaskRequest{
 		PaymentNo: paymentNo, ExpectedVersion: in.ExpectedVersion,
 		Operator: fmt.Sprintf("admin:%d", uid), Reason: strings.TrimSpace(in.Reason), Ticket: strings.TrimSpace(in.Ticket),
+		RequestId: httpx.RequestIDFrom(c),
 	})
 	if err != nil {
 		httpx.Error(c, bff.RemoteError(err))

@@ -1443,7 +1443,11 @@ retry, settle or refund automatically.
   `POST /api/admin/v1/payments/settlement-tasks/{payment_no}/replay` with
   `expected_version/reason/ticket` (operator is derived from the Admin session).
   Only `FAILED_PERMANENT` is accepted; replay resets to `PENDING` and the worker
-  must be enabled. Do not reset the task manually.
+  must be enabled. TCC-owned tasks (`dtm_gid != ''`) are rejected in this batch.
+  **Warning**: `created_at` is not reset, so replaying an old inventory-failed
+  task can immediately hit D-11 and cancel the order / queue an existing
+  correction refund; inspect the order and age first. Do not reset the task
+  manually.
 - `MallReconciliationDiffs` includes the daily equations
   `3_non_effective_capture_backlog`, `4_settlement_failed_permanent`,
   `5_captured_unsettled` (payment) and `5_review_required_backlog`,

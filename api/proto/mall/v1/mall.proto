@@ -814,6 +814,7 @@ message SettlementTask {
   int64 version = 5;
   int64 created_at_unix = 6;
   string last_error = 7;
+  string dtm_gid = 8;
 }
 message ReplaySettlementTaskRequest {
   string payment_no = 1;
@@ -821,6 +822,7 @@ message ReplaySettlementTaskRequest {
   string operator = 3;
   string reason = 4;
   string ticket = 5;
+  string request_id = 6;
 }
 message Intent {
   string payment_no = 1;

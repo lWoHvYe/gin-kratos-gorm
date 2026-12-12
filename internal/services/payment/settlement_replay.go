@@ -34,6 +34,14 @@ func (s *Service) ReplaySettlementTask(ctx context.Context, req *pb.ReplaySettle
 	if len(reason) > 512 || len(ticket) > 512 || len(operator) > 128 {
 		return nil, apperr.Invalid("operator/reason/ticket too long")
 	}
+	before, err := s.loadSettlementTask(ctx, paymentNo)
+	if err != nil {
+		return nil, err
+	}
+	if before.GetDtmGid() != "" {
+		return nil, apperr.Conflict("TCC settlement replay is not supported in this batch").
+			WithDetails(map[string]any{"dtm_gid": before.GetDtmGid()})
+	}
 	res, err := s.db.ExecContext(ctx, `UPDATE payment_settlement_tasks
 		SET state = ?, attempts = 0, lease_owner = '', lease_until = NULL,
 		    last_error = LEFT(CONCAT('manual_replay operator=', ?, ' ticket=', ?, ' reason=', ?,
@@ -56,22 +64,30 @@ func (s *Service) ReplaySettlementTask(ctx context.Context, req *pb.ReplaySettle
 		return nil, apperr.Conflict("settlement task state or version changed").
 			WithDetails(map[string]any{"state": current.GetState(), "version": current.GetVersion()})
 	}
+	after, loadErr := s.loadSettlementTask(ctx, paymentNo)
+	if loadErr != nil {
+		return nil, loadErr
+	}
 	s.log.Info("settlement task replayed",
 		"payment_no", paymentNo, "operator", operator, "ticket", ticket, "reason", reason,
-		"expected_version", req.GetExpectedVersion())
-	return s.loadSettlementTask(ctx, paymentNo)
+		"request_id", strings.TrimSpace(req.GetRequestId()), "expected_version", req.GetExpectedVersion(),
+		"before_state", before.GetState(), "before_version", before.GetVersion(),
+		"before_attempts", before.GetAttempts(), "before_last_error", before.GetLastError(),
+		"after_state", after.GetState(), "after_version", after.GetVersion(),
+		"after_attempts", after.GetAttempts(), "after_last_error", after.GetLastError())
+	return after, nil
 }
 
 func (s *Service) loadSettlementTask(ctx context.Context, paymentNo string) (*pb.SettlementTask, error) {
 	var (
-		orderNo, state, lastError string
-		attempts                  int32
-		version                   int64
-		createdAt                 sql.NullTime
+		orderNo, state, lastError, dtmGID string
+		attempts                          int32
+		version                           int64
+		createdAt                         sql.NullTime
 	)
-	err := s.db.QueryRowContext(ctx, `SELECT order_no, state, attempts, version, created_at, last_error
+	err := s.db.QueryRowContext(ctx, `SELECT order_no, state, attempts, version, created_at, last_error, dtm_gid
 		FROM payment_settlement_tasks WHERE payment_no = ?`, paymentNo).
-		Scan(&orderNo, &state, &attempts, &version, &createdAt, &lastError)
+		Scan(&orderNo, &state, &attempts, &version, &createdAt, &lastError, &dtmGID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("settlement task not found")
 	}
@@ -80,7 +96,7 @@ func (s *Service) loadSettlementTask(ctx context.Context, paymentNo string) (*pb
 	}
 	out := &pb.SettlementTask{
 		PaymentNo: paymentNo, OrderNo: orderNo, State: state, Attempts: attempts,
-		Version: version, LastError: lastError,
+		Version: version, LastError: lastError, DtmGid: dtmGID,
 	}
 	if createdAt.Valid {
 		out.CreatedAtUnix = createdAt.Time.Unix()

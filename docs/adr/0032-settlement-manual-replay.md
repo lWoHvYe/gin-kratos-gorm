@@ -42,7 +42,7 @@ SQL，缺少 CAS、审计与并发保护。因此需要一条受控、可审计�
 | 状态/字段 | 唯一写入方 | 允许迁移 | 终态 |
 |---|---|---|---|
 | `payment_settlement_tasks.state` | Payment | `PENDING → PROCESSING`（claim）、`PROCESSING → DONE/FAILED_PERMANENT/PENDING`（finish/release）、`FAILED_PERMANENT → PENDING`（人工 replay） | `DONE`、`FAILED_PERMANENT` |
-| `attempts` | Payment | claim +1；release +1；replay 置 0 | — |
+| `attempts` | Payment | claim 不变；release +1；replay 置 0 | — |
 | `version` | Payment | 每次 CAS 写 +1 | — |
 | `lease_owner/lease_until` | Payment | claim 设置；finish/release 清空；replay 清空 | — |
 

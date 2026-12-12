@@ -7804,6 +7804,7 @@ type SettlementTask struct {
 	Version       int64                  `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
 	CreatedAtUnix int64                  `protobuf:"varint,6,opt,name=created_at_unix,json=createdAtUnix,proto3" json:"created_at_unix,omitempty"`
 	LastError     string                 `protobuf:"bytes,7,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
+	DtmGid        string                 `protobuf:"bytes,8,opt,name=dtm_gid,json=dtmGid,proto3" json:"dtm_gid,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7887,6 +7888,13 @@ func (x *SettlementTask) GetLastError() string {
 	return ""
 }
 
+func (x *SettlementTask) GetDtmGid() string {
+	if x != nil {
+		return x.DtmGid
+	}
+	return ""
+}
+
 type ReplaySettlementTaskRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	PaymentNo       string                 `protobuf:"bytes,1,opt,name=payment_no,json=paymentNo,proto3" json:"payment_no,omitempty"`
@@ -7894,6 +7902,7 @@ type ReplaySettlementTaskRequest struct {
 	Operator        string                 `protobuf:"bytes,3,opt,name=operator,proto3" json:"operator,omitempty"`
 	Reason          string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	Ticket          string                 `protobuf:"bytes,5,opt,name=ticket,proto3" json:"ticket,omitempty"`
+	RequestId       string                 `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -7959,6 +7968,13 @@ func (x *ReplaySettlementTaskRequest) GetReason() string {
 func (x *ReplaySettlementTaskRequest) GetTicket() string {
 	if x != nil {
 		return x.Ticket
+	}
+	return ""
+}
+
+func (x *ReplaySettlementTaskRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
 	}
 	return ""
 }
@@ -18445,7 +18461,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\ato_unix\x18\a \x01(\x03R\x06toUnix\"9\n" +
 	"\x18GetSettlementTaskRequest\x12\x1d\n" +
 	"\n" +
-	"payment_no\x18\x01 \x01(\tR\tpaymentNo\"\xdd\x01\n" +
+	"payment_no\x18\x01 \x01(\tR\tpaymentNo\"\xf6\x01\n" +
 	"\x0eSettlementTask\x12\x1d\n" +
 	"\n" +
 	"payment_no\x18\x01 \x01(\tR\tpaymentNo\x12\x19\n" +
@@ -18455,14 +18471,17 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\aversion\x18\x05 \x01(\x03R\aversion\x12&\n" +
 	"\x0fcreated_at_unix\x18\x06 \x01(\x03R\rcreatedAtUnix\x12\x1d\n" +
 	"\n" +
-	"last_error\x18\a \x01(\tR\tlastError\"\xb3\x01\n" +
+	"last_error\x18\a \x01(\tR\tlastError\x12\x17\n" +
+	"\adtm_gid\x18\b \x01(\tR\x06dtmGid\"\xd2\x01\n" +
 	"\x1bReplaySettlementTaskRequest\x12\x1d\n" +
 	"\n" +
 	"payment_no\x18\x01 \x01(\tR\tpaymentNo\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12\x1a\n" +
 	"\boperator\x18\x03 \x01(\tR\boperator\x12\x16\n" +
 	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x16\n" +
-	"\x06ticket\x18\x05 \x01(\tR\x06ticket\"\xec\x02\n" +
+	"\x06ticket\x18\x05 \x01(\tR\x06ticket\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x06 \x01(\tR\trequestId\"\xec\x02\n" +
 	"\x06Intent\x12\x1d\n" +
 	"\n" +
 	"payment_no\x18\x01 \x01(\tR\tpaymentNo\x12\x19\n" +

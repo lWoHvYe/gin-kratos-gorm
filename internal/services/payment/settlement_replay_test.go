@@ -114,3 +114,59 @@ func TestCallbackAndWorkerCannotOverrideReplay(t *testing.T) {
 		t.Fatalf("stale worker overrode task: %+v", got)
 	}
 }
+
+func TestReplaySettlementTaskStateAndTCCGuards(t *testing.T) {
+	svc, insert := settlementReplayService(t)
+	ctx := context.Background()
+	insert(settlementDone, 2)
+	if _, err := svc.ReplaySettlementTask(ctx, &pb.ReplaySettlementTaskRequest{
+		PaymentNo: "PAY-REPLAY", ExpectedVersion: 2, Operator: "admin:7", Reason: "x", Ticket: "T",
+	}); !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("done replay err = %v", err)
+	}
+	if _, err := svc.db.Exec(`UPDATE payment_settlement_tasks SET state=?, dtm_gid='', version=3 WHERE payment_no='PAY-REPLAY'`, settlementProcessing); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ReplaySettlementTask(ctx, &pb.ReplaySettlementTaskRequest{
+		PaymentNo: "PAY-REPLAY", ExpectedVersion: 3, Operator: "admin:7", Reason: "x", Ticket: "T",
+	}); !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("processing replay err = %v, want CONFLICT", err)
+	}
+	if _, err := svc.db.Exec(`UPDATE payment_settlement_tasks SET state=?, dtm_gid='payment-confirm:PAY-REPLAY', version=4 WHERE payment_no='PAY-REPLAY'`, settlementFailed); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ReplaySettlementTask(ctx, &pb.ReplaySettlementTaskRequest{
+		PaymentNo: "PAY-REPLAY", ExpectedVersion: 4, Operator: "admin:7", Reason: "x", Ticket: "T",
+	}); !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("tcc replay err = %v, want CONFLICT", err)
+	}
+}
+
+func TestReplaySettlementTaskConcurrent(t *testing.T) {
+	svc, insert := settlementReplayService(t)
+	ctx := context.Background()
+	insert(settlementFailed, 3)
+	results := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		go func() {
+			_, err := svc.ReplaySettlementTask(ctx, &pb.ReplaySettlementTaskRequest{
+				PaymentNo: "PAY-REPLAY", ExpectedVersion: 3, Operator: "admin:7", Reason: "x", Ticket: "T",
+			})
+			results <- err
+		}()
+	}
+	var ok, conflict int
+	for i := 0; i < 2; i++ {
+		switch err := <-results; {
+		case err == nil:
+			ok++
+		case apperr.IsCode(err, apperr.CodeConflict):
+			conflict++
+		default:
+			t.Fatalf("unexpected err = %v", err)
+		}
+	}
+	if ok != 1 || conflict != 1 {
+		t.Fatalf("ok=%d conflict=%d, want 1/1", ok, conflict)
+	}
+}

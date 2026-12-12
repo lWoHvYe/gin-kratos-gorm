@@ -8,6 +8,12 @@
 | 影响 | AGENTS v6.6.0、review-task v3.5.2（任务书格式移入 §0）、`docs/guides/README.md`、`change-flow.md`、`delivery-contract.md` |
 | owner | lead；人类批准 |
 
+## 人类批准
+
+- 2026-12-12 人类批准 **GOV-SDD-03** direct landing（“可以，同时参考主流社区经验”）；当前 head 文本合入。
+- 人类确认 N2：宪法 §IV.21“细则见 AGENTS §8”经 §8 指向 `delivery-contract.md`/`change-flow.md` 的两跳授权可接受。
+- N7（UAT 镜像刷新文档）作为独立 runbook follow-up；N5/N6/N3 后续小修。
+
 ## 目标
 
 AGENTS 同时充当“索引”和“手册”，70/70 行仍缺 build/deploy/UAT 引用。按社区经验（AGENTS.md 应短、精确、可执行；Spec/Plan/Tasks 分层；细节按需加载），把 AGENTS 改为路由器：

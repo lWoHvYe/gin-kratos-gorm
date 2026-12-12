@@ -48,6 +48,11 @@ async function resolveDispute(row: Shipment, resolution: 'RESOLVED_UPHELD' | 'RE
             <span v-else>—</span>
           </template>
         </el-table-column>
+        <el-table-column label="争议截止" width="180">
+          <template #default="{ row }">
+            {{ row.dispute_deadline_at_unix ? new Date(row.dispute_deadline_at_unix * 1000).toLocaleString() : '—' }}
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="170">
           <template #default="{ row }">
             <template v-if="row.dispute_status === 'OPEN'">

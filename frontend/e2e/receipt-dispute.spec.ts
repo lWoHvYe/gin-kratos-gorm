@@ -74,6 +74,7 @@ test('C-end opens a dispute, admin resolves it, and the outcome keeps the receip
   await page.reload()
   await expect(page.locator('.group').filter({ hasText: groupNo }).first().getByText(/争议成立/)).toBeVisible()
   await expect(page.locator('.group').filter({ hasText: groupNo }).first().getByText('已签收')).toHaveCount(0)
+  await expect(page.locator('.group').filter({ hasText: groupNo }).first().getByRole('button', { name: '未收到？提交争议' })).toHaveCount(0)
 
   // Window outside 24h is a 422 at the API.
   const late = await request.post(`${gateway}/orders/${windowOrderNo}/receipt-disputes`, {

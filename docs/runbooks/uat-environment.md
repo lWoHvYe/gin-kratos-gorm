@@ -62,8 +62,14 @@ BASE_URL=http://127.0.0.1:18090 ADMIN_URL=http://127.0.0.1:18091 \
 Build only the services you changed (the Dockerfile selects the binary):
 
 ```bash
-docker build --build-arg SERVICE=order -t mall/order:dev .
-docker build --build-arg SERVICE=inventory -t mall/inventory:dev .
+docker build --platform linux/amd64 \
+  --build-arg SERVICE=order \
+  --build-arg GOPROXY="$(go env GOPROXY)" \
+  -t mall/order:dev .
+docker build --platform linux/amd64 \
+  --build-arg SERVICE=inventory \
+  --build-arg GOPROXY="$(go env GOPROXY)" \
+  -t mall/inventory:dev .
 ```
 
 Canonical import to the k3s node (requires SSH key for `root@10.211.55.29`):
@@ -77,7 +83,11 @@ docker save mall/order:dev | ssh root@10.211.55.29 \
 ```
 
 If SSH to the node is unavailable, import through a short-lived privileged pod
-with the host root mounted (same mechanism used for local UAT validation):
+with the host root mounted (same mechanism used for local UAT validation).
+**UAT only; never do this on a shared/production cluster.** The loader image
+must already exist on the node (use the currently deployed `mall/order:dev`,
+and check `kubectl get pod -n mall-uat -l app.kubernetes.io/name=order`); on a
+fresh cluster without that image, use the SSH/`make k8s-import` path.
 
 ```bash
 kubectl apply -f - <<'YAML'
@@ -89,6 +99,7 @@ spec:
   containers:
     - name: loader
       image: mall/order:dev
+      imagePullPolicy: IfNotPresent
       command: ["/bin/sh", "-c", "sleep 3600"]
       securityContext: { privileged: true, runAsUser: 0 }
       volumeMounts: [{ name: host, mountPath: /host }]
@@ -97,9 +108,10 @@ spec:
       hostPath: { path: / }
 YAML
 docker save -o /tmp/order.tar mall/order:dev
+kubectl wait --for=condition=Ready pod/image-loader --timeout=60s
 kubectl cp /tmp/order.tar default/image-loader:/tmp/order.tar
 kubectl exec -n default image-loader -- sh -c '
-  CTR=$(find /host/home/k3s/data -maxdepth 3 -path "*/bin/ctr" | head -1)
+  CTR=$(find /host/home/k3s/data -maxdepth 3 -path "*/bin/ctr" | sort -V | tail -1)
   $CTR -a /host/run/k3s/containerd/containerd.sock -n k8s.io images import /tmp/order.tar'
 kubectl delete pod image-loader -n default
 ```

@@ -350,7 +350,11 @@ func (s *Service) Callback(ctx context.Context, req *pb.CallbackRequest) (*pb.Ca
 		// A FAILED_PERMANENT task is the manual replay gate; a late callback
 		// must not drive TCC/PAID behind the operator's back.
 		var taskState string
-		if err := s.db.QueryRowContext(ctx, `SELECT state FROM payment_settlement_tasks WHERE payment_no = ?`, in.PaymentNo).Scan(&taskState); err == nil && taskState == settlementFailed {
+		stateErr := s.db.QueryRowContext(ctx, `SELECT state FROM payment_settlement_tasks WHERE payment_no = ?`, in.PaymentNo).Scan(&taskState)
+		if stateErr != nil && !errors.Is(stateErr, sql.ErrNoRows) {
+			return nil, apperr.Internal("check settlement task state", stateErr)
+		}
+		if stateErr == nil && taskState == settlementFailed {
 			s.log.Warn("callback skipped FAILED_PERMANENT settlement task; manual replay required", "payment_no", in.PaymentNo)
 			return &pb.CallbackReply{Ok: true}, nil
 		}

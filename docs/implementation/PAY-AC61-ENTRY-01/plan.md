@@ -24,7 +24,7 @@
 ## Scope / 非目标
 
 - 做：上述 1–6；ADR-0032；Payment RPC + Admin route + worker CAS。
-- 不做：其他 AC-61 触发（permit conflict/reservation release）的独立入口；**TCC settlement replay（`dtm_gid != ''` 一律 409，另立）**；Admin UI 按钮（API+runbook）；新表/迁移；自动重试/自动退款；`cmd/refund-ops` 改造。
+- 不做：其他 AC-61 触发（permit conflict/reservation release）的独立入口；**TCC settlement replay（`dtm_gid != ''` 一律 409，另立）**；迁移 0014 标记的 `legacy-unknown` 历史失败任务；Admin UI 按钮（API+runbook）；新表/迁移；自动重试/自动退款；`cmd/refund-ops` 改造。
 - 残余（记录）：capture-time 用户文案、permit conflict/reservation release 入口、**退款任务永久失败（refund_id/after_sale_no/batch_id）**、REVIEW_REQUIRED abandoned 双计、AfterSales task 日切、非生效 `FAILED`；这些不并入本片，AC-61 保持 `有引用`。
 
 ## baseline_impact / stop_conditions / AC→check
@@ -38,3 +38,4 @@
 
 - ADR-0032 人类批准；契约 B 通过。
 - 测试需 `TEST_MYSQL_DSN`；worker 默认关闭，replay 后需 operator 确认开启。
+- 迁移 0014 标记历史 FAILED_PERMANENT 空 gid 行；这些任务不自动 replay。

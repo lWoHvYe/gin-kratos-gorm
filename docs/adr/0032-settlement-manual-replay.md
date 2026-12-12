@@ -86,7 +86,7 @@ SQL，缺少 CAS、审计与并发保护。因此需要一条受控、可审计�
 
 ## 假设与不确定性
 
-- **已 scope-out**：TCC `payment-confirm:<payment_no>` 的 replay 安全性不在本批；TCC 任务被 409 拒绝，另立 change。
+- **已 scope-out**：TCC `payment-confirm:<payment_no>` 的 replay 安全性不在本批；TCC 任务与迁移标记的 `legacy-unknown` 历史失败任务被 409 拒绝，另立 change。
 - **假设**：Payment gRPC 只在内网/服务网格内可达；Payment 不实现角色认证，Admin BFF 是唯一入口。
 - **假设**：worker 默认关闭；operator 必须先开启 worker，否则 replay 只复位不执行。
 - **假设**：Admin GET 读接口只读、无写；operator 用它取得 `expected_version`；无 UI 时用 curl/runbook。
@@ -99,7 +99,7 @@ SQL，缺少 CAS、审计与并发保护。因此需要一条受控、可审计�
 ## 兼容/回滚
 
 - proto 只增 RPC/消息；旧客户端不受影响；OpenAPI/TS 同步。
-- 无 migration、无新表；回滚删除 Admin 路由/RPC 或停用 worker；已复位任务保持 PENDING，
+- 新增 migration 0014（仅标记历史 FAILED_PERMANENT 行，不改状态/金额）；回滚删除 Admin 路由/RPC 或停用 worker；已复位任务保持 PENDING，
   自动路径不受影响；不删除任务/订单/退款记录。
 - 数据/配置不会回滚：operator 的 reason/ticket 留在日志/`last_error`；不重建历史。
 

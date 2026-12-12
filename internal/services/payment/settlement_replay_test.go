@@ -140,6 +140,14 @@ func TestReplaySettlementTaskStateAndTCCGuards(t *testing.T) {
 	}); !apperr.IsCode(err, apperr.CodeConflict) {
 		t.Fatalf("tcc replay err = %v, want CONFLICT", err)
 	}
+	if _, err := svc.db.Exec(`UPDATE payment_settlement_tasks SET state=?, dtm_gid='legacy-unknown', version=5 WHERE payment_no='PAY-REPLAY'`, settlementFailed); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ReplaySettlementTask(ctx, &pb.ReplaySettlementTaskRequest{
+		PaymentNo: "PAY-REPLAY", ExpectedVersion: 5, Operator: "admin:7", Reason: "x", Ticket: "T",
+	}); !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("legacy replay err = %v, want CONFLICT", err)
+	}
 }
 
 func TestReplaySettlementTaskConcurrent(t *testing.T) {

@@ -80,6 +80,19 @@ func TestOpenReceiptDisputeOwnershipAndWindow(t *testing.T) {
 			body:       []byte(`{"shipment_no":"SHP-1","reason":"not received"}`),
 			wantStatus: 422,
 		},
+		{
+			name:       "no delivery evidence",
+			shipment:   &pb.Shipment{ShipmentNo: "SHP-1", OrderNo: "ORD-1"},
+			openErr:    apperr.Failed("shipment has no delivery evidence"),
+			body:       []byte(`{"shipment_no":"SHP-1","reason":"not received"}`),
+			wantStatus: 422,
+		},
+		{
+			name:       "duplicate open is idempotent",
+			shipment:   &pb.Shipment{ShipmentNo: "SHP-1", OrderNo: "ORD-1"},
+			body:       []byte(`{"shipment_no":"SHP-1","reason":"not received"}`),
+			wantStatus: 200,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -130,7 +130,9 @@ fulfillment groups and rewrites dedicated shipments for the AC-22 suite:
 - `DISPUTE_WINDOW_ORDER_NO` / `DISPUTE_WINDOW_SHIPMENT_NO`: DELIVERED 25h ago
   (open must be 422);
 - `DISPUTE_POST_RECEIPT_ORDER_NO` / `DISPUTE_POST_RECEIPT_SHIPMENT_NO`:
-  `AUTO_T7` receipt CONFIRMED (post-receipt UPHELD trace).
+  `AUTO_T7` receipt CONFIRMED (post-receipt UPHELD trace);
+- `DISPUTE_REJECTED_ORDER_NO` / `DISPUTE_REJECTED_SHIPMENT_NO`: REJECTED branch;
+- `DISPUTE_ADMIN_ORDER_NO` / `DISPUTE_ADMIN_SHIPMENT_NO`: Admin UI resolve.
 
 It clears old disputes/receipts on those shipments, so it is rerunnable:
 

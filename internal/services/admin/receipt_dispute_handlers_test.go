@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/auth"
 
 	"github.com/gin-gonic/gin"
@@ -46,5 +47,36 @@ func TestResolveReceiptDisputeDerivesOperator(t *testing.T) {
 	}
 	if f.req.GetOperator() != "admin:7" || f.req.GetDisputeId() != 42 {
 		t.Fatalf("resolve request = %+v", f.req)
+	}
+}
+
+func TestResolveReceiptDisputeErrors(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cases := []struct {
+		name       string
+		err        error
+		wantStatus int
+	}{
+		{"invalid resolution", apperr.Invalid("resolution must be RESOLVED_UPHELD or RESOLVED_REJECTED"), http.StatusBadRequest},
+		{"missing reason", apperr.Invalid("resolution reason and operator are required"), http.StatusBadRequest},
+		{"already resolved", apperr.Failed("dispute is already resolved"), http.StatusUnprocessableEntity},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeResolveFulfillment{err: tc.err}
+			h := &handlers{clients: &Clients{Fulfillment: f}}
+			body := bytes.NewBufferString(`{"resolution":"RESOLVED_UPHELD","reason":"x"}`)
+			req := httptest.NewRequest(http.MethodPost, "/api/admin/v1/receipt-disputes/42/resolve", body)
+			req.Header.Set("Content-Type", "application/json")
+			req = req.WithContext(auth.WithClaims(req.Context(), &auth.Claims{UserID: 7}))
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request = req
+			c.Params = gin.Params{{Key: "id", Value: "42"}}
+			h.resolveReceiptDispute(c)
+			if w.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d; body=%s", w.Code, tc.wantStatus, w.Body.String())
+			}
+		})
 	}
 }

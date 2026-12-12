@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"gin-kratos-gorm/internal/platform/auth"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -71,5 +73,30 @@ func TestMaxPageRejectsDeepPages(t *testing.T) {
 		if rec.Code != tc.want {
 			t.Fatalf("page %q -> %d, want %d", tc.page, rec.Code, tc.want)
 		}
+	}
+}
+
+func TestRequireRoleRejectsNonAdmin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cases := []struct {
+		role string
+		want int
+	}{
+		{"user", http.StatusForbidden},
+		{"admin", http.StatusOK},
+	}
+	for _, tc := range cases {
+		t.Run(tc.role, func(t *testing.T) {
+			engine := gin.New()
+			engine.Use(RequireRole("admin"))
+			engine.GET("/x", func(c *gin.Context) { c.Status(http.StatusOK) })
+			req := httptest.NewRequest(http.MethodGet, "/x", nil)
+			req = req.WithContext(auth.WithClaims(req.Context(), &auth.Claims{UserID: 7, Roles: []string{tc.role}}))
+			rec := httptest.NewRecorder()
+			engine.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("role %s -> %d, want %d", tc.role, rec.Code, tc.want)
+			}
+		})
 	}
 }

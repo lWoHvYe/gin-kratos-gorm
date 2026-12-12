@@ -580,3 +580,56 @@ func TestAC59ReceiptBeforeShipmentRejected(t *testing.T) {
 		t.Fatalf("receipt rows = %d, want 0", receipts)
 	}
 }
+
+// AC-22: the open path is idempotent for an OPEN dispute, rejects a shipment
+// without delivery/receipt evidence, and the resolve path validates its input
+// and refuses a second resolution.
+func TestAC22ReceiptDisputeOpenAndResolveErrors(t *testing.T) {
+	db := fulfillmentTestDB(t)
+	svc := deliveryService(db, &fakePermitOrder{order: &pb.Order{OrderNo: "ORD-22", UserId: 9}},
+		Options{DeliveryAutoConfirmEnabled: true})
+	ctx := context.Background()
+	seedDeliveryShipment(t, db, "SHIP-22", "ORD-22", statusShipped, trackShipped)
+
+	if _, err := svc.OpenReceiptDispute(ctx, &pb.OpenReceiptDisputeRequest{
+		ShipmentNo: "SHIP-22", UserId: 9, Reason: "not received",
+	}); !apperr.IsCode(err, apperr.CodeFailedPrecondition) {
+		t.Fatalf("no evidence open err = %v, want FAILED_PRECONDITION", err)
+	}
+	if _, err := db.Exec(`UPDATE shipments SET delivered_at = NOW(3), delivery_source = 'CARRIER_DELIVERED'
+		WHERE shipment_no = 'SHIP-22'`); err != nil {
+		t.Fatal(err)
+	}
+	first, err := svc.OpenReceiptDispute(ctx, &pb.OpenReceiptDisputeRequest{
+		ShipmentNo: "SHIP-22", UserId: 9, Reason: "not received",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := svc.OpenReceiptDispute(ctx, &pb.OpenReceiptDisputeRequest{
+		ShipmentNo: "SHIP-22", UserId: 9, Reason: "still not received",
+	})
+	if err != nil || again.GetId() != first.GetId() {
+		t.Fatalf("duplicate open = %+v / %v, want same id %d", again, err, first.GetId())
+	}
+	if _, err := svc.ResolveReceiptDispute(ctx, &pb.ResolveReceiptDisputeRequest{
+		DisputeId: first.GetId(), Resolution: "NOPE", Reason: "x", Operator: "admin:1",
+	}); !apperr.IsCode(err, apperr.CodeInvalidArgument) {
+		t.Fatalf("invalid resolution err = %v", err)
+	}
+	if _, err := svc.ResolveReceiptDispute(ctx, &pb.ResolveReceiptDisputeRequest{
+		DisputeId: first.GetId(), Resolution: disputeUpheld, Reason: "", Operator: "admin:1",
+	}); !apperr.IsCode(err, apperr.CodeInvalidArgument) {
+		t.Fatalf("missing reason err = %v", err)
+	}
+	if _, err := svc.ResolveReceiptDispute(ctx, &pb.ResolveReceiptDisputeRequest{
+		DisputeId: first.GetId(), Resolution: disputeUpheld, Reason: "ok", Operator: "admin:1",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ResolveReceiptDispute(ctx, &pb.ResolveReceiptDisputeRequest{
+		DisputeId: first.GetId(), Resolution: disputeUpheld, Reason: "again", Operator: "admin:1",
+	}); !apperr.IsCode(err, apperr.CodeFailedPrecondition) {
+		t.Fatalf("duplicate resolve err = %v", err)
+	}
+}

@@ -6,6 +6,8 @@
 #   - DISPUTE_ORDER_NO:            DELIVERED (carrier), no receipt, in window
 #   - DISPUTE_WINDOW_ORDER_NO:     DELIVERED 25h ago, no receipt (open must 422)
 #   - DISPUTE_POST_RECEIPT_ORDER_NO: receipt CONFIRMED (AUTO_T7), in window
+#   - DISPUTE_REJECTED_ORDER_NO:   DELIVERED, in window (REJECTED branch)
+#   - DISPUTE_ADMIN_ORDER_NO:      DELIVERED, in window (Admin UI resolve)
 # Old disputes/receipts on these shipments are removed first, so reruns are safe.
 set -euo pipefail
 
@@ -43,13 +45,16 @@ pick_shipment() {
 IFS=$'\t' read -r SHIP_IN ORDER_IN <<<"$(pick_shipment)"
 IFS=$'\t' read -r SHIP_WIN ORDER_WIN <<<"$(pick_shipment "'$SHIP_IN'")"
 IFS=$'\t' read -r SHIP_POST ORDER_POST <<<"$(pick_shipment "'$SHIP_IN','$SHIP_WIN'")"
-for pair in "$SHIP_IN:$ORDER_IN" "$SHIP_WIN:$ORDER_WIN" "$SHIP_POST:$ORDER_POST"; do
+IFS=$'\t' read -r SHIP_REJ ORDER_REJ <<<"$(pick_shipment "'$SHIP_IN','$SHIP_WIN','$SHIP_POST'")"
+IFS=$'\t' read -r SHIP_ADMIN ORDER_ADMIN <<<"$(pick_shipment "'$SHIP_IN','$SHIP_WIN','$SHIP_POST','$SHIP_REJ'")"
+for pair in "$SHIP_IN:$ORDER_IN" "$SHIP_WIN:$ORDER_WIN" "$SHIP_POST:$ORDER_POST" \
+  "$SHIP_REJ:$ORDER_REJ" "$SHIP_ADMIN:$ORDER_ADMIN"; do
   [ -n "${pair%%:*}" ] && [ -n "${pair##*:}" ] || {
     echo "not enough demo orders/shipments with fulfillment groups" >&2; exit 2
   }
 done
 
-for ship in "$SHIP_IN" "$SHIP_WIN" "$SHIP_POST"; do
+for ship in "$SHIP_IN" "$SHIP_WIN" "$SHIP_POST" "$SHIP_REJ" "$SHIP_ADMIN"; do
   sql "DELETE FROM mall_fulfillment.delivery_disputes WHERE shipment_no='$ship';
        DELETE FROM mall_fulfillment.shipment_receipts WHERE shipment_no='$ship';"
 done
@@ -68,6 +73,15 @@ sql "UPDATE mall_fulfillment.shipments
       version=version+1
   WHERE shipment_no='$SHIP_WIN';"
 
+# REJECTED and Admin-UI fixtures: in-window carrier delivery, no receipt.
+for ship in "$SHIP_REJ" "$SHIP_ADMIN"; do
+  sql "UPDATE mall_fulfillment.shipments
+    SET status='SHIPPED', track_status='DELIVERED',
+        delivered_at=NOW(3)-INTERVAL 1 HOUR, delivery_source='CARRIER_DELIVERED',
+        version=version+1
+    WHERE shipment_no='$ship';"
+done
+
 # Post-receipt (AUTO_T7) case, still inside the 15-day post-receipt window.
 sql "UPDATE mall_fulfillment.shipments
   SET status='RECEIVED', track_status='DELIVERED',
@@ -84,5 +98,9 @@ DISPUTE_WINDOW_ORDER_NO=$ORDER_WIN
 DISPUTE_WINDOW_SHIPMENT_NO=$SHIP_WIN
 DISPUTE_POST_RECEIPT_ORDER_NO=$ORDER_POST
 DISPUTE_POST_RECEIPT_SHIPMENT_NO=$SHIP_POST
+DISPUTE_REJECTED_ORDER_NO=$ORDER_REJ
+DISPUTE_REJECTED_SHIPMENT_NO=$SHIP_REJ
+DISPUTE_ADMIN_ORDER_NO=$ORDER_ADMIN
+DISPUTE_ADMIN_SHIPMENT_NO=$SHIP_ADMIN
 ENV
 cat "$OUT"

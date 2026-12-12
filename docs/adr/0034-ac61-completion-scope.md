@@ -12,6 +12,21 @@
 - 不再单独送契约 B；代码 B `reviewer-ac61-tcc-replay-01` SCOPED-PASS（2026-12-12）。
 - 该记录不改变 AC-61 状态；TCC batch/capture/AC-72/legacy 仍是残余。
 
+## AC-61 waiver（人类 2026-12-12）
+
+人类接受 AC-61 以普通路径 + TCC `payment_no` 为已验证范围；以下残余由 waiver 覆盖：
+
+| 残余 | 替代路径 | owner / expiry |
+|---|---|---|
+| TCC batch-only `batch_id` 同任务 replay | AC-62 `RELEASE` + 新 `refund_id`；ops 授权/审计，不自动重试 | payments/ops，2026-12-31 |
+| capture-time 文案 / 30m 精确时间 | 继续 `order.created_at` 近似；文案不声称已支付 | payments，2026-12-31 |
+| legacy `payment_no` 409 | ops 人工核对/新退款单 | payments/ops，2026-12-31 |
+| REVIEW abandoned 双计 | 日切告警接受噪声，owner 后续校准 | ops，2026-12-31 |
+| 完整 Admin→Payment→worker→DTM production E2E | UAT direct DTM + worker 新 gid 单测；Release 前 UAT 再跑一次 | payments，2026-12-31 |
+
+**不 waiver**：AC-72 告警投递/值班、AC-72 用户入口、AC-27/27A、Release record。它们仍是独立 Release gate。
+AC-61 的 `已验证` 只能由 reviewer 写，且必须记录本 waiver；不把 AC-72 当作 AC-61 已验证。
+
 ## 背景
 
 AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`payment_no` direct settlement replay、ordinary refund task `REPLAY`（真实 Order→AfterSales E2E）、permit/release 走 `refund-ops RELEASE`、review 后端队列、日切方程。

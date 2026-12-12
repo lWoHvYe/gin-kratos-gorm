@@ -123,3 +123,18 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: A receipt dispute is past its 3-business-day SLA
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_payment_captured_unsettled'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MallPaymentCapturedUnsettled
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: MallPaymentCapturedUnsettled
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: Captured payments have been unsettled for more than 30 minutes

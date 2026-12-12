@@ -108,6 +108,13 @@ var (
 		Help: "OPEN receipt disputes past their 3-business-day deadline.",
 	})
 
+	// PaymentCapturedUnsettled is AC-61: captured payments whose settlement
+	// task has been PENDING/PROCESSING for at least 30 minutes.
+	PaymentCapturedUnsettled = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "mall_payment_captured_unsettled",
+		Help: "Captured payments unsettled for more than 30 minutes.",
+	})
+
 	// RefundCaseBacklog/Oldest expose the unified refund case worker queue.
 	RefundCaseBacklog = prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "mall_refund_case_backlog",
@@ -351,6 +358,7 @@ func init() {
 		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,
 		RefundReviewBacklog, RefundReviewOldestSeconds, RefundReviewUnclaimedOldestSeconds,
 		ReceiptDisputeOverdue,
+		PaymentCapturedUnsettled,
 		RefundCommitmentReleaseRejected,
 		OrderAC27AConsumedWithoutValidPRE,
 		OrderAC27ALateShipmentReopened,

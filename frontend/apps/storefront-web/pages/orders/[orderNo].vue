@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isPaymentPending, pollOrderUntilPaymentSettled } from '~/utils/payment-status'
+import { isPaymentPending, isPaymentPendingLong, pollOrderUntilPaymentSettled } from '~/utils/payment-status'
 
 interface Item { sku_id: number; name: string; price_cent: number; quantity: number; discount_cent: number; warehouse_id?: number; group_no?: string }
 interface FulfillmentGroup { group_no: string; warehouse_id: number; freight_cent: number; status: string; refund_state?: string }
@@ -14,6 +14,9 @@ const message = ref('')
 const paymentSyncing = ref(false)
 const paymentTimedOut = ref(false)
 const paymentPollRequested = computed(() => route.query.pay === '1')
+// AC-61 only promises the exact "payment processing" copy after 30 minutes.
+// created_at is a conservative lower bound until a capture timestamp is exposed.
+const paymentPendingLong = computed(() => isPaymentPendingLong(order.value?.created_at_unix))
 const paymentPollAbort = new AbortController()
 onBeforeUnmount(() => paymentPollAbort.abort())
 
@@ -163,7 +166,10 @@ function formatUnix(unix?: number): string {
       <div class="order-head"><span class="mono">{{ order.order_no }}</span><van-tag type="primary">{{ order.status }}</van-tag><van-tag v-if="order.shipment_status" type="success">{{ order.shipment_status }}</van-tag></div>
       <div class="muted">{{ new Date(order.created_at_unix * 1000).toLocaleString() }}</div>
       <div v-if="paymentSyncing" class="notice">支付确认中，正在同步订单状态…</div>
-      <div v-else-if="paymentTimedOut && isPaymentPending(order.status)" class="notice">支付状态同步可能延迟；请稍后刷新页面确认。</div>
+      <div v-else-if="paymentTimedOut && isPaymentPending(order.status)" class="notice">
+        <template v-if="paymentPendingLong">支付处理中，已记录，无需重复支付；请稍后刷新页面确认。</template>
+        <template v-else>支付状态同步可能延迟；请稍后刷新页面确认。</template>
+      </div>
       <h3>商品</h3>
       <div v-for="item in order.items" :key="item.sku_id" class="line"><span>{{ item.name }} × {{ item.quantity }}</span><span>¥{{ (((item.price_cent ?? 0) * item.quantity - (item.discount_cent ?? 0)) / 100).toFixed(2) }}</span></div>
       <div class="totals">

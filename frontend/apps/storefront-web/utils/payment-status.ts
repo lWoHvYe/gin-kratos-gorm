@@ -12,6 +12,14 @@ export interface PaymentPollOptions {
 
 export const PAYMENT_POLL_INTERVAL_MS = 1200
 export const PAYMENT_POLL_TIMEOUT_MS = 15_000
+export const PAYMENT_LONG_PENDING_MS = 30 * 60 * 1000
+
+// AC-61: the exact "payment processing" copy is promised after 30 minutes.
+// created_at is a conservative lower bound until capture time is exposed.
+export function isPaymentPendingLong(createdAtUnix?: number, nowMs = Date.now()): boolean {
+  if (!createdAtUnix) return false
+  return nowMs - createdAtUnix * 1000 >= PAYMENT_LONG_PENDING_MS
+}
 
 export function isPaymentPending(status?: string): boolean {
   return status === 'PENDING_PAYMENT'

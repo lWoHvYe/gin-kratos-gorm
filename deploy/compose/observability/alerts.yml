@@ -109,3 +109,9 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: A receipt dispute is past its 3-business-day SLA
+      - alert: MallPaymentCapturedUnsettled
+        expr: mall_payment_captured_unsettled > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: Captured payments have been unsettled for more than 30 minutes

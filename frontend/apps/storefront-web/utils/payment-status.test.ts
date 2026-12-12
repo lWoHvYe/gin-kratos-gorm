@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPaymentPending, pollOrderUntilPaymentSettled } from './payment-status'
+import { isPaymentPending, isPaymentPendingLong, pollOrderUntilPaymentSettled } from './payment-status'
 
 describe('payment status polling', () => {
   it('recognises only PENDING_PAYMENT as pending', () => {
@@ -72,5 +72,17 @@ describe('payment status polling', () => {
     await expect(pollOrderUntilPaymentSettled(async () => {
       throw new Error('network')
     })).rejects.toThrow('network')
+  })
+})
+
+
+describe('isPaymentPendingLong', () => {
+  it('is false without a creation time and before 30 minutes', () => {
+    expect(isPaymentPendingLong(undefined)).toBe(false)
+    expect(isPaymentPendingLong(1000, 1000_000 + 29 * 60 * 1000)).toBe(false)
+  })
+  it('is true at and after 30 minutes', () => {
+    expect(isPaymentPendingLong(1000, 1000_000 + 30 * 60 * 1000)).toBe(true)
+    expect(isPaymentPendingLong(1000, 1000_000 + 31 * 60 * 1000)).toBe(true)
   })
 })

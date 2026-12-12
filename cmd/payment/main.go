@@ -34,6 +34,9 @@ func main() {
 	workers.Go(func(ctx context.Context) { payment.RunRefundConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger) })
 	workers.Go(func(ctx context.Context) { payment.RunReconciliation(ctx, bundle.DB, bundle.Logger) })
 	workers.Go(func(ctx context.Context) {
+		payment.RunCapturedUnsettledWorker(ctx, bundle.DB, bundle.Logger, time.Minute)
+	})
+	workers.Go(func(ctx context.Context) {
 		payment.RunRefundCaseUpdatedConsumer(ctx, bundle.MQ, bundle.Service, bundle.Logger)
 	})
 	workers.Go(func(ctx context.Context) {

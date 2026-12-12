@@ -59,7 +59,8 @@ BASE_URL=http://127.0.0.1:18090 ADMIN_URL=http://127.0.0.1:18091 \
 
 ## Refresh application images
 
-Build only the services you changed (the Dockerfile selects the binary):
+Build only the services you changed (the Dockerfile selects the binary).
+For the full set, use the canonical `make k8s-images IMAGE_REGISTRY=mall IMAGE_TAG=dev`.
 
 ```bash
 docker build --platform linux/amd64 \
@@ -86,8 +87,9 @@ If SSH to the node is unavailable, import through a short-lived privileged pod
 with the host root mounted (same mechanism used for local UAT validation).
 **UAT only; never do this on a shared/production cluster.** The loader image
 must already exist on the node (use the currently deployed `mall/order:dev`,
-and check `kubectl get pod -n mall-uat -l app.kubernetes.io/name=order`); on a
-fresh cluster without that image, use the SSH/`make k8s-import` path.
+and check `kubectl get pod -n mall-uat -l app.kubernetes.io/name=order`). This
+fallback cannot bootstrap a fresh cluster; on a fresh node use SSH +
+`make k8s-import`.
 
 ```bash
 kubectl apply -f - <<'YAML'
@@ -108,7 +110,7 @@ spec:
       hostPath: { path: / }
 YAML
 docker save -o /tmp/order.tar mall/order:dev
-kubectl wait --for=condition=Ready pod/image-loader --timeout=60s
+kubectl wait -n default --for=condition=Ready pod/image-loader --timeout=60s
 kubectl cp /tmp/order.tar default/image-loader:/tmp/order.tar
 kubectl exec -n default image-loader -- sh -c '
   CTR=$(find /host/home/k3s/data -maxdepth 3 -path "*/bin/ctr" | sort -V | tail -1)

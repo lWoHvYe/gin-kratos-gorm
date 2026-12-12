@@ -40,7 +40,8 @@ AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`paymen
 
 - 同一 gid：成功后 `current status 'succeed', cannot prepare`；abort 后 `current status 'failed', cannot prepare` → **旧 gid 不能重放**。
 - 新 gid：Try/Confirm 会再次执行；因此 replay 安全 = 分支幂等（Order `TccTryMarkPaid/TccConfirmMarkPaid`、Inventory `TccTryConfirm/TccConfirm`、Pricing）。
-- 本 spike 只证明 DTM gid 行为，未证明真实服务分支/部分 Confirm 窗口；生产前需 service-level idempotency 测试。
+- 本 spike 只证明 DTM gid 行为，未证明真实服务分支/部分 Confirm 窗口。
+- Service-level spike（`PAY-AC61-TCC-IDEM-01`）：Order 同 payment 二次 Confirm、Inventory 二次 Try/Confirm、Pricing 二次 Try/Confirm 在**已终态**下幂等；partial-confirm window（部分 SKU CONFIRMED/部分 HELD）与真实 DTM+服务 E2E 仍未证。
 
 ## 不变量
 

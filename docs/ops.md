@@ -1455,3 +1455,18 @@ retry, settle or refund automatically.
   `5_captured_unsettled` (payment) and `5_review_required_backlog`,
   `6_unfinished_refund_application` (order). A non-zero diff is a read-only
   finding; do not repair data in place.
+
+## AC-61 manual entry matrix
+
+| Key / condition | Entry | Current scope |
+|---|---|---|
+| `payment_no`, settlement `FAILED_PERMANENT` | `GET/POST /api/admin/v1/payments/settlement-tasks/{payment_no}[/replay]` | Post-rollout direct `MarkPaid` tasks only; TCC (`dtm_gid != ''`) and pre-rollout `legacy-unknown` rows return 409 and need ops review |
+| `refund_id` / `after_sale_no` / `batch_id`, refund task permanently failed | **No replay entry in this batch.** `refund-ops REARM` intentionally rejects `FAILED_PERMANENT` (`TestRefundOpsADR44NegativeMatrix`); use ops escalation / a new authorized refund case | AC-61 gap; do not edit the task row directly |
+| permit admission conflict / reservation release failure | `refund-ops request --action RELEASE` (only the AC-62/D-24 approved path) | Existing RefundOpsService; do not re-arm automatically |
+| `REVIEW_REQUIRED` | `refund-ops queue` / `claim` / `request --action REARM|ABANDON`; alerts from AC-72 backend | User-visible entry is `REVIEW-REQUIRED-ENTRY-01`; delivery/on-call is `REVIEW-REQUIRED-ALERTS-01` |
+| user-visible processing | payment pending ≥30m copy; refund `已选择退款，退款处理中` | Never show “已退款/已关闭/退款失败” for a review item |
+
+`refund-ops` is the Order RefundOpsService CLI; it never writes Payment/Order tables
+directly. `REARM` requires a new authorization and deliberately rejects
+`FAILED_PERMANENT`; a permanently failed refund task has no same-task replay in
+this batch and must go through ops escalation / a new authorized refund case.

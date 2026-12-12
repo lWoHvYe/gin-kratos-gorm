@@ -35,6 +35,9 @@ func TestRefundOpsReplayRealMigrations(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
+	if _, err := db.Exec(`DROP TABLE IF EXISTS refund_ops_task_commands`); err != nil {
+		t.Fatal(err)
+	}
 	for _, migration := range []string{"0015_refund_ops_commands.sql", "0017_refund_ops_replay.sql"} {
 		body, err := os.ReadFile(filepath.Join("..", "..", "..", "migrations", "aftersales", migration))
 		if err != nil {

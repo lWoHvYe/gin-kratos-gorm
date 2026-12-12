@@ -6,7 +6,7 @@
 
 | 场景 | 用法 |
 |---|---|
-| 行为/契约变更 | `specify → clarify（R3 高风险/未决必做；decisions 写 Spec/ADR）→ plan → tasks → implement` |
+| 行为/契约变更 | `specify → clarify（仅 R3 高风险必做；decisions 写 Spec/ADR）→ plan → tasks → implement` |
 | 已有 Spec 覆盖的实现 | 现有 Spec + 代码/测试；不重新 specify |
 | bugfix | 已批 Spec 覆盖且无契约主题 → 实现；否则契约变更 |
 | 探索/评估 | spike/assessment；不进入 implement |

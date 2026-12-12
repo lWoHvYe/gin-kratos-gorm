@@ -26,7 +26,7 @@
 | R0 文档/索引 | 直接改（无语义编辑=错字/纯链接/纯归档且不改权威：diff + 6a 客观项 + 人类抽查，不送 B；Spec/ADR/代码/迁移/脚本不得 R0/R1） | 0 |
 | R1 非行为引用/版本 | diff + 核对 | 1 |
 | R2 已批 Spec 的实现 | 现有 Spec + 一页 plan → 代码/测试/check refs | 1 |
-| R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → Clarify（高风险/未决）→ 人类确认 → 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2（契约/代码；code-only 可 1 代码） |
+| R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → Clarify（仅 R3 高风险）→ 人类确认 → 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2（契约/代码；code-only 可 1 代码） |
 | G0 原型（dormant） | 1–2 周、仅非生产；1 页 Spec/pitch + ADR-lite + demo + 一次 B + 人类 go/no-go | 1 |
 | G1 首个生产（dormant） | 补 Spec/AC/ADR + 高风险证据；契约 B + 代码 B | 2 |
 | G2 生产（dormant） | R0–R3 | 按层 |
@@ -35,7 +35,7 @@
 ### 2.1 R3
 
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
-2. Clarify（R3 高风险必做；未决=影响 AC/状态所有权/权限/资金/兼容/回滚且无默认：decisions/open_questions 写 Spec/ADR，人类确认后）→ 契约 B：AC、状态所有权、兼容/回滚、`clarify_decisions`；code-only 且不改这些不重复契约 B；否则必须。人类批准 Spec+ADR（一次，可含 Clarify）。
+2. Clarify（仅 R3 高风险必做；`clarify_decisions` 每条 question/decision/owner/status(open|closed)/approved_by/date，open 不得进契约 B；author 清、人类确认）→ 契约 B：AC、状态所有权、兼容/回滚、`clarify_decisions`；code-only 且不改这些不重复契约 B；否则必须。人类批准 Spec+ADR（一次，可含 Clarify）。
 3. plan/tasks：plan 含 `outcome/done_when/scope/verification/deadline/blockers/follow_ups`；tasks 每条 AC→check/依赖/红 seam/负例/退出条件。R3 高风险必须有 tasks，R2 一页 plan 可无；plan/tasks 不是独立 B 门。高风险另写 `baseline_impact/stop_conditions/AC→check`。
 4. 代码/测试/check refs；核心 seam 测试先写红再实现；高风险一行 evidence；代码 B 核对 outcome 是否在 diff；人类合入/Release，Release record 写 Spec/ADR。
 ### 2.2 轮次

@@ -116,7 +116,7 @@ func validateClaims(c Claims) error {
 	if c.OpID == "" || c.AuthorizationID == "" || c.RefundID == "" || c.Action == "" || c.Branch == "" {
 		return fmt.Errorf("%w: missing claim", ErrInvalidToken)
 	}
-	if c.Action != "REARM" && c.Action != "ABANDON" {
+	if c.Action != "REARM" && c.Action != "ABANDON" && c.Action != "REPLAY" {
 		return fmt.Errorf("%w: action", ErrInvalidToken)
 	}
 	if c.Branch != "APPLY" {

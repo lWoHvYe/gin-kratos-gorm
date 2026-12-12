@@ -3,7 +3,12 @@
 > 2026-12-12 v3.5.1（MINOR：Clarify/AC→task→check 映射；2.8/G0 dormant 保留）。人类 2026-12-12 指示；低于宪法 v7.1.0 与 AGENTS v6.5.1。
 ## 0. 任务书与输入
 
-- 任务书格式见 `AGENTS.md` §3；不在此重复。
+- 任务书格式：
+```text
+change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写"无">
+声称受影响的其他 Spec AC: <编号，没有写"无">; base: <sha>; head: <sha>; 阶段: Spec|代码; 风险层: R0|R1|R2|R3（作者声明；审查者可升级）
+```
+- 审查者先独立建模型/事实，再读作者材料；自述不是证据。
 - B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、outcome/done_when、Spec/ADR 及版本、`clarify_decisions`、受影响 AC/INV、base/head、diff、checks（命令/退出码/范围）、uncovered、human_decisions。A 的推理链、聊天记录、自评不入包。
 ## 1. 独立性
 

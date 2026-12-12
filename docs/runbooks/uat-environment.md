@@ -108,6 +108,14 @@ WEB_BASE_URL=http://uat.mall.local SHORTAGE_ORDER_NO=<order_no> \
 Without `SHORTAGE_ORDER_NO` the spec skips; the UAT job must set it (or fail),
 otherwise the D-01 browser path is not covered.
 
+### 48h default-refund fixture (AC-30)
+
+`scripts/seed-shortage-default-fixture.sh` rewrites one demo order's G1
+shortage case to `RESOLVED_REFUND` / `refund_state=NONE` (the 48h fail-safe
+default). The Go integration test owns the worker path; the browser spec
+`e2e/shortage-default.spec.ts` owns the C-end visibility. It outputs
+`SHORTAGE_DEFAULT_ORDER_NO`; the CI job reads `UAT_SHORTAGE_DEFAULT_ORDER_NO`.
+
 ### AUTO_T7 copy E2E (AC-37)
 
 Seed a `shipment_receipts` row with `source='AUTO_T7'` for a shipment whose

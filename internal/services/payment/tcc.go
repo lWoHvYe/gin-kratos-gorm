@@ -2,6 +2,7 @@ package payment
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -66,9 +67,11 @@ func (s *Service) markPaidTCC(ctx context.Context, in *intent) error {
 	pricingTry := strings.TrimRight(envOr("PRICING_TCC_TRY_URL", s.tcc.pricingURL), "/")
 	// Mark the task as TCC-owned so the Admin replay path can reject it; TCC
 	// replay needs its own DTM-gid proof (ADR-0032 stop condition).
-	_, _ = s.db.ExecContext(ctx, `UPDATE payment_settlement_tasks
+	if _, err := s.db.ExecContext(ctx, `UPDATE payment_settlement_tasks
 		SET dtm_gid = ?, updated_at = NOW(3) WHERE payment_no = ? AND dtm_gid = ''`,
-		"payment-confirm:"+in.PaymentNo, in.PaymentNo)
+		"payment-confirm:"+in.PaymentNo, in.PaymentNo); err != nil {
+		return fmt.Errorf("mark TCC settlement task: %w", err)
+	}
 	err = s.tcc.client.TCC(callCtx, "payment-confirm:"+in.PaymentNo, func(tcc *dtmgrpc.TccGrpc) error {
 		// Try runs in this process, while Confirm/Cancel run from the DTM
 		// container. In Compose these are different addresses; in Kubernetes

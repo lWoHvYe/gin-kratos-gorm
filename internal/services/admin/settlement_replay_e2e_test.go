@@ -14,6 +14,7 @@ import (
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/auth"
 	"gin-kratos-gorm/internal/services/payment"
 
@@ -55,7 +56,13 @@ func TestSettlementReplayAdminToPaymentToMySQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := grpc.NewServer()
+	server := grpc.NewServer(grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		reply, err := handler(ctx, req)
+		if err != nil {
+			return reply, apperr.GRPC(err)
+		}
+		return reply, nil
+	}))
 	pb.RegisterPaymentServiceServer(server, svc)
 	go func() { _ = server.Serve(lis) }()
 	t.Cleanup(server.Stop)
@@ -91,5 +98,43 @@ func TestSettlementReplayAdminToPaymentToMySQL(t *testing.T) {
 	}
 	if state != "PENDING" || version != 4 || !strings.Contains(lastError, "manual_replay operator=admin:7") {
 		t.Fatalf("task = %s/%d/%q", state, version, lastError)
+	}
+
+	// GET through the same Admin->Payment seam.
+	getReq := httptest.NewRequest(http.MethodGet, "/api/admin/v1/payments/settlement-tasks/PAY-E2E", nil)
+	getReq = getReq.WithContext(auth.WithClaims(getReq.Context(), &auth.Claims{UserID: 7, Roles: []string{"admin"}}))
+	getW := httptest.NewRecorder()
+	getC, _ := gin.CreateTestContext(getW)
+	getC.Request = getReq
+	getC.Params = gin.Params{{Key: "paymentNo", Value: "PAY-E2E"}}
+	h.getSettlementTask(getC)
+	if getW.Code != http.StatusOK || !strings.Contains(getW.Body.String(), `"PENDING"`) {
+		t.Fatalf("get status=%d body=%s", getW.Code, getW.Body.String())
+	}
+
+	// Missing task -> 404; repeat replay after success -> 409.
+	missing := httptest.NewRequest(http.MethodPost, "/api/admin/v1/payments/settlement-tasks/PAY-MISSING/replay",
+		strings.NewReader(`{"expected_version":1,"reason":"x","ticket":"T"}`))
+	missing.Header.Set("Content-Type", "application/json")
+	missing = missing.WithContext(auth.WithClaims(missing.Context(), &auth.Claims{UserID: 7, Roles: []string{"admin"}}))
+	missingW := httptest.NewRecorder()
+	missingC, _ := gin.CreateTestContext(missingW)
+	missingC.Request = missing
+	missingC.Params = gin.Params{{Key: "paymentNo", Value: "PAY-MISSING"}}
+	h.replaySettlementTask(missingC)
+	if missingW.Code != http.StatusNotFound {
+		t.Fatalf("missing status=%d body=%s", missingW.Code, missingW.Body.String())
+	}
+	repeat := httptest.NewRequest(http.MethodPost, "/api/admin/v1/payments/settlement-tasks/PAY-E2E/replay",
+		strings.NewReader(`{"expected_version":4,"reason":"x","ticket":"T"}`))
+	repeat.Header.Set("Content-Type", "application/json")
+	repeat = repeat.WithContext(auth.WithClaims(repeat.Context(), &auth.Claims{UserID: 7, Roles: []string{"admin"}}))
+	repeatW := httptest.NewRecorder()
+	repeatC, _ := gin.CreateTestContext(repeatW)
+	repeatC.Request = repeat
+	repeatC.Params = gin.Params{{Key: "paymentNo", Value: "PAY-E2E"}}
+	h.replaySettlementTask(repeatC)
+	if repeatW.Code != http.StatusConflict {
+		t.Fatalf("repeat status=%d body=%s", repeatW.Code, repeatW.Body.String())
 	}
 }

@@ -86,12 +86,11 @@ SQL，缺少 CAS、审计与并发保护。因此需要一条受控、可审计�
 
 ## 假设与不确定性
 
-- **不确定**：TCC `payment-confirm:<payment_no>` 在 DTM 已终止后重复 replay 是否完全安全；
-  代码阶段需以现有 DTM/TCC 测试验证，不能证明则按 stop condition 回 ADR。
+- **已 scope-out**：TCC `payment-confirm:<payment_no>` 的 replay 安全性不在本批；TCC 任务被 409 拒绝，另立 change。
 - **假设**：Payment gRPC 只在内网/服务网格内可达；Payment 不实现角色认证，Admin BFF 是唯一入口。
 - **假设**：worker 默认关闭；operator 必须先开启 worker，否则 replay 只复位不执行。
 - **假设**：Admin GET 读接口只读、无写；operator 用它取得 `expected_version`；无 UI 时用 curl/runbook。
-- **不确定**：`created_at` 仍是 D-11/30 分钟锚点；replay 不重置它，旧任务可能立即触发 D-11 取消/纠错退款。
+- **已记录**：`created_at` 仍是 D-11/30 分钟锚点；replay 不重置它，旧任务可能立即触发 D-11 取消/纠错退款；runbook 已警告。
 - **不确定**：`last_error VARCHAR(1024)` 的审计标记可能被截断；代码需先保留旧值并截断新标记。
 - **残余**：AC-61 的“退款任务永久失败”（`refund_id/after_sale_no/batch_id`）仍由
   `PAY-AC61-RECON-01` 的 owner 跟踪，不在本 ADR/入口内；permit conflict/reservation release

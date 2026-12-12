@@ -47,7 +47,7 @@ func (s *Service) ReplaySettlementTask(ctx context.Context, req *pb.ReplaySettle
 		    last_error = LEFT(CONCAT('manual_replay operator=', ?, ' ticket=', ?, ' reason=', ?,
 		        ' previous=', last_error), 1024),
 		    version = version + 1, updated_at = NOW(3)
-		WHERE payment_no = ? AND state = ? AND version = ?`,
+		WHERE payment_no = ? AND state = ? AND version = ? AND dtm_gid = ''`,
 		settlementPending, operator, ticket, reason, paymentNo, settlementFailed, req.GetExpectedVersion())
 	if err != nil {
 		return nil, apperr.Internal("replay settlement task", err)

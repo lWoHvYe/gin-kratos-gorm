@@ -50,6 +50,11 @@ func refundOpsE2EAfterSalesDB(t *testing.T) *sql.DB {
 	for _, stmt := range []string{
 		`DROP TABLE IF EXISTS refund_ops_task_commands`,
 		`DROP TABLE IF EXISTS after_sale_refund_tasks`,
+		`DROP TABLE IF EXISTS after_sales`,
+		`CREATE TABLE after_sales (
+			after_sale_no VARCHAR(64) NOT NULL PRIMARY KEY, order_no VARCHAR(64) NOT NULL DEFAULT '',
+			status VARCHAR(24) NOT NULL DEFAULT 'REFUNDING', effective_amount_cent BIGINT NOT NULL DEFAULT 0,
+			amount_state VARCHAR(16) NOT NULL DEFAULT 'RELEASED') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 		`CREATE TABLE after_sale_refund_tasks (
 			after_sale_no VARCHAR(64) NOT NULL, status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
 			attempts INT NOT NULL DEFAULT 0, last_error VARCHAR(512) NOT NULL DEFAULT '',
@@ -61,7 +66,9 @@ func refundOpsE2EAfterSalesDB(t *testing.T) *sql.DB {
 			op_id VARCHAR(64) NOT NULL, refund_id VARCHAR(128) NOT NULL,
 			action VARCHAR(16) NOT NULL, branch VARCHAR(16) NOT NULL,
 			applied_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-			PRIMARY KEY (op_id, branch)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+			PRIMARY KEY (op_id, branch),
+			CONSTRAINT chk_task_action CHECK (action IN ('REARM','ABANDON','REPLAY')),
+			CONSTRAINT chk_task_branch CHECK (branch IN ('APPLY'))) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 	} {
 		if _, err := db.Exec(stmt); err != nil {
 			t.Fatalf("prepare after-sales schema: %v", err)

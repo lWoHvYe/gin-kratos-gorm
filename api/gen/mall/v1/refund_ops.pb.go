@@ -844,6 +844,7 @@ type RefundTaskCommandReply struct {
 	LeaseOwner     string                 `protobuf:"bytes,3,opt,name=lease_owner,json=leaseOwner,proto3" json:"lease_owner,omitempty"`
 	LeaseUntilUnix int64                  `protobuf:"varint,4,opt,name=lease_until_unix,json=leaseUntilUnix,proto3" json:"lease_until_unix,omitempty"`
 	Applied        bool                   `protobuf:"varint,5,opt,name=applied,proto3" json:"applied,omitempty"`
+	AmountState    string                 `protobuf:"bytes,6,opt,name=amount_state,json=amountState,proto3" json:"amount_state,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -911,6 +912,13 @@ func (x *RefundTaskCommandReply) GetApplied() bool {
 		return x.Applied
 	}
 	return false
+}
+
+func (x *RefundTaskCommandReply) GetAmountState() string {
+	if x != nil {
+		return x.AmountState
+	}
+	return ""
 }
 
 var File_mall_v1_refund_ops_proto protoreflect.FileDescriptor
@@ -984,14 +992,15 @@ const file_mall_v1_refund_ops_proto_rawDesc = "" +
 	"\voperator_id\x18\x05 \x01(\x03R\n" +
 	"operatorId\"8\n" +
 	"\x19RefundTaskPrecheckRequest\x12\x1b\n" +
-	"\trefund_id\x18\x01 \x01(\tR\brefundId\"\xb2\x01\n" +
+	"\trefund_id\x18\x01 \x01(\tR\brefundId\"\xd5\x01\n" +
 	"\x16RefundTaskCommandReply\x12\x1b\n" +
 	"\trefund_id\x18\x01 \x01(\tR\brefundId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x1f\n" +
 	"\vlease_owner\x18\x03 \x01(\tR\n" +
 	"leaseOwner\x12(\n" +
 	"\x10lease_until_unix\x18\x04 \x01(\x03R\x0eleaseUntilUnix\x12\x18\n" +
-	"\aapplied\x18\x05 \x01(\bR\aapplied2\x96\x04\n" +
+	"\aapplied\x18\x05 \x01(\bR\aapplied\x12!\n" +
+	"\famount_state\x18\x06 \x01(\tR\vamountState2\x96\x04\n" +
 	"\x10RefundOpsService\x12E\n" +
 	"\x05Queue\x12\x1e.mall.v1.RefundOpsQueueRequest\x1a\x1c.mall.v1.RefundOpsQueueReply\x12I\n" +
 	"\aRequest\x12\x1f.mall.v1.RefundOpsRequestAction\x1a\x1d.mall.v1.RefundOpsActionReply\x12J\n" +

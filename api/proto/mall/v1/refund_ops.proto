@@ -124,4 +124,5 @@ message RefundTaskCommandReply {
   string lease_owner = 3;
   int64 lease_until_unix = 4;
   bool applied = 5;
+  string amount_state = 6;
 }

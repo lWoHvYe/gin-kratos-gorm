@@ -183,6 +183,7 @@ func orderTestDB(t *testing.T) *sql.DB {
 		"0024_refund_release_receipts.sql",
 		"0025_legacy_refund_allocations.sql",
 		"0026_refund_ops.sql",
+		"0030_refund_ops_replay.sql",
 	} {
 		applyOrderTestMigration(t, db, migration)
 	}

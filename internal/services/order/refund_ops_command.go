@@ -106,9 +106,9 @@ func (s *Service) executeRefundOpsAction(ctx context.Context, authorizationID st
 				errors.New("REFUND_OPS_SECRET is not configured"))
 		}
 		return s.executeRefundOpsRelease(ctx, pre, actor)
-	case refundOpsActionRearm, refundOpsActionAbandon:
+	case refundOpsActionRearm, refundOpsActionAbandon, refundOpsActionReplay:
 	default:
-		return "", 0, apperr.Conflict("REFUND_OPS_ACTION: only REARM|ABANDON|RELEASE are executable")
+		return "", 0, apperr.Conflict("REFUND_OPS_ACTION: only REARM|ABANDON|RELEASE|REPLAY are executable")
 	}
 	if err := s.refundOpsCommandReady(); err != nil {
 		return "", 0, apperr.Unavailable("refund-ops command execution is not configured", err)
@@ -134,7 +134,16 @@ func (s *Service) executeRefundOpsAction(ctx context.Context, authorizationID st
 	} else if reason != "" {
 		return "", 0, apperr.Conflict("REFUND_OPS_TARGET: " + reason)
 	}
-	if reason, perr := s.precheckRefundOpsCommand(ctx, pre); perr != nil {
+	if pre.Action == refundOpsActionReplay {
+		if s.refundOrchestratorEnabled {
+			return "", 0, apperr.Conflict("REFUND_OPS_REPLAY: refund orchestrator is enabled; no safe failure-case driver")
+		}
+		if reason, perr := s.precheckRefundOpsReplay(ctx, pre); perr != nil {
+			return "", 0, apperr.Unavailable("refund-ops replay precheck", perr)
+		} else if reason != "" {
+			return "", 0, apperr.Conflict("REFUND_OPS_PRECHECK: " + reason)
+		}
+	} else if reason, perr := s.precheckRefundOpsCommand(ctx, pre); perr != nil {
 		return "", 0, apperr.Unavailable("refund-ops precheck", perr)
 	} else if reason != "" {
 		return "", 0, apperr.Conflict("REFUND_OPS_PRECHECK: " + reason)
@@ -150,9 +159,9 @@ func (s *Service) executeRefundOpsAction(ctx context.Context, authorizationID st
 		return "", 0, err
 	}
 	switch a.Action {
-	case refundOpsActionRearm, refundOpsActionAbandon:
+	case refundOpsActionRearm, refundOpsActionAbandon, refundOpsActionReplay:
 	default:
-		return "", 0, apperr.Conflict("REFUND_OPS_ACTION: only REARM|ABANDON use a durable command")
+		return "", 0, apperr.Conflict("REFUND_OPS_ACTION: only REARM|ABANDON|REPLAY use a durable command")
 	}
 	if a.UsedAt.Valid {
 		return "", 0, apperr.Conflict("REFUND_OPS_USED: authorization was already consumed")
@@ -476,6 +485,15 @@ func (s *Service) processRefundOpsCommand(ctx context.Context, db *sql.DB, cmd *
 		return s.failRefundOpsCommand(ctx, db, cmd, auth.Action, auth.RefundID,
 			refundOpsBranchOrderApply, refundOpsResultRejected, reason, auth.OperatorID, logger, false)
 	}
+	if auth.Action == refundOpsActionReplay {
+		// REPLAY has no Order-side APPLY; AfterSales owns the task reset and
+		// the existing refund path owns any later settlement.
+		if !refundOpsNeedsAfterSalesTask(auth) {
+			return s.failRefundOpsCommand(ctx, db, cmd, auth.Action, auth.RefundID,
+				refundOpsBranchOrderApply, refundOpsResultRejected, "REPLAY requires an AfterSales task", auth.OperatorID, logger, false)
+		}
+		return s.applyRefundOpsAfterSales(ctx, db, cmd, auth, logger)
+	}
 	applied, err := refundOpsOrderApplyRecorded(ctx, s.db, cmd.OpID)
 	if err != nil {
 		return s.retryRefundOpsCommand(ctx, db, cmd, err, logger)
@@ -537,6 +555,35 @@ func refundOpsOrderApplyRecorded(ctx context.Context, db *sql.DB, opID string) (
 // precheckRefundOpsCommand re-reads every external fact before the Order CAS.
 // A non-empty reason is a permanent rejection (zero business writes); a
 // non-nil transient error means the command is retried with backoff.
+func (s *Service) precheckRefundOpsReplay(ctx context.Context, auth *RefundOpsAuthorization) (string, error) {
+	if strings.TrimSpace(auth.AfterSaleNo) == "" || strings.TrimSpace(auth.AfterSaleNo) != strings.TrimSpace(auth.RefundID) {
+		return "REPLAY requires ordinary after_sale_no == refund_id", nil
+	}
+	if strings.HasPrefix(auth.RefundID, "tcc:") || strings.HasPrefix(auth.RefundID, "legacy:") || strings.TrimSpace(auth.BatchID) != "" {
+		return "REPLAY supports ordinary after_sale_no only", nil
+	}
+	reply, err := s.refundTasks.Precheck(ctx, &pb.RefundTaskPrecheckRequest{RefundId: auth.RefundID})
+	if err != nil {
+		if refundOpsApplyErrorRetryable(err) {
+			return "", err
+		}
+		return "refund task precheck rejected: " + err.Error(), nil
+	}
+	if reply == nil {
+		return "", apperr.Unavailable("refund task precheck returned no reply", nil)
+	}
+	if reply.GetStatus() != "FAILED_PERMANENT" {
+		return "REPLAY requires FAILED_PERMANENT, task is " + reply.GetStatus(), nil
+	}
+	if reply.GetAmountState() != "RELEASED" {
+		return "REPLAY requires automatic RELEASED amount_state, got " + reply.GetAmountState(), nil
+	}
+	if reply.GetLeaseUntilUnix() > s.now().Unix() {
+		return "refund task has an active lease", nil
+	}
+	return "", nil
+}
+
 func (s *Service) precheckRefundOpsCommand(ctx context.Context, auth *RefundOpsAuthorization) (string, error) {
 	if reason, err := s.precheckRefundOpsPayment(ctx, auth); reason != "" || err != nil {
 		return reason, err

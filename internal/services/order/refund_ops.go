@@ -18,6 +18,7 @@ const (
 	refundOpsActionRearm   = "REARM"
 	refundOpsActionAbandon = "ABANDON"
 	refundOpsActionRelease = "RELEASE"
+	refundOpsActionReplay  = "REPLAY"
 
 	refundOpsDraft          = "DRAFT"
 	refundOpsApproved       = "APPROVED"
@@ -81,9 +82,9 @@ func (s *Service) createRefundOpsAuthorization(ctx context.Context, a *RefundOps
 
 func validateRefundOpsAuthorization(a *RefundOpsAuthorization, now time.Time) error {
 	switch a.Action {
-	case refundOpsActionClaim, refundOpsActionRearm, refundOpsActionAbandon, refundOpsActionRelease:
+	case refundOpsActionClaim, refundOpsActionRearm, refundOpsActionAbandon, refundOpsActionRelease, refundOpsActionReplay:
 	default:
-		return apperr.Invalid("action must be CLAIM|REARM|ABANDON|RELEASE")
+		return apperr.Invalid("action must be CLAIM|REARM|ABANDON|RELEASE|REPLAY")
 	}
 	if strings.TrimSpace(a.AuthorizationID) == "" || strings.TrimSpace(a.OpID) == "" {
 		return apperr.Invalid("authorization_id and op_id are required")
@@ -99,6 +100,9 @@ func validateRefundOpsAuthorization(a *RefundOpsAuthorization, now time.Time) er
 	}
 	if a.Action == refundOpsActionRearm && !strings.HasPrefix(strings.TrimSpace(a.EvidenceRef), "S6:") {
 		return apperr.Invalid("re-arm evidence_ref must be an S6 reference")
+	}
+	if a.Action == refundOpsActionReplay && (strings.HasPrefix(a.RefundID, "tcc:") || strings.HasPrefix(a.RefundID, "legacy:") || strings.TrimSpace(a.BatchID) != "") {
+		return apperr.Invalid("REPLAY supports ordinary after_sale_no only")
 	}
 	if a.AmountCent <= 0 {
 		return apperr.Invalid("amount_cent must be positive")

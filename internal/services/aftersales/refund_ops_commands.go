@@ -18,17 +18,19 @@ func (s *Service) Precheck(ctx context.Context, req *pb.RefundTaskPrecheckReques
 	if refundID == "" {
 		return nil, apperr.Invalid("refund_id is required")
 	}
-	var status, owner string
+	var status, owner, amountState string
 	var lease sql.NullTime
-	err := s.db.QueryRowContext(ctx, `SELECT status, COALESCE(lease_owner,''), lease_until
-		FROM after_sale_refund_tasks WHERE after_sale_no = ?`, refundID).Scan(&status, &owner, &lease)
+	err := s.db.QueryRowContext(ctx, `SELECT t.status, COALESCE(t.lease_owner,''), t.lease_until,
+		COALESCE(a.amount_state,'') FROM after_sale_refund_tasks t
+		LEFT JOIN after_sales a ON a.after_sale_no = t.after_sale_no
+		WHERE t.after_sale_no = ?`, refundID).Scan(&status, &owner, &lease, &amountState)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("refund task not found")
 	}
 	if err != nil {
 		return nil, apperr.Internal("load refund task", err)
 	}
-	out := &pb.RefundTaskCommandReply{RefundId: refundID, Status: status, LeaseOwner: owner}
+	out := &pb.RefundTaskCommandReply{RefundId: refundID, Status: status, LeaseOwner: owner, AmountState: amountState}
 	if lease.Valid {
 		out.LeaseUntilUnix = lease.Time.Unix()
 	}
@@ -36,16 +38,18 @@ func (s *Service) Precheck(ctx context.Context, req *pb.RefundTaskPrecheckReques
 }
 
 func loadRefundTaskReply(ctx context.Context, tx *sql.Tx, refundID string) (*pb.RefundTaskCommandReply, error) {
-	var status, owner string
+	var status, owner, amountState string
 	var lease sql.NullTime
-	if err := tx.QueryRowContext(ctx, `SELECT status, COALESCE(lease_owner,''), lease_until
-		FROM after_sale_refund_tasks WHERE after_sale_no = ?`, refundID).Scan(&status, &owner, &lease); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT t.status, COALESCE(t.lease_owner,''), t.lease_until,
+		COALESCE(a.amount_state,'') FROM after_sale_refund_tasks t
+		LEFT JOIN after_sales a ON a.after_sale_no = t.after_sale_no
+		WHERE t.after_sale_no = ?`, refundID).Scan(&status, &owner, &lease, &amountState); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, apperr.NotFound("refund task not found")
 		}
 		return nil, apperr.Internal("load refund task", err)
 	}
-	out := &pb.RefundTaskCommandReply{RefundId: refundID, Status: status, LeaseOwner: owner}
+	out := &pb.RefundTaskCommandReply{RefundId: refundID, Status: status, LeaseOwner: owner, AmountState: amountState}
 	if lease.Valid {
 		out.LeaseUntilUnix = lease.Time.Unix()
 	}
@@ -74,8 +78,8 @@ func (s *Service) applyRefundTaskCommand(ctx context.Context, opID, refundID, ac
 	if opID == "" || refundID == "" {
 		return nil, apperr.Invalid("op_id and refund_id are required")
 	}
-	if action != "REARM" && action != "ABANDON" {
-		return nil, apperr.Invalid("action must be REARM|ABANDON")
+	if action != "REARM" && action != "ABANDON" && action != "REPLAY" {
+		return nil, apperr.Invalid("action must be REARM|ABANDON|REPLAY")
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -110,14 +114,61 @@ func (s *Service) applyRefundTaskCommand(ctx context.Context, opID, refundID, ac
 		return nil, apperr.Internal("lock refund task", err)
 	}
 	now := time.Now().UTC()
-	if status != taskPending && status != "PROCESSING" {
-		return nil, apperr.Conflict("REFUND_OPS_TASK_STATE: task is " + status)
+	if action == "REPLAY" {
+		if status != taskFailed {
+			return nil, apperr.Conflict("REFUND_OPS_TASK_STATE: REPLAY requires FAILED_PERMANENT, task is " + status)
+		}
+		if lease.Valid && lease.Time.After(now) {
+			return nil, apperr.Conflict("REFUND_OPS_TASK_LEASED: task has an active lease")
+		}
+		var orderNo, amountState, afterStatus string
+		var effective int64
+		if err := tx.QueryRowContext(ctx, `SELECT order_no, effective_amount_cent, amount_state, status
+			FROM after_sales WHERE after_sale_no = ? FOR UPDATE`, refundID).
+			Scan(&orderNo, &effective, &amountState, &afterStatus); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, apperr.Conflict("REFUND_OPS_REPLAY: after-sale not found")
+			}
+			return nil, apperr.Internal("load replay after-sale", err)
+		}
+		if amountState != amountReleased || effective <= 0 || afterStatus != statusRefunding {
+			return nil, apperr.Conflict("REFUND_OPS_REPLAY: only automatic RELEASED/REFUNDING after-sales can replay")
+		}
+		var ledger amountLedger
+		if err := tx.QueryRowContext(ctx, `SELECT order_no, captured_cent, consumed_cent, source, version
+			FROM after_sale_amount_ledger WHERE order_no = ? FOR UPDATE`, orderNo).
+			Scan(&ledger.orderNo, &ledger.captured, &ledger.consumed, &ledger.source, &ledger.version); err != nil {
+			return nil, apperr.Internal("lock replay ledger", err)
+		}
+		if err := reserveAmountTx(ctx, tx, &ledger, effective); err != nil {
+			return nil, err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE after_sales
+			SET amount_state = ?, version = version + 1 WHERE after_sale_no = ? AND amount_state = ?`,
+			amountConsumed, refundID, amountReleased); err != nil {
+			return nil, apperr.Internal("restore replay amount state", err)
+		}
+		res, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
+			SET status = ?, attempts = 0, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
+			WHERE after_sale_no = ? AND status = ?`, taskPending, refundID, taskFailed)
+		if err != nil {
+			return nil, apperr.Internal("replay refund task", err)
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return nil, apperr.Conflict("REFUND_OPS_TASK_STATE: replay lost the task CAS")
+		}
+	} else {
+		if status != taskPending && status != "PROCESSING" {
+			return nil, apperr.Conflict("REFUND_OPS_TASK_STATE: task is " + status)
+		}
+		if lease.Valid && lease.Time.After(now) {
+			return nil, apperr.Conflict("REFUND_OPS_TASK_LEASED: task has an active lease")
+		}
+		_ = leaseOwner
 	}
-	if lease.Valid && lease.Time.After(now) {
-		return nil, apperr.Conflict("REFUND_OPS_TASK_LEASED: task has an active lease")
-	}
-	_ = leaseOwner
-	if action == "ABANDON" {
+	if action == "REPLAY" {
+		// handled above
+	} else if action == "ABANDON" {
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
 			SET status = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
 			WHERE after_sale_no = ? AND status IN (?, 'PROCESSING')`, taskFailed, refundID, taskPending); err != nil {

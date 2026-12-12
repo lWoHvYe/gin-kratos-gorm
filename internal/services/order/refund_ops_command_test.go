@@ -27,10 +27,11 @@ import (
 type fakeRefundTaskClient struct {
 	mu sync.Mutex
 
-	precheckStatus     string
-	precheckOwner      string
-	precheckLeaseUntil int64
-	precheckErr        error
+	precheckStatus      string
+	precheckAmountState string
+	precheckOwner       string
+	precheckLeaseUntil  int64
+	precheckErr         error
 
 	applyStatus string
 	applyErr    error
@@ -48,7 +49,7 @@ func (f *fakeRefundTaskClient) Precheck(_ context.Context, in *pb.RefundTaskPrec
 		return nil, f.precheckErr
 	}
 	return &pb.RefundTaskCommandReply{
-		RefundId: in.GetRefundId(), Status: f.precheckStatus,
+		RefundId: in.GetRefundId(), Status: f.precheckStatus, AmountState: f.precheckAmountState,
 		LeaseOwner: f.precheckOwner, LeaseUntilUnix: f.precheckLeaseUntil,
 	}, nil
 }
@@ -1241,5 +1242,43 @@ func TestTCCReviewOpsRearmStillUnclassifiableReturnsManualHold(t *testing.T) {
 	}
 	if len(sc.payments.batchCalls) != 0 {
 		t.Fatalf("Payment.RefundBatch calls = %d, want 0", len(sc.payments.batchCalls))
+	}
+}
+
+func TestPrecheckRefundOpsReplayRequiresAutomaticFailure(t *testing.T) {
+	auth := &RefundOpsAuthorization{
+		RefundID: "AS-REPLAY", AfterSaleNo: "AS-REPLAY", OrderNo: "ORD-REPLAY", GroupNo: "G1",
+		Action: refundOpsActionReplay,
+	}
+	cases := []struct {
+		name        string
+		status      string
+		amountState string
+		want        string
+	}{
+		{"ok", "FAILED_PERMANENT", "RELEASED", ""},
+		{"abandon-created", "FAILED_PERMANENT", "CONSUMED", "RELEASED"},
+		{"not-terminal", "PENDING", "RELEASED", "FAILED_PERMANENT"},
+		{"tcc", "FAILED_PERMANENT", "RELEASED", "ordinary"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := &fakeRefundTaskClient{precheckStatus: tc.status, precheckAmountState: tc.amountState}
+			svc := &Service{refundTasks: fake, now: time.Now}
+			a := *auth
+			if tc.name == "tcc" {
+				a.RefundID = "tcc:AS-REPLAY"
+			}
+			reason, err := svc.precheckRefundOpsReplay(context.Background(), &a)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.want == "" && reason != "" {
+				t.Fatalf("reason = %q, want empty", reason)
+			}
+			if tc.want != "" && !strings.Contains(reason, tc.want) {
+				t.Fatalf("reason = %q, want contains %q", reason, tc.want)
+			}
+		})
 	}
 }

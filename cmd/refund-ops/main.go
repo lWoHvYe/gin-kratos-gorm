@@ -88,7 +88,7 @@ func run(ctx context.Context, token string, args []string, c client, out *os.Fil
 		fs := flag.NewFlagSet("request", flag.ContinueOnError)
 		authorizationID := fs.String("authorization-id", "", "authorization id")
 		opID := fs.String("op-id", "", "operation id (idempotency key)")
-		action := fs.String("action", "", "REARM|ABANDON|RELEASE")
+		action := fs.String("action", "", "REARM|ABANDON|RELEASE|REPLAY")
 		refundID := fs.String("refund-id", "", "refund_id")
 		orderNo := fs.String("order-no", "", "order_no")
 		groupNo := fs.String("group-no", "", "group_no")

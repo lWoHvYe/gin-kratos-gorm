@@ -6,6 +6,12 @@
 - Related Spec: SPEC-0002 AC-61（四段）
 - Integration owner: payment（settlement/replay）；order/aftersales（refund task）；ops（alert/runbook）
 
+## 契约 B 记录（人类 2026-12-12）
+
+- 人类书面把 ADR-0034 的 acceptance 记为 `PAY-AC61-TCC-REPLAY` 的 contract B；覆盖 AC-61、状态所有权（Payment task/Order/Inventory/Pricing）、兼容/回滚、未决。
+- 不再单独送契约 B；代码 B `reviewer-ac61-tcc-replay-01` SCOPED-PASS（2026-12-12）。
+- 该记录不改变 AC-61 状态；TCC batch/capture/AC-72/legacy 仍是残余。
+
 ## 背景
 
 AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`payment_no` direct settlement replay、ordinary refund task `REPLAY`（真实 Order→AfterSales E2E）、permit/release 走 `refund-ops RELEASE`、review 后端队列、日切方程。

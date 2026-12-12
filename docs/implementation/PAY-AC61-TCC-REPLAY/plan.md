@@ -6,7 +6,7 @@
 | 级别 | 实现（R3 高风险） |
 | 风险层 | R3（TCC settlement 状态机/资金/跨服务） |
 | Spec | SPEC-0002 AC-61 `payment_no` TCC 分支 |
-| ADR | ADR-0034（TCC new-gid replay；UAT spike） |
+| ADR | ADR-0034（TCC new-gid replay；UAT spike；contract B recorded by human 2026-12-12） |
 | base | `7a050b1` |
 | outcome | TCC `FAILED_PERMANENT` settlement task 可人工 replay：生成新 gid、worker 用 task gid 调 TCC；旧 gid 不复用、legacy/unknown 409；不自动重试/不重复副作用 |
 | baseline_impact | AC-61/AC-43/AC-47；不改变 direct replay；TCC 新 gid 只重跑分支，不自动退款 |

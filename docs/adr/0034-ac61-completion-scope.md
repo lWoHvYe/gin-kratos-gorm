@@ -1,0 +1,62 @@
+# ADR-0034: AC-61 completion scope
+
+- Status: proposed（Clarify；人类确认后 accepted）
+- Date: 2026-12-12
+- Deciders: human（待确认）；payments/ops owners
+- Related Spec: SPEC-0002 AC-61（四段）
+- Integration owner: payment（settlement/replay）；order/aftersales（refund task）；ops（alert/runbook）
+
+## 背景
+
+AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`payment_no` direct settlement replay、ordinary refund task `REPLAY`（真实 Order→AfterSales E2E）、permit/release 走 `refund-ops RELEASE`、review 后端队列、日切方程。
+
+仍未闭合的是四类边界：
+
+1. TCC settlement `payment_no` replay：现有 409，因旧/新 DTM gid 的幂等安全性未在真实 DTM 上证明。
+2. TCC batch-only `batch_id` replay：现有 `REPLAY` 只接受 ordinary `after_sale_no`。
+3. 历史 `FAILED_PERMANENT` settlement task：迁移 0014 标记 `legacy-unknown`，409。
+4. capture-time 文案：仍以 `order.created_at` 近似；AC-72 用户入口/告警投递另属两个工作项。
+
+这些不是测试补口；是 AC-61 的完成范围选择。按 GOV-SDD-02，先 Clarify，再决定是否进入契约 B/实现。
+
+## 提议决策（推荐）
+
+| ID | 决策 | 理由 | 残余/owner |
+|---|---|---|---|
+| D1 | **TCC settlement replay 用新 gid，不复用旧 gid**：DTM 已证明 same gid 在 succeed/failed 后拒绝 prepare；新 gid 会重跑 Try/Confirm，安全性取决于 Order/Inventory/Pricing 分支幂等。生产 replay 前必须先证明服务级幂等；证明不了则回 waiver | old gid 不可重放；new gid 技术可行但分支幂等未证 | owner payments；expiry 2026-12-31 |
+| D2 | **TCC batch-only replay 不进 AC-61 v1**：`batch_id` 仅证据，普通 REPLAY 拒绝 | 需重开 `refund_batches/refund_applications` 状态机，属 AC-62/69 领域 | owner order/ops；expiry 2026-12-31 |
+| D3 | **历史 `FAILED_PERMANENT` 保持 409**：迁移 0014 标记、ops 人工核对 | 空 gid 不能证明 direct；历史任务无可靠 TCC 标记 | owner payments/ops；expiry 2026-12-31 |
+| D4 | **capture-time 继续用 `order.created_at` 近似**，不新增 Payment 时间列/BFF 路由 | 不影响“不重复支付”安全；精确 capture 时间是独立 UX/数据变更 | owner payments；expiry 2026-12-31 |
+| D5 | **AC-72 用户入口/告警投递不并入 AC-61**；AC-61 只要求后端队列/re-arm/日切 | 两条是独立前端/部署工作，AC-72 已分段 | owner ops/BFF；expiry 2026-12-31 |
+| D6 | 上述 D1–D5 由 **人类书面 waiver** 覆盖；AC-61 在普通路径 B closure 后由 reviewer 写 `已验证`（waiver 记录在 AC 行/Release） | 与 AC-71:491 先例一致；不假装 TCC/capture 已实现 | human + reviewer |
+
+## 备选（不推荐）
+
+- **TCC spike 后再决定**：另立 `PAY-AC61-TCC-SPIKE`，真实 DTM 证明 gid 幂等；证明不了仍回 waiver。适合“必须无 waiver verified”。
+- **实现 capture-time**：Payment 增加 `captured_at` + BFF + 前端；独立 R3/R2，不影响 D1–D3。
+- **保持 AC-61 `有引用`**：Release record 写残余；不推荐用于“完成 AC-61”。
+
+## TCC spike 结果（2026-12-12，DTM v1.19.0）
+
+- 同一 gid：成功后 `current status 'succeed', cannot prepare`；abort 后 `current status 'failed', cannot prepare` → **旧 gid 不能重放**。
+- 新 gid：Try/Confirm 会再次执行；因此 replay 安全 = 分支幂等（Order `TccTryMarkPaid/TccConfirmMarkPaid`、Inventory `TccTryConfirm/TccConfirm`、Pricing）。
+- 本 spike 只证明 DTM gid 行为，未证明真实服务分支/部分 Confirm 窗口；生产前需 service-level idempotency 测试。
+
+## 不变量
+
+- 不做自动 TCC replay；不自动重试/退款。
+- 普通 `payment_no`/ordinary refund task replay 仍走现有 CAS/authorization/审计。
+- AC-61 waiver 不改变 AC-62/69/71 的既有语义。
+- Release record 必须列 D1–D5 与 owner/expiry；不得声称 TCC/capture 已实现。
+
+## 验证
+
+- Clarify：人类确认 D1–D6，记录 approved_by/date。
+- 若进入 B closure：普通路径 E2E、负例、日切、review 后端、 waiver 文本；reviewer 写 AC-61 状态。
+- 若选 TCC spike：另立 change，先红测试，本 ADR 不批准生产 TCC replay。
+
+## 后果
+
+- 正面：AC-61 可在普通路径真实可用的前提下收口；不拿 DTM 资金风险换“全绿”。
+- 负面：TCC/batch/historical/capture 仍是已知残余，需 ops 手动与后续 change。
+- 回滚：拒绝 waiver 则 AC-61 保持 `有引用`；D1–D5 不产生代码/迁移。

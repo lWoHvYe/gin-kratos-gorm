@@ -168,6 +168,9 @@ tests:
           - exp_labels: { severity: warning, result: failed_permanent }
             exp_annotations:
               summary: An after-sale refund task reached FAILED_PERMANENT
+      - eval_time: 25m
+        alertname: MallAfterSaleRefundFailedPermanent
+        exp_alerts: []
 
   - interval: 1m
     input_series:
@@ -183,6 +186,9 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: Refund admission returned REFUND_ADMISSION_CONFLICT
+      - eval_time: 25m
+        alertname: MallRefundAdmissionConflict
+        exp_alerts: []
 
   - interval: 1m
     input_series:
@@ -198,3 +204,6 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: Refund release acknowledgement failed
+      - eval_time: 25m
+        alertname: MallRefundReleaseFailed
+        exp_alerts: []

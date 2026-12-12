@@ -309,7 +309,8 @@ func TestReconcileDayPaymentBacklogs(t *testing.T) {
 
 	if _, err := db.Exec(`INSERT INTO payment_duplicate_captures
 		(payment_no, order_no, amount_cent, refund_id, state, created_at)
-		VALUES ('PAY-DUP', 'ORD-RECON-DUP', 100, 'RF-DUP', 'PENDING', ?)`, old); err != nil {
+		VALUES ('PAY-DUP', 'ORD-RECON-DUP', 100, 'RF-DUP', 'PENDING', ?),
+		       ('PAY-DUP-FAILED', 'ORD-RECON-DUP', 100, 'RF-DUP-FAILED', 'FAILED', ?)`, old, old); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO payment_settlement_tasks
@@ -330,7 +331,8 @@ func TestReconcileDayPaymentBacklogs(t *testing.T) {
 		"5_captured_unsettled":            "ORD-RECON-UNSETTLED",
 	}
 	for _, d := range diffs {
-		if orderNo, ok := want[d.Equation]; ok && d.OrderNo == orderNo && d.Expected == 0 && d.Actual == 1 {
+		if orderNo, ok := want[d.Equation]; ok && d.OrderNo == orderNo && d.Expected == 0 &&
+			(d.Actual == 1 || (d.Equation == "3_non_effective_capture_backlog" && d.Actual == 2)) {
 			delete(want, d.Equation)
 		}
 	}

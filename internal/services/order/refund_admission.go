@@ -942,6 +942,7 @@ func (s *Service) writeZeroRefundTx(ctx context.Context, refundID, orderNo, grou
 func (s *Service) zeroRefundReply(ctx context.Context, app *refundApplicationRow, orderNo, groupNo string) (*pb.AdmitRefundReply, error) {
 	if app.Source != refundSourceSystemZero || app.AmountCent != 0 || app.GoodsCent != 0 ||
 		app.FreightCent != 0 || app.NonEffective != 0 {
+		metrics.RefundAdmissionConflict.WithLabelValues("zero_amount").Inc()
 		return nil, apperr.Failed("refund_id is already used by a non-zero refund (REFUND_ADMISSION_CONFLICT)").
 			WithDetails(map[string]any{
 				"refund_id": app.RefundID, "source": app.Source,

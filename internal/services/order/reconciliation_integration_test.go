@@ -268,6 +268,11 @@ func TestReconcileDayReviewAndRefundBacklog(t *testing.T) {
 		VALUES ('RF-REVIEW', 'ORD-RECON-REVIEW', 'G1', 'REVIEW_REQUIRED', 'PENDING_REMOTE', 100, ?)`, old); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := db.Exec(`INSERT INTO order_refund_admissions
+		(refund_id, order_no, group_no, result, state, amount_cent, updated_at)
+		VALUES ('RF-REVIEW-ZERO', 'ORD-RECON-REVIEW-ZERO', 'G1', 'REVIEW_REQUIRED', 'PENDING_REMOTE', 0, ?)`, old); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := db.Exec(`INSERT INTO refund_applications
 		(refund_id, source, order_no, amount_cent, goods_cent, freight_cent, state, updated_at)
 		VALUES ('RF-UNFINISHED', 'aftersale', 'ORD-RECON-UNFINISHED', 100, 100, 0, 'PENDING', ?)`, old); err != nil {
@@ -279,10 +284,12 @@ func TestReconcileDayReviewAndRefundBacklog(t *testing.T) {
 	diffs := reconDiffs(t, db, runDate)
 	want := map[string]string{
 		"5_review_required_backlog":       "ORD-RECON-REVIEW",
+		"5a_review_required_amount":       "ORD-RECON-REVIEW",
+		"5b_review_required_zero":         "ORD-RECON-REVIEW-ZERO",
 		"6_unfinished_refund_application": "ORD-RECON-UNFINISHED",
 	}
 	for _, d := range diffs {
-		if orderNo, ok := want[d.Equation]; ok && d.OrderNo == orderNo && d.Expected == 0 && d.Actual == 1 {
+		if orderNo, ok := want[d.Equation]; ok && d.OrderNo == orderNo && d.Expected == 0 && d.Actual > 0 {
 			delete(want, d.Equation)
 		}
 	}

@@ -122,20 +122,20 @@ groups:
         annotations:
           summary: A payment settlement task is FAILED_PERMANENT and needs manual replay
       - alert: MallAfterSaleRefundFailedPermanent
-        expr: mall_aftersale_refund_recovery_total{result="failed_permanent"} > 0
-        for: 5m
+        expr: increase(mall_aftersale_refund_recovery_total{result="failed_permanent"}[10m]) > 0
+        for: 1m
         labels: { severity: warning }
         annotations:
           summary: An after-sale refund task reached FAILED_PERMANENT
       - alert: MallRefundAdmissionConflict
-        expr: mall_refund_admission_conflict_total > 0
-        for: 5m
+        expr: increase(mall_refund_admission_conflict_total[10m]) > 0
+        for: 1m
         labels: { severity: warning }
         annotations:
           summary: Refund admission returned REFUND_ADMISSION_CONFLICT
       - alert: MallRefundReleaseFailed
-        expr: mall_refund_release_failed_total > 0
-        for: 5m
+        expr: increase(mall_refund_release_failed_total[10m]) > 0
+        for: 1m
         labels: { severity: warning }
         annotations:
           summary: Refund release acknowledgement failed

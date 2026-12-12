@@ -24,11 +24,13 @@ const (
 )
 
 type settlementTask struct {
-	PaymentNo string
-	OrderNo   string
-	Attempts  int
-	GID       string
-	CreatedAt time.Time
+	PaymentNo  string
+	OrderNo    string
+	Attempts   int
+	GID        string
+	CreatedAt  time.Time
+	Version    int64
+	LeaseOwner string
 }
 
 // ensureSettlementTask is called in the same transaction as the SUCCEEDED
@@ -45,9 +47,9 @@ func (r *repo) ensureSettlementTask(ctx context.Context, tx *sql.Tx, paymentNo, 
 func (r *repo) settlementTaskByPayment(ctx context.Context, q querier, paymentNo string) (*settlementTask, error) {
 	var task settlementTask
 	var state string
-	err := q.QueryRowContext(ctx, `SELECT payment_no, order_no, state, attempts, dtm_gid
+	err := q.QueryRowContext(ctx, `SELECT payment_no, order_no, state, attempts, dtm_gid, version, lease_owner
 		FROM payment_settlement_tasks WHERE payment_no = ?`, paymentNo).
-		Scan(&task.PaymentNo, &task.OrderNo, &state, &task.Attempts, &task.GID)
+		Scan(&task.PaymentNo, &task.OrderNo, &state, &task.Attempts, &task.GID, &task.Version, &task.LeaseOwner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -66,11 +68,11 @@ func claimSettlementTask(ctx context.Context, database *sql.DB, owner string, le
 	}
 	defer func() { _ = tx.Rollback() }()
 	var task settlementTask
-	err = tx.QueryRowContext(ctx, `SELECT payment_no, order_no, attempts, dtm_gid, created_at
+	err = tx.QueryRowContext(ctx, `SELECT payment_no, order_no, attempts, dtm_gid, created_at, version, lease_owner
 		FROM payment_settlement_tasks
 		WHERE state IN (?, ?) AND (lease_until IS NULL OR lease_until < NOW(3))
 		ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED`, settlementPending, settlementProcessing).
-		Scan(&task.PaymentNo, &task.OrderNo, &task.Attempts, &task.GID, &task.CreatedAt)
+		Scan(&task.PaymentNo, &task.OrderNo, &task.Attempts, &task.GID, &task.CreatedAt, &task.Version, &task.LeaseOwner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -88,39 +90,45 @@ func claimSettlementTask(ctx context.Context, database *sql.DB, owner string, le
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+	task.Version++
+	task.LeaseOwner = owner
 	return &task, nil
 }
 
+// finishSettlementTask is the callback path. A callback may run concurrently
+// with the worker, but it must never override FAILED_PERMANENT (manual gate) or
+// DONE; it therefore only transitions PENDING/PROCESSING to the target state.
 func finishSettlementTask(ctx context.Context, database *sql.DB, paymentNo, state, errMsg string) error {
 	_, err := database.ExecContext(ctx, `UPDATE payment_settlement_tasks
 		SET state = ?, lease_owner = '', lease_until = NULL, last_error = ?, version = version + 1, updated_at = NOW(3)
-		WHERE payment_no = ?`, state, errMsg, paymentNo)
+		WHERE payment_no = ? AND state IN (?, ?)`, state, errMsg, paymentNo, settlementPending, settlementProcessing)
 	return err
 }
 
-func releaseSettlementTask(ctx context.Context, database *sql.DB, paymentNo, cause string) error {
-	tx, err := database.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
-	var attempts int
-	if err := tx.QueryRowContext(ctx, `SELECT attempts FROM payment_settlement_tasks WHERE payment_no = ? FOR UPDATE`, paymentNo).
-		Scan(&attempts); err != nil {
-		return err
-	}
+// finishSettlementTaskForWorker is the worker path, guarded by the claim's
+// state/lease/version so a stale worker cannot overwrite a manual replay.
+func finishSettlementTaskForWorker(ctx context.Context, database *sql.DB, task *settlementTask, state, errMsg string) error {
+	_, err := database.ExecContext(ctx, `UPDATE payment_settlement_tasks
+		SET state = ?, lease_owner = '', lease_until = NULL, last_error = ?, version = version + 1, updated_at = NOW(3)
+		WHERE payment_no = ? AND state = ? AND lease_owner = ? AND version = ?`,
+		state, errMsg, task.PaymentNo, settlementProcessing, task.LeaseOwner, task.Version)
+	return err
+}
+
+// releaseSettlementTask is the worker path; it increments attempts and applies
+// the existing 10-attempt budget. The lease/version CAS makes a stale worker a
+// no-op instead of overwriting a replay.
+func releaseSettlementTask(ctx context.Context, database *sql.DB, task *settlementTask, cause string) error {
 	next := settlementPending
-	if attempts+1 >= settlementMaxAttempt {
+	if task.Attempts+1 >= settlementMaxAttempt {
 		next = settlementFailed
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE payment_settlement_tasks
+	_, err := database.ExecContext(ctx, `UPDATE payment_settlement_tasks
 		SET state = ?, attempts = attempts + 1, lease_owner = '', lease_until = NULL,
 		    last_error = ?, version = version + 1, updated_at = NOW(3)
-		WHERE payment_no = ?`, next, truncateReason(cause), paymentNo)
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
+		WHERE payment_no = ? AND state = ? AND lease_owner = ? AND version = ?`,
+		next, truncateReason(cause), task.PaymentNo, settlementProcessing, task.LeaseOwner, task.Version)
+	return err
 }
 
 // RunSettlementWorker drives captured payments to settlement. The worker is
@@ -151,17 +159,17 @@ func runSettlementOnce(ctx context.Context, database *sql.DB, svc *Service, logg
 	}
 	in, err := newRepo(database).intentByNo(ctx, database, task.PaymentNo, false)
 	if err != nil {
-		_ = releaseSettlementTask(ctx, database, task.PaymentNo, err.Error())
+		_ = releaseSettlementTask(ctx, database, task, err.Error())
 		return err
 	}
 	if in.Status != statusSucceeded {
 		// The callback may not have committed the captured fact yet.
-		return releaseSettlementTask(ctx, database, task.PaymentNo, "intent is not SUCCEEDED")
+		return releaseSettlementTask(ctx, database, task, "intent is not SUCCEEDED")
 	}
 	if err := svc.markPaidTCC(ctx, in); err != nil {
 		handled, herr := svc.handleSettlementFailure(ctx, in)
 		if herr != nil {
-			_ = releaseSettlementTask(ctx, database, task.PaymentNo, herr.Error())
+			_ = releaseSettlementTask(ctx, database, task, herr.Error())
 			return herr
 		}
 		if !handled {
@@ -175,7 +183,7 @@ func runSettlementOnce(ctx context.Context, database *sql.DB, svc *Service, logg
 				})
 				cancelOrder()
 				if cerr != nil {
-					_ = releaseSettlementTask(ctx, database, task.PaymentNo, "D-11 cancel failed: "+cerr.Error())
+					_ = releaseSettlementTask(ctx, database, task, "D-11 cancel failed: "+cerr.Error())
 					return cerr
 				}
 				if logger != nil {
@@ -184,18 +192,18 @@ func runSettlementOnce(ctx context.Context, database *sql.DB, svc *Service, logg
 				}
 				handled, herr = svc.handleSettlementFailure(ctx, in)
 				if herr != nil {
-					_ = releaseSettlementTask(ctx, database, task.PaymentNo, herr.Error())
+					_ = releaseSettlementTask(ctx, database, task, herr.Error())
 					return herr
 				}
 			}
 		}
 		if !handled {
-			_ = releaseSettlementTask(ctx, database, task.PaymentNo, err.Error())
+			_ = releaseSettlementTask(ctx, database, task, err.Error())
 			return err
 		}
-		return finishSettlementTask(ctx, database, task.PaymentNo, settlementDone, "")
+		return finishSettlementTaskForWorker(ctx, database, task, settlementDone, "")
 	}
-	if err := finishSettlementTask(ctx, database, task.PaymentNo, settlementDone, ""); err != nil {
+	if err := finishSettlementTaskForWorker(ctx, database, task, settlementDone, ""); err != nil {
 		if logger != nil {
 			logger.Error("mark settlement task done", "payment_no", task.PaymentNo, "error", err)
 		}

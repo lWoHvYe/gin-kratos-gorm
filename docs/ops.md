@@ -1437,10 +1437,13 @@ retry, settle or refund automatically.
   than 30 minutes. Check `docs/ops.md` settlement runbook and the task lease;
   do not mark the order paid manually.
 - `MallPaymentSettlementFailed` (`mall_payment_settlement_failed > 0`, 5m):
-  a settlement task is `FAILED_PERMANENT`. **No settlement replay entry is
-  delivered in this batch**; AC-61's `payment_no` manual replay remains open
-  (owner payments/ops, follow-up). Do not reset the task manually without an
-  approved runbook.
+  a settlement task is `FAILED_PERMANENT`. Use the Admin API/runbook:
+  `GET /api/admin/v1/payments/settlement-tasks/{payment_no}` to read the current
+  `state/version/attempts/last_error`, then
+  `POST /api/admin/v1/payments/settlement-tasks/{payment_no}/replay` with
+  `expected_version/reason/ticket` (operator is derived from the Admin session).
+  Only `FAILED_PERMANENT` is accepted; replay resets to `PENDING` and the worker
+  must be enabled. Do not reset the task manually.
 - `MallReconciliationDiffs` includes the daily equations
   `3_non_effective_capture_backlog`, `4_settlement_failed_permanent`,
   `5_captured_unsettled` (payment) and `5_review_required_backlog`,

@@ -1201,6 +1201,34 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+  /api/admin/v1/payments/settlement-tasks/{paymentNo}:
+    get:
+      summary: Get a payment settlement task
+      tags: [v1]
+      parameters:
+        - { name: paymentNo, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+  /api/admin/v1/payments/settlement-tasks/{paymentNo}/replay:
+    post:
+      summary: Replay a FAILED_PERMANENT payment settlement task
+      tags: [v1]
+      parameters:
+        - { name: paymentNo, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
   /api/admin/v1/receipt-disputes/{param}/resolve:
     post:
       summary: Resolve a receipt dispute

@@ -185,6 +185,8 @@ func NewEngine(logger *slog.Logger, jwt *auth.Manager, clients *Clients, aiEnabl
 	admin.POST("/shipments", h.createShipment)
 	admin.POST("/shipments/:shipmentNo/ship", h.shipShipment)
 	admin.POST("/receipt-disputes/:id/resolve", h.resolveReceiptDispute)
+	admin.GET("/payments/settlement-tasks/:paymentNo", h.getSettlementTask)
+	admin.POST("/payments/settlement-tasks/:paymentNo/replay", h.replaySettlementTask)
 	admin.GET("/after-sales", h.listAfterSales)
 	admin.POST("/after-sales/:no/approve", h.approveAfterSale)
 	admin.POST("/after-sales/:no/receive", h.receiveReturn)

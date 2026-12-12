@@ -117,10 +117,11 @@ func TestSettlementTaskMaxAttemptsFailsPermanent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < settlementMaxAttempt; i++ {
-		if task, err := claimSettlementTask(ctx, db, "worker", time.Minute); err != nil || task == nil {
+		task, err := claimSettlementTask(ctx, db, "worker", time.Minute)
+		if err != nil || task == nil {
 			t.Fatalf("claim %d = (%+v, %v)", i, task, err)
 		}
-		if err := releaseSettlementTask(ctx, db, "PAY-MAX", "transient"); err != nil {
+		if err := releaseSettlementTask(ctx, db, task, "transient"); err != nil {
 			t.Fatal(err)
 		}
 	}

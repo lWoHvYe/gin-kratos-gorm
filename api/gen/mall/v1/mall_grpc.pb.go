@@ -4079,19 +4079,21 @@ var OrderService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	PaymentService_CreateIntent_FullMethodName        = "/mall.v1.PaymentService/CreateIntent"
-	PaymentService_GetIntent_FullMethodName           = "/mall.v1.PaymentService/GetIntent"
-	PaymentService_GetPaymentByOrder_FullMethodName   = "/mall.v1.PaymentService/GetPaymentByOrder"
-	PaymentService_ListOrderIntents_FullMethodName    = "/mall.v1.PaymentService/ListOrderIntents"
-	PaymentService_Callback_FullMethodName            = "/mall.v1.PaymentService/Callback"
-	PaymentService_Refund_FullMethodName              = "/mall.v1.PaymentService/Refund"
-	PaymentService_RefundOrder_FullMethodName         = "/mall.v1.PaymentService/RefundOrder"
-	PaymentService_VerifyPayment_FullMethodName       = "/mall.v1.PaymentService/VerifyPayment"
-	PaymentService_ListRefunds_FullMethodName         = "/mall.v1.PaymentService/ListRefunds"
-	PaymentService_GetRefundByKey_FullMethodName      = "/mall.v1.PaymentService/GetRefundByKey"
-	PaymentService_RefundBatch_FullMethodName         = "/mall.v1.PaymentService/RefundBatch"
-	PaymentService_GetRefundExecutions_FullMethodName = "/mall.v1.PaymentService/GetRefundExecutions"
-	PaymentService_GetReconciliation_FullMethodName   = "/mall.v1.PaymentService/GetReconciliation"
+	PaymentService_CreateIntent_FullMethodName         = "/mall.v1.PaymentService/CreateIntent"
+	PaymentService_GetIntent_FullMethodName            = "/mall.v1.PaymentService/GetIntent"
+	PaymentService_GetPaymentByOrder_FullMethodName    = "/mall.v1.PaymentService/GetPaymentByOrder"
+	PaymentService_ListOrderIntents_FullMethodName     = "/mall.v1.PaymentService/ListOrderIntents"
+	PaymentService_Callback_FullMethodName             = "/mall.v1.PaymentService/Callback"
+	PaymentService_Refund_FullMethodName               = "/mall.v1.PaymentService/Refund"
+	PaymentService_RefundOrder_FullMethodName          = "/mall.v1.PaymentService/RefundOrder"
+	PaymentService_VerifyPayment_FullMethodName        = "/mall.v1.PaymentService/VerifyPayment"
+	PaymentService_ListRefunds_FullMethodName          = "/mall.v1.PaymentService/ListRefunds"
+	PaymentService_GetRefundByKey_FullMethodName       = "/mall.v1.PaymentService/GetRefundByKey"
+	PaymentService_RefundBatch_FullMethodName          = "/mall.v1.PaymentService/RefundBatch"
+	PaymentService_GetRefundExecutions_FullMethodName  = "/mall.v1.PaymentService/GetRefundExecutions"
+	PaymentService_GetReconciliation_FullMethodName    = "/mall.v1.PaymentService/GetReconciliation"
+	PaymentService_GetSettlementTask_FullMethodName    = "/mall.v1.PaymentService/GetSettlementTask"
+	PaymentService_ReplaySettlementTask_FullMethodName = "/mall.v1.PaymentService/ReplaySettlementTask"
 )
 
 // PaymentServiceClient is the client API for PaymentService service.
@@ -4129,6 +4131,12 @@ type PaymentServiceClient interface {
 	// GetReconciliation is the read-only daily reconciliation view (ADR-0005
 	// §11.2) used by the admin BFF; it never repairs data.
 	GetReconciliation(ctx context.Context, in *ReconciliationRequest, opts ...grpc.CallOption) (*ReconciliationReply, error)
+	// GetSettlementTask is the read-only Admin view used to obtain the task
+	// version before a manual replay (ADR-0032). It never mutates state.
+	GetSettlementTask(ctx context.Context, in *GetSettlementTaskRequest, opts ...grpc.CallOption) (*SettlementTask, error)
+	// ReplaySettlementTask is the Admin-only manual replay: it only resets a
+	// FAILED_PERMANENT settlement task to PENDING with a version CAS.
+	ReplaySettlementTask(ctx context.Context, in *ReplaySettlementTaskRequest, opts ...grpc.CallOption) (*SettlementTask, error)
 }
 
 type paymentServiceClient struct {
@@ -4269,6 +4277,26 @@ func (c *paymentServiceClient) GetReconciliation(ctx context.Context, in *Reconc
 	return out, nil
 }
 
+func (c *paymentServiceClient) GetSettlementTask(ctx context.Context, in *GetSettlementTaskRequest, opts ...grpc.CallOption) (*SettlementTask, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SettlementTask)
+	err := c.cc.Invoke(ctx, PaymentService_GetSettlementTask_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *paymentServiceClient) ReplaySettlementTask(ctx context.Context, in *ReplaySettlementTaskRequest, opts ...grpc.CallOption) (*SettlementTask, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SettlementTask)
+	err := c.cc.Invoke(ctx, PaymentService_ReplaySettlementTask_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PaymentServiceServer is the server API for PaymentService service.
 // All implementations must embed UnimplementedPaymentServiceServer
 // for forward compatibility.
@@ -4304,6 +4332,12 @@ type PaymentServiceServer interface {
 	// GetReconciliation is the read-only daily reconciliation view (ADR-0005
 	// §11.2) used by the admin BFF; it never repairs data.
 	GetReconciliation(context.Context, *ReconciliationRequest) (*ReconciliationReply, error)
+	// GetSettlementTask is the read-only Admin view used to obtain the task
+	// version before a manual replay (ADR-0032). It never mutates state.
+	GetSettlementTask(context.Context, *GetSettlementTaskRequest) (*SettlementTask, error)
+	// ReplaySettlementTask is the Admin-only manual replay: it only resets a
+	// FAILED_PERMANENT settlement task to PENDING with a version CAS.
+	ReplaySettlementTask(context.Context, *ReplaySettlementTaskRequest) (*SettlementTask, error)
 	mustEmbedUnimplementedPaymentServiceServer()
 }
 
@@ -4352,6 +4386,12 @@ func (UnimplementedPaymentServiceServer) GetRefundExecutions(context.Context, *G
 }
 func (UnimplementedPaymentServiceServer) GetReconciliation(context.Context, *ReconciliationRequest) (*ReconciliationReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetReconciliation not implemented")
+}
+func (UnimplementedPaymentServiceServer) GetSettlementTask(context.Context, *GetSettlementTaskRequest) (*SettlementTask, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSettlementTask not implemented")
+}
+func (UnimplementedPaymentServiceServer) ReplaySettlementTask(context.Context, *ReplaySettlementTaskRequest) (*SettlementTask, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReplaySettlementTask not implemented")
 }
 func (UnimplementedPaymentServiceServer) mustEmbedUnimplementedPaymentServiceServer() {}
 func (UnimplementedPaymentServiceServer) testEmbeddedByValue()                        {}
@@ -4608,6 +4648,42 @@ func _PaymentService_GetReconciliation_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PaymentService_GetSettlementTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSettlementTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PaymentServiceServer).GetSettlementTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PaymentService_GetSettlementTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PaymentServiceServer).GetSettlementTask(ctx, req.(*GetSettlementTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PaymentService_ReplaySettlementTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplaySettlementTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PaymentServiceServer).ReplaySettlementTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PaymentService_ReplaySettlementTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PaymentServiceServer).ReplaySettlementTask(ctx, req.(*ReplaySettlementTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PaymentService_ServiceDesc is the grpc.ServiceDesc for PaymentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -4666,6 +4742,14 @@ var PaymentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetReconciliation",
 			Handler:    _PaymentService_GetReconciliation_Handler,
+		},
+		{
+			MethodName: "GetSettlementTask",
+			Handler:    _PaymentService_GetSettlementTask_Handler,
+		},
+		{
+			MethodName: "ReplaySettlementTask",
+			Handler:    _PaymentService_ReplaySettlementTask_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

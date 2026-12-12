@@ -7751,6 +7751,218 @@ func (x *OrderStats) GetToUnix() int64 {
 	return 0
 }
 
+type GetSettlementTaskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PaymentNo     string                 `protobuf:"bytes,1,opt,name=payment_no,json=paymentNo,proto3" json:"payment_no,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSettlementTaskRequest) Reset() {
+	*x = GetSettlementTaskRequest{}
+	mi := &file_mall_v1_mall_proto_msgTypes[110]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSettlementTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSettlementTaskRequest) ProtoMessage() {}
+
+func (x *GetSettlementTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mall_v1_mall_proto_msgTypes[110]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSettlementTaskRequest.ProtoReflect.Descriptor instead.
+func (*GetSettlementTaskRequest) Descriptor() ([]byte, []int) {
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{110}
+}
+
+func (x *GetSettlementTaskRequest) GetPaymentNo() string {
+	if x != nil {
+		return x.PaymentNo
+	}
+	return ""
+}
+
+type SettlementTask struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PaymentNo     string                 `protobuf:"bytes,1,opt,name=payment_no,json=paymentNo,proto3" json:"payment_no,omitempty"`
+	OrderNo       string                 `protobuf:"bytes,2,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
+	State         string                 `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	Attempts      int32                  `protobuf:"varint,4,opt,name=attempts,proto3" json:"attempts,omitempty"`
+	Version       int64                  `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	CreatedAtUnix int64                  `protobuf:"varint,6,opt,name=created_at_unix,json=createdAtUnix,proto3" json:"created_at_unix,omitempty"`
+	LastError     string                 `protobuf:"bytes,7,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettlementTask) Reset() {
+	*x = SettlementTask{}
+	mi := &file_mall_v1_mall_proto_msgTypes[111]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettlementTask) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettlementTask) ProtoMessage() {}
+
+func (x *SettlementTask) ProtoReflect() protoreflect.Message {
+	mi := &file_mall_v1_mall_proto_msgTypes[111]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettlementTask.ProtoReflect.Descriptor instead.
+func (*SettlementTask) Descriptor() ([]byte, []int) {
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{111}
+}
+
+func (x *SettlementTask) GetPaymentNo() string {
+	if x != nil {
+		return x.PaymentNo
+	}
+	return ""
+}
+
+func (x *SettlementTask) GetOrderNo() string {
+	if x != nil {
+		return x.OrderNo
+	}
+	return ""
+}
+
+func (x *SettlementTask) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *SettlementTask) GetAttempts() int32 {
+	if x != nil {
+		return x.Attempts
+	}
+	return 0
+}
+
+func (x *SettlementTask) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *SettlementTask) GetCreatedAtUnix() int64 {
+	if x != nil {
+		return x.CreatedAtUnix
+	}
+	return 0
+}
+
+func (x *SettlementTask) GetLastError() string {
+	if x != nil {
+		return x.LastError
+	}
+	return ""
+}
+
+type ReplaySettlementTaskRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	PaymentNo       string                 `protobuf:"bytes,1,opt,name=payment_no,json=paymentNo,proto3" json:"payment_no,omitempty"`
+	ExpectedVersion int64                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	Operator        string                 `protobuf:"bytes,3,opt,name=operator,proto3" json:"operator,omitempty"`
+	Reason          string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	Ticket          string                 `protobuf:"bytes,5,opt,name=ticket,proto3" json:"ticket,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ReplaySettlementTaskRequest) Reset() {
+	*x = ReplaySettlementTaskRequest{}
+	mi := &file_mall_v1_mall_proto_msgTypes[112]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplaySettlementTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplaySettlementTaskRequest) ProtoMessage() {}
+
+func (x *ReplaySettlementTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mall_v1_mall_proto_msgTypes[112]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplaySettlementTaskRequest.ProtoReflect.Descriptor instead.
+func (*ReplaySettlementTaskRequest) Descriptor() ([]byte, []int) {
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{112}
+}
+
+func (x *ReplaySettlementTaskRequest) GetPaymentNo() string {
+	if x != nil {
+		return x.PaymentNo
+	}
+	return ""
+}
+
+func (x *ReplaySettlementTaskRequest) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *ReplaySettlementTaskRequest) GetOperator() string {
+	if x != nil {
+		return x.Operator
+	}
+	return ""
+}
+
+func (x *ReplaySettlementTaskRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ReplaySettlementTaskRequest) GetTicket() string {
+	if x != nil {
+		return x.Ticket
+	}
+	return ""
+}
+
 type Intent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PaymentNo     string                 `protobuf:"bytes,1,opt,name=payment_no,json=paymentNo,proto3" json:"payment_no,omitempty"`
@@ -7772,7 +7984,7 @@ type Intent struct {
 
 func (x *Intent) Reset() {
 	*x = Intent{}
-	mi := &file_mall_v1_mall_proto_msgTypes[110]
+	mi := &file_mall_v1_mall_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7784,7 +7996,7 @@ func (x *Intent) String() string {
 func (*Intent) ProtoMessage() {}
 
 func (x *Intent) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[110]
+	mi := &file_mall_v1_mall_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7797,7 +8009,7 @@ func (x *Intent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Intent.ProtoReflect.Descriptor instead.
 func (*Intent) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{110}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *Intent) GetPaymentNo() string {
@@ -7889,7 +8101,7 @@ type CreateIntentRequest struct {
 
 func (x *CreateIntentRequest) Reset() {
 	*x = CreateIntentRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[111]
+	mi := &file_mall_v1_mall_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7901,7 +8113,7 @@ func (x *CreateIntentRequest) String() string {
 func (*CreateIntentRequest) ProtoMessage() {}
 
 func (x *CreateIntentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[111]
+	mi := &file_mall_v1_mall_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7914,7 +8126,7 @@ func (x *CreateIntentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateIntentRequest.ProtoReflect.Descriptor instead.
 func (*CreateIntentRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{111}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *CreateIntentRequest) GetOrderNo() string {
@@ -7954,7 +8166,7 @@ type GetIntentRequest struct {
 
 func (x *GetIntentRequest) Reset() {
 	*x = GetIntentRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[112]
+	mi := &file_mall_v1_mall_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7966,7 +8178,7 @@ func (x *GetIntentRequest) String() string {
 func (*GetIntentRequest) ProtoMessage() {}
 
 func (x *GetIntentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[112]
+	mi := &file_mall_v1_mall_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7979,7 +8191,7 @@ func (x *GetIntentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIntentRequest.ProtoReflect.Descriptor instead.
 func (*GetIntentRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{112}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *GetIntentRequest) GetPaymentNo() string {
@@ -7998,7 +8210,7 @@ type GetPaymentByOrderRequest struct {
 
 func (x *GetPaymentByOrderRequest) Reset() {
 	*x = GetPaymentByOrderRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[113]
+	mi := &file_mall_v1_mall_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8010,7 +8222,7 @@ func (x *GetPaymentByOrderRequest) String() string {
 func (*GetPaymentByOrderRequest) ProtoMessage() {}
 
 func (x *GetPaymentByOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[113]
+	mi := &file_mall_v1_mall_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8023,7 +8235,7 @@ func (x *GetPaymentByOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPaymentByOrderRequest.ProtoReflect.Descriptor instead.
 func (*GetPaymentByOrderRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{113}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *GetPaymentByOrderRequest) GetOrderNo() string {
@@ -8042,7 +8254,7 @@ type ListOrderIntentsRequest struct {
 
 func (x *ListOrderIntentsRequest) Reset() {
 	*x = ListOrderIntentsRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[114]
+	mi := &file_mall_v1_mall_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8054,7 +8266,7 @@ func (x *ListOrderIntentsRequest) String() string {
 func (*ListOrderIntentsRequest) ProtoMessage() {}
 
 func (x *ListOrderIntentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[114]
+	mi := &file_mall_v1_mall_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8067,7 +8279,7 @@ func (x *ListOrderIntentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrderIntentsRequest.ProtoReflect.Descriptor instead.
 func (*ListOrderIntentsRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{114}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *ListOrderIntentsRequest) GetOrderNo() string {
@@ -8086,7 +8298,7 @@ type IntentList struct {
 
 func (x *IntentList) Reset() {
 	*x = IntentList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[115]
+	mi := &file_mall_v1_mall_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8098,7 +8310,7 @@ func (x *IntentList) String() string {
 func (*IntentList) ProtoMessage() {}
 
 func (x *IntentList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[115]
+	mi := &file_mall_v1_mall_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8111,7 +8323,7 @@ func (x *IntentList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IntentList.ProtoReflect.Descriptor instead.
 func (*IntentList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{115}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *IntentList) GetIntents() []*Intent {
@@ -8135,7 +8347,7 @@ type CallbackRequest struct {
 
 func (x *CallbackRequest) Reset() {
 	*x = CallbackRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[116]
+	mi := &file_mall_v1_mall_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8147,7 +8359,7 @@ func (x *CallbackRequest) String() string {
 func (*CallbackRequest) ProtoMessage() {}
 
 func (x *CallbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[116]
+	mi := &file_mall_v1_mall_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8160,7 +8372,7 @@ func (x *CallbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallbackRequest.ProtoReflect.Descriptor instead.
 func (*CallbackRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{116}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *CallbackRequest) GetPaymentNo() string {
@@ -8214,7 +8426,7 @@ type CallbackReply struct {
 
 func (x *CallbackReply) Reset() {
 	*x = CallbackReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[117]
+	mi := &file_mall_v1_mall_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8226,7 +8438,7 @@ func (x *CallbackReply) String() string {
 func (*CallbackReply) ProtoMessage() {}
 
 func (x *CallbackReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[117]
+	mi := &file_mall_v1_mall_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8239,7 +8451,7 @@ func (x *CallbackReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallbackReply.ProtoReflect.Descriptor instead.
 func (*CallbackReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{117}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *CallbackReply) GetOk() bool {
@@ -8266,7 +8478,7 @@ type RefundOrderRequest struct {
 
 func (x *RefundOrderRequest) Reset() {
 	*x = RefundOrderRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[118]
+	mi := &file_mall_v1_mall_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8278,7 +8490,7 @@ func (x *RefundOrderRequest) String() string {
 func (*RefundOrderRequest) ProtoMessage() {}
 
 func (x *RefundOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[118]
+	mi := &file_mall_v1_mall_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8291,7 +8503,7 @@ func (x *RefundOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundOrderRequest.ProtoReflect.Descriptor instead.
 func (*RefundOrderRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{118}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *RefundOrderRequest) GetOrderNo() string {
@@ -8369,7 +8581,7 @@ type RefundOrderReply struct {
 
 func (x *RefundOrderReply) Reset() {
 	*x = RefundOrderReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[119]
+	mi := &file_mall_v1_mall_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8381,7 +8593,7 @@ func (x *RefundOrderReply) String() string {
 func (*RefundOrderReply) ProtoMessage() {}
 
 func (x *RefundOrderReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[119]
+	mi := &file_mall_v1_mall_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8394,7 +8606,7 @@ func (x *RefundOrderReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundOrderReply.ProtoReflect.Descriptor instead.
 func (*RefundOrderReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{119}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *RefundOrderReply) GetRefundNo() string {
@@ -8434,7 +8646,7 @@ type VerifyPaymentRequest struct {
 
 func (x *VerifyPaymentRequest) Reset() {
 	*x = VerifyPaymentRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[120]
+	mi := &file_mall_v1_mall_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8446,7 +8658,7 @@ func (x *VerifyPaymentRequest) String() string {
 func (*VerifyPaymentRequest) ProtoMessage() {}
 
 func (x *VerifyPaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[120]
+	mi := &file_mall_v1_mall_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8459,7 +8671,7 @@ func (x *VerifyPaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPaymentRequest.ProtoReflect.Descriptor instead.
 func (*VerifyPaymentRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{120}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *VerifyPaymentRequest) GetPaymentNo() string {
@@ -8481,7 +8693,7 @@ type VerifyPaymentReply struct {
 
 func (x *VerifyPaymentReply) Reset() {
 	*x = VerifyPaymentReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[121]
+	mi := &file_mall_v1_mall_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8493,7 +8705,7 @@ func (x *VerifyPaymentReply) String() string {
 func (*VerifyPaymentReply) ProtoMessage() {}
 
 func (x *VerifyPaymentReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[121]
+	mi := &file_mall_v1_mall_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8506,7 +8718,7 @@ func (x *VerifyPaymentReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPaymentReply.ProtoReflect.Descriptor instead.
 func (*VerifyPaymentReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{121}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *VerifyPaymentReply) GetOrderPrepared() bool {
@@ -8552,7 +8764,7 @@ type RefundRequest struct {
 
 func (x *RefundRequest) Reset() {
 	*x = RefundRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[122]
+	mi := &file_mall_v1_mall_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8564,7 +8776,7 @@ func (x *RefundRequest) String() string {
 func (*RefundRequest) ProtoMessage() {}
 
 func (x *RefundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[122]
+	mi := &file_mall_v1_mall_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8577,7 +8789,7 @@ func (x *RefundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundRequest.ProtoReflect.Descriptor instead.
 func (*RefundRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{122}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *RefundRequest) GetPaymentNo() string {
@@ -8634,7 +8846,7 @@ type Refund struct {
 
 func (x *Refund) Reset() {
 	*x = Refund{}
-	mi := &file_mall_v1_mall_proto_msgTypes[123]
+	mi := &file_mall_v1_mall_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8646,7 +8858,7 @@ func (x *Refund) String() string {
 func (*Refund) ProtoMessage() {}
 
 func (x *Refund) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[123]
+	mi := &file_mall_v1_mall_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8659,7 +8871,7 @@ func (x *Refund) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Refund.ProtoReflect.Descriptor instead.
 func (*Refund) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{123}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *Refund) GetRefundNo() string {
@@ -8730,7 +8942,7 @@ type ListRefundsRequest struct {
 
 func (x *ListRefundsRequest) Reset() {
 	*x = ListRefundsRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[124]
+	mi := &file_mall_v1_mall_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8742,7 +8954,7 @@ func (x *ListRefundsRequest) String() string {
 func (*ListRefundsRequest) ProtoMessage() {}
 
 func (x *ListRefundsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[124]
+	mi := &file_mall_v1_mall_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8755,7 +8967,7 @@ func (x *ListRefundsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRefundsRequest.ProtoReflect.Descriptor instead.
 func (*ListRefundsRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{124}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *ListRefundsRequest) GetPaymentNo() string {
@@ -8796,7 +9008,7 @@ type RefundList struct {
 
 func (x *RefundList) Reset() {
 	*x = RefundList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[125]
+	mi := &file_mall_v1_mall_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8808,7 +9020,7 @@ func (x *RefundList) String() string {
 func (*RefundList) ProtoMessage() {}
 
 func (x *RefundList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[125]
+	mi := &file_mall_v1_mall_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8821,7 +9033,7 @@ func (x *RefundList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundList.ProtoReflect.Descriptor instead.
 func (*RefundList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{125}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *RefundList) GetRefunds() []*Refund {
@@ -8848,7 +9060,7 @@ type GetRefundByKeyRequest struct {
 
 func (x *GetRefundByKeyRequest) Reset() {
 	*x = GetRefundByKeyRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[126]
+	mi := &file_mall_v1_mall_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8860,7 +9072,7 @@ func (x *GetRefundByKeyRequest) String() string {
 func (*GetRefundByKeyRequest) ProtoMessage() {}
 
 func (x *GetRefundByKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[126]
+	mi := &file_mall_v1_mall_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8873,7 +9085,7 @@ func (x *GetRefundByKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRefundByKeyRequest.ProtoReflect.Descriptor instead.
 func (*GetRefundByKeyRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{126}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *GetRefundByKeyRequest) GetPaymentNo() string {
@@ -8905,7 +9117,7 @@ type RefundExecution struct {
 
 func (x *RefundExecution) Reset() {
 	*x = RefundExecution{}
-	mi := &file_mall_v1_mall_proto_msgTypes[127]
+	mi := &file_mall_v1_mall_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8917,7 +9129,7 @@ func (x *RefundExecution) String() string {
 func (*RefundExecution) ProtoMessage() {}
 
 func (x *RefundExecution) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[127]
+	mi := &file_mall_v1_mall_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8930,7 +9142,7 @@ func (x *RefundExecution) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundExecution.ProtoReflect.Descriptor instead.
 func (*RefundExecution) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{127}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *RefundExecution) GetExecutionId() string {
@@ -8991,7 +9203,7 @@ type GetRefundExecutionsRequest struct {
 
 func (x *GetRefundExecutionsRequest) Reset() {
 	*x = GetRefundExecutionsRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[128]
+	mi := &file_mall_v1_mall_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9003,7 +9215,7 @@ func (x *GetRefundExecutionsRequest) String() string {
 func (*GetRefundExecutionsRequest) ProtoMessage() {}
 
 func (x *GetRefundExecutionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[128]
+	mi := &file_mall_v1_mall_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9016,7 +9228,7 @@ func (x *GetRefundExecutionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRefundExecutionsRequest.ProtoReflect.Descriptor instead.
 func (*GetRefundExecutionsRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{128}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *GetRefundExecutionsRequest) GetCaseId() string {
@@ -9035,7 +9247,7 @@ type RefundExecutionList struct {
 
 func (x *RefundExecutionList) Reset() {
 	*x = RefundExecutionList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[129]
+	mi := &file_mall_v1_mall_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9047,7 +9259,7 @@ func (x *RefundExecutionList) String() string {
 func (*RefundExecutionList) ProtoMessage() {}
 
 func (x *RefundExecutionList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[129]
+	mi := &file_mall_v1_mall_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9060,7 +9272,7 @@ func (x *RefundExecutionList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundExecutionList.ProtoReflect.Descriptor instead.
 func (*RefundExecutionList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{129}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *RefundExecutionList) GetExecutions() []*RefundExecution {
@@ -9083,7 +9295,7 @@ type RefundBatchItem struct {
 
 func (x *RefundBatchItem) Reset() {
 	*x = RefundBatchItem{}
-	mi := &file_mall_v1_mall_proto_msgTypes[130]
+	mi := &file_mall_v1_mall_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9095,7 +9307,7 @@ func (x *RefundBatchItem) String() string {
 func (*RefundBatchItem) ProtoMessage() {}
 
 func (x *RefundBatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[130]
+	mi := &file_mall_v1_mall_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9108,7 +9320,7 @@ func (x *RefundBatchItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundBatchItem.ProtoReflect.Descriptor instead.
 func (*RefundBatchItem) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{130}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *RefundBatchItem) GetRefundId() string {
@@ -9141,7 +9353,7 @@ type RefundBatchRequest struct {
 
 func (x *RefundBatchRequest) Reset() {
 	*x = RefundBatchRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[131]
+	mi := &file_mall_v1_mall_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9153,7 +9365,7 @@ func (x *RefundBatchRequest) String() string {
 func (*RefundBatchRequest) ProtoMessage() {}
 
 func (x *RefundBatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[131]
+	mi := &file_mall_v1_mall_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9166,7 +9378,7 @@ func (x *RefundBatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundBatchRequest.ProtoReflect.Descriptor instead.
 func (*RefundBatchRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{131}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *RefundBatchRequest) GetPaymentNo() string {
@@ -9218,7 +9430,7 @@ type RefundBatchItemResult struct {
 
 func (x *RefundBatchItemResult) Reset() {
 	*x = RefundBatchItemResult{}
-	mi := &file_mall_v1_mall_proto_msgTypes[132]
+	mi := &file_mall_v1_mall_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9230,7 +9442,7 @@ func (x *RefundBatchItemResult) String() string {
 func (*RefundBatchItemResult) ProtoMessage() {}
 
 func (x *RefundBatchItemResult) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[132]
+	mi := &file_mall_v1_mall_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9243,7 +9455,7 @@ func (x *RefundBatchItemResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundBatchItemResult.ProtoReflect.Descriptor instead.
 func (*RefundBatchItemResult) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{132}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *RefundBatchItemResult) GetRefundId() string {
@@ -9289,7 +9501,7 @@ type RefundBatchReply struct {
 
 func (x *RefundBatchReply) Reset() {
 	*x = RefundBatchReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[133]
+	mi := &file_mall_v1_mall_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9301,7 +9513,7 @@ func (x *RefundBatchReply) String() string {
 func (*RefundBatchReply) ProtoMessage() {}
 
 func (x *RefundBatchReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[133]
+	mi := &file_mall_v1_mall_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9314,7 +9526,7 @@ func (x *RefundBatchReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundBatchReply.ProtoReflect.Descriptor instead.
 func (*RefundBatchReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{133}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *RefundBatchReply) GetBatchId() string {
@@ -9367,7 +9579,7 @@ type Campaign struct {
 
 func (x *Campaign) Reset() {
 	*x = Campaign{}
-	mi := &file_mall_v1_mall_proto_msgTypes[134]
+	mi := &file_mall_v1_mall_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9379,7 +9591,7 @@ func (x *Campaign) String() string {
 func (*Campaign) ProtoMessage() {}
 
 func (x *Campaign) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[134]
+	mi := &file_mall_v1_mall_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9392,7 +9604,7 @@ func (x *Campaign) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Campaign.ProtoReflect.Descriptor instead.
 func (*Campaign) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{134}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *Campaign) GetId() int64 {
@@ -9522,7 +9734,7 @@ type PromotionRule struct {
 
 func (x *PromotionRule) Reset() {
 	*x = PromotionRule{}
-	mi := &file_mall_v1_mall_proto_msgTypes[135]
+	mi := &file_mall_v1_mall_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9534,7 +9746,7 @@ func (x *PromotionRule) String() string {
 func (*PromotionRule) ProtoMessage() {}
 
 func (x *PromotionRule) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[135]
+	mi := &file_mall_v1_mall_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9547,7 +9759,7 @@ func (x *PromotionRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionRule.ProtoReflect.Descriptor instead.
 func (*PromotionRule) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{135}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *PromotionRule) GetId() int64 {
@@ -9707,7 +9919,7 @@ type CreateCampaignWithRuleRequest struct {
 
 func (x *CreateCampaignWithRuleRequest) Reset() {
 	*x = CreateCampaignWithRuleRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[136]
+	mi := &file_mall_v1_mall_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9719,7 +9931,7 @@ func (x *CreateCampaignWithRuleRequest) String() string {
 func (*CreateCampaignWithRuleRequest) ProtoMessage() {}
 
 func (x *CreateCampaignWithRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[136]
+	mi := &file_mall_v1_mall_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9732,7 +9944,7 @@ func (x *CreateCampaignWithRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCampaignWithRuleRequest.ProtoReflect.Descriptor instead.
 func (*CreateCampaignWithRuleRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{136}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *CreateCampaignWithRuleRequest) GetCampaign() *Campaign {
@@ -9759,7 +9971,7 @@ type CampaignWithRule struct {
 
 func (x *CampaignWithRule) Reset() {
 	*x = CampaignWithRule{}
-	mi := &file_mall_v1_mall_proto_msgTypes[137]
+	mi := &file_mall_v1_mall_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9771,7 +9983,7 @@ func (x *CampaignWithRule) String() string {
 func (*CampaignWithRule) ProtoMessage() {}
 
 func (x *CampaignWithRule) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[137]
+	mi := &file_mall_v1_mall_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9784,7 +9996,7 @@ func (x *CampaignWithRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CampaignWithRule.ProtoReflect.Descriptor instead.
 func (*CampaignWithRule) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{137}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *CampaignWithRule) GetCampaign() *Campaign {
@@ -9811,7 +10023,7 @@ type GetCampaignWithRuleByCodeRequest struct {
 
 func (x *GetCampaignWithRuleByCodeRequest) Reset() {
 	*x = GetCampaignWithRuleByCodeRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[138]
+	mi := &file_mall_v1_mall_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9823,7 +10035,7 @@ func (x *GetCampaignWithRuleByCodeRequest) String() string {
 func (*GetCampaignWithRuleByCodeRequest) ProtoMessage() {}
 
 func (x *GetCampaignWithRuleByCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[138]
+	mi := &file_mall_v1_mall_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9836,7 +10048,7 @@ func (x *GetCampaignWithRuleByCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCampaignWithRuleByCodeRequest.ProtoReflect.Descriptor instead.
 func (*GetCampaignWithRuleByCodeRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{138}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *GetCampaignWithRuleByCodeRequest) GetCampaignCode() string {
@@ -9862,7 +10074,7 @@ type CampaignList struct {
 
 func (x *CampaignList) Reset() {
 	*x = CampaignList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[139]
+	mi := &file_mall_v1_mall_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9874,7 +10086,7 @@ func (x *CampaignList) String() string {
 func (*CampaignList) ProtoMessage() {}
 
 func (x *CampaignList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[139]
+	mi := &file_mall_v1_mall_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9887,7 +10099,7 @@ func (x *CampaignList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CampaignList.ProtoReflect.Descriptor instead.
 func (*CampaignList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{139}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *CampaignList) GetCampaigns() []*Campaign {
@@ -9909,7 +10121,7 @@ type PromotionListRequest struct {
 
 func (x *PromotionListRequest) Reset() {
 	*x = PromotionListRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[140]
+	mi := &file_mall_v1_mall_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9921,7 +10133,7 @@ func (x *PromotionListRequest) String() string {
 func (*PromotionListRequest) ProtoMessage() {}
 
 func (x *PromotionListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[140]
+	mi := &file_mall_v1_mall_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9934,7 +10146,7 @@ func (x *PromotionListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionListRequest.ProtoReflect.Descriptor instead.
 func (*PromotionListRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{140}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *PromotionListRequest) GetCampaignId() int64 {
@@ -9975,7 +10187,7 @@ type PromotionRuleList struct {
 
 func (x *PromotionRuleList) Reset() {
 	*x = PromotionRuleList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[141]
+	mi := &file_mall_v1_mall_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9987,7 +10199,7 @@ func (x *PromotionRuleList) String() string {
 func (*PromotionRuleList) ProtoMessage() {}
 
 func (x *PromotionRuleList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[141]
+	mi := &file_mall_v1_mall_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10000,7 +10212,7 @@ func (x *PromotionRuleList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionRuleList.ProtoReflect.Descriptor instead.
 func (*PromotionRuleList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{141}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *PromotionRuleList) GetPromotions() []*PromotionRule {
@@ -10027,7 +10239,7 @@ type SetPromotionStatusRequest struct {
 
 func (x *SetPromotionStatusRequest) Reset() {
 	*x = SetPromotionStatusRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[142]
+	mi := &file_mall_v1_mall_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10039,7 +10251,7 @@ func (x *SetPromotionStatusRequest) String() string {
 func (*SetPromotionStatusRequest) ProtoMessage() {}
 
 func (x *SetPromotionStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[142]
+	mi := &file_mall_v1_mall_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10052,7 +10264,7 @@ func (x *SetPromotionStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPromotionStatusRequest.ProtoReflect.Descriptor instead.
 func (*SetPromotionStatusRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{142}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *SetPromotionStatusRequest) GetId() int64 {
@@ -10083,7 +10295,7 @@ type PromotionEvaluateItem struct {
 
 func (x *PromotionEvaluateItem) Reset() {
 	*x = PromotionEvaluateItem{}
-	mi := &file_mall_v1_mall_proto_msgTypes[143]
+	mi := &file_mall_v1_mall_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10095,7 +10307,7 @@ func (x *PromotionEvaluateItem) String() string {
 func (*PromotionEvaluateItem) ProtoMessage() {}
 
 func (x *PromotionEvaluateItem) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[143]
+	mi := &file_mall_v1_mall_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10108,7 +10320,7 @@ func (x *PromotionEvaluateItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionEvaluateItem.ProtoReflect.Descriptor instead.
 func (*PromotionEvaluateItem) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{143}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *PromotionEvaluateItem) GetSkuId() int64 {
@@ -10165,7 +10377,7 @@ type PromotionEvaluateRequest struct {
 
 func (x *PromotionEvaluateRequest) Reset() {
 	*x = PromotionEvaluateRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[144]
+	mi := &file_mall_v1_mall_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10177,7 +10389,7 @@ func (x *PromotionEvaluateRequest) String() string {
 func (*PromotionEvaluateRequest) ProtoMessage() {}
 
 func (x *PromotionEvaluateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[144]
+	mi := &file_mall_v1_mall_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10190,7 +10402,7 @@ func (x *PromotionEvaluateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionEvaluateRequest.ProtoReflect.Descriptor instead.
 func (*PromotionEvaluateRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{144}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *PromotionEvaluateRequest) GetUserId() int64 {
@@ -10233,7 +10445,7 @@ type EvaluateDraftRequest struct {
 
 func (x *EvaluateDraftRequest) Reset() {
 	*x = EvaluateDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[145]
+	mi := &file_mall_v1_mall_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10245,7 +10457,7 @@ func (x *EvaluateDraftRequest) String() string {
 func (*EvaluateDraftRequest) ProtoMessage() {}
 
 func (x *EvaluateDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[145]
+	mi := &file_mall_v1_mall_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10258,7 +10470,7 @@ func (x *EvaluateDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvaluateDraftRequest.ProtoReflect.Descriptor instead.
 func (*EvaluateDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{145}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *EvaluateDraftRequest) GetEvaluation() *PromotionEvaluateRequest {
@@ -10292,7 +10504,7 @@ type PromotionAllocation struct {
 
 func (x *PromotionAllocation) Reset() {
 	*x = PromotionAllocation{}
-	mi := &file_mall_v1_mall_proto_msgTypes[146]
+	mi := &file_mall_v1_mall_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10304,7 +10516,7 @@ func (x *PromotionAllocation) String() string {
 func (*PromotionAllocation) ProtoMessage() {}
 
 func (x *PromotionAllocation) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[146]
+	mi := &file_mall_v1_mall_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10317,7 +10529,7 @@ func (x *PromotionAllocation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionAllocation.ProtoReflect.Descriptor instead.
 func (*PromotionAllocation) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{146}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *PromotionAllocation) GetSkuId() int64 {
@@ -10353,7 +10565,7 @@ type AppliedPromotion struct {
 
 func (x *AppliedPromotion) Reset() {
 	*x = AppliedPromotion{}
-	mi := &file_mall_v1_mall_proto_msgTypes[147]
+	mi := &file_mall_v1_mall_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10365,7 +10577,7 @@ func (x *AppliedPromotion) String() string {
 func (*AppliedPromotion) ProtoMessage() {}
 
 func (x *AppliedPromotion) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[147]
+	mi := &file_mall_v1_mall_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10378,7 +10590,7 @@ func (x *AppliedPromotion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppliedPromotion.ProtoReflect.Descriptor instead.
 func (*AppliedPromotion) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{147}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *AppliedPromotion) GetRuleId() int64 {
@@ -10469,7 +10681,7 @@ type RejectedPromotion struct {
 
 func (x *RejectedPromotion) Reset() {
 	*x = RejectedPromotion{}
-	mi := &file_mall_v1_mall_proto_msgTypes[148]
+	mi := &file_mall_v1_mall_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10481,7 +10693,7 @@ func (x *RejectedPromotion) String() string {
 func (*RejectedPromotion) ProtoMessage() {}
 
 func (x *RejectedPromotion) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[148]
+	mi := &file_mall_v1_mall_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10494,7 +10706,7 @@ func (x *RejectedPromotion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectedPromotion.ProtoReflect.Descriptor instead.
 func (*RejectedPromotion) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{148}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *RejectedPromotion) GetRuleId() int64 {
@@ -10532,7 +10744,7 @@ type PromotionEvaluation struct {
 
 func (x *PromotionEvaluation) Reset() {
 	*x = PromotionEvaluation{}
-	mi := &file_mall_v1_mall_proto_msgTypes[149]
+	mi := &file_mall_v1_mall_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10544,7 +10756,7 @@ func (x *PromotionEvaluation) String() string {
 func (*PromotionEvaluation) ProtoMessage() {}
 
 func (x *PromotionEvaluation) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[149]
+	mi := &file_mall_v1_mall_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10557,7 +10769,7 @@ func (x *PromotionEvaluation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionEvaluation.ProtoReflect.Descriptor instead.
 func (*PromotionEvaluation) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{149}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *PromotionEvaluation) GetApplied() []*AppliedPromotion {
@@ -10613,7 +10825,7 @@ type PromotionReserveRequest struct {
 
 func (x *PromotionReserveRequest) Reset() {
 	*x = PromotionReserveRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[150]
+	mi := &file_mall_v1_mall_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10625,7 +10837,7 @@ func (x *PromotionReserveRequest) String() string {
 func (*PromotionReserveRequest) ProtoMessage() {}
 
 func (x *PromotionReserveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[150]
+	mi := &file_mall_v1_mall_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10638,7 +10850,7 @@ func (x *PromotionReserveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionReserveRequest.ProtoReflect.Descriptor instead.
 func (*PromotionReserveRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{150}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *PromotionReserveRequest) GetQuoteId() string {
@@ -10672,7 +10884,7 @@ type PromotionReserveReply struct {
 
 func (x *PromotionReserveReply) Reset() {
 	*x = PromotionReserveReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[151]
+	mi := &file_mall_v1_mall_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10684,7 +10896,7 @@ func (x *PromotionReserveReply) String() string {
 func (*PromotionReserveReply) ProtoMessage() {}
 
 func (x *PromotionReserveReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[151]
+	mi := &file_mall_v1_mall_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10697,7 +10909,7 @@ func (x *PromotionReserveReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionReserveReply.ProtoReflect.Descriptor instead.
 func (*PromotionReserveReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{151}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *PromotionReserveReply) GetReservationNos() []string {
@@ -10723,7 +10935,7 @@ type PromotionOrderRequest struct {
 
 func (x *PromotionOrderRequest) Reset() {
 	*x = PromotionOrderRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[152]
+	mi := &file_mall_v1_mall_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10735,7 +10947,7 @@ func (x *PromotionOrderRequest) String() string {
 func (*PromotionOrderRequest) ProtoMessage() {}
 
 func (x *PromotionOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[152]
+	mi := &file_mall_v1_mall_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10748,7 +10960,7 @@ func (x *PromotionOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionOrderRequest.ProtoReflect.Descriptor instead.
 func (*PromotionOrderRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{152}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *PromotionOrderRequest) GetOrderNo() string {
@@ -10769,7 +10981,7 @@ type ListPromotionReservationsRequest struct {
 
 func (x *ListPromotionReservationsRequest) Reset() {
 	*x = ListPromotionReservationsRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[153]
+	mi := &file_mall_v1_mall_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10781,7 +10993,7 @@ func (x *ListPromotionReservationsRequest) String() string {
 func (*ListPromotionReservationsRequest) ProtoMessage() {}
 
 func (x *ListPromotionReservationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[153]
+	mi := &file_mall_v1_mall_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10794,7 +11006,7 @@ func (x *ListPromotionReservationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPromotionReservationsRequest.ProtoReflect.Descriptor instead.
 func (*ListPromotionReservationsRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{153}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *ListPromotionReservationsRequest) GetOrderNo() string {
@@ -10835,7 +11047,7 @@ type PromotionReservation struct {
 
 func (x *PromotionReservation) Reset() {
 	*x = PromotionReservation{}
-	mi := &file_mall_v1_mall_proto_msgTypes[154]
+	mi := &file_mall_v1_mall_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10847,7 +11059,7 @@ func (x *PromotionReservation) String() string {
 func (*PromotionReservation) ProtoMessage() {}
 
 func (x *PromotionReservation) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[154]
+	mi := &file_mall_v1_mall_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10860,7 +11072,7 @@ func (x *PromotionReservation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionReservation.ProtoReflect.Descriptor instead.
 func (*PromotionReservation) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{154}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *PromotionReservation) GetReservationNo() string {
@@ -10936,7 +11148,7 @@ type PromotionReservationList struct {
 
 func (x *PromotionReservationList) Reset() {
 	*x = PromotionReservationList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[155]
+	mi := &file_mall_v1_mall_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10948,7 +11160,7 @@ func (x *PromotionReservationList) String() string {
 func (*PromotionReservationList) ProtoMessage() {}
 
 func (x *PromotionReservationList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[155]
+	mi := &file_mall_v1_mall_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10961,7 +11173,7 @@ func (x *PromotionReservationList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionReservationList.ProtoReflect.Descriptor instead.
 func (*PromotionReservationList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{155}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *PromotionReservationList) GetReservations() []*PromotionReservation {
@@ -10988,7 +11200,7 @@ type ShipmentItem struct {
 
 func (x *ShipmentItem) Reset() {
 	*x = ShipmentItem{}
-	mi := &file_mall_v1_mall_proto_msgTypes[156]
+	mi := &file_mall_v1_mall_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11000,7 +11212,7 @@ func (x *ShipmentItem) String() string {
 func (*ShipmentItem) ProtoMessage() {}
 
 func (x *ShipmentItem) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[156]
+	mi := &file_mall_v1_mall_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11013,7 +11225,7 @@ func (x *ShipmentItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentItem.ProtoReflect.Descriptor instead.
 func (*ShipmentItem) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{156}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *ShipmentItem) GetSkuId() int64 {
@@ -11059,7 +11271,7 @@ type Shipment struct {
 
 func (x *Shipment) Reset() {
 	*x = Shipment{}
-	mi := &file_mall_v1_mall_proto_msgTypes[157]
+	mi := &file_mall_v1_mall_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11071,7 +11283,7 @@ func (x *Shipment) String() string {
 func (*Shipment) ProtoMessage() {}
 
 func (x *Shipment) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[157]
+	mi := &file_mall_v1_mall_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11084,7 +11296,7 @@ func (x *Shipment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Shipment.ProtoReflect.Descriptor instead.
 func (*Shipment) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{157}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *Shipment) GetShipmentNo() string {
@@ -11243,7 +11455,7 @@ type CreateShipmentRequest struct {
 
 func (x *CreateShipmentRequest) Reset() {
 	*x = CreateShipmentRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[158]
+	mi := &file_mall_v1_mall_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11255,7 +11467,7 @@ func (x *CreateShipmentRequest) String() string {
 func (*CreateShipmentRequest) ProtoMessage() {}
 
 func (x *CreateShipmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[158]
+	mi := &file_mall_v1_mall_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11268,7 +11480,7 @@ func (x *CreateShipmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateShipmentRequest.ProtoReflect.Descriptor instead.
 func (*CreateShipmentRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{158}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *CreateShipmentRequest) GetOrderNo() string {
@@ -11329,7 +11541,7 @@ type ShipRequest struct {
 
 func (x *ShipRequest) Reset() {
 	*x = ShipRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[159]
+	mi := &file_mall_v1_mall_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11341,7 +11553,7 @@ func (x *ShipRequest) String() string {
 func (*ShipRequest) ProtoMessage() {}
 
 func (x *ShipRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[159]
+	mi := &file_mall_v1_mall_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11354,7 +11566,7 @@ func (x *ShipRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipRequest.ProtoReflect.Descriptor instead.
 func (*ShipRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{159}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *ShipRequest) GetShipmentNo() string {
@@ -11376,7 +11588,7 @@ type CancelIfCreatedRequest struct {
 
 func (x *CancelIfCreatedRequest) Reset() {
 	*x = CancelIfCreatedRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[160]
+	mi := &file_mall_v1_mall_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11388,7 +11600,7 @@ func (x *CancelIfCreatedRequest) String() string {
 func (*CancelIfCreatedRequest) ProtoMessage() {}
 
 func (x *CancelIfCreatedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[160]
+	mi := &file_mall_v1_mall_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11401,7 +11613,7 @@ func (x *CancelIfCreatedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelIfCreatedRequest.ProtoReflect.Descriptor instead.
 func (*CancelIfCreatedRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{160}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *CancelIfCreatedRequest) GetOrderNo() string {
@@ -11451,7 +11663,7 @@ type CancelIfCreatedReply struct {
 
 func (x *CancelIfCreatedReply) Reset() {
 	*x = CancelIfCreatedReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[161]
+	mi := &file_mall_v1_mall_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11463,7 +11675,7 @@ func (x *CancelIfCreatedReply) String() string {
 func (*CancelIfCreatedReply) ProtoMessage() {}
 
 func (x *CancelIfCreatedReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[161]
+	mi := &file_mall_v1_mall_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11476,7 +11688,7 @@ func (x *CancelIfCreatedReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelIfCreatedReply.ProtoReflect.Descriptor instead.
 func (*CancelIfCreatedReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{161}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *CancelIfCreatedReply) GetStatus() string {
@@ -11495,7 +11707,7 @@ type ReceiveRequest struct {
 
 func (x *ReceiveRequest) Reset() {
 	*x = ReceiveRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[162]
+	mi := &file_mall_v1_mall_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11507,7 +11719,7 @@ func (x *ReceiveRequest) String() string {
 func (*ReceiveRequest) ProtoMessage() {}
 
 func (x *ReceiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[162]
+	mi := &file_mall_v1_mall_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11520,7 +11732,7 @@ func (x *ReceiveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReceiveRequest.ProtoReflect.Descriptor instead.
 func (*ReceiveRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{162}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *ReceiveRequest) GetShipmentNo() string {
@@ -11539,7 +11751,7 @@ type GetShipmentRequest struct {
 
 func (x *GetShipmentRequest) Reset() {
 	*x = GetShipmentRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[163]
+	mi := &file_mall_v1_mall_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11551,7 +11763,7 @@ func (x *GetShipmentRequest) String() string {
 func (*GetShipmentRequest) ProtoMessage() {}
 
 func (x *GetShipmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[163]
+	mi := &file_mall_v1_mall_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11564,7 +11776,7 @@ func (x *GetShipmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentRequest.ProtoReflect.Descriptor instead.
 func (*GetShipmentRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{163}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *GetShipmentRequest) GetShipmentNo() string {
@@ -11583,7 +11795,7 @@ type GetShipmentByOrderRequest struct {
 
 func (x *GetShipmentByOrderRequest) Reset() {
 	*x = GetShipmentByOrderRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[164]
+	mi := &file_mall_v1_mall_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11595,7 +11807,7 @@ func (x *GetShipmentByOrderRequest) String() string {
 func (*GetShipmentByOrderRequest) ProtoMessage() {}
 
 func (x *GetShipmentByOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[164]
+	mi := &file_mall_v1_mall_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11608,7 +11820,7 @@ func (x *GetShipmentByOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentByOrderRequest.ProtoReflect.Descriptor instead.
 func (*GetShipmentByOrderRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{164}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{167}
 }
 
 func (x *GetShipmentByOrderRequest) GetOrderNo() string {
@@ -11630,7 +11842,7 @@ type ListShipmentsRequest struct {
 
 func (x *ListShipmentsRequest) Reset() {
 	*x = ListShipmentsRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[165]
+	mi := &file_mall_v1_mall_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11642,7 +11854,7 @@ func (x *ListShipmentsRequest) String() string {
 func (*ListShipmentsRequest) ProtoMessage() {}
 
 func (x *ListShipmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[165]
+	mi := &file_mall_v1_mall_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11655,7 +11867,7 @@ func (x *ListShipmentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListShipmentsRequest.ProtoReflect.Descriptor instead.
 func (*ListShipmentsRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{165}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *ListShipmentsRequest) GetPage() int32 {
@@ -11696,7 +11908,7 @@ type ShipmentList struct {
 
 func (x *ShipmentList) Reset() {
 	*x = ShipmentList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[166]
+	mi := &file_mall_v1_mall_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11708,7 +11920,7 @@ func (x *ShipmentList) String() string {
 func (*ShipmentList) ProtoMessage() {}
 
 func (x *ShipmentList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[166]
+	mi := &file_mall_v1_mall_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11721,7 +11933,7 @@ func (x *ShipmentList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentList.ProtoReflect.Descriptor instead.
 func (*ShipmentList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{166}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *ShipmentList) GetShipments() []*Shipment {
@@ -11751,7 +11963,7 @@ type Carrier struct {
 
 func (x *Carrier) Reset() {
 	*x = Carrier{}
-	mi := &file_mall_v1_mall_proto_msgTypes[167]
+	mi := &file_mall_v1_mall_proto_msgTypes[170]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11763,7 +11975,7 @@ func (x *Carrier) String() string {
 func (*Carrier) ProtoMessage() {}
 
 func (x *Carrier) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[167]
+	mi := &file_mall_v1_mall_proto_msgTypes[170]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11776,7 +11988,7 @@ func (x *Carrier) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Carrier.ProtoReflect.Descriptor instead.
 func (*Carrier) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{167}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{170}
 }
 
 func (x *Carrier) GetCode() string {
@@ -11823,7 +12035,7 @@ type CarrierList struct {
 
 func (x *CarrierList) Reset() {
 	*x = CarrierList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[168]
+	mi := &file_mall_v1_mall_proto_msgTypes[171]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11835,7 +12047,7 @@ func (x *CarrierList) String() string {
 func (*CarrierList) ProtoMessage() {}
 
 func (x *CarrierList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[168]
+	mi := &file_mall_v1_mall_proto_msgTypes[171]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11848,7 +12060,7 @@ func (x *CarrierList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CarrierList.ProtoReflect.Descriptor instead.
 func (*CarrierList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{168}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{171}
 }
 
 func (x *CarrierList) GetCarriers() []*Carrier {
@@ -11870,7 +12082,7 @@ type SetCarrierStatusRequest struct {
 
 func (x *SetCarrierStatusRequest) Reset() {
 	*x = SetCarrierStatusRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[169]
+	mi := &file_mall_v1_mall_proto_msgTypes[172]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11882,7 +12094,7 @@ func (x *SetCarrierStatusRequest) String() string {
 func (*SetCarrierStatusRequest) ProtoMessage() {}
 
 func (x *SetCarrierStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[169]
+	mi := &file_mall_v1_mall_proto_msgTypes[172]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11895,7 +12107,7 @@ func (x *SetCarrierStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetCarrierStatusRequest.ProtoReflect.Descriptor instead.
 func (*SetCarrierStatusRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{169}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{172}
 }
 
 func (x *SetCarrierStatusRequest) GetCode() string {
@@ -11942,7 +12154,7 @@ type RecordTrackingEventRequest struct {
 
 func (x *RecordTrackingEventRequest) Reset() {
 	*x = RecordTrackingEventRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[170]
+	mi := &file_mall_v1_mall_proto_msgTypes[173]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11954,7 +12166,7 @@ func (x *RecordTrackingEventRequest) String() string {
 func (*RecordTrackingEventRequest) ProtoMessage() {}
 
 func (x *RecordTrackingEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[170]
+	mi := &file_mall_v1_mall_proto_msgTypes[173]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11967,7 +12179,7 @@ func (x *RecordTrackingEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordTrackingEventRequest.ProtoReflect.Descriptor instead.
 func (*RecordTrackingEventRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{170}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{173}
 }
 
 func (x *RecordTrackingEventRequest) GetShipmentNo() string {
@@ -12043,7 +12255,7 @@ type TrackingEvent struct {
 
 func (x *TrackingEvent) Reset() {
 	*x = TrackingEvent{}
-	mi := &file_mall_v1_mall_proto_msgTypes[171]
+	mi := &file_mall_v1_mall_proto_msgTypes[174]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12055,7 +12267,7 @@ func (x *TrackingEvent) String() string {
 func (*TrackingEvent) ProtoMessage() {}
 
 func (x *TrackingEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[171]
+	mi := &file_mall_v1_mall_proto_msgTypes[174]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12068,7 +12280,7 @@ func (x *TrackingEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackingEvent.ProtoReflect.Descriptor instead.
 func (*TrackingEvent) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{171}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{174}
 }
 
 func (x *TrackingEvent) GetId() int64 {
@@ -12143,7 +12355,7 @@ type TrackingEventList struct {
 
 func (x *TrackingEventList) Reset() {
 	*x = TrackingEventList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[172]
+	mi := &file_mall_v1_mall_proto_msgTypes[175]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12155,7 +12367,7 @@ func (x *TrackingEventList) String() string {
 func (*TrackingEventList) ProtoMessage() {}
 
 func (x *TrackingEventList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[172]
+	mi := &file_mall_v1_mall_proto_msgTypes[175]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12168,7 +12380,7 @@ func (x *TrackingEventList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackingEventList.ProtoReflect.Descriptor instead.
 func (*TrackingEventList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{172}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{175}
 }
 
 func (x *TrackingEventList) GetEvents() []*TrackingEvent {
@@ -12187,7 +12399,7 @@ type ListTrackingEventsRequest struct {
 
 func (x *ListTrackingEventsRequest) Reset() {
 	*x = ListTrackingEventsRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[173]
+	mi := &file_mall_v1_mall_proto_msgTypes[176]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12199,7 +12411,7 @@ func (x *ListTrackingEventsRequest) String() string {
 func (*ListTrackingEventsRequest) ProtoMessage() {}
 
 func (x *ListTrackingEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[173]
+	mi := &file_mall_v1_mall_proto_msgTypes[176]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12212,7 +12424,7 @@ func (x *ListTrackingEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTrackingEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListTrackingEventsRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{173}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{176}
 }
 
 func (x *ListTrackingEventsRequest) GetShipmentNo() string {
@@ -12232,7 +12444,7 @@ type ConfirmReceiptRequest struct {
 
 func (x *ConfirmReceiptRequest) Reset() {
 	*x = ConfirmReceiptRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[174]
+	mi := &file_mall_v1_mall_proto_msgTypes[177]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12244,7 +12456,7 @@ func (x *ConfirmReceiptRequest) String() string {
 func (*ConfirmReceiptRequest) ProtoMessage() {}
 
 func (x *ConfirmReceiptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[174]
+	mi := &file_mall_v1_mall_proto_msgTypes[177]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12257,7 +12469,7 @@ func (x *ConfirmReceiptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmReceiptRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmReceiptRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{174}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{177}
 }
 
 func (x *ConfirmReceiptRequest) GetShipmentNo() string {
@@ -12285,7 +12497,7 @@ type OpenReceiptDisputeRequest struct {
 
 func (x *OpenReceiptDisputeRequest) Reset() {
 	*x = OpenReceiptDisputeRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[175]
+	mi := &file_mall_v1_mall_proto_msgTypes[178]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12297,7 +12509,7 @@ func (x *OpenReceiptDisputeRequest) String() string {
 func (*OpenReceiptDisputeRequest) ProtoMessage() {}
 
 func (x *OpenReceiptDisputeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[175]
+	mi := &file_mall_v1_mall_proto_msgTypes[178]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12310,7 +12522,7 @@ func (x *OpenReceiptDisputeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenReceiptDisputeRequest.ProtoReflect.Descriptor instead.
 func (*OpenReceiptDisputeRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{175}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{178}
 }
 
 func (x *OpenReceiptDisputeRequest) GetShipmentNo() string {
@@ -12347,7 +12559,7 @@ type ResolveReceiptDisputeRequest struct {
 
 func (x *ResolveReceiptDisputeRequest) Reset() {
 	*x = ResolveReceiptDisputeRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[176]
+	mi := &file_mall_v1_mall_proto_msgTypes[179]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12359,7 +12571,7 @@ func (x *ResolveReceiptDisputeRequest) String() string {
 func (*ResolveReceiptDisputeRequest) ProtoMessage() {}
 
 func (x *ResolveReceiptDisputeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[176]
+	mi := &file_mall_v1_mall_proto_msgTypes[179]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12372,7 +12584,7 @@ func (x *ResolveReceiptDisputeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveReceiptDisputeRequest.ProtoReflect.Descriptor instead.
 func (*ResolveReceiptDisputeRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{176}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{179}
 }
 
 func (x *ResolveReceiptDisputeRequest) GetDisputeId() int64 {
@@ -12422,7 +12634,7 @@ type ReceiptDispute struct {
 
 func (x *ReceiptDispute) Reset() {
 	*x = ReceiptDispute{}
-	mi := &file_mall_v1_mall_proto_msgTypes[177]
+	mi := &file_mall_v1_mall_proto_msgTypes[180]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12434,7 +12646,7 @@ func (x *ReceiptDispute) String() string {
 func (*ReceiptDispute) ProtoMessage() {}
 
 func (x *ReceiptDispute) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[177]
+	mi := &file_mall_v1_mall_proto_msgTypes[180]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12447,7 +12659,7 @@ func (x *ReceiptDispute) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReceiptDispute.ProtoReflect.Descriptor instead.
 func (*ReceiptDispute) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{177}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{180}
 }
 
 func (x *ReceiptDispute) GetId() int64 {
@@ -12542,7 +12754,7 @@ type AfterSaleItem struct {
 
 func (x *AfterSaleItem) Reset() {
 	*x = AfterSaleItem{}
-	mi := &file_mall_v1_mall_proto_msgTypes[178]
+	mi := &file_mall_v1_mall_proto_msgTypes[181]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12554,7 +12766,7 @@ func (x *AfterSaleItem) String() string {
 func (*AfterSaleItem) ProtoMessage() {}
 
 func (x *AfterSaleItem) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[178]
+	mi := &file_mall_v1_mall_proto_msgTypes[181]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12567,7 +12779,7 @@ func (x *AfterSaleItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AfterSaleItem.ProtoReflect.Descriptor instead.
 func (*AfterSaleItem) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{178}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{181}
 }
 
 func (x *AfterSaleItem) GetSkuId() int64 {
@@ -12658,7 +12870,7 @@ type AfterSale struct {
 
 func (x *AfterSale) Reset() {
 	*x = AfterSale{}
-	mi := &file_mall_v1_mall_proto_msgTypes[179]
+	mi := &file_mall_v1_mall_proto_msgTypes[182]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12670,7 +12882,7 @@ func (x *AfterSale) String() string {
 func (*AfterSale) ProtoMessage() {}
 
 func (x *AfterSale) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[179]
+	mi := &file_mall_v1_mall_proto_msgTypes[182]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12683,7 +12895,7 @@ func (x *AfterSale) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AfterSale.ProtoReflect.Descriptor instead.
 func (*AfterSale) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{179}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{182}
 }
 
 func (x *AfterSale) GetAfterSaleNo() string {
@@ -12878,7 +13090,7 @@ type AfterSaleList struct {
 
 func (x *AfterSaleList) Reset() {
 	*x = AfterSaleList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[180]
+	mi := &file_mall_v1_mall_proto_msgTypes[183]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12890,7 +13102,7 @@ func (x *AfterSaleList) String() string {
 func (*AfterSaleList) ProtoMessage() {}
 
 func (x *AfterSaleList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[180]
+	mi := &file_mall_v1_mall_proto_msgTypes[183]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12903,7 +13115,7 @@ func (x *AfterSaleList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AfterSaleList.ProtoReflect.Descriptor instead.
 func (*AfterSaleList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{180}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{183}
 }
 
 func (x *AfterSaleList) GetAfterSales() []*AfterSale {
@@ -12935,7 +13147,7 @@ type AfterSaleStats struct {
 
 func (x *AfterSaleStats) Reset() {
 	*x = AfterSaleStats{}
-	mi := &file_mall_v1_mall_proto_msgTypes[181]
+	mi := &file_mall_v1_mall_proto_msgTypes[184]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12947,7 +13159,7 @@ func (x *AfterSaleStats) String() string {
 func (*AfterSaleStats) ProtoMessage() {}
 
 func (x *AfterSaleStats) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[181]
+	mi := &file_mall_v1_mall_proto_msgTypes[184]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12960,7 +13172,7 @@ func (x *AfterSaleStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AfterSaleStats.ProtoReflect.Descriptor instead.
 func (*AfterSaleStats) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{181}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{184}
 }
 
 func (x *AfterSaleStats) GetTotal() int64 {
@@ -13030,7 +13242,7 @@ type CreateAfterSaleRequest struct {
 
 func (x *CreateAfterSaleRequest) Reset() {
 	*x = CreateAfterSaleRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[182]
+	mi := &file_mall_v1_mall_proto_msgTypes[185]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13042,7 +13254,7 @@ func (x *CreateAfterSaleRequest) String() string {
 func (*CreateAfterSaleRequest) ProtoMessage() {}
 
 func (x *CreateAfterSaleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[182]
+	mi := &file_mall_v1_mall_proto_msgTypes[185]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13055,7 +13267,7 @@ func (x *CreateAfterSaleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAfterSaleRequest.ProtoReflect.Descriptor instead.
 func (*CreateAfterSaleRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{182}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{185}
 }
 
 func (x *CreateAfterSaleRequest) GetOrderNo() string {
@@ -13117,7 +13329,7 @@ type GetAfterSaleRequest struct {
 
 func (x *GetAfterSaleRequest) Reset() {
 	*x = GetAfterSaleRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[183]
+	mi := &file_mall_v1_mall_proto_msgTypes[186]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13129,7 +13341,7 @@ func (x *GetAfterSaleRequest) String() string {
 func (*GetAfterSaleRequest) ProtoMessage() {}
 
 func (x *GetAfterSaleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[183]
+	mi := &file_mall_v1_mall_proto_msgTypes[186]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13142,7 +13354,7 @@ func (x *GetAfterSaleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAfterSaleRequest.ProtoReflect.Descriptor instead.
 func (*GetAfterSaleRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{183}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{186}
 }
 
 func (x *GetAfterSaleRequest) GetAfterSaleNo() string {
@@ -13163,7 +13375,7 @@ type SubmitReturnTrackingRequest struct {
 
 func (x *SubmitReturnTrackingRequest) Reset() {
 	*x = SubmitReturnTrackingRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[184]
+	mi := &file_mall_v1_mall_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13175,7 +13387,7 @@ func (x *SubmitReturnTrackingRequest) String() string {
 func (*SubmitReturnTrackingRequest) ProtoMessage() {}
 
 func (x *SubmitReturnTrackingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[184]
+	mi := &file_mall_v1_mall_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13188,7 +13400,7 @@ func (x *SubmitReturnTrackingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitReturnTrackingRequest.ProtoReflect.Descriptor instead.
 func (*SubmitReturnTrackingRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{184}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{187}
 }
 
 func (x *SubmitReturnTrackingRequest) GetAfterSaleNo() string {
@@ -13222,7 +13434,7 @@ type ReceiveReturnRequest struct {
 
 func (x *ReceiveReturnRequest) Reset() {
 	*x = ReceiveReturnRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[185]
+	mi := &file_mall_v1_mall_proto_msgTypes[188]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13234,7 +13446,7 @@ func (x *ReceiveReturnRequest) String() string {
 func (*ReceiveReturnRequest) ProtoMessage() {}
 
 func (x *ReceiveReturnRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[185]
+	mi := &file_mall_v1_mall_proto_msgTypes[188]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13247,7 +13459,7 @@ func (x *ReceiveReturnRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReceiveReturnRequest.ProtoReflect.Descriptor instead.
 func (*ReceiveReturnRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{185}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{188}
 }
 
 func (x *ReceiveReturnRequest) GetAfterSaleNo() string {
@@ -13277,7 +13489,7 @@ type ListAfterSalesRequest struct {
 
 func (x *ListAfterSalesRequest) Reset() {
 	*x = ListAfterSalesRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[186]
+	mi := &file_mall_v1_mall_proto_msgTypes[189]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13289,7 +13501,7 @@ func (x *ListAfterSalesRequest) String() string {
 func (*ListAfterSalesRequest) ProtoMessage() {}
 
 func (x *ListAfterSalesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[186]
+	mi := &file_mall_v1_mall_proto_msgTypes[189]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13302,7 +13514,7 @@ func (x *ListAfterSalesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAfterSalesRequest.ProtoReflect.Descriptor instead.
 func (*ListAfterSalesRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{186}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{189}
 }
 
 func (x *ListAfterSalesRequest) GetUserId() int64 {
@@ -13352,7 +13564,7 @@ type ApproveRequest struct {
 
 func (x *ApproveRequest) Reset() {
 	*x = ApproveRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[187]
+	mi := &file_mall_v1_mall_proto_msgTypes[190]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13364,7 +13576,7 @@ func (x *ApproveRequest) String() string {
 func (*ApproveRequest) ProtoMessage() {}
 
 func (x *ApproveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[187]
+	mi := &file_mall_v1_mall_proto_msgTypes[190]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13377,7 +13589,7 @@ func (x *ApproveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveRequest.ProtoReflect.Descriptor instead.
 func (*ApproveRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{187}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{190}
 }
 
 func (x *ApproveRequest) GetAfterSaleNo() string {
@@ -13417,7 +13629,7 @@ type RefundAfterSaleRequest struct {
 
 func (x *RefundAfterSaleRequest) Reset() {
 	*x = RefundAfterSaleRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[188]
+	mi := &file_mall_v1_mall_proto_msgTypes[191]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13429,7 +13641,7 @@ func (x *RefundAfterSaleRequest) String() string {
 func (*RefundAfterSaleRequest) ProtoMessage() {}
 
 func (x *RefundAfterSaleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[188]
+	mi := &file_mall_v1_mall_proto_msgTypes[191]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13442,7 +13654,7 @@ func (x *RefundAfterSaleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundAfterSaleRequest.ProtoReflect.Descriptor instead.
 func (*RefundAfterSaleRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{188}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{191}
 }
 
 func (x *RefundAfterSaleRequest) GetAfterSaleNo() string {
@@ -13471,7 +13683,7 @@ type RefundQuote struct {
 
 func (x *RefundQuote) Reset() {
 	*x = RefundQuote{}
-	mi := &file_mall_v1_mall_proto_msgTypes[189]
+	mi := &file_mall_v1_mall_proto_msgTypes[192]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13483,7 +13695,7 @@ func (x *RefundQuote) String() string {
 func (*RefundQuote) ProtoMessage() {}
 
 func (x *RefundQuote) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[189]
+	mi := &file_mall_v1_mall_proto_msgTypes[192]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13496,7 +13708,7 @@ func (x *RefundQuote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundQuote.ProtoReflect.Descriptor instead.
 func (*RefundQuote) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{189}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{192}
 }
 
 func (x *RefundQuote) GetOrderNo() string {
@@ -13589,7 +13801,7 @@ type PreviewRefundQuoteRequest struct {
 
 func (x *PreviewRefundQuoteRequest) Reset() {
 	*x = PreviewRefundQuoteRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[190]
+	mi := &file_mall_v1_mall_proto_msgTypes[193]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13601,7 +13813,7 @@ func (x *PreviewRefundQuoteRequest) String() string {
 func (*PreviewRefundQuoteRequest) ProtoMessage() {}
 
 func (x *PreviewRefundQuoteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[190]
+	mi := &file_mall_v1_mall_proto_msgTypes[193]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13614,7 +13826,7 @@ func (x *PreviewRefundQuoteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewRefundQuoteRequest.ProtoReflect.Descriptor instead.
 func (*PreviewRefundQuoteRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{190}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{193}
 }
 
 func (x *PreviewRefundQuoteRequest) GetOrderNo() string {
@@ -13669,7 +13881,7 @@ type LineRefund struct {
 
 func (x *LineRefund) Reset() {
 	*x = LineRefund{}
-	mi := &file_mall_v1_mall_proto_msgTypes[191]
+	mi := &file_mall_v1_mall_proto_msgTypes[194]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13681,7 +13893,7 @@ func (x *LineRefund) String() string {
 func (*LineRefund) ProtoMessage() {}
 
 func (x *LineRefund) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[191]
+	mi := &file_mall_v1_mall_proto_msgTypes[194]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13694,7 +13906,7 @@ func (x *LineRefund) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LineRefund.ProtoReflect.Descriptor instead.
 func (*LineRefund) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{191}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{194}
 }
 
 func (x *LineRefund) GetOrderNo() string {
@@ -13769,7 +13981,7 @@ type LineRefundList struct {
 
 func (x *LineRefundList) Reset() {
 	*x = LineRefundList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[192]
+	mi := &file_mall_v1_mall_proto_msgTypes[195]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13781,7 +13993,7 @@ func (x *LineRefundList) String() string {
 func (*LineRefundList) ProtoMessage() {}
 
 func (x *LineRefundList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[192]
+	mi := &file_mall_v1_mall_proto_msgTypes[195]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13794,7 +14006,7 @@ func (x *LineRefundList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LineRefundList.ProtoReflect.Descriptor instead.
 func (*LineRefundList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{192}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{195}
 }
 
 func (x *LineRefundList) GetLines() []*LineRefund {
@@ -13815,7 +14027,7 @@ type ListLineRefundsRequest struct {
 
 func (x *ListLineRefundsRequest) Reset() {
 	*x = ListLineRefundsRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[193]
+	mi := &file_mall_v1_mall_proto_msgTypes[196]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13827,7 +14039,7 @@ func (x *ListLineRefundsRequest) String() string {
 func (*ListLineRefundsRequest) ProtoMessage() {}
 
 func (x *ListLineRefundsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[193]
+	mi := &file_mall_v1_mall_proto_msgTypes[196]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13840,7 +14052,7 @@ func (x *ListLineRefundsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLineRefundsRequest.ProtoReflect.Descriptor instead.
 func (*ListLineRefundsRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{193}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{196}
 }
 
 func (x *ListLineRefundsRequest) GetOrderNo() string {
@@ -13878,7 +14090,7 @@ type AuthorizeCrossWarehouseRestockRequest struct {
 
 func (x *AuthorizeCrossWarehouseRestockRequest) Reset() {
 	*x = AuthorizeCrossWarehouseRestockRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[194]
+	mi := &file_mall_v1_mall_proto_msgTypes[197]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13890,7 +14102,7 @@ func (x *AuthorizeCrossWarehouseRestockRequest) String() string {
 func (*AuthorizeCrossWarehouseRestockRequest) ProtoMessage() {}
 
 func (x *AuthorizeCrossWarehouseRestockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[194]
+	mi := &file_mall_v1_mall_proto_msgTypes[197]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13903,7 +14115,7 @@ func (x *AuthorizeCrossWarehouseRestockRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use AuthorizeCrossWarehouseRestockRequest.ProtoReflect.Descriptor instead.
 func (*AuthorizeCrossWarehouseRestockRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{194}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{197}
 }
 
 func (x *AuthorizeCrossWarehouseRestockRequest) GetAfterSaleNo() string {
@@ -13962,7 +14174,7 @@ type DetermineResponsibilityRequest struct {
 
 func (x *DetermineResponsibilityRequest) Reset() {
 	*x = DetermineResponsibilityRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[195]
+	mi := &file_mall_v1_mall_proto_msgTypes[198]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13974,7 +14186,7 @@ func (x *DetermineResponsibilityRequest) String() string {
 func (*DetermineResponsibilityRequest) ProtoMessage() {}
 
 func (x *DetermineResponsibilityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[195]
+	mi := &file_mall_v1_mall_proto_msgTypes[198]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13987,7 +14199,7 @@ func (x *DetermineResponsibilityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetermineResponsibilityRequest.ProtoReflect.Descriptor instead.
 func (*DetermineResponsibilityRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{195}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{198}
 }
 
 func (x *DetermineResponsibilityRequest) GetAfterSaleNo() string {
@@ -14046,7 +14258,7 @@ type VerifyRestockAuthorizationRequest struct {
 
 func (x *VerifyRestockAuthorizationRequest) Reset() {
 	*x = VerifyRestockAuthorizationRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[196]
+	mi := &file_mall_v1_mall_proto_msgTypes[199]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14058,7 +14270,7 @@ func (x *VerifyRestockAuthorizationRequest) String() string {
 func (*VerifyRestockAuthorizationRequest) ProtoMessage() {}
 
 func (x *VerifyRestockAuthorizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[196]
+	mi := &file_mall_v1_mall_proto_msgTypes[199]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14071,7 +14283,7 @@ func (x *VerifyRestockAuthorizationRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use VerifyRestockAuthorizationRequest.ProtoReflect.Descriptor instead.
 func (*VerifyRestockAuthorizationRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{196}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{199}
 }
 
 func (x *VerifyRestockAuthorizationRequest) GetRestockAuthNo() string {
@@ -14126,7 +14338,7 @@ type VerifyRestockAuthorizationReply struct {
 
 func (x *VerifyRestockAuthorizationReply) Reset() {
 	*x = VerifyRestockAuthorizationReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[197]
+	mi := &file_mall_v1_mall_proto_msgTypes[200]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14138,7 +14350,7 @@ func (x *VerifyRestockAuthorizationReply) String() string {
 func (*VerifyRestockAuthorizationReply) ProtoMessage() {}
 
 func (x *VerifyRestockAuthorizationReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[197]
+	mi := &file_mall_v1_mall_proto_msgTypes[200]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14151,7 +14363,7 @@ func (x *VerifyRestockAuthorizationReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyRestockAuthorizationReply.ProtoReflect.Descriptor instead.
 func (*VerifyRestockAuthorizationReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{197}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{200}
 }
 
 func (x *VerifyRestockAuthorizationReply) GetValid() bool {
@@ -14192,7 +14404,7 @@ type SeckillActivity struct {
 
 func (x *SeckillActivity) Reset() {
 	*x = SeckillActivity{}
-	mi := &file_mall_v1_mall_proto_msgTypes[198]
+	mi := &file_mall_v1_mall_proto_msgTypes[201]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14204,7 +14416,7 @@ func (x *SeckillActivity) String() string {
 func (*SeckillActivity) ProtoMessage() {}
 
 func (x *SeckillActivity) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[198]
+	mi := &file_mall_v1_mall_proto_msgTypes[201]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14217,7 +14429,7 @@ func (x *SeckillActivity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeckillActivity.ProtoReflect.Descriptor instead.
 func (*SeckillActivity) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{198}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{201}
 }
 
 func (x *SeckillActivity) GetId() int64 {
@@ -14349,7 +14561,7 @@ type CreateSeckillActivityRequest struct {
 
 func (x *CreateSeckillActivityRequest) Reset() {
 	*x = CreateSeckillActivityRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[199]
+	mi := &file_mall_v1_mall_proto_msgTypes[202]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14361,7 +14573,7 @@ func (x *CreateSeckillActivityRequest) String() string {
 func (*CreateSeckillActivityRequest) ProtoMessage() {}
 
 func (x *CreateSeckillActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[199]
+	mi := &file_mall_v1_mall_proto_msgTypes[202]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14374,7 +14586,7 @@ func (x *CreateSeckillActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSeckillActivityRequest.ProtoReflect.Descriptor instead.
 func (*CreateSeckillActivityRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{199}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{202}
 }
 
 func (x *CreateSeckillActivityRequest) GetCampaignId() int64 {
@@ -14459,7 +14671,7 @@ type UpdateSeckillActivityRequest struct {
 
 func (x *UpdateSeckillActivityRequest) Reset() {
 	*x = UpdateSeckillActivityRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[200]
+	mi := &file_mall_v1_mall_proto_msgTypes[203]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14471,7 +14683,7 @@ func (x *UpdateSeckillActivityRequest) String() string {
 func (*UpdateSeckillActivityRequest) ProtoMessage() {}
 
 func (x *UpdateSeckillActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[200]
+	mi := &file_mall_v1_mall_proto_msgTypes[203]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14484,7 +14696,7 @@ func (x *UpdateSeckillActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSeckillActivityRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSeckillActivityRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{200}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{203}
 }
 
 func (x *UpdateSeckillActivityRequest) GetId() int64 {
@@ -14573,7 +14785,7 @@ type GetSeckillActivityRequest struct {
 
 func (x *GetSeckillActivityRequest) Reset() {
 	*x = GetSeckillActivityRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[201]
+	mi := &file_mall_v1_mall_proto_msgTypes[204]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14585,7 +14797,7 @@ func (x *GetSeckillActivityRequest) String() string {
 func (*GetSeckillActivityRequest) ProtoMessage() {}
 
 func (x *GetSeckillActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[201]
+	mi := &file_mall_v1_mall_proto_msgTypes[204]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14598,7 +14810,7 @@ func (x *GetSeckillActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSeckillActivityRequest.ProtoReflect.Descriptor instead.
 func (*GetSeckillActivityRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{201}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{204}
 }
 
 func (x *GetSeckillActivityRequest) GetId() int64 {
@@ -14619,7 +14831,7 @@ type ListSeckillActivitiesRequest struct {
 
 func (x *ListSeckillActivitiesRequest) Reset() {
 	*x = ListSeckillActivitiesRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[202]
+	mi := &file_mall_v1_mall_proto_msgTypes[205]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14631,7 +14843,7 @@ func (x *ListSeckillActivitiesRequest) String() string {
 func (*ListSeckillActivitiesRequest) ProtoMessage() {}
 
 func (x *ListSeckillActivitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[202]
+	mi := &file_mall_v1_mall_proto_msgTypes[205]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14644,7 +14856,7 @@ func (x *ListSeckillActivitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSeckillActivitiesRequest.ProtoReflect.Descriptor instead.
 func (*ListSeckillActivitiesRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{202}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{205}
 }
 
 func (x *ListSeckillActivitiesRequest) GetPage() int32 {
@@ -14678,7 +14890,7 @@ type SeckillActivityList struct {
 
 func (x *SeckillActivityList) Reset() {
 	*x = SeckillActivityList{}
-	mi := &file_mall_v1_mall_proto_msgTypes[203]
+	mi := &file_mall_v1_mall_proto_msgTypes[206]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14690,7 +14902,7 @@ func (x *SeckillActivityList) String() string {
 func (*SeckillActivityList) ProtoMessage() {}
 
 func (x *SeckillActivityList) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[203]
+	mi := &file_mall_v1_mall_proto_msgTypes[206]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14703,7 +14915,7 @@ func (x *SeckillActivityList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeckillActivityList.ProtoReflect.Descriptor instead.
 func (*SeckillActivityList) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{203}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{206}
 }
 
 func (x *SeckillActivityList) GetActivities() []*SeckillActivity {
@@ -14729,7 +14941,7 @@ type SeckillActivityCommand struct {
 
 func (x *SeckillActivityCommand) Reset() {
 	*x = SeckillActivityCommand{}
-	mi := &file_mall_v1_mall_proto_msgTypes[204]
+	mi := &file_mall_v1_mall_proto_msgTypes[207]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14741,7 +14953,7 @@ func (x *SeckillActivityCommand) String() string {
 func (*SeckillActivityCommand) ProtoMessage() {}
 
 func (x *SeckillActivityCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[204]
+	mi := &file_mall_v1_mall_proto_msgTypes[207]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14754,7 +14966,7 @@ func (x *SeckillActivityCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeckillActivityCommand.ProtoReflect.Descriptor instead.
 func (*SeckillActivityCommand) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{204}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{207}
 }
 
 func (x *SeckillActivityCommand) GetId() int64 {
@@ -14781,7 +14993,7 @@ type SeckillStock struct {
 
 func (x *SeckillStock) Reset() {
 	*x = SeckillStock{}
-	mi := &file_mall_v1_mall_proto_msgTypes[205]
+	mi := &file_mall_v1_mall_proto_msgTypes[208]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14793,7 +15005,7 @@ func (x *SeckillStock) String() string {
 func (*SeckillStock) ProtoMessage() {}
 
 func (x *SeckillStock) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[205]
+	mi := &file_mall_v1_mall_proto_msgTypes[208]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14806,7 +15018,7 @@ func (x *SeckillStock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeckillStock.ProtoReflect.Descriptor instead.
 func (*SeckillStock) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{205}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{208}
 }
 
 func (x *SeckillStock) GetActivityId() int64 {
@@ -14884,7 +15096,7 @@ type AllocateSeckillStockRequest struct {
 
 func (x *AllocateSeckillStockRequest) Reset() {
 	*x = AllocateSeckillStockRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[206]
+	mi := &file_mall_v1_mall_proto_msgTypes[209]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14896,7 +15108,7 @@ func (x *AllocateSeckillStockRequest) String() string {
 func (*AllocateSeckillStockRequest) ProtoMessage() {}
 
 func (x *AllocateSeckillStockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[206]
+	mi := &file_mall_v1_mall_proto_msgTypes[209]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14909,7 +15121,7 @@ func (x *AllocateSeckillStockRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AllocateSeckillStockRequest.ProtoReflect.Descriptor instead.
 func (*AllocateSeckillStockRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{206}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{209}
 }
 
 func (x *AllocateSeckillStockRequest) GetActivityId() int64 {
@@ -14949,7 +15161,7 @@ type ReleaseSeckillStockRequest struct {
 
 func (x *ReleaseSeckillStockRequest) Reset() {
 	*x = ReleaseSeckillStockRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[207]
+	mi := &file_mall_v1_mall_proto_msgTypes[210]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14961,7 +15173,7 @@ func (x *ReleaseSeckillStockRequest) String() string {
 func (*ReleaseSeckillStockRequest) ProtoMessage() {}
 
 func (x *ReleaseSeckillStockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[207]
+	mi := &file_mall_v1_mall_proto_msgTypes[210]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14974,7 +15186,7 @@ func (x *ReleaseSeckillStockRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseSeckillStockRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseSeckillStockRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{207}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{210}
 }
 
 func (x *ReleaseSeckillStockRequest) GetActivityId() int64 {
@@ -14993,7 +15205,7 @@ type GetSeckillStockRequest struct {
 
 func (x *GetSeckillStockRequest) Reset() {
 	*x = GetSeckillStockRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[208]
+	mi := &file_mall_v1_mall_proto_msgTypes[211]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15005,7 +15217,7 @@ func (x *GetSeckillStockRequest) String() string {
 func (*GetSeckillStockRequest) ProtoMessage() {}
 
 func (x *GetSeckillStockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[208]
+	mi := &file_mall_v1_mall_proto_msgTypes[211]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15018,7 +15230,7 @@ func (x *GetSeckillStockRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSeckillStockRequest.ProtoReflect.Descriptor instead.
 func (*GetSeckillStockRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{208}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{211}
 }
 
 func (x *GetSeckillStockRequest) GetActivityId() int64 {
@@ -15042,7 +15254,7 @@ type ReserveSeckillRequest struct {
 
 func (x *ReserveSeckillRequest) Reset() {
 	*x = ReserveSeckillRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[209]
+	mi := &file_mall_v1_mall_proto_msgTypes[212]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15054,7 +15266,7 @@ func (x *ReserveSeckillRequest) String() string {
 func (*ReserveSeckillRequest) ProtoMessage() {}
 
 func (x *ReserveSeckillRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[209]
+	mi := &file_mall_v1_mall_proto_msgTypes[212]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15067,7 +15279,7 @@ func (x *ReserveSeckillRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReserveSeckillRequest.ProtoReflect.Descriptor instead.
 func (*ReserveSeckillRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{209}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{212}
 }
 
 func (x *ReserveSeckillRequest) GetActivityId() int64 {
@@ -15122,7 +15334,7 @@ type GetSeckillQualificationRequest struct {
 
 func (x *GetSeckillQualificationRequest) Reset() {
 	*x = GetSeckillQualificationRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[210]
+	mi := &file_mall_v1_mall_proto_msgTypes[213]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15134,7 +15346,7 @@ func (x *GetSeckillQualificationRequest) String() string {
 func (*GetSeckillQualificationRequest) ProtoMessage() {}
 
 func (x *GetSeckillQualificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[210]
+	mi := &file_mall_v1_mall_proto_msgTypes[213]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15147,7 +15359,7 @@ func (x *GetSeckillQualificationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSeckillQualificationRequest.ProtoReflect.Descriptor instead.
 func (*GetSeckillQualificationRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{210}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{213}
 }
 
 func (x *GetSeckillQualificationRequest) GetToken() string {
@@ -15183,7 +15395,7 @@ type SeckillQualification struct {
 
 func (x *SeckillQualification) Reset() {
 	*x = SeckillQualification{}
-	mi := &file_mall_v1_mall_proto_msgTypes[211]
+	mi := &file_mall_v1_mall_proto_msgTypes[214]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15195,7 +15407,7 @@ func (x *SeckillQualification) String() string {
 func (*SeckillQualification) ProtoMessage() {}
 
 func (x *SeckillQualification) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[211]
+	mi := &file_mall_v1_mall_proto_msgTypes[214]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15208,7 +15420,7 @@ func (x *SeckillQualification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeckillQualification.ProtoReflect.Descriptor instead.
 func (*SeckillQualification) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{211}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{214}
 }
 
 func (x *SeckillQualification) GetToken() string {
@@ -15299,7 +15511,7 @@ type HoldSeckillStockRequest struct {
 
 func (x *HoldSeckillStockRequest) Reset() {
 	*x = HoldSeckillStockRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[212]
+	mi := &file_mall_v1_mall_proto_msgTypes[215]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15311,7 +15523,7 @@ func (x *HoldSeckillStockRequest) String() string {
 func (*HoldSeckillStockRequest) ProtoMessage() {}
 
 func (x *HoldSeckillStockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[212]
+	mi := &file_mall_v1_mall_proto_msgTypes[215]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15324,7 +15536,7 @@ func (x *HoldSeckillStockRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HoldSeckillStockRequest.ProtoReflect.Descriptor instead.
 func (*HoldSeckillStockRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{212}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{215}
 }
 
 func (x *HoldSeckillStockRequest) GetActivityId() int64 {
@@ -15359,7 +15571,7 @@ type ReleaseSeckillHoldRequest struct {
 
 func (x *ReleaseSeckillHoldRequest) Reset() {
 	*x = ReleaseSeckillHoldRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[213]
+	mi := &file_mall_v1_mall_proto_msgTypes[216]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15371,7 +15583,7 @@ func (x *ReleaseSeckillHoldRequest) String() string {
 func (*ReleaseSeckillHoldRequest) ProtoMessage() {}
 
 func (x *ReleaseSeckillHoldRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[213]
+	mi := &file_mall_v1_mall_proto_msgTypes[216]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15384,7 +15596,7 @@ func (x *ReleaseSeckillHoldRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseSeckillHoldRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseSeckillHoldRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{213}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{216}
 }
 
 func (x *ReleaseSeckillHoldRequest) GetActivityId() int64 {
@@ -15427,7 +15639,7 @@ type CreateSeckillOrderRequest struct {
 
 func (x *CreateSeckillOrderRequest) Reset() {
 	*x = CreateSeckillOrderRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[214]
+	mi := &file_mall_v1_mall_proto_msgTypes[217]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15439,7 +15651,7 @@ func (x *CreateSeckillOrderRequest) String() string {
 func (*CreateSeckillOrderRequest) ProtoMessage() {}
 
 func (x *CreateSeckillOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[214]
+	mi := &file_mall_v1_mall_proto_msgTypes[217]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15452,7 +15664,7 @@ func (x *CreateSeckillOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSeckillOrderRequest.ProtoReflect.Descriptor instead.
 func (*CreateSeckillOrderRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{214}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{217}
 }
 
 func (x *CreateSeckillOrderRequest) GetActivityId() int64 {
@@ -15546,7 +15758,7 @@ type CreateSeckillReservationRequest struct {
 
 func (x *CreateSeckillReservationRequest) Reset() {
 	*x = CreateSeckillReservationRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[215]
+	mi := &file_mall_v1_mall_proto_msgTypes[218]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15558,7 +15770,7 @@ func (x *CreateSeckillReservationRequest) String() string {
 func (*CreateSeckillReservationRequest) ProtoMessage() {}
 
 func (x *CreateSeckillReservationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[215]
+	mi := &file_mall_v1_mall_proto_msgTypes[218]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15571,7 +15783,7 @@ func (x *CreateSeckillReservationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSeckillReservationRequest.ProtoReflect.Descriptor instead.
 func (*CreateSeckillReservationRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{215}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{218}
 }
 
 func (x *CreateSeckillReservationRequest) GetActivityId() int64 {
@@ -15626,7 +15838,7 @@ type ReleaseSeckillReservationRequest struct {
 
 func (x *ReleaseSeckillReservationRequest) Reset() {
 	*x = ReleaseSeckillReservationRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[216]
+	mi := &file_mall_v1_mall_proto_msgTypes[219]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15638,7 +15850,7 @@ func (x *ReleaseSeckillReservationRequest) String() string {
 func (*ReleaseSeckillReservationRequest) ProtoMessage() {}
 
 func (x *ReleaseSeckillReservationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[216]
+	mi := &file_mall_v1_mall_proto_msgTypes[219]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15651,7 +15863,7 @@ func (x *ReleaseSeckillReservationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseSeckillReservationRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseSeckillReservationRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{216}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{219}
 }
 
 func (x *ReleaseSeckillReservationRequest) GetOrderNo() string {
@@ -15678,7 +15890,7 @@ type ReplaySeckillDLQRequest struct {
 
 func (x *ReplaySeckillDLQRequest) Reset() {
 	*x = ReplaySeckillDLQRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[217]
+	mi := &file_mall_v1_mall_proto_msgTypes[220]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15690,7 +15902,7 @@ func (x *ReplaySeckillDLQRequest) String() string {
 func (*ReplaySeckillDLQRequest) ProtoMessage() {}
 
 func (x *ReplaySeckillDLQRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[217]
+	mi := &file_mall_v1_mall_proto_msgTypes[220]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15703,7 +15915,7 @@ func (x *ReplaySeckillDLQRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaySeckillDLQRequest.ProtoReflect.Descriptor instead.
 func (*ReplaySeckillDLQRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{217}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{220}
 }
 
 func (x *ReplaySeckillDLQRequest) GetActivityId() int64 {
@@ -15731,7 +15943,7 @@ type ReplaySeckillDLQReply struct {
 
 func (x *ReplaySeckillDLQReply) Reset() {
 	*x = ReplaySeckillDLQReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[218]
+	mi := &file_mall_v1_mall_proto_msgTypes[221]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15743,7 +15955,7 @@ func (x *ReplaySeckillDLQReply) String() string {
 func (*ReplaySeckillDLQReply) ProtoMessage() {}
 
 func (x *ReplaySeckillDLQReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[218]
+	mi := &file_mall_v1_mall_proto_msgTypes[221]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15756,7 +15968,7 @@ func (x *ReplaySeckillDLQReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaySeckillDLQReply.ProtoReflect.Descriptor instead.
 func (*ReplaySeckillDLQReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{218}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{221}
 }
 
 func (x *ReplaySeckillDLQReply) GetReplayed() int32 {
@@ -15793,7 +16005,7 @@ type AIChatRequest struct {
 
 func (x *AIChatRequest) Reset() {
 	*x = AIChatRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[219]
+	mi := &file_mall_v1_mall_proto_msgTypes[222]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15805,7 +16017,7 @@ func (x *AIChatRequest) String() string {
 func (*AIChatRequest) ProtoMessage() {}
 
 func (x *AIChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[219]
+	mi := &file_mall_v1_mall_proto_msgTypes[222]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15818,7 +16030,7 @@ func (x *AIChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AIChatRequest.ProtoReflect.Descriptor instead.
 func (*AIChatRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{219}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{222}
 }
 
 func (x *AIChatRequest) GetSessionId() string {
@@ -15858,7 +16070,7 @@ type FeedbackSummaryRequest struct {
 
 func (x *FeedbackSummaryRequest) Reset() {
 	*x = FeedbackSummaryRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[220]
+	mi := &file_mall_v1_mall_proto_msgTypes[223]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15870,7 +16082,7 @@ func (x *FeedbackSummaryRequest) String() string {
 func (*FeedbackSummaryRequest) ProtoMessage() {}
 
 func (x *FeedbackSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[220]
+	mi := &file_mall_v1_mall_proto_msgTypes[223]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15883,7 +16095,7 @@ func (x *FeedbackSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackSummaryRequest.ProtoReflect.Descriptor instead.
 func (*FeedbackSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{220}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{223}
 }
 
 func (x *FeedbackSummaryRequest) GetDays() int32 {
@@ -15903,7 +16115,7 @@ type KnowledgeSearchRequest struct {
 
 func (x *KnowledgeSearchRequest) Reset() {
 	*x = KnowledgeSearchRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[221]
+	mi := &file_mall_v1_mall_proto_msgTypes[224]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15915,7 +16127,7 @@ func (x *KnowledgeSearchRequest) String() string {
 func (*KnowledgeSearchRequest) ProtoMessage() {}
 
 func (x *KnowledgeSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[221]
+	mi := &file_mall_v1_mall_proto_msgTypes[224]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15928,7 +16140,7 @@ func (x *KnowledgeSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KnowledgeSearchRequest.ProtoReflect.Descriptor instead.
 func (*KnowledgeSearchRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{221}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{224}
 }
 
 func (x *KnowledgeSearchRequest) GetQuery() string {
@@ -15958,7 +16170,7 @@ type KnowledgeDoc struct {
 
 func (x *KnowledgeDoc) Reset() {
 	*x = KnowledgeDoc{}
-	mi := &file_mall_v1_mall_proto_msgTypes[222]
+	mi := &file_mall_v1_mall_proto_msgTypes[225]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15970,7 +16182,7 @@ func (x *KnowledgeDoc) String() string {
 func (*KnowledgeDoc) ProtoMessage() {}
 
 func (x *KnowledgeDoc) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[222]
+	mi := &file_mall_v1_mall_proto_msgTypes[225]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15983,7 +16195,7 @@ func (x *KnowledgeDoc) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KnowledgeDoc.ProtoReflect.Descriptor instead.
 func (*KnowledgeDoc) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{222}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{225}
 }
 
 func (x *KnowledgeDoc) GetId() string {
@@ -16030,7 +16242,7 @@ type KnowledgeSearchReply struct {
 
 func (x *KnowledgeSearchReply) Reset() {
 	*x = KnowledgeSearchReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[223]
+	mi := &file_mall_v1_mall_proto_msgTypes[226]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16042,7 +16254,7 @@ func (x *KnowledgeSearchReply) String() string {
 func (*KnowledgeSearchReply) ProtoMessage() {}
 
 func (x *KnowledgeSearchReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[223]
+	mi := &file_mall_v1_mall_proto_msgTypes[226]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16055,7 +16267,7 @@ func (x *KnowledgeSearchReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KnowledgeSearchReply.ProtoReflect.Descriptor instead.
 func (*KnowledgeSearchReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{223}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{226}
 }
 
 func (x *KnowledgeSearchReply) GetDocs() []*KnowledgeDoc {
@@ -16075,7 +16287,7 @@ type GetCartDraftRequest struct {
 
 func (x *GetCartDraftRequest) Reset() {
 	*x = GetCartDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[224]
+	mi := &file_mall_v1_mall_proto_msgTypes[227]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16087,7 +16299,7 @@ func (x *GetCartDraftRequest) String() string {
 func (*GetCartDraftRequest) ProtoMessage() {}
 
 func (x *GetCartDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[224]
+	mi := &file_mall_v1_mall_proto_msgTypes[227]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16100,7 +16312,7 @@ func (x *GetCartDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCartDraftRequest.ProtoReflect.Descriptor instead.
 func (*GetCartDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{224}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{227}
 }
 
 func (x *GetCartDraftRequest) GetDraftId() string {
@@ -16127,7 +16339,7 @@ type CartDraftReply struct {
 
 func (x *CartDraftReply) Reset() {
 	*x = CartDraftReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[225]
+	mi := &file_mall_v1_mall_proto_msgTypes[228]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16139,7 +16351,7 @@ func (x *CartDraftReply) String() string {
 func (*CartDraftReply) ProtoMessage() {}
 
 func (x *CartDraftReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[225]
+	mi := &file_mall_v1_mall_proto_msgTypes[228]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16152,7 +16364,7 @@ func (x *CartDraftReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CartDraftReply.ProtoReflect.Descriptor instead.
 func (*CartDraftReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{225}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{228}
 }
 
 func (x *CartDraftReply) GetDraftJson() string {
@@ -16179,7 +16391,7 @@ type CompleteCartDraftRequest struct {
 
 func (x *CompleteCartDraftRequest) Reset() {
 	*x = CompleteCartDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[226]
+	mi := &file_mall_v1_mall_proto_msgTypes[229]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16191,7 +16403,7 @@ func (x *CompleteCartDraftRequest) String() string {
 func (*CompleteCartDraftRequest) ProtoMessage() {}
 
 func (x *CompleteCartDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[226]
+	mi := &file_mall_v1_mall_proto_msgTypes[229]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16204,7 +16416,7 @@ func (x *CompleteCartDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteCartDraftRequest.ProtoReflect.Descriptor instead.
 func (*CompleteCartDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{226}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{229}
 }
 
 func (x *CompleteCartDraftRequest) GetDraftId() string {
@@ -16235,7 +16447,7 @@ type AIPreferences struct {
 
 func (x *AIPreferences) Reset() {
 	*x = AIPreferences{}
-	mi := &file_mall_v1_mall_proto_msgTypes[227]
+	mi := &file_mall_v1_mall_proto_msgTypes[230]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16247,7 +16459,7 @@ func (x *AIPreferences) String() string {
 func (*AIPreferences) ProtoMessage() {}
 
 func (x *AIPreferences) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[227]
+	mi := &file_mall_v1_mall_proto_msgTypes[230]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16260,7 +16472,7 @@ func (x *AIPreferences) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AIPreferences.ProtoReflect.Descriptor instead.
 func (*AIPreferences) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{227}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{230}
 }
 
 func (x *AIPreferences) GetPreferredCategories() []string {
@@ -16314,7 +16526,7 @@ type GetAIPreferencesRequest struct {
 
 func (x *GetAIPreferencesRequest) Reset() {
 	*x = GetAIPreferencesRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[228]
+	mi := &file_mall_v1_mall_proto_msgTypes[231]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16326,7 +16538,7 @@ func (x *GetAIPreferencesRequest) String() string {
 func (*GetAIPreferencesRequest) ProtoMessage() {}
 
 func (x *GetAIPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[228]
+	mi := &file_mall_v1_mall_proto_msgTypes[231]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16339,7 +16551,7 @@ func (x *GetAIPreferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAIPreferencesRequest.ProtoReflect.Descriptor instead.
 func (*GetAIPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{228}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{231}
 }
 
 func (x *GetAIPreferencesRequest) GetUserId() int64 {
@@ -16359,7 +16571,7 @@ type SetAIPreferencesRequest struct {
 
 func (x *SetAIPreferencesRequest) Reset() {
 	*x = SetAIPreferencesRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[229]
+	mi := &file_mall_v1_mall_proto_msgTypes[232]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16371,7 +16583,7 @@ func (x *SetAIPreferencesRequest) String() string {
 func (*SetAIPreferencesRequest) ProtoMessage() {}
 
 func (x *SetAIPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[229]
+	mi := &file_mall_v1_mall_proto_msgTypes[232]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16384,7 +16596,7 @@ func (x *SetAIPreferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAIPreferencesRequest.ProtoReflect.Descriptor instead.
 func (*SetAIPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{229}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{232}
 }
 
 func (x *SetAIPreferencesRequest) GetUserId() int64 {
@@ -16410,7 +16622,7 @@ type ClearAIPreferencesRequest struct {
 
 func (x *ClearAIPreferencesRequest) Reset() {
 	*x = ClearAIPreferencesRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[230]
+	mi := &file_mall_v1_mall_proto_msgTypes[233]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16422,7 +16634,7 @@ func (x *ClearAIPreferencesRequest) String() string {
 func (*ClearAIPreferencesRequest) ProtoMessage() {}
 
 func (x *ClearAIPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[230]
+	mi := &file_mall_v1_mall_proto_msgTypes[233]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16435,7 +16647,7 @@ func (x *ClearAIPreferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearAIPreferencesRequest.ProtoReflect.Descriptor instead.
 func (*ClearAIPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{230}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{233}
 }
 
 func (x *ClearAIPreferencesRequest) GetUserId() int64 {
@@ -16454,7 +16666,7 @@ type OpsBriefRequest struct {
 
 func (x *OpsBriefRequest) Reset() {
 	*x = OpsBriefRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[231]
+	mi := &file_mall_v1_mall_proto_msgTypes[234]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16466,7 +16678,7 @@ func (x *OpsBriefRequest) String() string {
 func (*OpsBriefRequest) ProtoMessage() {}
 
 func (x *OpsBriefRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[231]
+	mi := &file_mall_v1_mall_proto_msgTypes[234]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16479,7 +16691,7 @@ func (x *OpsBriefRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpsBriefRequest.ProtoReflect.Descriptor instead.
 func (*OpsBriefRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{231}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{234}
 }
 
 func (x *OpsBriefRequest) GetDays() int32 {
@@ -16501,7 +16713,7 @@ type OpsFeedbackRequest struct {
 
 func (x *OpsFeedbackRequest) Reset() {
 	*x = OpsFeedbackRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[232]
+	mi := &file_mall_v1_mall_proto_msgTypes[235]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16513,7 +16725,7 @@ func (x *OpsFeedbackRequest) String() string {
 func (*OpsFeedbackRequest) ProtoMessage() {}
 
 func (x *OpsFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[232]
+	mi := &file_mall_v1_mall_proto_msgTypes[235]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16526,7 +16738,7 @@ func (x *OpsFeedbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpsFeedbackRequest.ProtoReflect.Descriptor instead.
 func (*OpsFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{232}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{235}
 }
 
 func (x *OpsFeedbackRequest) GetDay() string {
@@ -16576,7 +16788,7 @@ type OpsBriefReply struct {
 
 func (x *OpsBriefReply) Reset() {
 	*x = OpsBriefReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[233]
+	mi := &file_mall_v1_mall_proto_msgTypes[236]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16588,7 +16800,7 @@ func (x *OpsBriefReply) String() string {
 func (*OpsBriefReply) ProtoMessage() {}
 
 func (x *OpsBriefReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[233]
+	mi := &file_mall_v1_mall_proto_msgTypes[236]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16601,7 +16813,7 @@ func (x *OpsBriefReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpsBriefReply.ProtoReflect.Descriptor instead.
 func (*OpsBriefReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{233}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{236}
 }
 
 func (x *OpsBriefReply) GetSummary() string {
@@ -16698,7 +16910,7 @@ type StartCampaignDraftRequest struct {
 
 func (x *StartCampaignDraftRequest) Reset() {
 	*x = StartCampaignDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[234]
+	mi := &file_mall_v1_mall_proto_msgTypes[237]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16710,7 +16922,7 @@ func (x *StartCampaignDraftRequest) String() string {
 func (*StartCampaignDraftRequest) ProtoMessage() {}
 
 func (x *StartCampaignDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[234]
+	mi := &file_mall_v1_mall_proto_msgTypes[237]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16723,7 +16935,7 @@ func (x *StartCampaignDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartCampaignDraftRequest.ProtoReflect.Descriptor instead.
 func (*StartCampaignDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{234}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{237}
 }
 
 func (x *StartCampaignDraftRequest) GetUserId() int64 {
@@ -16799,7 +17011,7 @@ type CampaignDraftReply struct {
 
 func (x *CampaignDraftReply) Reset() {
 	*x = CampaignDraftReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[235]
+	mi := &file_mall_v1_mall_proto_msgTypes[238]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16811,7 +17023,7 @@ func (x *CampaignDraftReply) String() string {
 func (*CampaignDraftReply) ProtoMessage() {}
 
 func (x *CampaignDraftReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[235]
+	mi := &file_mall_v1_mall_proto_msgTypes[238]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16824,7 +17036,7 @@ func (x *CampaignDraftReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CampaignDraftReply.ProtoReflect.Descriptor instead.
 func (*CampaignDraftReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{235}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{238}
 }
 
 func (x *CampaignDraftReply) GetCheckpointId() string {
@@ -16852,7 +17064,7 @@ type AbortCampaignDraftRequest struct {
 
 func (x *AbortCampaignDraftRequest) Reset() {
 	*x = AbortCampaignDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[236]
+	mi := &file_mall_v1_mall_proto_msgTypes[239]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16864,7 +17076,7 @@ func (x *AbortCampaignDraftRequest) String() string {
 func (*AbortCampaignDraftRequest) ProtoMessage() {}
 
 func (x *AbortCampaignDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[236]
+	mi := &file_mall_v1_mall_proto_msgTypes[239]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16877,7 +17089,7 @@ func (x *AbortCampaignDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbortCampaignDraftRequest.ProtoReflect.Descriptor instead.
 func (*AbortCampaignDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{236}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{239}
 }
 
 func (x *AbortCampaignDraftRequest) GetUserId() int64 {
@@ -16915,7 +17127,7 @@ type ResumeCampaignDraftRequest struct {
 
 func (x *ResumeCampaignDraftRequest) Reset() {
 	*x = ResumeCampaignDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[237]
+	mi := &file_mall_v1_mall_proto_msgTypes[240]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16927,7 +17139,7 @@ func (x *ResumeCampaignDraftRequest) String() string {
 func (*ResumeCampaignDraftRequest) ProtoMessage() {}
 
 func (x *ResumeCampaignDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[237]
+	mi := &file_mall_v1_mall_proto_msgTypes[240]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16940,7 +17152,7 @@ func (x *ResumeCampaignDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeCampaignDraftRequest.ProtoReflect.Descriptor instead.
 func (*ResumeCampaignDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{237}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{240}
 }
 
 func (x *ResumeCampaignDraftRequest) GetUserId() int64 {
@@ -16996,7 +17208,7 @@ type FeedbackDaySummary struct {
 
 func (x *FeedbackDaySummary) Reset() {
 	*x = FeedbackDaySummary{}
-	mi := &file_mall_v1_mall_proto_msgTypes[238]
+	mi := &file_mall_v1_mall_proto_msgTypes[241]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17008,7 +17220,7 @@ func (x *FeedbackDaySummary) String() string {
 func (*FeedbackDaySummary) ProtoMessage() {}
 
 func (x *FeedbackDaySummary) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[238]
+	mi := &file_mall_v1_mall_proto_msgTypes[241]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17021,7 +17233,7 @@ func (x *FeedbackDaySummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackDaySummary.ProtoReflect.Descriptor instead.
 func (*FeedbackDaySummary) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{238}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{241}
 }
 
 func (x *FeedbackDaySummary) GetDay() string {
@@ -17055,7 +17267,7 @@ type FeedbackComment struct {
 
 func (x *FeedbackComment) Reset() {
 	*x = FeedbackComment{}
-	mi := &file_mall_v1_mall_proto_msgTypes[239]
+	mi := &file_mall_v1_mall_proto_msgTypes[242]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17067,7 +17279,7 @@ func (x *FeedbackComment) String() string {
 func (*FeedbackComment) ProtoMessage() {}
 
 func (x *FeedbackComment) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[239]
+	mi := &file_mall_v1_mall_proto_msgTypes[242]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17080,7 +17292,7 @@ func (x *FeedbackComment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackComment.ProtoReflect.Descriptor instead.
 func (*FeedbackComment) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{239}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{242}
 }
 
 func (x *FeedbackComment) GetDay() string {
@@ -17110,7 +17322,7 @@ type FeedbackSummaryReply struct {
 
 func (x *FeedbackSummaryReply) Reset() {
 	*x = FeedbackSummaryReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[240]
+	mi := &file_mall_v1_mall_proto_msgTypes[243]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17122,7 +17334,7 @@ func (x *FeedbackSummaryReply) String() string {
 func (*FeedbackSummaryReply) ProtoMessage() {}
 
 func (x *FeedbackSummaryReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[240]
+	mi := &file_mall_v1_mall_proto_msgTypes[243]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17135,7 +17347,7 @@ func (x *FeedbackSummaryReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackSummaryReply.ProtoReflect.Descriptor instead.
 func (*FeedbackSummaryReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{240}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{243}
 }
 
 func (x *FeedbackSummaryReply) GetTotal() int64 {
@@ -17187,7 +17399,7 @@ type AIFeedbackRequest struct {
 
 func (x *AIFeedbackRequest) Reset() {
 	*x = AIFeedbackRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[241]
+	mi := &file_mall_v1_mall_proto_msgTypes[244]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17199,7 +17411,7 @@ func (x *AIFeedbackRequest) String() string {
 func (*AIFeedbackRequest) ProtoMessage() {}
 
 func (x *AIFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[241]
+	mi := &file_mall_v1_mall_proto_msgTypes[244]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17212,7 +17424,7 @@ func (x *AIFeedbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AIFeedbackRequest.ProtoReflect.Descriptor instead.
 func (*AIFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{241}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{244}
 }
 
 func (x *AIFeedbackRequest) GetSessionId() string {
@@ -17262,7 +17474,7 @@ type AIChatEvent struct {
 
 func (x *AIChatEvent) Reset() {
 	*x = AIChatEvent{}
-	mi := &file_mall_v1_mall_proto_msgTypes[242]
+	mi := &file_mall_v1_mall_proto_msgTypes[245]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17274,7 +17486,7 @@ func (x *AIChatEvent) String() string {
 func (*AIChatEvent) ProtoMessage() {}
 
 func (x *AIChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[242]
+	mi := &file_mall_v1_mall_proto_msgTypes[245]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17287,7 +17499,7 @@ func (x *AIChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AIChatEvent.ProtoReflect.Descriptor instead.
 func (*AIChatEvent) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{242}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{245}
 }
 
 func (x *AIChatEvent) GetType() string {
@@ -17342,7 +17554,7 @@ type ReconciliationRequest struct {
 
 func (x *ReconciliationRequest) Reset() {
 	*x = ReconciliationRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[243]
+	mi := &file_mall_v1_mall_proto_msgTypes[246]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17354,7 +17566,7 @@ func (x *ReconciliationRequest) String() string {
 func (*ReconciliationRequest) ProtoMessage() {}
 
 func (x *ReconciliationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[243]
+	mi := &file_mall_v1_mall_proto_msgTypes[246]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17367,7 +17579,7 @@ func (x *ReconciliationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconciliationRequest.ProtoReflect.Descriptor instead.
 func (*ReconciliationRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{243}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{246}
 }
 
 func (x *ReconciliationRequest) GetRunDate() string {
@@ -17389,7 +17601,7 @@ type ReconciliationRun struct {
 
 func (x *ReconciliationRun) Reset() {
 	*x = ReconciliationRun{}
-	mi := &file_mall_v1_mall_proto_msgTypes[244]
+	mi := &file_mall_v1_mall_proto_msgTypes[247]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17401,7 +17613,7 @@ func (x *ReconciliationRun) String() string {
 func (*ReconciliationRun) ProtoMessage() {}
 
 func (x *ReconciliationRun) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[244]
+	mi := &file_mall_v1_mall_proto_msgTypes[247]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17414,7 +17626,7 @@ func (x *ReconciliationRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconciliationRun.ProtoReflect.Descriptor instead.
 func (*ReconciliationRun) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{244}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{247}
 }
 
 func (x *ReconciliationRun) GetService() string {
@@ -17459,7 +17671,7 @@ type ReconciliationDiff struct {
 
 func (x *ReconciliationDiff) Reset() {
 	*x = ReconciliationDiff{}
-	mi := &file_mall_v1_mall_proto_msgTypes[245]
+	mi := &file_mall_v1_mall_proto_msgTypes[248]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17471,7 +17683,7 @@ func (x *ReconciliationDiff) String() string {
 func (*ReconciliationDiff) ProtoMessage() {}
 
 func (x *ReconciliationDiff) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[245]
+	mi := &file_mall_v1_mall_proto_msgTypes[248]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17484,7 +17696,7 @@ func (x *ReconciliationDiff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconciliationDiff.ProtoReflect.Descriptor instead.
 func (*ReconciliationDiff) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{245}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{248}
 }
 
 func (x *ReconciliationDiff) GetRunDate() string {
@@ -17539,7 +17751,7 @@ type ReconciliationReply struct {
 
 func (x *ReconciliationReply) Reset() {
 	*x = ReconciliationReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[246]
+	mi := &file_mall_v1_mall_proto_msgTypes[249]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17551,7 +17763,7 @@ func (x *ReconciliationReply) String() string {
 func (*ReconciliationReply) ProtoMessage() {}
 
 func (x *ReconciliationReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[246]
+	mi := &file_mall_v1_mall_proto_msgTypes[249]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17564,7 +17776,7 @@ func (x *ReconciliationReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconciliationReply.ProtoReflect.Descriptor instead.
 func (*ReconciliationReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{246}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{249}
 }
 
 func (x *ReconciliationReply) GetRuns() []*ReconciliationRun {
@@ -18230,7 +18442,27 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x10cancelled_orders\x18\x04 \x01(\x03R\x0fcancelledOrders\x12\x1b\n" +
 	"\tpaid_cent\x18\x05 \x01(\x03R\bpaidCent\x12\x1b\n" +
 	"\tfrom_unix\x18\x06 \x01(\x03R\bfromUnix\x12\x17\n" +
-	"\ato_unix\x18\a \x01(\x03R\x06toUnix\"\xec\x02\n" +
+	"\ato_unix\x18\a \x01(\x03R\x06toUnix\"9\n" +
+	"\x18GetSettlementTaskRequest\x12\x1d\n" +
+	"\n" +
+	"payment_no\x18\x01 \x01(\tR\tpaymentNo\"\xdd\x01\n" +
+	"\x0eSettlementTask\x12\x1d\n" +
+	"\n" +
+	"payment_no\x18\x01 \x01(\tR\tpaymentNo\x12\x19\n" +
+	"\border_no\x18\x02 \x01(\tR\aorderNo\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12\x1a\n" +
+	"\battempts\x18\x04 \x01(\x05R\battempts\x12\x18\n" +
+	"\aversion\x18\x05 \x01(\x03R\aversion\x12&\n" +
+	"\x0fcreated_at_unix\x18\x06 \x01(\x03R\rcreatedAtUnix\x12\x1d\n" +
+	"\n" +
+	"last_error\x18\a \x01(\tR\tlastError\"\xb3\x01\n" +
+	"\x1bReplaySettlementTaskRequest\x12\x1d\n" +
+	"\n" +
+	"payment_no\x18\x01 \x01(\tR\tpaymentNo\x12)\n" +
+	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12\x1a\n" +
+	"\boperator\x18\x03 \x01(\tR\boperator\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x16\n" +
+	"\x06ticket\x18\x05 \x01(\tR\x06ticket\"\xec\x02\n" +
 	"\x06Intent\x12\x1d\n" +
 	"\n" +
 	"payment_no\x18\x01 \x01(\tR\tpaymentNo\x12\x19\n" +
@@ -19212,7 +19444,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x13ReportGroupShortage\x12#.mall.v1.ReportGroupShortageRequest\x1a\x15.mall.v1.ShortageCase\x12[\n" +
 	"\x18ChooseShortageResolution\x12(.mall.v1.ChooseShortageResolutionRequest\x1a\x15.mall.v1.ShortageCase\x12I\n" +
 	"\x0fGetShortageCase\x12\x1f.mall.v1.GetShortageCaseRequest\x1a\x15.mall.v1.ShortageCase\x12Q\n" +
-	"\x11GetReconciliation\x12\x1e.mall.v1.ReconciliationRequest\x1a\x1c.mall.v1.ReconciliationReply2\x98\a\n" +
+	"\x11GetReconciliation\x12\x1e.mall.v1.ReconciliationRequest\x1a\x1c.mall.v1.ReconciliationReply2\xc0\b\n" +
 	"\x0ePaymentService\x12=\n" +
 	"\fCreateIntent\x12\x1c.mall.v1.CreateIntentRequest\x1a\x0f.mall.v1.Intent\x127\n" +
 	"\tGetIntent\x12\x19.mall.v1.GetIntentRequest\x1a\x0f.mall.v1.Intent\x12G\n" +
@@ -19226,7 +19458,9 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x0eGetRefundByKey\x12\x1e.mall.v1.GetRefundByKeyRequest\x1a\x0f.mall.v1.Refund\x12E\n" +
 	"\vRefundBatch\x12\x1b.mall.v1.RefundBatchRequest\x1a\x19.mall.v1.RefundBatchReply\x12X\n" +
 	"\x13GetRefundExecutions\x12#.mall.v1.GetRefundExecutionsRequest\x1a\x1c.mall.v1.RefundExecutionList\x12Q\n" +
-	"\x11GetReconciliation\x12\x1e.mall.v1.ReconciliationRequest\x1a\x1c.mall.v1.ReconciliationReply2\xd1\t\n" +
+	"\x11GetReconciliation\x12\x1e.mall.v1.ReconciliationRequest\x1a\x1c.mall.v1.ReconciliationReply\x12O\n" +
+	"\x11GetSettlementTask\x12!.mall.v1.GetSettlementTaskRequest\x1a\x17.mall.v1.SettlementTask\x12U\n" +
+	"\x14ReplaySettlementTask\x12$.mall.v1.ReplaySettlementTaskRequest\x1a\x17.mall.v1.SettlementTask2\xd1\t\n" +
 	"\x10PromotionService\x12U\n" +
 	"\x12EvaluatePromotions\x12!.mall.v1.PromotionEvaluateRequest\x1a\x1c.mall.v1.PromotionEvaluation\x12L\n" +
 	"\rEvaluateDraft\x12\x1d.mall.v1.EvaluateDraftRequest\x1a\x1c.mall.v1.PromotionEvaluation\x12U\n" +
@@ -19319,7 +19553,7 @@ func file_mall_v1_mall_proto_rawDescGZIP() []byte {
 	return file_mall_v1_mall_proto_rawDescData
 }
 
-var file_mall_v1_mall_proto_msgTypes = make([]protoimpl.MessageInfo, 247)
+var file_mall_v1_mall_proto_msgTypes = make([]protoimpl.MessageInfo, 250)
 var file_mall_v1_mall_proto_goTypes = []any{
 	(*Empty)(nil),                                 // 0: mall.v1.Empty
 	(*User)(nil),                                  // 1: mall.v1.User
@@ -19431,143 +19665,146 @@ var file_mall_v1_mall_proto_goTypes = []any{
 	(*OrderList)(nil),                             // 107: mall.v1.OrderList
 	(*StatsRequest)(nil),                          // 108: mall.v1.StatsRequest
 	(*OrderStats)(nil),                            // 109: mall.v1.OrderStats
-	(*Intent)(nil),                                // 110: mall.v1.Intent
-	(*CreateIntentRequest)(nil),                   // 111: mall.v1.CreateIntentRequest
-	(*GetIntentRequest)(nil),                      // 112: mall.v1.GetIntentRequest
-	(*GetPaymentByOrderRequest)(nil),              // 113: mall.v1.GetPaymentByOrderRequest
-	(*ListOrderIntentsRequest)(nil),               // 114: mall.v1.ListOrderIntentsRequest
-	(*IntentList)(nil),                            // 115: mall.v1.IntentList
-	(*CallbackRequest)(nil),                       // 116: mall.v1.CallbackRequest
-	(*CallbackReply)(nil),                         // 117: mall.v1.CallbackReply
-	(*RefundOrderRequest)(nil),                    // 118: mall.v1.RefundOrderRequest
-	(*RefundOrderReply)(nil),                      // 119: mall.v1.RefundOrderReply
-	(*VerifyPaymentRequest)(nil),                  // 120: mall.v1.VerifyPaymentRequest
-	(*VerifyPaymentReply)(nil),                    // 121: mall.v1.VerifyPaymentReply
-	(*RefundRequest)(nil),                         // 122: mall.v1.RefundRequest
-	(*Refund)(nil),                                // 123: mall.v1.Refund
-	(*ListRefundsRequest)(nil),                    // 124: mall.v1.ListRefundsRequest
-	(*RefundList)(nil),                            // 125: mall.v1.RefundList
-	(*GetRefundByKeyRequest)(nil),                 // 126: mall.v1.GetRefundByKeyRequest
-	(*RefundExecution)(nil),                       // 127: mall.v1.RefundExecution
-	(*GetRefundExecutionsRequest)(nil),            // 128: mall.v1.GetRefundExecutionsRequest
-	(*RefundExecutionList)(nil),                   // 129: mall.v1.RefundExecutionList
-	(*RefundBatchItem)(nil),                       // 130: mall.v1.RefundBatchItem
-	(*RefundBatchRequest)(nil),                    // 131: mall.v1.RefundBatchRequest
-	(*RefundBatchItemResult)(nil),                 // 132: mall.v1.RefundBatchItemResult
-	(*RefundBatchReply)(nil),                      // 133: mall.v1.RefundBatchReply
-	(*Campaign)(nil),                              // 134: mall.v1.Campaign
-	(*PromotionRule)(nil),                         // 135: mall.v1.PromotionRule
-	(*CreateCampaignWithRuleRequest)(nil),         // 136: mall.v1.CreateCampaignWithRuleRequest
-	(*CampaignWithRule)(nil),                      // 137: mall.v1.CampaignWithRule
-	(*GetCampaignWithRuleByCodeRequest)(nil),      // 138: mall.v1.GetCampaignWithRuleByCodeRequest
-	(*CampaignList)(nil),                          // 139: mall.v1.CampaignList
-	(*PromotionListRequest)(nil),                  // 140: mall.v1.PromotionListRequest
-	(*PromotionRuleList)(nil),                     // 141: mall.v1.PromotionRuleList
-	(*SetPromotionStatusRequest)(nil),             // 142: mall.v1.SetPromotionStatusRequest
-	(*PromotionEvaluateItem)(nil),                 // 143: mall.v1.PromotionEvaluateItem
-	(*PromotionEvaluateRequest)(nil),              // 144: mall.v1.PromotionEvaluateRequest
-	(*EvaluateDraftRequest)(nil),                  // 145: mall.v1.EvaluateDraftRequest
-	(*PromotionAllocation)(nil),                   // 146: mall.v1.PromotionAllocation
-	(*AppliedPromotion)(nil),                      // 147: mall.v1.AppliedPromotion
-	(*RejectedPromotion)(nil),                     // 148: mall.v1.RejectedPromotion
-	(*PromotionEvaluation)(nil),                   // 149: mall.v1.PromotionEvaluation
-	(*PromotionReserveRequest)(nil),               // 150: mall.v1.PromotionReserveRequest
-	(*PromotionReserveReply)(nil),                 // 151: mall.v1.PromotionReserveReply
-	(*PromotionOrderRequest)(nil),                 // 152: mall.v1.PromotionOrderRequest
-	(*ListPromotionReservationsRequest)(nil),      // 153: mall.v1.ListPromotionReservationsRequest
-	(*PromotionReservation)(nil),                  // 154: mall.v1.PromotionReservation
-	(*PromotionReservationList)(nil),              // 155: mall.v1.PromotionReservationList
-	(*ShipmentItem)(nil),                          // 156: mall.v1.ShipmentItem
-	(*Shipment)(nil),                              // 157: mall.v1.Shipment
-	(*CreateShipmentRequest)(nil),                 // 158: mall.v1.CreateShipmentRequest
-	(*ShipRequest)(nil),                           // 159: mall.v1.ShipRequest
-	(*CancelIfCreatedRequest)(nil),                // 160: mall.v1.CancelIfCreatedRequest
-	(*CancelIfCreatedReply)(nil),                  // 161: mall.v1.CancelIfCreatedReply
-	(*ReceiveRequest)(nil),                        // 162: mall.v1.ReceiveRequest
-	(*GetShipmentRequest)(nil),                    // 163: mall.v1.GetShipmentRequest
-	(*GetShipmentByOrderRequest)(nil),             // 164: mall.v1.GetShipmentByOrderRequest
-	(*ListShipmentsRequest)(nil),                  // 165: mall.v1.ListShipmentsRequest
-	(*ShipmentList)(nil),                          // 166: mall.v1.ShipmentList
-	(*Carrier)(nil),                               // 167: mall.v1.Carrier
-	(*CarrierList)(nil),                           // 168: mall.v1.CarrierList
-	(*SetCarrierStatusRequest)(nil),               // 169: mall.v1.SetCarrierStatusRequest
-	(*RecordTrackingEventRequest)(nil),            // 170: mall.v1.RecordTrackingEventRequest
-	(*TrackingEvent)(nil),                         // 171: mall.v1.TrackingEvent
-	(*TrackingEventList)(nil),                     // 172: mall.v1.TrackingEventList
-	(*ListTrackingEventsRequest)(nil),             // 173: mall.v1.ListTrackingEventsRequest
-	(*ConfirmReceiptRequest)(nil),                 // 174: mall.v1.ConfirmReceiptRequest
-	(*OpenReceiptDisputeRequest)(nil),             // 175: mall.v1.OpenReceiptDisputeRequest
-	(*ResolveReceiptDisputeRequest)(nil),          // 176: mall.v1.ResolveReceiptDisputeRequest
-	(*ReceiptDispute)(nil),                        // 177: mall.v1.ReceiptDispute
-	(*AfterSaleItem)(nil),                         // 178: mall.v1.AfterSaleItem
-	(*AfterSale)(nil),                             // 179: mall.v1.AfterSale
-	(*AfterSaleList)(nil),                         // 180: mall.v1.AfterSaleList
-	(*AfterSaleStats)(nil),                        // 181: mall.v1.AfterSaleStats
-	(*CreateAfterSaleRequest)(nil),                // 182: mall.v1.CreateAfterSaleRequest
-	(*GetAfterSaleRequest)(nil),                   // 183: mall.v1.GetAfterSaleRequest
-	(*SubmitReturnTrackingRequest)(nil),           // 184: mall.v1.SubmitReturnTrackingRequest
-	(*ReceiveReturnRequest)(nil),                  // 185: mall.v1.ReceiveReturnRequest
-	(*ListAfterSalesRequest)(nil),                 // 186: mall.v1.ListAfterSalesRequest
-	(*ApproveRequest)(nil),                        // 187: mall.v1.ApproveRequest
-	(*RefundAfterSaleRequest)(nil),                // 188: mall.v1.RefundAfterSaleRequest
-	(*RefundQuote)(nil),                           // 189: mall.v1.RefundQuote
-	(*PreviewRefundQuoteRequest)(nil),             // 190: mall.v1.PreviewRefundQuoteRequest
-	(*LineRefund)(nil),                            // 191: mall.v1.LineRefund
-	(*LineRefundList)(nil),                        // 192: mall.v1.LineRefundList
-	(*ListLineRefundsRequest)(nil),                // 193: mall.v1.ListLineRefundsRequest
-	(*AuthorizeCrossWarehouseRestockRequest)(nil), // 194: mall.v1.AuthorizeCrossWarehouseRestockRequest
-	(*DetermineResponsibilityRequest)(nil),        // 195: mall.v1.DetermineResponsibilityRequest
-	(*VerifyRestockAuthorizationRequest)(nil),     // 196: mall.v1.VerifyRestockAuthorizationRequest
-	(*VerifyRestockAuthorizationReply)(nil),       // 197: mall.v1.VerifyRestockAuthorizationReply
-	(*SeckillActivity)(nil),                       // 198: mall.v1.SeckillActivity
-	(*CreateSeckillActivityRequest)(nil),          // 199: mall.v1.CreateSeckillActivityRequest
-	(*UpdateSeckillActivityRequest)(nil),          // 200: mall.v1.UpdateSeckillActivityRequest
-	(*GetSeckillActivityRequest)(nil),             // 201: mall.v1.GetSeckillActivityRequest
-	(*ListSeckillActivitiesRequest)(nil),          // 202: mall.v1.ListSeckillActivitiesRequest
-	(*SeckillActivityList)(nil),                   // 203: mall.v1.SeckillActivityList
-	(*SeckillActivityCommand)(nil),                // 204: mall.v1.SeckillActivityCommand
-	(*SeckillStock)(nil),                          // 205: mall.v1.SeckillStock
-	(*AllocateSeckillStockRequest)(nil),           // 206: mall.v1.AllocateSeckillStockRequest
-	(*ReleaseSeckillStockRequest)(nil),            // 207: mall.v1.ReleaseSeckillStockRequest
-	(*GetSeckillStockRequest)(nil),                // 208: mall.v1.GetSeckillStockRequest
-	(*ReserveSeckillRequest)(nil),                 // 209: mall.v1.ReserveSeckillRequest
-	(*GetSeckillQualificationRequest)(nil),        // 210: mall.v1.GetSeckillQualificationRequest
-	(*SeckillQualification)(nil),                  // 211: mall.v1.SeckillQualification
-	(*HoldSeckillStockRequest)(nil),               // 212: mall.v1.HoldSeckillStockRequest
-	(*ReleaseSeckillHoldRequest)(nil),             // 213: mall.v1.ReleaseSeckillHoldRequest
-	(*CreateSeckillOrderRequest)(nil),             // 214: mall.v1.CreateSeckillOrderRequest
-	(*CreateSeckillReservationRequest)(nil),       // 215: mall.v1.CreateSeckillReservationRequest
-	(*ReleaseSeckillReservationRequest)(nil),      // 216: mall.v1.ReleaseSeckillReservationRequest
-	(*ReplaySeckillDLQRequest)(nil),               // 217: mall.v1.ReplaySeckillDLQRequest
-	(*ReplaySeckillDLQReply)(nil),                 // 218: mall.v1.ReplaySeckillDLQReply
-	(*AIChatRequest)(nil),                         // 219: mall.v1.AIChatRequest
-	(*FeedbackSummaryRequest)(nil),                // 220: mall.v1.FeedbackSummaryRequest
-	(*KnowledgeSearchRequest)(nil),                // 221: mall.v1.KnowledgeSearchRequest
-	(*KnowledgeDoc)(nil),                          // 222: mall.v1.KnowledgeDoc
-	(*KnowledgeSearchReply)(nil),                  // 223: mall.v1.KnowledgeSearchReply
-	(*GetCartDraftRequest)(nil),                   // 224: mall.v1.GetCartDraftRequest
-	(*CartDraftReply)(nil),                        // 225: mall.v1.CartDraftReply
-	(*CompleteCartDraftRequest)(nil),              // 226: mall.v1.CompleteCartDraftRequest
-	(*AIPreferences)(nil),                         // 227: mall.v1.AIPreferences
-	(*GetAIPreferencesRequest)(nil),               // 228: mall.v1.GetAIPreferencesRequest
-	(*SetAIPreferencesRequest)(nil),               // 229: mall.v1.SetAIPreferencesRequest
-	(*ClearAIPreferencesRequest)(nil),             // 230: mall.v1.ClearAIPreferencesRequest
-	(*OpsBriefRequest)(nil),                       // 231: mall.v1.OpsBriefRequest
-	(*OpsFeedbackRequest)(nil),                    // 232: mall.v1.OpsFeedbackRequest
-	(*OpsBriefReply)(nil),                         // 233: mall.v1.OpsBriefReply
-	(*StartCampaignDraftRequest)(nil),             // 234: mall.v1.StartCampaignDraftRequest
-	(*CampaignDraftReply)(nil),                    // 235: mall.v1.CampaignDraftReply
-	(*AbortCampaignDraftRequest)(nil),             // 236: mall.v1.AbortCampaignDraftRequest
-	(*ResumeCampaignDraftRequest)(nil),            // 237: mall.v1.ResumeCampaignDraftRequest
-	(*FeedbackDaySummary)(nil),                    // 238: mall.v1.FeedbackDaySummary
-	(*FeedbackComment)(nil),                       // 239: mall.v1.FeedbackComment
-	(*FeedbackSummaryReply)(nil),                  // 240: mall.v1.FeedbackSummaryReply
-	(*AIFeedbackRequest)(nil),                     // 241: mall.v1.AIFeedbackRequest
-	(*AIChatEvent)(nil),                           // 242: mall.v1.AIChatEvent
-	(*ReconciliationRequest)(nil),                 // 243: mall.v1.ReconciliationRequest
-	(*ReconciliationRun)(nil),                     // 244: mall.v1.ReconciliationRun
-	(*ReconciliationDiff)(nil),                    // 245: mall.v1.ReconciliationDiff
-	(*ReconciliationReply)(nil),                   // 246: mall.v1.ReconciliationReply
+	(*GetSettlementTaskRequest)(nil),              // 110: mall.v1.GetSettlementTaskRequest
+	(*SettlementTask)(nil),                        // 111: mall.v1.SettlementTask
+	(*ReplaySettlementTaskRequest)(nil),           // 112: mall.v1.ReplaySettlementTaskRequest
+	(*Intent)(nil),                                // 113: mall.v1.Intent
+	(*CreateIntentRequest)(nil),                   // 114: mall.v1.CreateIntentRequest
+	(*GetIntentRequest)(nil),                      // 115: mall.v1.GetIntentRequest
+	(*GetPaymentByOrderRequest)(nil),              // 116: mall.v1.GetPaymentByOrderRequest
+	(*ListOrderIntentsRequest)(nil),               // 117: mall.v1.ListOrderIntentsRequest
+	(*IntentList)(nil),                            // 118: mall.v1.IntentList
+	(*CallbackRequest)(nil),                       // 119: mall.v1.CallbackRequest
+	(*CallbackReply)(nil),                         // 120: mall.v1.CallbackReply
+	(*RefundOrderRequest)(nil),                    // 121: mall.v1.RefundOrderRequest
+	(*RefundOrderReply)(nil),                      // 122: mall.v1.RefundOrderReply
+	(*VerifyPaymentRequest)(nil),                  // 123: mall.v1.VerifyPaymentRequest
+	(*VerifyPaymentReply)(nil),                    // 124: mall.v1.VerifyPaymentReply
+	(*RefundRequest)(nil),                         // 125: mall.v1.RefundRequest
+	(*Refund)(nil),                                // 126: mall.v1.Refund
+	(*ListRefundsRequest)(nil),                    // 127: mall.v1.ListRefundsRequest
+	(*RefundList)(nil),                            // 128: mall.v1.RefundList
+	(*GetRefundByKeyRequest)(nil),                 // 129: mall.v1.GetRefundByKeyRequest
+	(*RefundExecution)(nil),                       // 130: mall.v1.RefundExecution
+	(*GetRefundExecutionsRequest)(nil),            // 131: mall.v1.GetRefundExecutionsRequest
+	(*RefundExecutionList)(nil),                   // 132: mall.v1.RefundExecutionList
+	(*RefundBatchItem)(nil),                       // 133: mall.v1.RefundBatchItem
+	(*RefundBatchRequest)(nil),                    // 134: mall.v1.RefundBatchRequest
+	(*RefundBatchItemResult)(nil),                 // 135: mall.v1.RefundBatchItemResult
+	(*RefundBatchReply)(nil),                      // 136: mall.v1.RefundBatchReply
+	(*Campaign)(nil),                              // 137: mall.v1.Campaign
+	(*PromotionRule)(nil),                         // 138: mall.v1.PromotionRule
+	(*CreateCampaignWithRuleRequest)(nil),         // 139: mall.v1.CreateCampaignWithRuleRequest
+	(*CampaignWithRule)(nil),                      // 140: mall.v1.CampaignWithRule
+	(*GetCampaignWithRuleByCodeRequest)(nil),      // 141: mall.v1.GetCampaignWithRuleByCodeRequest
+	(*CampaignList)(nil),                          // 142: mall.v1.CampaignList
+	(*PromotionListRequest)(nil),                  // 143: mall.v1.PromotionListRequest
+	(*PromotionRuleList)(nil),                     // 144: mall.v1.PromotionRuleList
+	(*SetPromotionStatusRequest)(nil),             // 145: mall.v1.SetPromotionStatusRequest
+	(*PromotionEvaluateItem)(nil),                 // 146: mall.v1.PromotionEvaluateItem
+	(*PromotionEvaluateRequest)(nil),              // 147: mall.v1.PromotionEvaluateRequest
+	(*EvaluateDraftRequest)(nil),                  // 148: mall.v1.EvaluateDraftRequest
+	(*PromotionAllocation)(nil),                   // 149: mall.v1.PromotionAllocation
+	(*AppliedPromotion)(nil),                      // 150: mall.v1.AppliedPromotion
+	(*RejectedPromotion)(nil),                     // 151: mall.v1.RejectedPromotion
+	(*PromotionEvaluation)(nil),                   // 152: mall.v1.PromotionEvaluation
+	(*PromotionReserveRequest)(nil),               // 153: mall.v1.PromotionReserveRequest
+	(*PromotionReserveReply)(nil),                 // 154: mall.v1.PromotionReserveReply
+	(*PromotionOrderRequest)(nil),                 // 155: mall.v1.PromotionOrderRequest
+	(*ListPromotionReservationsRequest)(nil),      // 156: mall.v1.ListPromotionReservationsRequest
+	(*PromotionReservation)(nil),                  // 157: mall.v1.PromotionReservation
+	(*PromotionReservationList)(nil),              // 158: mall.v1.PromotionReservationList
+	(*ShipmentItem)(nil),                          // 159: mall.v1.ShipmentItem
+	(*Shipment)(nil),                              // 160: mall.v1.Shipment
+	(*CreateShipmentRequest)(nil),                 // 161: mall.v1.CreateShipmentRequest
+	(*ShipRequest)(nil),                           // 162: mall.v1.ShipRequest
+	(*CancelIfCreatedRequest)(nil),                // 163: mall.v1.CancelIfCreatedRequest
+	(*CancelIfCreatedReply)(nil),                  // 164: mall.v1.CancelIfCreatedReply
+	(*ReceiveRequest)(nil),                        // 165: mall.v1.ReceiveRequest
+	(*GetShipmentRequest)(nil),                    // 166: mall.v1.GetShipmentRequest
+	(*GetShipmentByOrderRequest)(nil),             // 167: mall.v1.GetShipmentByOrderRequest
+	(*ListShipmentsRequest)(nil),                  // 168: mall.v1.ListShipmentsRequest
+	(*ShipmentList)(nil),                          // 169: mall.v1.ShipmentList
+	(*Carrier)(nil),                               // 170: mall.v1.Carrier
+	(*CarrierList)(nil),                           // 171: mall.v1.CarrierList
+	(*SetCarrierStatusRequest)(nil),               // 172: mall.v1.SetCarrierStatusRequest
+	(*RecordTrackingEventRequest)(nil),            // 173: mall.v1.RecordTrackingEventRequest
+	(*TrackingEvent)(nil),                         // 174: mall.v1.TrackingEvent
+	(*TrackingEventList)(nil),                     // 175: mall.v1.TrackingEventList
+	(*ListTrackingEventsRequest)(nil),             // 176: mall.v1.ListTrackingEventsRequest
+	(*ConfirmReceiptRequest)(nil),                 // 177: mall.v1.ConfirmReceiptRequest
+	(*OpenReceiptDisputeRequest)(nil),             // 178: mall.v1.OpenReceiptDisputeRequest
+	(*ResolveReceiptDisputeRequest)(nil),          // 179: mall.v1.ResolveReceiptDisputeRequest
+	(*ReceiptDispute)(nil),                        // 180: mall.v1.ReceiptDispute
+	(*AfterSaleItem)(nil),                         // 181: mall.v1.AfterSaleItem
+	(*AfterSale)(nil),                             // 182: mall.v1.AfterSale
+	(*AfterSaleList)(nil),                         // 183: mall.v1.AfterSaleList
+	(*AfterSaleStats)(nil),                        // 184: mall.v1.AfterSaleStats
+	(*CreateAfterSaleRequest)(nil),                // 185: mall.v1.CreateAfterSaleRequest
+	(*GetAfterSaleRequest)(nil),                   // 186: mall.v1.GetAfterSaleRequest
+	(*SubmitReturnTrackingRequest)(nil),           // 187: mall.v1.SubmitReturnTrackingRequest
+	(*ReceiveReturnRequest)(nil),                  // 188: mall.v1.ReceiveReturnRequest
+	(*ListAfterSalesRequest)(nil),                 // 189: mall.v1.ListAfterSalesRequest
+	(*ApproveRequest)(nil),                        // 190: mall.v1.ApproveRequest
+	(*RefundAfterSaleRequest)(nil),                // 191: mall.v1.RefundAfterSaleRequest
+	(*RefundQuote)(nil),                           // 192: mall.v1.RefundQuote
+	(*PreviewRefundQuoteRequest)(nil),             // 193: mall.v1.PreviewRefundQuoteRequest
+	(*LineRefund)(nil),                            // 194: mall.v1.LineRefund
+	(*LineRefundList)(nil),                        // 195: mall.v1.LineRefundList
+	(*ListLineRefundsRequest)(nil),                // 196: mall.v1.ListLineRefundsRequest
+	(*AuthorizeCrossWarehouseRestockRequest)(nil), // 197: mall.v1.AuthorizeCrossWarehouseRestockRequest
+	(*DetermineResponsibilityRequest)(nil),        // 198: mall.v1.DetermineResponsibilityRequest
+	(*VerifyRestockAuthorizationRequest)(nil),     // 199: mall.v1.VerifyRestockAuthorizationRequest
+	(*VerifyRestockAuthorizationReply)(nil),       // 200: mall.v1.VerifyRestockAuthorizationReply
+	(*SeckillActivity)(nil),                       // 201: mall.v1.SeckillActivity
+	(*CreateSeckillActivityRequest)(nil),          // 202: mall.v1.CreateSeckillActivityRequest
+	(*UpdateSeckillActivityRequest)(nil),          // 203: mall.v1.UpdateSeckillActivityRequest
+	(*GetSeckillActivityRequest)(nil),             // 204: mall.v1.GetSeckillActivityRequest
+	(*ListSeckillActivitiesRequest)(nil),          // 205: mall.v1.ListSeckillActivitiesRequest
+	(*SeckillActivityList)(nil),                   // 206: mall.v1.SeckillActivityList
+	(*SeckillActivityCommand)(nil),                // 207: mall.v1.SeckillActivityCommand
+	(*SeckillStock)(nil),                          // 208: mall.v1.SeckillStock
+	(*AllocateSeckillStockRequest)(nil),           // 209: mall.v1.AllocateSeckillStockRequest
+	(*ReleaseSeckillStockRequest)(nil),            // 210: mall.v1.ReleaseSeckillStockRequest
+	(*GetSeckillStockRequest)(nil),                // 211: mall.v1.GetSeckillStockRequest
+	(*ReserveSeckillRequest)(nil),                 // 212: mall.v1.ReserveSeckillRequest
+	(*GetSeckillQualificationRequest)(nil),        // 213: mall.v1.GetSeckillQualificationRequest
+	(*SeckillQualification)(nil),                  // 214: mall.v1.SeckillQualification
+	(*HoldSeckillStockRequest)(nil),               // 215: mall.v1.HoldSeckillStockRequest
+	(*ReleaseSeckillHoldRequest)(nil),             // 216: mall.v1.ReleaseSeckillHoldRequest
+	(*CreateSeckillOrderRequest)(nil),             // 217: mall.v1.CreateSeckillOrderRequest
+	(*CreateSeckillReservationRequest)(nil),       // 218: mall.v1.CreateSeckillReservationRequest
+	(*ReleaseSeckillReservationRequest)(nil),      // 219: mall.v1.ReleaseSeckillReservationRequest
+	(*ReplaySeckillDLQRequest)(nil),               // 220: mall.v1.ReplaySeckillDLQRequest
+	(*ReplaySeckillDLQReply)(nil),                 // 221: mall.v1.ReplaySeckillDLQReply
+	(*AIChatRequest)(nil),                         // 222: mall.v1.AIChatRequest
+	(*FeedbackSummaryRequest)(nil),                // 223: mall.v1.FeedbackSummaryRequest
+	(*KnowledgeSearchRequest)(nil),                // 224: mall.v1.KnowledgeSearchRequest
+	(*KnowledgeDoc)(nil),                          // 225: mall.v1.KnowledgeDoc
+	(*KnowledgeSearchReply)(nil),                  // 226: mall.v1.KnowledgeSearchReply
+	(*GetCartDraftRequest)(nil),                   // 227: mall.v1.GetCartDraftRequest
+	(*CartDraftReply)(nil),                        // 228: mall.v1.CartDraftReply
+	(*CompleteCartDraftRequest)(nil),              // 229: mall.v1.CompleteCartDraftRequest
+	(*AIPreferences)(nil),                         // 230: mall.v1.AIPreferences
+	(*GetAIPreferencesRequest)(nil),               // 231: mall.v1.GetAIPreferencesRequest
+	(*SetAIPreferencesRequest)(nil),               // 232: mall.v1.SetAIPreferencesRequest
+	(*ClearAIPreferencesRequest)(nil),             // 233: mall.v1.ClearAIPreferencesRequest
+	(*OpsBriefRequest)(nil),                       // 234: mall.v1.OpsBriefRequest
+	(*OpsFeedbackRequest)(nil),                    // 235: mall.v1.OpsFeedbackRequest
+	(*OpsBriefReply)(nil),                         // 236: mall.v1.OpsBriefReply
+	(*StartCampaignDraftRequest)(nil),             // 237: mall.v1.StartCampaignDraftRequest
+	(*CampaignDraftReply)(nil),                    // 238: mall.v1.CampaignDraftReply
+	(*AbortCampaignDraftRequest)(nil),             // 239: mall.v1.AbortCampaignDraftRequest
+	(*ResumeCampaignDraftRequest)(nil),            // 240: mall.v1.ResumeCampaignDraftRequest
+	(*FeedbackDaySummary)(nil),                    // 241: mall.v1.FeedbackDaySummary
+	(*FeedbackComment)(nil),                       // 242: mall.v1.FeedbackComment
+	(*FeedbackSummaryReply)(nil),                  // 243: mall.v1.FeedbackSummaryReply
+	(*AIFeedbackRequest)(nil),                     // 244: mall.v1.AIFeedbackRequest
+	(*AIChatEvent)(nil),                           // 245: mall.v1.AIChatEvent
+	(*ReconciliationRequest)(nil),                 // 246: mall.v1.ReconciliationRequest
+	(*ReconciliationRun)(nil),                     // 247: mall.v1.ReconciliationRun
+	(*ReconciliationDiff)(nil),                    // 248: mall.v1.ReconciliationDiff
+	(*ReconciliationReply)(nil),                   // 249: mall.v1.ReconciliationReply
 }
 var file_mall_v1_mall_proto_depIdxs = []int32{
 	1,   // 0: mall.v1.LoginReply.user:type_name -> mall.v1.User
@@ -19611,43 +19848,43 @@ var file_mall_v1_mall_proto_depIdxs = []int32{
 	90,  // 38: mall.v1.CreateOrderInnerRequest.items:type_name -> mall.v1.OrderItem
 	94,  // 39: mall.v1.CreateOrderInnerRequest.fulfillment_groups:type_name -> mall.v1.OrderFulfillmentGroup
 	92,  // 40: mall.v1.OrderList.orders:type_name -> mall.v1.Order
-	110, // 41: mall.v1.IntentList.intents:type_name -> mall.v1.Intent
-	123, // 42: mall.v1.RefundList.refunds:type_name -> mall.v1.Refund
-	127, // 43: mall.v1.RefundExecutionList.executions:type_name -> mall.v1.RefundExecution
-	130, // 44: mall.v1.RefundBatchRequest.items:type_name -> mall.v1.RefundBatchItem
-	132, // 45: mall.v1.RefundBatchReply.item_results:type_name -> mall.v1.RefundBatchItemResult
-	134, // 46: mall.v1.CreateCampaignWithRuleRequest.campaign:type_name -> mall.v1.Campaign
-	135, // 47: mall.v1.CreateCampaignWithRuleRequest.rule:type_name -> mall.v1.PromotionRule
-	134, // 48: mall.v1.CampaignWithRule.campaign:type_name -> mall.v1.Campaign
-	135, // 49: mall.v1.CampaignWithRule.rule:type_name -> mall.v1.PromotionRule
-	134, // 50: mall.v1.CampaignList.campaigns:type_name -> mall.v1.Campaign
-	135, // 51: mall.v1.PromotionRuleList.promotions:type_name -> mall.v1.PromotionRule
-	143, // 52: mall.v1.PromotionEvaluateRequest.items:type_name -> mall.v1.PromotionEvaluateItem
-	144, // 53: mall.v1.EvaluateDraftRequest.evaluation:type_name -> mall.v1.PromotionEvaluateRequest
-	134, // 54: mall.v1.EvaluateDraftRequest.campaign:type_name -> mall.v1.Campaign
-	135, // 55: mall.v1.EvaluateDraftRequest.rule:type_name -> mall.v1.PromotionRule
-	146, // 56: mall.v1.AppliedPromotion.allocations:type_name -> mall.v1.PromotionAllocation
-	147, // 57: mall.v1.PromotionEvaluation.applied:type_name -> mall.v1.AppliedPromotion
-	148, // 58: mall.v1.PromotionEvaluation.rejected:type_name -> mall.v1.RejectedPromotion
-	154, // 59: mall.v1.PromotionReservationList.reservations:type_name -> mall.v1.PromotionReservation
-	156, // 60: mall.v1.Shipment.items:type_name -> mall.v1.ShipmentItem
-	156, // 61: mall.v1.CreateShipmentRequest.items:type_name -> mall.v1.ShipmentItem
-	157, // 62: mall.v1.ShipmentList.shipments:type_name -> mall.v1.Shipment
-	167, // 63: mall.v1.CarrierList.carriers:type_name -> mall.v1.Carrier
-	171, // 64: mall.v1.TrackingEventList.events:type_name -> mall.v1.TrackingEvent
-	178, // 65: mall.v1.AfterSale.items:type_name -> mall.v1.AfterSaleItem
-	179, // 66: mall.v1.AfterSaleList.after_sales:type_name -> mall.v1.AfterSale
-	178, // 67: mall.v1.CreateAfterSaleRequest.items:type_name -> mall.v1.AfterSaleItem
-	191, // 68: mall.v1.LineRefundList.lines:type_name -> mall.v1.LineRefund
-	198, // 69: mall.v1.SeckillActivityList.activities:type_name -> mall.v1.SeckillActivity
-	222, // 70: mall.v1.KnowledgeSearchReply.docs:type_name -> mall.v1.KnowledgeDoc
-	227, // 71: mall.v1.SetAIPreferencesRequest.preferences:type_name -> mall.v1.AIPreferences
-	134, // 72: mall.v1.ResumeCampaignDraftRequest.campaign:type_name -> mall.v1.Campaign
-	135, // 73: mall.v1.ResumeCampaignDraftRequest.rule:type_name -> mall.v1.PromotionRule
-	238, // 74: mall.v1.FeedbackSummaryReply.days:type_name -> mall.v1.FeedbackDaySummary
-	239, // 75: mall.v1.FeedbackSummaryReply.not_helpful_comments:type_name -> mall.v1.FeedbackComment
-	244, // 76: mall.v1.ReconciliationReply.runs:type_name -> mall.v1.ReconciliationRun
-	245, // 77: mall.v1.ReconciliationReply.diffs:type_name -> mall.v1.ReconciliationDiff
+	113, // 41: mall.v1.IntentList.intents:type_name -> mall.v1.Intent
+	126, // 42: mall.v1.RefundList.refunds:type_name -> mall.v1.Refund
+	130, // 43: mall.v1.RefundExecutionList.executions:type_name -> mall.v1.RefundExecution
+	133, // 44: mall.v1.RefundBatchRequest.items:type_name -> mall.v1.RefundBatchItem
+	135, // 45: mall.v1.RefundBatchReply.item_results:type_name -> mall.v1.RefundBatchItemResult
+	137, // 46: mall.v1.CreateCampaignWithRuleRequest.campaign:type_name -> mall.v1.Campaign
+	138, // 47: mall.v1.CreateCampaignWithRuleRequest.rule:type_name -> mall.v1.PromotionRule
+	137, // 48: mall.v1.CampaignWithRule.campaign:type_name -> mall.v1.Campaign
+	138, // 49: mall.v1.CampaignWithRule.rule:type_name -> mall.v1.PromotionRule
+	137, // 50: mall.v1.CampaignList.campaigns:type_name -> mall.v1.Campaign
+	138, // 51: mall.v1.PromotionRuleList.promotions:type_name -> mall.v1.PromotionRule
+	146, // 52: mall.v1.PromotionEvaluateRequest.items:type_name -> mall.v1.PromotionEvaluateItem
+	147, // 53: mall.v1.EvaluateDraftRequest.evaluation:type_name -> mall.v1.PromotionEvaluateRequest
+	137, // 54: mall.v1.EvaluateDraftRequest.campaign:type_name -> mall.v1.Campaign
+	138, // 55: mall.v1.EvaluateDraftRequest.rule:type_name -> mall.v1.PromotionRule
+	149, // 56: mall.v1.AppliedPromotion.allocations:type_name -> mall.v1.PromotionAllocation
+	150, // 57: mall.v1.PromotionEvaluation.applied:type_name -> mall.v1.AppliedPromotion
+	151, // 58: mall.v1.PromotionEvaluation.rejected:type_name -> mall.v1.RejectedPromotion
+	157, // 59: mall.v1.PromotionReservationList.reservations:type_name -> mall.v1.PromotionReservation
+	159, // 60: mall.v1.Shipment.items:type_name -> mall.v1.ShipmentItem
+	159, // 61: mall.v1.CreateShipmentRequest.items:type_name -> mall.v1.ShipmentItem
+	160, // 62: mall.v1.ShipmentList.shipments:type_name -> mall.v1.Shipment
+	170, // 63: mall.v1.CarrierList.carriers:type_name -> mall.v1.Carrier
+	174, // 64: mall.v1.TrackingEventList.events:type_name -> mall.v1.TrackingEvent
+	181, // 65: mall.v1.AfterSale.items:type_name -> mall.v1.AfterSaleItem
+	182, // 66: mall.v1.AfterSaleList.after_sales:type_name -> mall.v1.AfterSale
+	181, // 67: mall.v1.CreateAfterSaleRequest.items:type_name -> mall.v1.AfterSaleItem
+	194, // 68: mall.v1.LineRefundList.lines:type_name -> mall.v1.LineRefund
+	201, // 69: mall.v1.SeckillActivityList.activities:type_name -> mall.v1.SeckillActivity
+	225, // 70: mall.v1.KnowledgeSearchReply.docs:type_name -> mall.v1.KnowledgeDoc
+	230, // 71: mall.v1.SetAIPreferencesRequest.preferences:type_name -> mall.v1.AIPreferences
+	137, // 72: mall.v1.ResumeCampaignDraftRequest.campaign:type_name -> mall.v1.Campaign
+	138, // 73: mall.v1.ResumeCampaignDraftRequest.rule:type_name -> mall.v1.PromotionRule
+	241, // 74: mall.v1.FeedbackSummaryReply.days:type_name -> mall.v1.FeedbackDaySummary
+	242, // 75: mall.v1.FeedbackSummaryReply.not_helpful_comments:type_name -> mall.v1.FeedbackComment
+	247, // 76: mall.v1.ReconciliationReply.runs:type_name -> mall.v1.ReconciliationRun
+	248, // 77: mall.v1.ReconciliationReply.diffs:type_name -> mall.v1.ReconciliationDiff
 	2,   // 78: mall.v1.IdentityService.Register:input_type -> mall.v1.RegisterRequest
 	3,   // 79: mall.v1.IdentityService.Login:input_type -> mall.v1.LoginRequest
 	4,   // 80: mall.v1.IdentityService.Refresh:input_type -> mall.v1.RefreshRequest
@@ -19697,13 +19934,13 @@ var file_mall_v1_mall_proto_depIdxs = []int32{
 	81,  // 124: mall.v1.InventoryService.TccCancelConfirm:input_type -> mall.v1.TccPaymentRequest
 	81,  // 125: mall.v1.InventoryService.TccQueryConfirm:input_type -> mall.v1.TccPaymentRequest
 	56,  // 126: mall.v1.InventoryService.CheckOrderReady:input_type -> mall.v1.CheckOrderReadyRequest
-	206, // 127: mall.v1.InventoryService.AllocateSeckillStock:input_type -> mall.v1.AllocateSeckillStockRequest
-	207, // 128: mall.v1.InventoryService.ReleaseSeckillStock:input_type -> mall.v1.ReleaseSeckillStockRequest
-	208, // 129: mall.v1.InventoryService.GetSeckillStock:input_type -> mall.v1.GetSeckillStockRequest
-	212, // 130: mall.v1.InventoryService.HoldSeckillStock:input_type -> mall.v1.HoldSeckillStockRequest
-	213, // 131: mall.v1.InventoryService.ReleaseSeckillHold:input_type -> mall.v1.ReleaseSeckillHoldRequest
-	215, // 132: mall.v1.InventoryService.CreateSeckillReservation:input_type -> mall.v1.CreateSeckillReservationRequest
-	216, // 133: mall.v1.InventoryService.ReleaseSeckillReservation:input_type -> mall.v1.ReleaseSeckillReservationRequest
+	209, // 127: mall.v1.InventoryService.AllocateSeckillStock:input_type -> mall.v1.AllocateSeckillStockRequest
+	210, // 128: mall.v1.InventoryService.ReleaseSeckillStock:input_type -> mall.v1.ReleaseSeckillStockRequest
+	211, // 129: mall.v1.InventoryService.GetSeckillStock:input_type -> mall.v1.GetSeckillStockRequest
+	215, // 130: mall.v1.InventoryService.HoldSeckillStock:input_type -> mall.v1.HoldSeckillStockRequest
+	216, // 131: mall.v1.InventoryService.ReleaseSeckillHold:input_type -> mall.v1.ReleaseSeckillHoldRequest
+	218, // 132: mall.v1.InventoryService.CreateSeckillReservation:input_type -> mall.v1.CreateSeckillReservationRequest
+	219, // 133: mall.v1.InventoryService.ReleaseSeckillReservation:input_type -> mall.v1.ReleaseSeckillReservationRequest
 	67,  // 134: mall.v1.CartService.GetCart:input_type -> mall.v1.GetCartRequest
 	68,  // 135: mall.v1.CartService.AddItem:input_type -> mall.v1.AddItemRequest
 	69,  // 136: mall.v1.CartService.ConfirmCartDraft:input_type -> mall.v1.ConfirmCartDraftRequest
@@ -19720,7 +19957,7 @@ var file_mall_v1_mall_proto_depIdxs = []int32{
 	81,  // 147: mall.v1.PricingService.TccCancelConsume:input_type -> mall.v1.TccPaymentRequest
 	81,  // 148: mall.v1.PricingService.TccQueryConsume:input_type -> mall.v1.TccPaymentRequest
 	93,  // 149: mall.v1.OrderService.CreateOrder:input_type -> mall.v1.CreateOrderRequest
-	214, // 150: mall.v1.OrderService.CreateSeckillOrder:input_type -> mall.v1.CreateSeckillOrderRequest
+	217, // 150: mall.v1.OrderService.CreateSeckillOrder:input_type -> mall.v1.CreateSeckillOrderRequest
 	95,  // 151: mall.v1.OrderService.CreateOrderInner:input_type -> mall.v1.CreateOrderInnerRequest
 	96,  // 152: mall.v1.OrderService.CancelOrder:input_type -> mall.v1.CancelOrderRequest
 	102, // 153: mall.v1.OrderService.CancelOrderInner:input_type -> mall.v1.CancelOrderInnerRequest
@@ -19742,278 +19979,282 @@ var file_mall_v1_mall_proto_depIdxs = []int32{
 	99,  // 169: mall.v1.OrderService.ReportGroupShortage:input_type -> mall.v1.ReportGroupShortageRequest
 	100, // 170: mall.v1.OrderService.ChooseShortageResolution:input_type -> mall.v1.ChooseShortageResolutionRequest
 	101, // 171: mall.v1.OrderService.GetShortageCase:input_type -> mall.v1.GetShortageCaseRequest
-	243, // 172: mall.v1.OrderService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
-	111, // 173: mall.v1.PaymentService.CreateIntent:input_type -> mall.v1.CreateIntentRequest
-	112, // 174: mall.v1.PaymentService.GetIntent:input_type -> mall.v1.GetIntentRequest
-	113, // 175: mall.v1.PaymentService.GetPaymentByOrder:input_type -> mall.v1.GetPaymentByOrderRequest
-	114, // 176: mall.v1.PaymentService.ListOrderIntents:input_type -> mall.v1.ListOrderIntentsRequest
-	116, // 177: mall.v1.PaymentService.Callback:input_type -> mall.v1.CallbackRequest
-	122, // 178: mall.v1.PaymentService.Refund:input_type -> mall.v1.RefundRequest
-	118, // 179: mall.v1.PaymentService.RefundOrder:input_type -> mall.v1.RefundOrderRequest
-	120, // 180: mall.v1.PaymentService.VerifyPayment:input_type -> mall.v1.VerifyPaymentRequest
-	124, // 181: mall.v1.PaymentService.ListRefunds:input_type -> mall.v1.ListRefundsRequest
-	126, // 182: mall.v1.PaymentService.GetRefundByKey:input_type -> mall.v1.GetRefundByKeyRequest
-	131, // 183: mall.v1.PaymentService.RefundBatch:input_type -> mall.v1.RefundBatchRequest
-	128, // 184: mall.v1.PaymentService.GetRefundExecutions:input_type -> mall.v1.GetRefundExecutionsRequest
-	243, // 185: mall.v1.PaymentService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
-	144, // 186: mall.v1.PromotionService.EvaluatePromotions:input_type -> mall.v1.PromotionEvaluateRequest
-	145, // 187: mall.v1.PromotionService.EvaluateDraft:input_type -> mall.v1.EvaluateDraftRequest
-	150, // 188: mall.v1.PromotionService.ReservePromotions:input_type -> mall.v1.PromotionReserveRequest
-	152, // 189: mall.v1.PromotionService.ConfirmPromotions:input_type -> mall.v1.PromotionOrderRequest
-	152, // 190: mall.v1.PromotionService.ReleasePromotions:input_type -> mall.v1.PromotionOrderRequest
-	134, // 191: mall.v1.PromotionService.CreateCampaign:input_type -> mall.v1.Campaign
-	136, // 192: mall.v1.PromotionService.CreateCampaignWithRule:input_type -> mall.v1.CreateCampaignWithRuleRequest
-	138, // 193: mall.v1.PromotionService.GetCampaignWithRuleByCode:input_type -> mall.v1.GetCampaignWithRuleByCodeRequest
-	134, // 194: mall.v1.PromotionService.UpdateCampaign:input_type -> mall.v1.Campaign
-	142, // 195: mall.v1.PromotionService.SetCampaignStatus:input_type -> mall.v1.SetPromotionStatusRequest
-	0,   // 196: mall.v1.PromotionService.ListCampaigns:input_type -> mall.v1.Empty
-	135, // 197: mall.v1.PromotionService.CreatePromotion:input_type -> mall.v1.PromotionRule
-	135, // 198: mall.v1.PromotionService.UpdatePromotion:input_type -> mall.v1.PromotionRule
-	142, // 199: mall.v1.PromotionService.SetPromotionStatus:input_type -> mall.v1.SetPromotionStatusRequest
-	140, // 200: mall.v1.PromotionService.ListPromotions:input_type -> mall.v1.PromotionListRequest
-	153, // 201: mall.v1.PromotionService.ListPromotionReservations:input_type -> mall.v1.ListPromotionReservationsRequest
-	158, // 202: mall.v1.FulfillmentService.CreateShipment:input_type -> mall.v1.CreateShipmentRequest
-	159, // 203: mall.v1.FulfillmentService.Ship:input_type -> mall.v1.ShipRequest
-	160, // 204: mall.v1.FulfillmentService.CancelIfCreated:input_type -> mall.v1.CancelIfCreatedRequest
-	162, // 205: mall.v1.FulfillmentService.Receive:input_type -> mall.v1.ReceiveRequest
-	163, // 206: mall.v1.FulfillmentService.GetShipment:input_type -> mall.v1.GetShipmentRequest
-	164, // 207: mall.v1.FulfillmentService.GetShipmentByOrder:input_type -> mall.v1.GetShipmentByOrderRequest
-	165, // 208: mall.v1.FulfillmentService.ListShipments:input_type -> mall.v1.ListShipmentsRequest
-	170, // 209: mall.v1.FulfillmentService.RecordTrackingEvent:input_type -> mall.v1.RecordTrackingEventRequest
-	174, // 210: mall.v1.FulfillmentService.ConfirmReceipt:input_type -> mall.v1.ConfirmReceiptRequest
-	175, // 211: mall.v1.FulfillmentService.OpenReceiptDispute:input_type -> mall.v1.OpenReceiptDisputeRequest
-	176, // 212: mall.v1.FulfillmentService.ResolveReceiptDispute:input_type -> mall.v1.ResolveReceiptDisputeRequest
-	173, // 213: mall.v1.FulfillmentService.ListTrackingEvents:input_type -> mall.v1.ListTrackingEventsRequest
-	167, // 214: mall.v1.FulfillmentService.CreateCarrier:input_type -> mall.v1.Carrier
-	167, // 215: mall.v1.FulfillmentService.UpdateCarrier:input_type -> mall.v1.Carrier
-	169, // 216: mall.v1.FulfillmentService.SetCarrierStatus:input_type -> mall.v1.SetCarrierStatusRequest
-	0,   // 217: mall.v1.FulfillmentService.ListCarriers:input_type -> mall.v1.Empty
-	182, // 218: mall.v1.AfterSalesService.CreateAfterSale:input_type -> mall.v1.CreateAfterSaleRequest
-	183, // 219: mall.v1.AfterSalesService.GetAfterSale:input_type -> mall.v1.GetAfterSaleRequest
-	187, // 220: mall.v1.AfterSalesService.Approve:input_type -> mall.v1.ApproveRequest
-	184, // 221: mall.v1.AfterSalesService.SubmitReturnTracking:input_type -> mall.v1.SubmitReturnTrackingRequest
-	185, // 222: mall.v1.AfterSalesService.ReceiveReturn:input_type -> mall.v1.ReceiveReturnRequest
-	188, // 223: mall.v1.AfterSalesService.Refund:input_type -> mall.v1.RefundAfterSaleRequest
-	186, // 224: mall.v1.AfterSalesService.ListAfterSales:input_type -> mall.v1.ListAfterSalesRequest
-	108, // 225: mall.v1.AfterSalesService.GetAfterSaleStats:input_type -> mall.v1.StatsRequest
-	190, // 226: mall.v1.AfterSalesService.PreviewRefundQuote:input_type -> mall.v1.PreviewRefundQuoteRequest
-	193, // 227: mall.v1.AfterSalesService.ListLineRefunds:input_type -> mall.v1.ListLineRefundsRequest
-	194, // 228: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:input_type -> mall.v1.AuthorizeCrossWarehouseRestockRequest
-	195, // 229: mall.v1.AfterSalesService.DetermineResponsibility:input_type -> mall.v1.DetermineResponsibilityRequest
-	196, // 230: mall.v1.AfterSalesService.VerifyRestockAuthorization:input_type -> mall.v1.VerifyRestockAuthorizationRequest
-	199, // 231: mall.v1.SeckillService.CreateActivity:input_type -> mall.v1.CreateSeckillActivityRequest
-	200, // 232: mall.v1.SeckillService.UpdateActivity:input_type -> mall.v1.UpdateSeckillActivityRequest
-	201, // 233: mall.v1.SeckillService.GetActivity:input_type -> mall.v1.GetSeckillActivityRequest
-	202, // 234: mall.v1.SeckillService.ListActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
-	204, // 235: mall.v1.SeckillService.PublishActivity:input_type -> mall.v1.SeckillActivityCommand
-	204, // 236: mall.v1.SeckillService.PauseActivity:input_type -> mall.v1.SeckillActivityCommand
-	204, // 237: mall.v1.SeckillService.WarmupActivity:input_type -> mall.v1.SeckillActivityCommand
-	204, // 238: mall.v1.SeckillService.GetActivityStock:input_type -> mall.v1.SeckillActivityCommand
-	209, // 239: mall.v1.SeckillService.Reserve:input_type -> mall.v1.ReserveSeckillRequest
-	210, // 240: mall.v1.SeckillService.GetQualification:input_type -> mall.v1.GetSeckillQualificationRequest
-	201, // 241: mall.v1.SeckillService.GetPublicActivity:input_type -> mall.v1.GetSeckillActivityRequest
-	202, // 242: mall.v1.SeckillService.ListPublicActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
-	217, // 243: mall.v1.SeckillService.ReplayDLQ:input_type -> mall.v1.ReplaySeckillDLQRequest
-	219, // 244: mall.v1.AIService.Chat:input_type -> mall.v1.AIChatRequest
-	241, // 245: mall.v1.AIService.SubmitFeedback:input_type -> mall.v1.AIFeedbackRequest
-	220, // 246: mall.v1.AIService.FeedbackSummary:input_type -> mall.v1.FeedbackSummaryRequest
-	221, // 247: mall.v1.AIService.SearchKnowledge:input_type -> mall.v1.KnowledgeSearchRequest
-	224, // 248: mall.v1.AIService.GetCartDraft:input_type -> mall.v1.GetCartDraftRequest
-	226, // 249: mall.v1.AIService.CompleteCartDraft:input_type -> mall.v1.CompleteCartDraftRequest
-	228, // 250: mall.v1.AIService.GetPreferences:input_type -> mall.v1.GetAIPreferencesRequest
-	229, // 251: mall.v1.AIService.SetPreferences:input_type -> mall.v1.SetAIPreferencesRequest
-	230, // 252: mall.v1.AIService.ClearPreferences:input_type -> mall.v1.ClearAIPreferencesRequest
-	231, // 253: mall.v1.AIService.OpsBrief:input_type -> mall.v1.OpsBriefRequest
-	0,   // 254: mall.v1.AIService.LatestOpsBrief:input_type -> mall.v1.Empty
-	232, // 255: mall.v1.AIService.OpsFeedback:input_type -> mall.v1.OpsFeedbackRequest
-	234, // 256: mall.v1.AIService.StartCampaignDraft:input_type -> mall.v1.StartCampaignDraftRequest
-	237, // 257: mall.v1.AIService.CheckCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
-	237, // 258: mall.v1.AIService.ResumeCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
-	236, // 259: mall.v1.AIService.AbortCampaignDraft:input_type -> mall.v1.AbortCampaignDraftRequest
-	6,   // 260: mall.v1.IdentityService.Register:output_type -> mall.v1.LoginReply
-	6,   // 261: mall.v1.IdentityService.Login:output_type -> mall.v1.LoginReply
-	6,   // 262: mall.v1.IdentityService.Refresh:output_type -> mall.v1.LoginReply
-	0,   // 263: mall.v1.IdentityService.Logout:output_type -> mall.v1.Empty
-	1,   // 264: mall.v1.IdentityService.GetUser:output_type -> mall.v1.User
-	11,  // 265: mall.v1.IdentityService.CreateAddress:output_type -> mall.v1.Address
-	11,  // 266: mall.v1.IdentityService.UpdateAddress:output_type -> mall.v1.Address
-	0,   // 267: mall.v1.IdentityService.DeleteAddress:output_type -> mall.v1.Empty
-	0,   // 268: mall.v1.IdentityService.SetDefaultAddress:output_type -> mall.v1.Empty
-	16,  // 269: mall.v1.IdentityService.ListAddresses:output_type -> mall.v1.AddressList
-	9,   // 270: mall.v1.IdentityService.ListUsers:output_type -> mall.v1.UserList
-	1,   // 271: mall.v1.IdentityService.SetUserStatus:output_type -> mall.v1.User
-	30,  // 272: mall.v1.CatalogService.GetProduct:output_type -> mall.v1.Product
-	34,  // 273: mall.v1.CatalogService.ListProducts:output_type -> mall.v1.ProductList
-	29,  // 274: mall.v1.CatalogService.GetSku:output_type -> mall.v1.Sku
-	17,  // 275: mall.v1.CatalogService.CreateCategory:output_type -> mall.v1.Category
-	17,  // 276: mall.v1.CatalogService.UpdateCategory:output_type -> mall.v1.Category
-	0,   // 277: mall.v1.CatalogService.DeleteCategory:output_type -> mall.v1.Empty
-	18,  // 278: mall.v1.CatalogService.ListCategories:output_type -> mall.v1.CategoryList
-	22,  // 279: mall.v1.CatalogService.CreateBrand:output_type -> mall.v1.Brand
-	22,  // 280: mall.v1.CatalogService.UpdateBrand:output_type -> mall.v1.Brand
-	0,   // 281: mall.v1.CatalogService.DeleteBrand:output_type -> mall.v1.Empty
-	23,  // 282: mall.v1.CatalogService.ListBrands:output_type -> mall.v1.BrandList
-	30,  // 283: mall.v1.CatalogService.CreateProduct:output_type -> mall.v1.Product
-	30,  // 284: mall.v1.CatalogService.UpdateProduct:output_type -> mall.v1.Product
-	0,   // 285: mall.v1.CatalogService.DeleteProduct:output_type -> mall.v1.Empty
-	0,   // 286: mall.v1.CatalogService.SetProductStatus:output_type -> mall.v1.Empty
-	34,  // 287: mall.v1.CatalogService.ListAdminProducts:output_type -> mall.v1.ProductList
-	30,  // 288: mall.v1.CatalogService.GetAdminProduct:output_type -> mall.v1.Product
-	29,  // 289: mall.v1.CatalogService.CreateSku:output_type -> mall.v1.Sku
-	29,  // 290: mall.v1.CatalogService.UpdateSku:output_type -> mall.v1.Sku
-	0,   // 291: mall.v1.CatalogService.DeleteSku:output_type -> mall.v1.Empty
-	29,  // 292: mall.v1.CatalogService.SetSkuStatus:output_type -> mall.v1.Sku
-	45,  // 293: mall.v1.InventoryService.GetStock:output_type -> mall.v1.Stock
-	61,  // 294: mall.v1.InventoryService.BatchGetStock:output_type -> mall.v1.StockList
-	54,  // 295: mall.v1.InventoryService.Reserve:output_type -> mall.v1.ReserveReply
-	0,   // 296: mall.v1.InventoryService.Confirm:output_type -> mall.v1.Empty
-	0,   // 297: mall.v1.InventoryService.Release:output_type -> mall.v1.Empty
-	45,  // 298: mall.v1.InventoryService.AdminAdjustStock:output_type -> mall.v1.Stock
-	61,  // 299: mall.v1.InventoryService.ListStocks:output_type -> mall.v1.StockList
-	61,  // 300: mall.v1.InventoryService.ListLowStock:output_type -> mall.v1.StockList
-	0,   // 301: mall.v1.InventoryService.ReplayInventoryOperation:output_type -> mall.v1.Empty
-	51,  // 302: mall.v1.InventoryService.AllocateOrder:output_type -> mall.v1.AllocateOrderReply
-	45,  // 303: mall.v1.InventoryService.Restock:output_type -> mall.v1.Stock
-	0,   // 304: mall.v1.InventoryService.TccTryConfirm:output_type -> mall.v1.Empty
-	0,   // 305: mall.v1.InventoryService.TccConfirm:output_type -> mall.v1.Empty
-	0,   // 306: mall.v1.InventoryService.TccCancelConfirm:output_type -> mall.v1.Empty
-	82,  // 307: mall.v1.InventoryService.TccQueryConfirm:output_type -> mall.v1.TccQueryReply
-	58,  // 308: mall.v1.InventoryService.CheckOrderReady:output_type -> mall.v1.CheckOrderReadyReply
-	205, // 309: mall.v1.InventoryService.AllocateSeckillStock:output_type -> mall.v1.SeckillStock
-	205, // 310: mall.v1.InventoryService.ReleaseSeckillStock:output_type -> mall.v1.SeckillStock
-	205, // 311: mall.v1.InventoryService.GetSeckillStock:output_type -> mall.v1.SeckillStock
-	205, // 312: mall.v1.InventoryService.HoldSeckillStock:output_type -> mall.v1.SeckillStock
-	205, // 313: mall.v1.InventoryService.ReleaseSeckillHold:output_type -> mall.v1.SeckillStock
-	54,  // 314: mall.v1.InventoryService.CreateSeckillReservation:output_type -> mall.v1.ReserveReply
-	0,   // 315: mall.v1.InventoryService.ReleaseSeckillReservation:output_type -> mall.v1.Empty
-	66,  // 316: mall.v1.CartService.GetCart:output_type -> mall.v1.Cart
-	66,  // 317: mall.v1.CartService.AddItem:output_type -> mall.v1.Cart
-	66,  // 318: mall.v1.CartService.ConfirmCartDraft:output_type -> mall.v1.Cart
-	66,  // 319: mall.v1.CartService.UpdateItem:output_type -> mall.v1.Cart
-	66,  // 320: mall.v1.CartService.RemoveItem:output_type -> mall.v1.Cart
-	0,   // 321: mall.v1.CartService.ClearSelected:output_type -> mall.v1.Empty
-	78,  // 322: mall.v1.PricingService.CreateQuote:output_type -> mall.v1.Quote
-	78,  // 323: mall.v1.PricingService.GetQuote:output_type -> mall.v1.Quote
-	0,   // 324: mall.v1.PricingService.LockCoupon:output_type -> mall.v1.Empty
-	0,   // 325: mall.v1.PricingService.UnlockCoupon:output_type -> mall.v1.Empty
-	0,   // 326: mall.v1.PricingService.ConsumeCoupon:output_type -> mall.v1.Empty
-	0,   // 327: mall.v1.PricingService.TccTryConsume:output_type -> mall.v1.Empty
-	0,   // 328: mall.v1.PricingService.TccConfirmConsume:output_type -> mall.v1.Empty
-	0,   // 329: mall.v1.PricingService.TccCancelConsume:output_type -> mall.v1.Empty
-	82,  // 330: mall.v1.PricingService.TccQueryConsume:output_type -> mall.v1.TccQueryReply
-	92,  // 331: mall.v1.OrderService.CreateOrder:output_type -> mall.v1.Order
-	92,  // 332: mall.v1.OrderService.CreateSeckillOrder:output_type -> mall.v1.Order
-	92,  // 333: mall.v1.OrderService.CreateOrderInner:output_type -> mall.v1.Order
-	92,  // 334: mall.v1.OrderService.CancelOrder:output_type -> mall.v1.Order
-	0,   // 335: mall.v1.OrderService.CancelOrderInner:output_type -> mall.v1.Empty
-	92,  // 336: mall.v1.OrderService.MarkPaid:output_type -> mall.v1.Order
-	92,  // 337: mall.v1.OrderService.SettleZero:output_type -> mall.v1.Order
-	92,  // 338: mall.v1.OrderService.GetOrder:output_type -> mall.v1.Order
-	107, // 339: mall.v1.OrderService.ListOrders:output_type -> mall.v1.OrderList
-	109, // 340: mall.v1.OrderService.GetOrderStats:output_type -> mall.v1.OrderStats
-	0,   // 341: mall.v1.OrderService.TccTryMarkPaid:output_type -> mall.v1.Empty
-	0,   // 342: mall.v1.OrderService.TccConfirmMarkPaid:output_type -> mall.v1.Empty
-	0,   // 343: mall.v1.OrderService.TccCancelMarkPaid:output_type -> mall.v1.Empty
-	82,  // 344: mall.v1.OrderService.TccQueryMarkPaid:output_type -> mall.v1.TccQueryReply
-	0,   // 345: mall.v1.OrderService.AuthorizeShipment:output_type -> mall.v1.Empty
-	0,   // 346: mall.v1.OrderService.BlockShipmentForRefund:output_type -> mall.v1.Empty
-	85,  // 347: mall.v1.OrderService.AdmitRefund:output_type -> mall.v1.AdmitRefundReply
-	89,  // 348: mall.v1.OrderService.GetLegacyResolution:output_type -> mall.v1.LegacyResolution
-	89,  // 349: mall.v1.OrderService.ResolveLegacyResolution:output_type -> mall.v1.LegacyResolution
-	89,  // 350: mall.v1.OrderService.ResumeLegacyResolution:output_type -> mall.v1.LegacyResolution
-	98,  // 351: mall.v1.OrderService.ReportGroupShortage:output_type -> mall.v1.ShortageCase
-	98,  // 352: mall.v1.OrderService.ChooseShortageResolution:output_type -> mall.v1.ShortageCase
-	98,  // 353: mall.v1.OrderService.GetShortageCase:output_type -> mall.v1.ShortageCase
-	246, // 354: mall.v1.OrderService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
-	110, // 355: mall.v1.PaymentService.CreateIntent:output_type -> mall.v1.Intent
-	110, // 356: mall.v1.PaymentService.GetIntent:output_type -> mall.v1.Intent
-	110, // 357: mall.v1.PaymentService.GetPaymentByOrder:output_type -> mall.v1.Intent
-	115, // 358: mall.v1.PaymentService.ListOrderIntents:output_type -> mall.v1.IntentList
-	117, // 359: mall.v1.PaymentService.Callback:output_type -> mall.v1.CallbackReply
-	0,   // 360: mall.v1.PaymentService.Refund:output_type -> mall.v1.Empty
-	119, // 361: mall.v1.PaymentService.RefundOrder:output_type -> mall.v1.RefundOrderReply
-	121, // 362: mall.v1.PaymentService.VerifyPayment:output_type -> mall.v1.VerifyPaymentReply
-	125, // 363: mall.v1.PaymentService.ListRefunds:output_type -> mall.v1.RefundList
-	123, // 364: mall.v1.PaymentService.GetRefundByKey:output_type -> mall.v1.Refund
-	133, // 365: mall.v1.PaymentService.RefundBatch:output_type -> mall.v1.RefundBatchReply
-	129, // 366: mall.v1.PaymentService.GetRefundExecutions:output_type -> mall.v1.RefundExecutionList
-	246, // 367: mall.v1.PaymentService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
-	149, // 368: mall.v1.PromotionService.EvaluatePromotions:output_type -> mall.v1.PromotionEvaluation
-	149, // 369: mall.v1.PromotionService.EvaluateDraft:output_type -> mall.v1.PromotionEvaluation
-	151, // 370: mall.v1.PromotionService.ReservePromotions:output_type -> mall.v1.PromotionReserveReply
-	0,   // 371: mall.v1.PromotionService.ConfirmPromotions:output_type -> mall.v1.Empty
-	0,   // 372: mall.v1.PromotionService.ReleasePromotions:output_type -> mall.v1.Empty
-	134, // 373: mall.v1.PromotionService.CreateCampaign:output_type -> mall.v1.Campaign
-	137, // 374: mall.v1.PromotionService.CreateCampaignWithRule:output_type -> mall.v1.CampaignWithRule
-	137, // 375: mall.v1.PromotionService.GetCampaignWithRuleByCode:output_type -> mall.v1.CampaignWithRule
-	134, // 376: mall.v1.PromotionService.UpdateCampaign:output_type -> mall.v1.Campaign
-	0,   // 377: mall.v1.PromotionService.SetCampaignStatus:output_type -> mall.v1.Empty
-	139, // 378: mall.v1.PromotionService.ListCampaigns:output_type -> mall.v1.CampaignList
-	135, // 379: mall.v1.PromotionService.CreatePromotion:output_type -> mall.v1.PromotionRule
-	135, // 380: mall.v1.PromotionService.UpdatePromotion:output_type -> mall.v1.PromotionRule
-	0,   // 381: mall.v1.PromotionService.SetPromotionStatus:output_type -> mall.v1.Empty
-	141, // 382: mall.v1.PromotionService.ListPromotions:output_type -> mall.v1.PromotionRuleList
-	155, // 383: mall.v1.PromotionService.ListPromotionReservations:output_type -> mall.v1.PromotionReservationList
-	157, // 384: mall.v1.FulfillmentService.CreateShipment:output_type -> mall.v1.Shipment
-	157, // 385: mall.v1.FulfillmentService.Ship:output_type -> mall.v1.Shipment
-	161, // 386: mall.v1.FulfillmentService.CancelIfCreated:output_type -> mall.v1.CancelIfCreatedReply
-	157, // 387: mall.v1.FulfillmentService.Receive:output_type -> mall.v1.Shipment
-	157, // 388: mall.v1.FulfillmentService.GetShipment:output_type -> mall.v1.Shipment
-	157, // 389: mall.v1.FulfillmentService.GetShipmentByOrder:output_type -> mall.v1.Shipment
-	166, // 390: mall.v1.FulfillmentService.ListShipments:output_type -> mall.v1.ShipmentList
-	157, // 391: mall.v1.FulfillmentService.RecordTrackingEvent:output_type -> mall.v1.Shipment
-	157, // 392: mall.v1.FulfillmentService.ConfirmReceipt:output_type -> mall.v1.Shipment
-	177, // 393: mall.v1.FulfillmentService.OpenReceiptDispute:output_type -> mall.v1.ReceiptDispute
-	177, // 394: mall.v1.FulfillmentService.ResolveReceiptDispute:output_type -> mall.v1.ReceiptDispute
-	172, // 395: mall.v1.FulfillmentService.ListTrackingEvents:output_type -> mall.v1.TrackingEventList
-	167, // 396: mall.v1.FulfillmentService.CreateCarrier:output_type -> mall.v1.Carrier
-	167, // 397: mall.v1.FulfillmentService.UpdateCarrier:output_type -> mall.v1.Carrier
-	167, // 398: mall.v1.FulfillmentService.SetCarrierStatus:output_type -> mall.v1.Carrier
-	168, // 399: mall.v1.FulfillmentService.ListCarriers:output_type -> mall.v1.CarrierList
-	179, // 400: mall.v1.AfterSalesService.CreateAfterSale:output_type -> mall.v1.AfterSale
-	179, // 401: mall.v1.AfterSalesService.GetAfterSale:output_type -> mall.v1.AfterSale
-	179, // 402: mall.v1.AfterSalesService.Approve:output_type -> mall.v1.AfterSale
-	179, // 403: mall.v1.AfterSalesService.SubmitReturnTracking:output_type -> mall.v1.AfterSale
-	179, // 404: mall.v1.AfterSalesService.ReceiveReturn:output_type -> mall.v1.AfterSale
-	179, // 405: mall.v1.AfterSalesService.Refund:output_type -> mall.v1.AfterSale
-	180, // 406: mall.v1.AfterSalesService.ListAfterSales:output_type -> mall.v1.AfterSaleList
-	181, // 407: mall.v1.AfterSalesService.GetAfterSaleStats:output_type -> mall.v1.AfterSaleStats
-	189, // 408: mall.v1.AfterSalesService.PreviewRefundQuote:output_type -> mall.v1.RefundQuote
-	192, // 409: mall.v1.AfterSalesService.ListLineRefunds:output_type -> mall.v1.LineRefundList
-	0,   // 410: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:output_type -> mall.v1.Empty
-	179, // 411: mall.v1.AfterSalesService.DetermineResponsibility:output_type -> mall.v1.AfterSale
-	197, // 412: mall.v1.AfterSalesService.VerifyRestockAuthorization:output_type -> mall.v1.VerifyRestockAuthorizationReply
-	198, // 413: mall.v1.SeckillService.CreateActivity:output_type -> mall.v1.SeckillActivity
-	198, // 414: mall.v1.SeckillService.UpdateActivity:output_type -> mall.v1.SeckillActivity
-	198, // 415: mall.v1.SeckillService.GetActivity:output_type -> mall.v1.SeckillActivity
-	203, // 416: mall.v1.SeckillService.ListActivities:output_type -> mall.v1.SeckillActivityList
-	198, // 417: mall.v1.SeckillService.PublishActivity:output_type -> mall.v1.SeckillActivity
-	198, // 418: mall.v1.SeckillService.PauseActivity:output_type -> mall.v1.SeckillActivity
-	198, // 419: mall.v1.SeckillService.WarmupActivity:output_type -> mall.v1.SeckillActivity
-	205, // 420: mall.v1.SeckillService.GetActivityStock:output_type -> mall.v1.SeckillStock
-	211, // 421: mall.v1.SeckillService.Reserve:output_type -> mall.v1.SeckillQualification
-	211, // 422: mall.v1.SeckillService.GetQualification:output_type -> mall.v1.SeckillQualification
-	198, // 423: mall.v1.SeckillService.GetPublicActivity:output_type -> mall.v1.SeckillActivity
-	203, // 424: mall.v1.SeckillService.ListPublicActivities:output_type -> mall.v1.SeckillActivityList
-	218, // 425: mall.v1.SeckillService.ReplayDLQ:output_type -> mall.v1.ReplaySeckillDLQReply
-	242, // 426: mall.v1.AIService.Chat:output_type -> mall.v1.AIChatEvent
-	0,   // 427: mall.v1.AIService.SubmitFeedback:output_type -> mall.v1.Empty
-	240, // 428: mall.v1.AIService.FeedbackSummary:output_type -> mall.v1.FeedbackSummaryReply
-	223, // 429: mall.v1.AIService.SearchKnowledge:output_type -> mall.v1.KnowledgeSearchReply
-	225, // 430: mall.v1.AIService.GetCartDraft:output_type -> mall.v1.CartDraftReply
-	0,   // 431: mall.v1.AIService.CompleteCartDraft:output_type -> mall.v1.Empty
-	227, // 432: mall.v1.AIService.GetPreferences:output_type -> mall.v1.AIPreferences
-	227, // 433: mall.v1.AIService.SetPreferences:output_type -> mall.v1.AIPreferences
-	0,   // 434: mall.v1.AIService.ClearPreferences:output_type -> mall.v1.Empty
-	233, // 435: mall.v1.AIService.OpsBrief:output_type -> mall.v1.OpsBriefReply
-	233, // 436: mall.v1.AIService.LatestOpsBrief:output_type -> mall.v1.OpsBriefReply
-	0,   // 437: mall.v1.AIService.OpsFeedback:output_type -> mall.v1.Empty
-	235, // 438: mall.v1.AIService.StartCampaignDraft:output_type -> mall.v1.CampaignDraftReply
-	0,   // 439: mall.v1.AIService.CheckCampaignDraft:output_type -> mall.v1.Empty
-	0,   // 440: mall.v1.AIService.ResumeCampaignDraft:output_type -> mall.v1.Empty
-	0,   // 441: mall.v1.AIService.AbortCampaignDraft:output_type -> mall.v1.Empty
-	260, // [260:442] is the sub-list for method output_type
-	78,  // [78:260] is the sub-list for method input_type
+	246, // 172: mall.v1.OrderService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
+	114, // 173: mall.v1.PaymentService.CreateIntent:input_type -> mall.v1.CreateIntentRequest
+	115, // 174: mall.v1.PaymentService.GetIntent:input_type -> mall.v1.GetIntentRequest
+	116, // 175: mall.v1.PaymentService.GetPaymentByOrder:input_type -> mall.v1.GetPaymentByOrderRequest
+	117, // 176: mall.v1.PaymentService.ListOrderIntents:input_type -> mall.v1.ListOrderIntentsRequest
+	119, // 177: mall.v1.PaymentService.Callback:input_type -> mall.v1.CallbackRequest
+	125, // 178: mall.v1.PaymentService.Refund:input_type -> mall.v1.RefundRequest
+	121, // 179: mall.v1.PaymentService.RefundOrder:input_type -> mall.v1.RefundOrderRequest
+	123, // 180: mall.v1.PaymentService.VerifyPayment:input_type -> mall.v1.VerifyPaymentRequest
+	127, // 181: mall.v1.PaymentService.ListRefunds:input_type -> mall.v1.ListRefundsRequest
+	129, // 182: mall.v1.PaymentService.GetRefundByKey:input_type -> mall.v1.GetRefundByKeyRequest
+	134, // 183: mall.v1.PaymentService.RefundBatch:input_type -> mall.v1.RefundBatchRequest
+	131, // 184: mall.v1.PaymentService.GetRefundExecutions:input_type -> mall.v1.GetRefundExecutionsRequest
+	246, // 185: mall.v1.PaymentService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
+	110, // 186: mall.v1.PaymentService.GetSettlementTask:input_type -> mall.v1.GetSettlementTaskRequest
+	112, // 187: mall.v1.PaymentService.ReplaySettlementTask:input_type -> mall.v1.ReplaySettlementTaskRequest
+	147, // 188: mall.v1.PromotionService.EvaluatePromotions:input_type -> mall.v1.PromotionEvaluateRequest
+	148, // 189: mall.v1.PromotionService.EvaluateDraft:input_type -> mall.v1.EvaluateDraftRequest
+	153, // 190: mall.v1.PromotionService.ReservePromotions:input_type -> mall.v1.PromotionReserveRequest
+	155, // 191: mall.v1.PromotionService.ConfirmPromotions:input_type -> mall.v1.PromotionOrderRequest
+	155, // 192: mall.v1.PromotionService.ReleasePromotions:input_type -> mall.v1.PromotionOrderRequest
+	137, // 193: mall.v1.PromotionService.CreateCampaign:input_type -> mall.v1.Campaign
+	139, // 194: mall.v1.PromotionService.CreateCampaignWithRule:input_type -> mall.v1.CreateCampaignWithRuleRequest
+	141, // 195: mall.v1.PromotionService.GetCampaignWithRuleByCode:input_type -> mall.v1.GetCampaignWithRuleByCodeRequest
+	137, // 196: mall.v1.PromotionService.UpdateCampaign:input_type -> mall.v1.Campaign
+	145, // 197: mall.v1.PromotionService.SetCampaignStatus:input_type -> mall.v1.SetPromotionStatusRequest
+	0,   // 198: mall.v1.PromotionService.ListCampaigns:input_type -> mall.v1.Empty
+	138, // 199: mall.v1.PromotionService.CreatePromotion:input_type -> mall.v1.PromotionRule
+	138, // 200: mall.v1.PromotionService.UpdatePromotion:input_type -> mall.v1.PromotionRule
+	145, // 201: mall.v1.PromotionService.SetPromotionStatus:input_type -> mall.v1.SetPromotionStatusRequest
+	143, // 202: mall.v1.PromotionService.ListPromotions:input_type -> mall.v1.PromotionListRequest
+	156, // 203: mall.v1.PromotionService.ListPromotionReservations:input_type -> mall.v1.ListPromotionReservationsRequest
+	161, // 204: mall.v1.FulfillmentService.CreateShipment:input_type -> mall.v1.CreateShipmentRequest
+	162, // 205: mall.v1.FulfillmentService.Ship:input_type -> mall.v1.ShipRequest
+	163, // 206: mall.v1.FulfillmentService.CancelIfCreated:input_type -> mall.v1.CancelIfCreatedRequest
+	165, // 207: mall.v1.FulfillmentService.Receive:input_type -> mall.v1.ReceiveRequest
+	166, // 208: mall.v1.FulfillmentService.GetShipment:input_type -> mall.v1.GetShipmentRequest
+	167, // 209: mall.v1.FulfillmentService.GetShipmentByOrder:input_type -> mall.v1.GetShipmentByOrderRequest
+	168, // 210: mall.v1.FulfillmentService.ListShipments:input_type -> mall.v1.ListShipmentsRequest
+	173, // 211: mall.v1.FulfillmentService.RecordTrackingEvent:input_type -> mall.v1.RecordTrackingEventRequest
+	177, // 212: mall.v1.FulfillmentService.ConfirmReceipt:input_type -> mall.v1.ConfirmReceiptRequest
+	178, // 213: mall.v1.FulfillmentService.OpenReceiptDispute:input_type -> mall.v1.OpenReceiptDisputeRequest
+	179, // 214: mall.v1.FulfillmentService.ResolveReceiptDispute:input_type -> mall.v1.ResolveReceiptDisputeRequest
+	176, // 215: mall.v1.FulfillmentService.ListTrackingEvents:input_type -> mall.v1.ListTrackingEventsRequest
+	170, // 216: mall.v1.FulfillmentService.CreateCarrier:input_type -> mall.v1.Carrier
+	170, // 217: mall.v1.FulfillmentService.UpdateCarrier:input_type -> mall.v1.Carrier
+	172, // 218: mall.v1.FulfillmentService.SetCarrierStatus:input_type -> mall.v1.SetCarrierStatusRequest
+	0,   // 219: mall.v1.FulfillmentService.ListCarriers:input_type -> mall.v1.Empty
+	185, // 220: mall.v1.AfterSalesService.CreateAfterSale:input_type -> mall.v1.CreateAfterSaleRequest
+	186, // 221: mall.v1.AfterSalesService.GetAfterSale:input_type -> mall.v1.GetAfterSaleRequest
+	190, // 222: mall.v1.AfterSalesService.Approve:input_type -> mall.v1.ApproveRequest
+	187, // 223: mall.v1.AfterSalesService.SubmitReturnTracking:input_type -> mall.v1.SubmitReturnTrackingRequest
+	188, // 224: mall.v1.AfterSalesService.ReceiveReturn:input_type -> mall.v1.ReceiveReturnRequest
+	191, // 225: mall.v1.AfterSalesService.Refund:input_type -> mall.v1.RefundAfterSaleRequest
+	189, // 226: mall.v1.AfterSalesService.ListAfterSales:input_type -> mall.v1.ListAfterSalesRequest
+	108, // 227: mall.v1.AfterSalesService.GetAfterSaleStats:input_type -> mall.v1.StatsRequest
+	193, // 228: mall.v1.AfterSalesService.PreviewRefundQuote:input_type -> mall.v1.PreviewRefundQuoteRequest
+	196, // 229: mall.v1.AfterSalesService.ListLineRefunds:input_type -> mall.v1.ListLineRefundsRequest
+	197, // 230: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:input_type -> mall.v1.AuthorizeCrossWarehouseRestockRequest
+	198, // 231: mall.v1.AfterSalesService.DetermineResponsibility:input_type -> mall.v1.DetermineResponsibilityRequest
+	199, // 232: mall.v1.AfterSalesService.VerifyRestockAuthorization:input_type -> mall.v1.VerifyRestockAuthorizationRequest
+	202, // 233: mall.v1.SeckillService.CreateActivity:input_type -> mall.v1.CreateSeckillActivityRequest
+	203, // 234: mall.v1.SeckillService.UpdateActivity:input_type -> mall.v1.UpdateSeckillActivityRequest
+	204, // 235: mall.v1.SeckillService.GetActivity:input_type -> mall.v1.GetSeckillActivityRequest
+	205, // 236: mall.v1.SeckillService.ListActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
+	207, // 237: mall.v1.SeckillService.PublishActivity:input_type -> mall.v1.SeckillActivityCommand
+	207, // 238: mall.v1.SeckillService.PauseActivity:input_type -> mall.v1.SeckillActivityCommand
+	207, // 239: mall.v1.SeckillService.WarmupActivity:input_type -> mall.v1.SeckillActivityCommand
+	207, // 240: mall.v1.SeckillService.GetActivityStock:input_type -> mall.v1.SeckillActivityCommand
+	212, // 241: mall.v1.SeckillService.Reserve:input_type -> mall.v1.ReserveSeckillRequest
+	213, // 242: mall.v1.SeckillService.GetQualification:input_type -> mall.v1.GetSeckillQualificationRequest
+	204, // 243: mall.v1.SeckillService.GetPublicActivity:input_type -> mall.v1.GetSeckillActivityRequest
+	205, // 244: mall.v1.SeckillService.ListPublicActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
+	220, // 245: mall.v1.SeckillService.ReplayDLQ:input_type -> mall.v1.ReplaySeckillDLQRequest
+	222, // 246: mall.v1.AIService.Chat:input_type -> mall.v1.AIChatRequest
+	244, // 247: mall.v1.AIService.SubmitFeedback:input_type -> mall.v1.AIFeedbackRequest
+	223, // 248: mall.v1.AIService.FeedbackSummary:input_type -> mall.v1.FeedbackSummaryRequest
+	224, // 249: mall.v1.AIService.SearchKnowledge:input_type -> mall.v1.KnowledgeSearchRequest
+	227, // 250: mall.v1.AIService.GetCartDraft:input_type -> mall.v1.GetCartDraftRequest
+	229, // 251: mall.v1.AIService.CompleteCartDraft:input_type -> mall.v1.CompleteCartDraftRequest
+	231, // 252: mall.v1.AIService.GetPreferences:input_type -> mall.v1.GetAIPreferencesRequest
+	232, // 253: mall.v1.AIService.SetPreferences:input_type -> mall.v1.SetAIPreferencesRequest
+	233, // 254: mall.v1.AIService.ClearPreferences:input_type -> mall.v1.ClearAIPreferencesRequest
+	234, // 255: mall.v1.AIService.OpsBrief:input_type -> mall.v1.OpsBriefRequest
+	0,   // 256: mall.v1.AIService.LatestOpsBrief:input_type -> mall.v1.Empty
+	235, // 257: mall.v1.AIService.OpsFeedback:input_type -> mall.v1.OpsFeedbackRequest
+	237, // 258: mall.v1.AIService.StartCampaignDraft:input_type -> mall.v1.StartCampaignDraftRequest
+	240, // 259: mall.v1.AIService.CheckCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
+	240, // 260: mall.v1.AIService.ResumeCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
+	239, // 261: mall.v1.AIService.AbortCampaignDraft:input_type -> mall.v1.AbortCampaignDraftRequest
+	6,   // 262: mall.v1.IdentityService.Register:output_type -> mall.v1.LoginReply
+	6,   // 263: mall.v1.IdentityService.Login:output_type -> mall.v1.LoginReply
+	6,   // 264: mall.v1.IdentityService.Refresh:output_type -> mall.v1.LoginReply
+	0,   // 265: mall.v1.IdentityService.Logout:output_type -> mall.v1.Empty
+	1,   // 266: mall.v1.IdentityService.GetUser:output_type -> mall.v1.User
+	11,  // 267: mall.v1.IdentityService.CreateAddress:output_type -> mall.v1.Address
+	11,  // 268: mall.v1.IdentityService.UpdateAddress:output_type -> mall.v1.Address
+	0,   // 269: mall.v1.IdentityService.DeleteAddress:output_type -> mall.v1.Empty
+	0,   // 270: mall.v1.IdentityService.SetDefaultAddress:output_type -> mall.v1.Empty
+	16,  // 271: mall.v1.IdentityService.ListAddresses:output_type -> mall.v1.AddressList
+	9,   // 272: mall.v1.IdentityService.ListUsers:output_type -> mall.v1.UserList
+	1,   // 273: mall.v1.IdentityService.SetUserStatus:output_type -> mall.v1.User
+	30,  // 274: mall.v1.CatalogService.GetProduct:output_type -> mall.v1.Product
+	34,  // 275: mall.v1.CatalogService.ListProducts:output_type -> mall.v1.ProductList
+	29,  // 276: mall.v1.CatalogService.GetSku:output_type -> mall.v1.Sku
+	17,  // 277: mall.v1.CatalogService.CreateCategory:output_type -> mall.v1.Category
+	17,  // 278: mall.v1.CatalogService.UpdateCategory:output_type -> mall.v1.Category
+	0,   // 279: mall.v1.CatalogService.DeleteCategory:output_type -> mall.v1.Empty
+	18,  // 280: mall.v1.CatalogService.ListCategories:output_type -> mall.v1.CategoryList
+	22,  // 281: mall.v1.CatalogService.CreateBrand:output_type -> mall.v1.Brand
+	22,  // 282: mall.v1.CatalogService.UpdateBrand:output_type -> mall.v1.Brand
+	0,   // 283: mall.v1.CatalogService.DeleteBrand:output_type -> mall.v1.Empty
+	23,  // 284: mall.v1.CatalogService.ListBrands:output_type -> mall.v1.BrandList
+	30,  // 285: mall.v1.CatalogService.CreateProduct:output_type -> mall.v1.Product
+	30,  // 286: mall.v1.CatalogService.UpdateProduct:output_type -> mall.v1.Product
+	0,   // 287: mall.v1.CatalogService.DeleteProduct:output_type -> mall.v1.Empty
+	0,   // 288: mall.v1.CatalogService.SetProductStatus:output_type -> mall.v1.Empty
+	34,  // 289: mall.v1.CatalogService.ListAdminProducts:output_type -> mall.v1.ProductList
+	30,  // 290: mall.v1.CatalogService.GetAdminProduct:output_type -> mall.v1.Product
+	29,  // 291: mall.v1.CatalogService.CreateSku:output_type -> mall.v1.Sku
+	29,  // 292: mall.v1.CatalogService.UpdateSku:output_type -> mall.v1.Sku
+	0,   // 293: mall.v1.CatalogService.DeleteSku:output_type -> mall.v1.Empty
+	29,  // 294: mall.v1.CatalogService.SetSkuStatus:output_type -> mall.v1.Sku
+	45,  // 295: mall.v1.InventoryService.GetStock:output_type -> mall.v1.Stock
+	61,  // 296: mall.v1.InventoryService.BatchGetStock:output_type -> mall.v1.StockList
+	54,  // 297: mall.v1.InventoryService.Reserve:output_type -> mall.v1.ReserveReply
+	0,   // 298: mall.v1.InventoryService.Confirm:output_type -> mall.v1.Empty
+	0,   // 299: mall.v1.InventoryService.Release:output_type -> mall.v1.Empty
+	45,  // 300: mall.v1.InventoryService.AdminAdjustStock:output_type -> mall.v1.Stock
+	61,  // 301: mall.v1.InventoryService.ListStocks:output_type -> mall.v1.StockList
+	61,  // 302: mall.v1.InventoryService.ListLowStock:output_type -> mall.v1.StockList
+	0,   // 303: mall.v1.InventoryService.ReplayInventoryOperation:output_type -> mall.v1.Empty
+	51,  // 304: mall.v1.InventoryService.AllocateOrder:output_type -> mall.v1.AllocateOrderReply
+	45,  // 305: mall.v1.InventoryService.Restock:output_type -> mall.v1.Stock
+	0,   // 306: mall.v1.InventoryService.TccTryConfirm:output_type -> mall.v1.Empty
+	0,   // 307: mall.v1.InventoryService.TccConfirm:output_type -> mall.v1.Empty
+	0,   // 308: mall.v1.InventoryService.TccCancelConfirm:output_type -> mall.v1.Empty
+	82,  // 309: mall.v1.InventoryService.TccQueryConfirm:output_type -> mall.v1.TccQueryReply
+	58,  // 310: mall.v1.InventoryService.CheckOrderReady:output_type -> mall.v1.CheckOrderReadyReply
+	208, // 311: mall.v1.InventoryService.AllocateSeckillStock:output_type -> mall.v1.SeckillStock
+	208, // 312: mall.v1.InventoryService.ReleaseSeckillStock:output_type -> mall.v1.SeckillStock
+	208, // 313: mall.v1.InventoryService.GetSeckillStock:output_type -> mall.v1.SeckillStock
+	208, // 314: mall.v1.InventoryService.HoldSeckillStock:output_type -> mall.v1.SeckillStock
+	208, // 315: mall.v1.InventoryService.ReleaseSeckillHold:output_type -> mall.v1.SeckillStock
+	54,  // 316: mall.v1.InventoryService.CreateSeckillReservation:output_type -> mall.v1.ReserveReply
+	0,   // 317: mall.v1.InventoryService.ReleaseSeckillReservation:output_type -> mall.v1.Empty
+	66,  // 318: mall.v1.CartService.GetCart:output_type -> mall.v1.Cart
+	66,  // 319: mall.v1.CartService.AddItem:output_type -> mall.v1.Cart
+	66,  // 320: mall.v1.CartService.ConfirmCartDraft:output_type -> mall.v1.Cart
+	66,  // 321: mall.v1.CartService.UpdateItem:output_type -> mall.v1.Cart
+	66,  // 322: mall.v1.CartService.RemoveItem:output_type -> mall.v1.Cart
+	0,   // 323: mall.v1.CartService.ClearSelected:output_type -> mall.v1.Empty
+	78,  // 324: mall.v1.PricingService.CreateQuote:output_type -> mall.v1.Quote
+	78,  // 325: mall.v1.PricingService.GetQuote:output_type -> mall.v1.Quote
+	0,   // 326: mall.v1.PricingService.LockCoupon:output_type -> mall.v1.Empty
+	0,   // 327: mall.v1.PricingService.UnlockCoupon:output_type -> mall.v1.Empty
+	0,   // 328: mall.v1.PricingService.ConsumeCoupon:output_type -> mall.v1.Empty
+	0,   // 329: mall.v1.PricingService.TccTryConsume:output_type -> mall.v1.Empty
+	0,   // 330: mall.v1.PricingService.TccConfirmConsume:output_type -> mall.v1.Empty
+	0,   // 331: mall.v1.PricingService.TccCancelConsume:output_type -> mall.v1.Empty
+	82,  // 332: mall.v1.PricingService.TccQueryConsume:output_type -> mall.v1.TccQueryReply
+	92,  // 333: mall.v1.OrderService.CreateOrder:output_type -> mall.v1.Order
+	92,  // 334: mall.v1.OrderService.CreateSeckillOrder:output_type -> mall.v1.Order
+	92,  // 335: mall.v1.OrderService.CreateOrderInner:output_type -> mall.v1.Order
+	92,  // 336: mall.v1.OrderService.CancelOrder:output_type -> mall.v1.Order
+	0,   // 337: mall.v1.OrderService.CancelOrderInner:output_type -> mall.v1.Empty
+	92,  // 338: mall.v1.OrderService.MarkPaid:output_type -> mall.v1.Order
+	92,  // 339: mall.v1.OrderService.SettleZero:output_type -> mall.v1.Order
+	92,  // 340: mall.v1.OrderService.GetOrder:output_type -> mall.v1.Order
+	107, // 341: mall.v1.OrderService.ListOrders:output_type -> mall.v1.OrderList
+	109, // 342: mall.v1.OrderService.GetOrderStats:output_type -> mall.v1.OrderStats
+	0,   // 343: mall.v1.OrderService.TccTryMarkPaid:output_type -> mall.v1.Empty
+	0,   // 344: mall.v1.OrderService.TccConfirmMarkPaid:output_type -> mall.v1.Empty
+	0,   // 345: mall.v1.OrderService.TccCancelMarkPaid:output_type -> mall.v1.Empty
+	82,  // 346: mall.v1.OrderService.TccQueryMarkPaid:output_type -> mall.v1.TccQueryReply
+	0,   // 347: mall.v1.OrderService.AuthorizeShipment:output_type -> mall.v1.Empty
+	0,   // 348: mall.v1.OrderService.BlockShipmentForRefund:output_type -> mall.v1.Empty
+	85,  // 349: mall.v1.OrderService.AdmitRefund:output_type -> mall.v1.AdmitRefundReply
+	89,  // 350: mall.v1.OrderService.GetLegacyResolution:output_type -> mall.v1.LegacyResolution
+	89,  // 351: mall.v1.OrderService.ResolveLegacyResolution:output_type -> mall.v1.LegacyResolution
+	89,  // 352: mall.v1.OrderService.ResumeLegacyResolution:output_type -> mall.v1.LegacyResolution
+	98,  // 353: mall.v1.OrderService.ReportGroupShortage:output_type -> mall.v1.ShortageCase
+	98,  // 354: mall.v1.OrderService.ChooseShortageResolution:output_type -> mall.v1.ShortageCase
+	98,  // 355: mall.v1.OrderService.GetShortageCase:output_type -> mall.v1.ShortageCase
+	249, // 356: mall.v1.OrderService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
+	113, // 357: mall.v1.PaymentService.CreateIntent:output_type -> mall.v1.Intent
+	113, // 358: mall.v1.PaymentService.GetIntent:output_type -> mall.v1.Intent
+	113, // 359: mall.v1.PaymentService.GetPaymentByOrder:output_type -> mall.v1.Intent
+	118, // 360: mall.v1.PaymentService.ListOrderIntents:output_type -> mall.v1.IntentList
+	120, // 361: mall.v1.PaymentService.Callback:output_type -> mall.v1.CallbackReply
+	0,   // 362: mall.v1.PaymentService.Refund:output_type -> mall.v1.Empty
+	122, // 363: mall.v1.PaymentService.RefundOrder:output_type -> mall.v1.RefundOrderReply
+	124, // 364: mall.v1.PaymentService.VerifyPayment:output_type -> mall.v1.VerifyPaymentReply
+	128, // 365: mall.v1.PaymentService.ListRefunds:output_type -> mall.v1.RefundList
+	126, // 366: mall.v1.PaymentService.GetRefundByKey:output_type -> mall.v1.Refund
+	136, // 367: mall.v1.PaymentService.RefundBatch:output_type -> mall.v1.RefundBatchReply
+	132, // 368: mall.v1.PaymentService.GetRefundExecutions:output_type -> mall.v1.RefundExecutionList
+	249, // 369: mall.v1.PaymentService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
+	111, // 370: mall.v1.PaymentService.GetSettlementTask:output_type -> mall.v1.SettlementTask
+	111, // 371: mall.v1.PaymentService.ReplaySettlementTask:output_type -> mall.v1.SettlementTask
+	152, // 372: mall.v1.PromotionService.EvaluatePromotions:output_type -> mall.v1.PromotionEvaluation
+	152, // 373: mall.v1.PromotionService.EvaluateDraft:output_type -> mall.v1.PromotionEvaluation
+	154, // 374: mall.v1.PromotionService.ReservePromotions:output_type -> mall.v1.PromotionReserveReply
+	0,   // 375: mall.v1.PromotionService.ConfirmPromotions:output_type -> mall.v1.Empty
+	0,   // 376: mall.v1.PromotionService.ReleasePromotions:output_type -> mall.v1.Empty
+	137, // 377: mall.v1.PromotionService.CreateCampaign:output_type -> mall.v1.Campaign
+	140, // 378: mall.v1.PromotionService.CreateCampaignWithRule:output_type -> mall.v1.CampaignWithRule
+	140, // 379: mall.v1.PromotionService.GetCampaignWithRuleByCode:output_type -> mall.v1.CampaignWithRule
+	137, // 380: mall.v1.PromotionService.UpdateCampaign:output_type -> mall.v1.Campaign
+	0,   // 381: mall.v1.PromotionService.SetCampaignStatus:output_type -> mall.v1.Empty
+	142, // 382: mall.v1.PromotionService.ListCampaigns:output_type -> mall.v1.CampaignList
+	138, // 383: mall.v1.PromotionService.CreatePromotion:output_type -> mall.v1.PromotionRule
+	138, // 384: mall.v1.PromotionService.UpdatePromotion:output_type -> mall.v1.PromotionRule
+	0,   // 385: mall.v1.PromotionService.SetPromotionStatus:output_type -> mall.v1.Empty
+	144, // 386: mall.v1.PromotionService.ListPromotions:output_type -> mall.v1.PromotionRuleList
+	158, // 387: mall.v1.PromotionService.ListPromotionReservations:output_type -> mall.v1.PromotionReservationList
+	160, // 388: mall.v1.FulfillmentService.CreateShipment:output_type -> mall.v1.Shipment
+	160, // 389: mall.v1.FulfillmentService.Ship:output_type -> mall.v1.Shipment
+	164, // 390: mall.v1.FulfillmentService.CancelIfCreated:output_type -> mall.v1.CancelIfCreatedReply
+	160, // 391: mall.v1.FulfillmentService.Receive:output_type -> mall.v1.Shipment
+	160, // 392: mall.v1.FulfillmentService.GetShipment:output_type -> mall.v1.Shipment
+	160, // 393: mall.v1.FulfillmentService.GetShipmentByOrder:output_type -> mall.v1.Shipment
+	169, // 394: mall.v1.FulfillmentService.ListShipments:output_type -> mall.v1.ShipmentList
+	160, // 395: mall.v1.FulfillmentService.RecordTrackingEvent:output_type -> mall.v1.Shipment
+	160, // 396: mall.v1.FulfillmentService.ConfirmReceipt:output_type -> mall.v1.Shipment
+	180, // 397: mall.v1.FulfillmentService.OpenReceiptDispute:output_type -> mall.v1.ReceiptDispute
+	180, // 398: mall.v1.FulfillmentService.ResolveReceiptDispute:output_type -> mall.v1.ReceiptDispute
+	175, // 399: mall.v1.FulfillmentService.ListTrackingEvents:output_type -> mall.v1.TrackingEventList
+	170, // 400: mall.v1.FulfillmentService.CreateCarrier:output_type -> mall.v1.Carrier
+	170, // 401: mall.v1.FulfillmentService.UpdateCarrier:output_type -> mall.v1.Carrier
+	170, // 402: mall.v1.FulfillmentService.SetCarrierStatus:output_type -> mall.v1.Carrier
+	171, // 403: mall.v1.FulfillmentService.ListCarriers:output_type -> mall.v1.CarrierList
+	182, // 404: mall.v1.AfterSalesService.CreateAfterSale:output_type -> mall.v1.AfterSale
+	182, // 405: mall.v1.AfterSalesService.GetAfterSale:output_type -> mall.v1.AfterSale
+	182, // 406: mall.v1.AfterSalesService.Approve:output_type -> mall.v1.AfterSale
+	182, // 407: mall.v1.AfterSalesService.SubmitReturnTracking:output_type -> mall.v1.AfterSale
+	182, // 408: mall.v1.AfterSalesService.ReceiveReturn:output_type -> mall.v1.AfterSale
+	182, // 409: mall.v1.AfterSalesService.Refund:output_type -> mall.v1.AfterSale
+	183, // 410: mall.v1.AfterSalesService.ListAfterSales:output_type -> mall.v1.AfterSaleList
+	184, // 411: mall.v1.AfterSalesService.GetAfterSaleStats:output_type -> mall.v1.AfterSaleStats
+	192, // 412: mall.v1.AfterSalesService.PreviewRefundQuote:output_type -> mall.v1.RefundQuote
+	195, // 413: mall.v1.AfterSalesService.ListLineRefunds:output_type -> mall.v1.LineRefundList
+	0,   // 414: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:output_type -> mall.v1.Empty
+	182, // 415: mall.v1.AfterSalesService.DetermineResponsibility:output_type -> mall.v1.AfterSale
+	200, // 416: mall.v1.AfterSalesService.VerifyRestockAuthorization:output_type -> mall.v1.VerifyRestockAuthorizationReply
+	201, // 417: mall.v1.SeckillService.CreateActivity:output_type -> mall.v1.SeckillActivity
+	201, // 418: mall.v1.SeckillService.UpdateActivity:output_type -> mall.v1.SeckillActivity
+	201, // 419: mall.v1.SeckillService.GetActivity:output_type -> mall.v1.SeckillActivity
+	206, // 420: mall.v1.SeckillService.ListActivities:output_type -> mall.v1.SeckillActivityList
+	201, // 421: mall.v1.SeckillService.PublishActivity:output_type -> mall.v1.SeckillActivity
+	201, // 422: mall.v1.SeckillService.PauseActivity:output_type -> mall.v1.SeckillActivity
+	201, // 423: mall.v1.SeckillService.WarmupActivity:output_type -> mall.v1.SeckillActivity
+	208, // 424: mall.v1.SeckillService.GetActivityStock:output_type -> mall.v1.SeckillStock
+	214, // 425: mall.v1.SeckillService.Reserve:output_type -> mall.v1.SeckillQualification
+	214, // 426: mall.v1.SeckillService.GetQualification:output_type -> mall.v1.SeckillQualification
+	201, // 427: mall.v1.SeckillService.GetPublicActivity:output_type -> mall.v1.SeckillActivity
+	206, // 428: mall.v1.SeckillService.ListPublicActivities:output_type -> mall.v1.SeckillActivityList
+	221, // 429: mall.v1.SeckillService.ReplayDLQ:output_type -> mall.v1.ReplaySeckillDLQReply
+	245, // 430: mall.v1.AIService.Chat:output_type -> mall.v1.AIChatEvent
+	0,   // 431: mall.v1.AIService.SubmitFeedback:output_type -> mall.v1.Empty
+	243, // 432: mall.v1.AIService.FeedbackSummary:output_type -> mall.v1.FeedbackSummaryReply
+	226, // 433: mall.v1.AIService.SearchKnowledge:output_type -> mall.v1.KnowledgeSearchReply
+	228, // 434: mall.v1.AIService.GetCartDraft:output_type -> mall.v1.CartDraftReply
+	0,   // 435: mall.v1.AIService.CompleteCartDraft:output_type -> mall.v1.Empty
+	230, // 436: mall.v1.AIService.GetPreferences:output_type -> mall.v1.AIPreferences
+	230, // 437: mall.v1.AIService.SetPreferences:output_type -> mall.v1.AIPreferences
+	0,   // 438: mall.v1.AIService.ClearPreferences:output_type -> mall.v1.Empty
+	236, // 439: mall.v1.AIService.OpsBrief:output_type -> mall.v1.OpsBriefReply
+	236, // 440: mall.v1.AIService.LatestOpsBrief:output_type -> mall.v1.OpsBriefReply
+	0,   // 441: mall.v1.AIService.OpsFeedback:output_type -> mall.v1.Empty
+	238, // 442: mall.v1.AIService.StartCampaignDraft:output_type -> mall.v1.CampaignDraftReply
+	0,   // 443: mall.v1.AIService.CheckCampaignDraft:output_type -> mall.v1.Empty
+	0,   // 444: mall.v1.AIService.ResumeCampaignDraft:output_type -> mall.v1.Empty
+	0,   // 445: mall.v1.AIService.AbortCampaignDraft:output_type -> mall.v1.Empty
+	262, // [262:446] is the sub-list for method output_type
+	78,  // [78:262] is the sub-list for method input_type
 	78,  // [78:78] is the sub-list for extension type_name
 	78,  // [78:78] is the sub-list for extension extendee
 	0,   // [0:78] is the sub-list for field type_name
@@ -20030,7 +20271,7 @@ func file_mall_v1_mall_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mall_v1_mall_proto_rawDesc), len(file_mall_v1_mall_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   247,
+			NumMessages:   250,
 			NumExtensions: 0,
 			NumServices:   12,
 		},

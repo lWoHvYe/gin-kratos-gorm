@@ -78,6 +78,12 @@ func TestTccConfirmIdempotentOnAllocatedSamePayment(t *testing.T) {
 		 'A','1','R','','',NOW(3),'h',1,1,NOW(3),NOW(3))`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := svc.TccTryMarkPaid(ctx, &pb.TccPaymentRequest{OrderNo: "ORD-ALLOC", PaymentNo: "PAY-ALLOC", PaidCent: 10000}); err != nil {
+		t.Fatalf("same payment try on ALLOCATED: %v", err)
+	}
+	if _, err := svc.TccTryMarkPaid(ctx, &pb.TccPaymentRequest{OrderNo: "ORD-ALLOC", PaymentNo: "PAY-OTHER", PaidCent: 10000}); err == nil {
+		t.Fatal("different payment try on ALLOCATED accepted")
+	}
 	if _, err := svc.TccConfirmMarkPaid(ctx, &pb.TccPaymentRequest{OrderNo: "ORD-ALLOC", PaymentNo: "PAY-ALLOC", PaidCent: 10000}); err != nil {
 		t.Fatalf("same payment on ALLOCATED: %v", err)
 	}

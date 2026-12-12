@@ -35,6 +35,13 @@ func (s *Service) TccTryMarkPaid(ctx context.Context, req *pb.TccPaymentRequest)
 	switch record.Status {
 	case statusPaid:
 		return &pb.Empty{}, nil
+	case statusAllocated, statusShipped, statusCompleted, statusPartiallyRefunded, statusRefunded:
+		if record.SettlementPaymentNo == strings.TrimSpace(req.GetPaymentNo()) {
+			return &pb.Empty{}, nil
+		}
+		return nil, apperr.Conflict("DUPLICATE_PAYMENT: order was already settled by another payment").
+			WithDetails(map[string]any{"order_no": orderNo, "payment_no": req.GetPaymentNo(),
+				"settlement_payment_no": record.SettlementPaymentNo})
 	case statusPendingPayment:
 		if _, err := paidAmount(record, req.GetPaidCent()); err != nil {
 			return nil, err

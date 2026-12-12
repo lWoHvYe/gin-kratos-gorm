@@ -110,11 +110,7 @@ func (s *Service) executeRefundOpsAction(ctx context.Context, authorizationID st
 	default:
 		return "", 0, apperr.Conflict("REFUND_OPS_ACTION: only REARM|ABANDON|RELEASE|REPLAY are executable")
 	}
-	if pre.Action == refundOpsActionReplay {
-		if s.refundTasks == nil || strings.TrimSpace(s.refundOpsSecret) == "" {
-			return "", 0, apperr.Unavailable("refund-ops replay is not configured", errors.New("AfterSales client or REFUND_OPS_SECRET missing"))
-		}
-	} else if err := s.refundOpsCommandReady(); err != nil {
+	if err := s.refundOpsCommandReady(); err != nil {
 		return "", 0, apperr.Unavailable("refund-ops command execution is not configured", err)
 	}
 	if err := s.validateRefundOpsActorSeparation(ctx, pre, actor); err != nil {
@@ -602,6 +598,9 @@ func (s *Service) precheckRefundOpsReplay(ctx context.Context, auth *RefundOpsAu
 	if reply.GetLeaseUntilUnix() > s.now().Unix() {
 		return "refund task has an active lease", nil
 	}
+	if s.payments == nil {
+		return "payment client unavailable", nil
+	}
 	if reason, err := s.precheckRefundOpsPayment(ctx, auth); reason != "" || err != nil {
 		return reason, err
 	}
@@ -1088,7 +1087,9 @@ func (s *Service) completeRefundOpsCommand(ctx context.Context, db *sql.DB, cmd 
 		s.log.InfoContext(ctx, "refund-ops command applied",
 			"op_id", auth.OpID, "authorization_id", auth.AuthorizationID,
 			"action", auth.Action, "refund_id", auth.RefundID,
-			"after_sales_status", reply.GetStatus())
+			"operator_id", auth.OperatorID, "reason", auth.ReasonCode, "ticket", auth.Ticket,
+			"before_state", auth.State, "after_state", refundOpsExecuted,
+			"after_sales_status", reply.GetStatus(), "after_sales_amount_state", reply.GetAmountState())
 	}
 	return nil
 }

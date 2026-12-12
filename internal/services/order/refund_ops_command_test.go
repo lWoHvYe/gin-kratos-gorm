@@ -1285,3 +1285,25 @@ func TestPrecheckRefundOpsReplayRequiresAutomaticFailure(t *testing.T) {
 		})
 	}
 }
+
+func TestPrecheckRefundOpsReplayPositive(t *testing.T) {
+	db := orderTestDB(t)
+	seedReconOrder(t, db, "ORD-REPLAY-OK", 100, 0, 100, 100, 0)
+	if _, err := db.Exec(`UPDATE orders SET settlement_payment_no='PAY-REPLAY-OK' WHERE order_no='ORD-REPLAY-OK'`); err != nil {
+		t.Fatal(err)
+	}
+	fakeTasks := &fakeRefundTaskClient{
+		precheckStatus: "FAILED_PERMANENT", precheckAmountState: "RELEASED",
+		precheckAfterStatus: "REFUNDING", precheckEffective: 100,
+	}
+	pay := &fakePaymentPort{}
+	svc := &Service{db: db, refundTasks: fakeTasks, payments: pay, now: time.Now}
+	auth := &RefundOpsAuthorization{
+		RefundID: "AS-REPLAY-OK", AfterSaleNo: "AS-REPLAY-OK", OrderNo: "ORD-REPLAY-OK", GroupNo: "G1",
+		Action: refundOpsActionReplay, AmountCent: 100,
+	}
+	reason, err := svc.precheckRefundOpsReplay(context.Background(), auth)
+	if err != nil || reason != "" {
+		t.Fatalf("precheck = %q / %v", reason, err)
+	}
+}

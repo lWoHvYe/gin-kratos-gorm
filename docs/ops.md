@@ -1464,7 +1464,7 @@ retry, settle or refund automatically.
 | Key / condition | Entry | Current scope |
 |---|---|---|
 | `payment_no`, settlement `FAILED_PERMANENT` | `GET/POST /api/admin/v1/payments/settlement-tasks/{payment_no}[/replay]` | Post-rollout direct `MarkPaid` tasks only; TCC (`dtm_gid != ''`) and pre-rollout `legacy-unknown` rows return 409 and need ops review |
-| `refund_id` / `after_sale_no`, automatic refund task permanently failed | `refund-ops request --action REPLAY` (authorized/audited; ordinary task only) | `amount_state=RELEASED` + `REFUNDING` only; human abandon `FAILED_PERMANENT` is rejected; TCC/batch-only not supported |
+| `refund_id` / `after_sale_no`, automatic refund task permanently failed | `refund-ops request --action REPLAY` (authorized/audited; ordinary task only) | `amount_state=RELEASED` + `REFUNDING` + `effective_amount_cent == amount_cent` only; no existing successful refund; human abandon `FAILED_PERMANENT` is rejected; TCC/batch-only and orchestrator-on are 409 |
 | permit admission conflict / reservation release failure | `refund-ops request --action RELEASE` (only the AC-62/D-24 approved path) | Existing RefundOpsService; do not re-arm automatically |
 | `REVIEW_REQUIRED` | `refund-ops queue` / `claim` / `request --action REARM|ABANDON`; alerts from AC-72 backend | User-visible entry is `REVIEW-REQUIRED-ENTRY-01`; delivery/on-call is `REVIEW-REQUIRED-ALERTS-01` |
 | user-visible processing | payment pending ≥30m copy; refund `已选择退款，退款处理中` | Never show “已退款/已关闭/退款失败” for a review item |

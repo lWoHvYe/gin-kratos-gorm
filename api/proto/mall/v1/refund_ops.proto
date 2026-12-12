@@ -110,7 +110,7 @@ message RefundTaskApplyCommandRequest {
   string token = 1;
   string op_id = 2;
   string refund_id = 3;
-  string action = 4; // REARM|ABANDON
+  string action = 4; // REARM|ABANDON|REPLAY
   int64 operator_id = 5;
 }
 
@@ -125,4 +125,6 @@ message RefundTaskCommandReply {
   int64 lease_until_unix = 4;
   bool applied = 5;
   string amount_state = 6;
+  string after_sale_status = 7;
+  int64 effective_amount_cent = 8;
 }

@@ -18,19 +18,22 @@ func (s *Service) Precheck(ctx context.Context, req *pb.RefundTaskPrecheckReques
 	if refundID == "" {
 		return nil, apperr.Invalid("refund_id is required")
 	}
-	var status, owner, amountState string
+	var status, owner, amountState, afterStatus string
+	var effective int64
 	var lease sql.NullTime
 	err := s.db.QueryRowContext(ctx, `SELECT t.status, COALESCE(t.lease_owner,''), t.lease_until,
-		COALESCE(a.amount_state,'') FROM after_sale_refund_tasks t
+		COALESCE(a.amount_state,''), COALESCE(a.status,''), COALESCE(a.effective_amount_cent,0)
+		FROM after_sale_refund_tasks t
 		LEFT JOIN after_sales a ON a.after_sale_no = t.after_sale_no
-		WHERE t.after_sale_no = ?`, refundID).Scan(&status, &owner, &lease, &amountState)
+		WHERE t.after_sale_no = ?`, refundID).Scan(&status, &owner, &lease, &amountState, &afterStatus, &effective)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("refund task not found")
 	}
 	if err != nil {
 		return nil, apperr.Internal("load refund task", err)
 	}
-	out := &pb.RefundTaskCommandReply{RefundId: refundID, Status: status, LeaseOwner: owner, AmountState: amountState}
+	out := &pb.RefundTaskCommandReply{RefundId: refundID, Status: status, LeaseOwner: owner,
+		AmountState: amountState, AfterSaleStatus: afterStatus, EffectiveAmountCent: effective}
 	if lease.Valid {
 		out.LeaseUntilUnix = lease.Time.Unix()
 	}
@@ -38,18 +41,21 @@ func (s *Service) Precheck(ctx context.Context, req *pb.RefundTaskPrecheckReques
 }
 
 func loadRefundTaskReply(ctx context.Context, tx *sql.Tx, refundID string) (*pb.RefundTaskCommandReply, error) {
-	var status, owner, amountState string
+	var status, owner, amountState, afterStatus string
+	var effective int64
 	var lease sql.NullTime
 	if err := tx.QueryRowContext(ctx, `SELECT t.status, COALESCE(t.lease_owner,''), t.lease_until,
-		COALESCE(a.amount_state,'') FROM after_sale_refund_tasks t
+		COALESCE(a.amount_state,''), COALESCE(a.status,''), COALESCE(a.effective_amount_cent,0)
+		FROM after_sale_refund_tasks t
 		LEFT JOIN after_sales a ON a.after_sale_no = t.after_sale_no
-		WHERE t.after_sale_no = ?`, refundID).Scan(&status, &owner, &lease, &amountState); err != nil {
+		WHERE t.after_sale_no = ?`, refundID).Scan(&status, &owner, &lease, &amountState, &afterStatus, &effective); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, apperr.NotFound("refund task not found")
 		}
 		return nil, apperr.Internal("load refund task", err)
 	}
-	out := &pb.RefundTaskCommandReply{RefundId: refundID, Status: status, LeaseOwner: owner, AmountState: amountState}
+	out := &pb.RefundTaskCommandReply{RefundId: refundID, Status: status, LeaseOwner: owner,
+		AmountState: amountState, AfterSaleStatus: afterStatus, EffectiveAmountCent: effective}
 	if lease.Valid {
 		out.LeaseUntilUnix = lease.Time.Unix()
 	}

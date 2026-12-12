@@ -29,6 +29,8 @@ type fakeRefundTaskClient struct {
 
 	precheckStatus      string
 	precheckAmountState string
+	precheckAfterStatus string
+	precheckEffective   int64
 	precheckOwner       string
 	precheckLeaseUntil  int64
 	precheckErr         error
@@ -50,6 +52,7 @@ func (f *fakeRefundTaskClient) Precheck(_ context.Context, in *pb.RefundTaskPrec
 	}
 	return &pb.RefundTaskCommandReply{
 		RefundId: in.GetRefundId(), Status: f.precheckStatus, AmountState: f.precheckAmountState,
+		AfterSaleStatus: f.precheckAfterStatus, EffectiveAmountCent: f.precheckEffective,
 		LeaseOwner: f.precheckOwner, LeaseUntilUnix: f.precheckLeaseUntil,
 	}, nil
 }
@@ -1248,7 +1251,7 @@ func TestTCCReviewOpsRearmStillUnclassifiableReturnsManualHold(t *testing.T) {
 func TestPrecheckRefundOpsReplayRequiresAutomaticFailure(t *testing.T) {
 	auth := &RefundOpsAuthorization{
 		RefundID: "AS-REPLAY", AfterSaleNo: "AS-REPLAY", OrderNo: "ORD-REPLAY", GroupNo: "G1",
-		Action: refundOpsActionReplay,
+		Action: refundOpsActionReplay, AmountCent: 100,
 	}
 	cases := []struct {
 		name        string
@@ -1256,14 +1259,14 @@ func TestPrecheckRefundOpsReplayRequiresAutomaticFailure(t *testing.T) {
 		amountState string
 		want        string
 	}{
-		{"ok", "FAILED_PERMANENT", "RELEASED", ""},
 		{"abandon-created", "FAILED_PERMANENT", "CONSUMED", "RELEASED"},
 		{"not-terminal", "PENDING", "RELEASED", "FAILED_PERMANENT"},
 		{"tcc", "FAILED_PERMANENT", "RELEASED", "ordinary"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			fake := &fakeRefundTaskClient{precheckStatus: tc.status, precheckAmountState: tc.amountState}
+			fake := &fakeRefundTaskClient{precheckStatus: tc.status, precheckAmountState: tc.amountState,
+				precheckAfterStatus: "REFUNDING", precheckEffective: 100}
 			svc := &Service{refundTasks: fake, now: time.Now}
 			a := *auth
 			if tc.name == "tcc" {

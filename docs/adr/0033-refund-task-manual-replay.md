@@ -40,7 +40,7 @@ AfterSales 是任务行唯一写者；不自动重试、不改 admission/commitm
 1. 只有**普通 AfterSales task**（`after_sale_no == refund_id`，非 `tcc:`/`legacy:`/batch-only）
    且 `status=FAILED_PERMANENT` **且 `after_sales.amount_state='RELEASED'`** 可 REPLAY；
    PENDING/PROCESSING/DONE/REJECTED/人工 abandon（非 RELEASED）一律 409。
-   `batch_id` 只作证据/定位，不提供 TCC batch REPLAY。
+   `batch_id` 在 ordinary REPLAY 中必须为空（仅作为 AC-61 的 TCC batch 残余，不提供 batch REPLAY）。
 2. REPLAY 走既有 RefundOps `Request → Approve → Execute` 授权三角；action=`REPLAY`；
    reason/ticket/evidence/operator/authorizer 必填；沿用 REFUND_OPS_TOKEN。
 3. AfterSales 在单事务中 `status=PENDING, attempts=0, lease_owner='', lease_until=NULL`，

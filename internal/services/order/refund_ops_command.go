@@ -110,7 +110,11 @@ func (s *Service) executeRefundOpsAction(ctx context.Context, authorizationID st
 	default:
 		return "", 0, apperr.Conflict("REFUND_OPS_ACTION: only REARM|ABANDON|RELEASE|REPLAY are executable")
 	}
-	if err := s.refundOpsCommandReady(); err != nil {
+	if pre.Action == refundOpsActionReplay {
+		if s.refundTasks == nil || strings.TrimSpace(s.refundOpsSecret) == "" {
+			return "", 0, apperr.Unavailable("refund-ops replay is not configured", errors.New("AfterSales client or REFUND_OPS_SECRET missing"))
+		}
+	} else if err := s.refundOpsCommandReady(); err != nil {
 		return "", 0, apperr.Unavailable("refund-ops command execution is not configured", err)
 	}
 	if err := s.validateRefundOpsActorSeparation(ctx, pre, actor); err != nil {
@@ -350,12 +354,12 @@ func insertRefundOpsActionTx(ctx context.Context, tx *sql.Tx, a *refundOpsAction
 func loadRefundOpsAuthorizationTx(ctx context.Context, tx *sql.Tx, authorizationID string) (*RefundOpsAuthorization, error) {
 	var a RefundOpsAuthorization
 	if err := tx.QueryRowContext(ctx, `SELECT authorization_id, op_id, action, refund_id, order_no,
-		group_no, after_sale_no, batch_id, amount_cent, state, operator_id, reason_code, evidence_ref,
+		group_no, after_sale_no, batch_id, amount_cent, state, operator_id, reason_code, evidence_ref, ticket,
 		authorized_at, reviewed_at, expires_at, used_at, version
 		FROM refund_ops_authorizations WHERE authorization_id = ? FOR UPDATE`, authorizationID).
 		Scan(&a.AuthorizationID, &a.OpID, &a.Action, &a.RefundID, &a.OrderNo, &a.GroupNo,
 			&a.AfterSaleNo, &a.BatchID, &a.AmountCent, &a.State, &a.OperatorID, &a.ReasonCode,
-			&a.EvidenceRef, &a.AuthorizedAt, &a.ReviewedAt, &a.ExpiresAt, &a.UsedAt, &a.Version); err != nil {
+			&a.EvidenceRef, &a.Ticket, &a.AuthorizedAt, &a.ReviewedAt, &a.ExpiresAt, &a.UsedAt, &a.Version); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, apperr.NotFound("refund ops authorization not found")
 		}
@@ -488,6 +492,17 @@ func (s *Service) processRefundOpsCommand(ctx context.Context, db *sql.DB, cmd *
 	if auth.Action == refundOpsActionReplay {
 		// REPLAY has no Order-side APPLY; AfterSales owns the task reset and
 		// the existing refund path owns any later settlement.
+		if s.refundOrchestratorEnabled {
+			return s.failRefundOpsCommand(ctx, db, cmd, auth.Action, auth.RefundID,
+				refundOpsBranchOrderApply, refundOpsResultRejected, "orchestrator enabled", auth.OperatorID, logger, false)
+		}
+		var caseState string
+		if err := s.db.QueryRowContext(ctx, `SELECT state FROM refund_cases WHERE case_id = ? LIMIT 1`, auth.RefundID).Scan(&caseState); err == nil && caseState == "FAILED_PERMANENT" {
+			return s.failRefundOpsCommand(ctx, db, cmd, auth.Action, auth.RefundID,
+				refundOpsBranchOrderApply, refundOpsResultRejected, "refund case is FAILED_PERMANENT", auth.OperatorID, logger, false)
+		} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return s.retryRefundOpsCommand(ctx, db, cmd, err, logger)
+		}
 		if !refundOpsNeedsAfterSalesTask(auth) {
 			return s.failRefundOpsCommand(ctx, db, cmd, auth.Action, auth.RefundID,
 				refundOpsBranchOrderApply, refundOpsResultRejected, "REPLAY requires an AfterSales task", auth.OperatorID, logger, false)
@@ -525,12 +540,12 @@ func (s *Service) processRefundOpsCommand(ctx context.Context, db *sql.DB, cmd *
 func (s *Service) loadRefundOpsAuthorization(ctx context.Context, authorizationID string) (*RefundOpsAuthorization, error) {
 	var a RefundOpsAuthorization
 	if err := s.db.QueryRowContext(ctx, `SELECT authorization_id, op_id, action, refund_id, order_no,
-		group_no, after_sale_no, batch_id, amount_cent, state, operator_id, reason_code, evidence_ref,
+		group_no, after_sale_no, batch_id, amount_cent, state, operator_id, reason_code, evidence_ref, ticket,
 		authorized_at, reviewed_at, expires_at, used_at, version
 		FROM refund_ops_authorizations WHERE authorization_id = ?`, authorizationID).
 		Scan(&a.AuthorizationID, &a.OpID, &a.Action, &a.RefundID, &a.OrderNo, &a.GroupNo,
 			&a.AfterSaleNo, &a.BatchID, &a.AmountCent, &a.State, &a.OperatorID, &a.ReasonCode,
-			&a.EvidenceRef, &a.AuthorizedAt, &a.ReviewedAt, &a.ExpiresAt, &a.UsedAt, &a.Version); err != nil {
+			&a.EvidenceRef, &a.Ticket, &a.AuthorizedAt, &a.ReviewedAt, &a.ExpiresAt, &a.UsedAt, &a.Version); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, apperr.NotFound("refund ops authorization not found")
 		}
@@ -578,8 +593,17 @@ func (s *Service) precheckRefundOpsReplay(ctx context.Context, auth *RefundOpsAu
 	if reply.GetAmountState() != "RELEASED" {
 		return "REPLAY requires automatic RELEASED amount_state, got " + reply.GetAmountState(), nil
 	}
+	if reply.GetAfterSaleStatus() != "REFUNDING" {
+		return "REPLAY requires REFUNDING after-sale, got " + reply.GetAfterSaleStatus(), nil
+	}
+	if reply.GetEffectiveAmountCent() <= 0 || reply.GetEffectiveAmountCent() != auth.AmountCent {
+		return "REPLAY amount does not match the after-sale effective amount", nil
+	}
 	if reply.GetLeaseUntilUnix() > s.now().Unix() {
 		return "refund task has an active lease", nil
+	}
+	if reason, err := s.precheckRefundOpsPayment(ctx, auth); reason != "" || err != nil {
+		return reason, err
 	}
 	return "", nil
 }

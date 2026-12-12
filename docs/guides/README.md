@@ -1,6 +1,6 @@
 # Guides（按需读取）
 
-这些文件只在对应场景读取；不是每次变更的必读，也不作为验收依据。
+除下述两个规范性引用外，这些文件只在对应场景读取；不默认作为验收依据。
 冲突时以 `.specify/memory/constitution.md` / `AGENTS.md` 为准。
 
 **例外（规范性引用）**：`change-flow.md`、`delivery-contract.md` 由 `AGENTS.md` §0 引入，是 AGENTS §2/§8 的执行细则；冲突仍以宪法/AGENTS 为准。

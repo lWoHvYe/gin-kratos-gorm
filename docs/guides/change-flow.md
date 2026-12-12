@@ -19,9 +19,9 @@ Spec+ADR
 ```
 
 - `Clarify` 只强制 R3 高风险；普通 R3 由契约 B 处理。`clarify_decisions` 每条：`question/decision/owner/status(open|closed)/approved_by/date`；`open` 不得进入契约 B；作者清、人类确认。
-- 契约 B 检查 AC、状态所有权、兼容/回滚、未决、`clarify_decisions` 和 plan outcome 是否可见。
+- 契约 B 检查 AC、状态所有权、兼容/回滚、未决、`clarify_decisions`，以及 Spec/ADR 的 outcome 是否可被调用方/AC 观察。
 - `plan` 含 `outcome/done_when/scope/verification/deadline/blockers/follow_ups`；`tasks` 每条 AC→check/依赖/红 seam/负例/退出条件。R3 高风险必须有 tasks，R2 一页 plan 可无。
-- 核心 seam 测试先写红再实现；A-Preflight 在送代码 B 前做，不是 PASS。
+- 核心 seam 测试先写红再实现；**R3 高风险** A-Preflight 在送代码 B 前做，普通 R3 按需；A-Preflight 不是 PASS。
 - 人类合入/Release；AC 只由审查者写。
 
 ## design FAIL 冻结

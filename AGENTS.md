@@ -14,7 +14,7 @@
   - 自检/A-Preflight：`docs/guides/author-verification.md`
   - A-B 交接：`docs/guides/ai-coding-handoff.md`
   - 审查：`.specify/memory/review-task.md`
-- **预算**：宪法 ≤75、AGENTS ≤70、review-task ≤65 非空行；超预算先移细节到引用。
+- **预算**：宪法 ≤75、AGENTS ≤70、review-task ≤65 非空行；超预算先移细节到引用；删除/归档旧过程材料，不删契约。
 ## 1. 角色
 
 | 角色 | 做 | 不做 |
@@ -39,9 +39,9 @@
 ### 2.1 R3
 
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
-2. Clarify（仅 R3 高风险；`clarify_decisions` 写 Spec/ADR，open 不得进契约 B；author 清、human 确认）→ 契约 B：AC、状态所有权、兼容/回滚、未决、`clarify_decisions`；code-only 且不改这些不重复契约 B；否则必须。人类批准 Spec+ADR（可含 Clarify）。
+2. Clarify（仅 R3 高风险；`clarify_decisions` 写 Spec/ADR，open 不得进契约 B；author 清、human 确认）→ 契约 B：AC、状态所有权、兼容/回滚、未决、`clarify_decisions`；code-only 且不改这些不重复契约 B；否则必须。人类批准 Spec+ADR（一次，可含 Clarify）。
 3. plan/tasks：R3 高风险必须有 tasks（AC→check/依赖/红 seam/负例/退出）；R2 一页 plan 可无；plan/tasks 不是独立 B 门；高风险另写 `baseline_impact/stop_conditions/AC→check`。
-4. 代码/测试/check refs；核心 seam 测试先写红再实现；A-Preflight 后送代码 B；人类合入/Release，Release record 写 Spec/ADR。
+4. 代码/测试/check refs；核心 seam 测试先写红再实现；**R3 高风险** A-Preflight 后送代码 B；人类合入/Release，Release record 写 Spec/ADR。
 ### 2.2 轮次
 
 - R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍；无语义编辑走 R0。
@@ -59,7 +59,7 @@
 ## 5. 证据
 
 - R0/R1 不执行/不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加负例/并发/race；`make verify` ≠ 完整 CI。
-- 不建 evidence/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 默认不提交。
+- 不建 evidence/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 是证明不是契约，默认不提交。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
 - R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 换不同模型（不可用=无第二模型）+ 人类抽查关键 diff；细节见 `author-verification.md`/`review-task.md`。
 ## 6. 提交边界

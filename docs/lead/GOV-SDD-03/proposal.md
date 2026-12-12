@@ -5,7 +5,7 @@
 | change_id | `GOV-SDD-03` |
 | 级别 | 治理（MINOR） |
 | 人类决定 | **2026-12-12 direct landing**：人类指示“可以，同时参考主流社区经验”；不试点，直接落地；人类批准后合入 |
-| 影响 | AGENTS v6.6.0、`docs/guides/README.md`、`change-flow.md`、`delivery-contract.md` |
+| 影响 | AGENTS v6.6.0、review-task v3.5.2（任务书格式移入 §0）、`docs/guides/README.md`、`change-flow.md`、`delivery-contract.md` |
 | owner | lead；人类批准 |
 
 ## 目标
@@ -32,7 +32,7 @@ AGENTS 同时充当“索引”和“手册”，70/70 行仍缺 build/deploy/UA
 
 ## 回滚
 
-- 回退 AGENTS/README/两个 guide 到 `c61f07d`；无 schema/迁移/生产影响。
+- 回退 AGENTS/README/两个 guide/review-task 到 `c61f07d`；无 schema/迁移/生产影响。
 - 已写历史 tasks/ADRs 保留。
 
 ## 参考（社区经验）

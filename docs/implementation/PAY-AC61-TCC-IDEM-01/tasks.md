@@ -6,6 +6,7 @@
 | T2 | Order 同 payment Try/Confirm 幂等 | AC-45/AC-61 | 二次调用 status/paid/log 不变 | ref existing |
 | T3 | Inventory 二次 Try/Confirm | AC-61/INV | stock/reservation/ledger 不变 | done |
 | T4 | Pricing 二次 Try/Confirm | AC-61 | coupon/outbox 不重复 | done |
-| T5 | 结论/ADR 更新 | AC-61 | 三绿（已终态）→ 仍需 partial-confirm window + real DTM/services E2E；未全证不生产 | pending |
+| T5 | partial-confirm window | AC-61/INV | 一 CONFIRMED + 一 HELD；二次 Try/Confirm 收敛、ledger 不重复 | done |
+| T6 | 真实 DTM + 三服务 E2E | AC-61 | 新 gid 重放；三服务真实 DB/gRPC；未绿不生产 | pending |
 
-T4 已完成；但 partial-confirm window（一个 SKU 已 CONFIRMED、另一个 HELD）与真实 DTM+服务 E2E 未证，仍不得写 `PAY-AC61-TCC-REPLAY` 生产代码。
+T4/T5 已完成；真实 DTM+三服务 E2E 未证，仍不得写 `PAY-AC61-TCC-REPLAY` 生产代码。

@@ -615,3 +615,62 @@ func TestTccConfirmIdempotentOnAlreadyConfirmed(t *testing.T) {
 		t.Fatalf("first=%d/%d/%s second=%d/%d/%s", onHand1, reserved1, status1, onHand2, reserved2, status2)
 	}
 }
+
+// TCC partial-confirm window: one SKU is already CONFIRMED while another is
+// still HELD. A new-gid replay must converge without double-confirming SKU1.
+func TestTccConfirmPartialWindowReplayConverges(t *testing.T) {
+	db := seckillTestDB(t)
+	ctx := context.Background()
+	const orderNo = "ORD-TCC-PARTIAL"
+	seedStock(t, db, 1, 10, 1)
+	seedStock(t, db, 2, 10, 0) // broken: reservation HELD but stock reserved not incremented
+	seedReservation(t, db, orderNo, 1, 1, statusHeld)
+	seedReservation(t, db, orderNo, 2, 1, statusHeld)
+	svc := &Service{db: db}
+	req := &pb.TccPaymentRequest{OrderNo: orderNo, Items: operationItems(1, 2)}
+
+	if _, err := svc.TccTryConfirm(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.TccConfirm(ctx, req); err == nil {
+		t.Fatal("first confirm should report the retryable sku2")
+	}
+	if got := reservationStatus(t, db, orderNo, 1); got != statusConfirmed {
+		t.Fatalf("sku1 after partial = %s", got)
+	}
+	if got := reservationStatus(t, db, orderNo, 2); got != statusHeld {
+		t.Fatalf("sku2 after partial = %s", got)
+	}
+	if got := ledgerCount(t, db, orderNo, 1, entryConfirm); got != 1 {
+		t.Fatalf("sku1 ledger after partial = %d", got)
+	}
+
+	if _, err := db.Exec(`UPDATE inventory_stocks SET reserved = 1 WHERE sku_id = 2 AND warehouse_id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.TccTryConfirm(ctx, req); err != nil {
+		t.Fatalf("second try: %v", err)
+	}
+	if _, err := svc.TccConfirm(ctx, req); err != nil {
+		t.Fatalf("second confirm: %v", err)
+	}
+	for _, sku := range []int64{1, 2} {
+		if got := reservationStatus(t, db, orderNo, sku); got != statusConfirmed {
+			t.Fatalf("sku%d = %s", sku, got)
+		}
+		if got := ledgerCount(t, db, orderNo, sku, entryConfirm); got != 1 {
+			t.Fatalf("sku%d ledger = %d", sku, got)
+		}
+	}
+	if _, err := svc.TccTryConfirm(ctx, req); err != nil {
+		t.Fatalf("third try: %v", err)
+	}
+	if _, err := svc.TccConfirm(ctx, req); err != nil {
+		t.Fatalf("third confirm: %v", err)
+	}
+	for _, sku := range []int64{1, 2} {
+		if got := ledgerCount(t, db, orderNo, sku, entryConfirm); got != 1 {
+			t.Fatalf("sku%d ledger after third = %d", sku, got)
+		}
+	}
+}

@@ -10,6 +10,8 @@ import (
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+
+	"github.com/dtm-labs/client/dtmgrpc"
 )
 
 func settlementReplayService(t *testing.T) (*Service, func(string, int64)) {
@@ -180,5 +182,48 @@ func TestReplaySettlementTaskConcurrent(t *testing.T) {
 	}
 	if ok != 1 || conflict != 1 {
 		t.Fatalf("ok=%d conflict=%d, want 1/1", ok, conflict)
+	}
+}
+
+type fakeTCCRunner struct {
+	gids []string
+}
+
+func (f *fakeTCCRunner) TCC(_ context.Context, gid string, _ func(*dtmgrpc.TccGrpc) error) error {
+	f.gids = append(f.gids, gid)
+	return nil
+}
+
+func TestSettlementWorkerUsesReplayGID(t *testing.T) {
+	db := paymentTestDB(t)
+	settlementTaskTable(t, db)
+	seedPaymentIntent(t, db, "PAY-TCC-WORKER", "ORD-TCC-WORKER", statusSucceeded, 700, 700, 0)
+	if _, err := db.Exec(`INSERT INTO payment_settlement_tasks
+		(payment_no, order_no, state, attempts, dtm_gid, version)
+		VALUES ('PAY-TCC-WORKER','ORD-TCC-WORKER',?,10,'payment-confirm:PAY-TCC-WORKER',1)`, settlementFailed); err != nil {
+		t.Fatal(err)
+	}
+	fake := &fakeTCCRunner{}
+	svc := New(db, &fakeOrderPort{order: &pb.Order{OrderNo: "ORD-TCC-WORKER", PayCent: 700, Status: "PENDING_PAYMENT"}}, "", nil)
+	svc.tcc = &tccConfig{client: fake, enabled: true}
+	replayed, err := svc.ReplaySettlementTask(context.Background(), &pb.ReplaySettlementTaskRequest{
+		PaymentNo: "PAY-TCC-WORKER", ExpectedVersion: 1, Operator: "admin:7", Reason: "retry", Ticket: "OPS-1",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantGID := "payment-confirm:PAY-TCC-WORKER:r2"
+	if replayed.GetDtmGid() != wantGID {
+		t.Fatalf("replay gid = %q, want %q", replayed.GetDtmGid(), wantGID)
+	}
+	if err := runSettlementOnce(context.Background(), db, svc, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(fake.gids) != 1 || fake.gids[0] != wantGID {
+		t.Fatalf("worker gids = %v, want [%s]", fake.gids, wantGID)
+	}
+	got, err := svc.GetSettlementTask(context.Background(), &pb.GetSettlementTaskRequest{PaymentNo: "PAY-TCC-WORKER"})
+	if err != nil || got.GetState() != settlementDone {
+		t.Fatalf("task = %+v / %v", got, err)
 	}
 }

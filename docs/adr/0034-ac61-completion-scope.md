@@ -1,8 +1,8 @@
 # ADR-0034: AC-61 completion scope
 
-- Status: proposed（Clarify；人类确认后 accepted）
+- Status: accepted（2026-12-12 human；TCC spike + UAT replay）
 - Date: 2026-12-12
-- Deciders: human（待确认）；payments/ops owners
+- Deciders: human（approved 2026-12-12）；payments/ops owners
 - Related Spec: SPEC-0002 AC-61（四段）
 - Integration owner: payment（settlement/replay）；order/aftersales（refund task）；ops（alert/runbook）
 
@@ -23,12 +23,12 @@ AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`paymen
 
 | ID | 决策 | 理由 | 残余/owner |
 |---|---|---|---|
-| D1 | **TCC settlement replay 用新 gid，不复用旧 gid**：DTM 已证明 same gid 在 succeed/failed 后拒绝 prepare；新 gid 会重跑 Try/Confirm，安全性取决于 Order/Inventory/Pricing 分支幂等。生产 replay 前必须先证明服务级幂等；证明不了则回 waiver | old gid 不可重放；new gid 技术可行但分支幂等未证 | owner payments；expiry 2026-12-31 |
+| D1 | **TCC settlement replay 用新 gid，不复用旧 gid**：DTM 已证明 same gid 在 succeed/failed 后拒绝 prepare；UAT 新 gid 两次重放成功，Order/Inventory/Pricing 分支幂等已证（TccTry/Confirm、ALLOCATED、partial-confirm） | old gid 不可重放；new gid 已由真实 DTM+UAT 证明 | owner payments；已实现 `PAY-AC61-TCC-REPLAY` |
 | D2 | **TCC batch-only replay 不进 AC-61 v1**：`batch_id` 仅证据，普通 REPLAY 拒绝 | 需重开 `refund_batches/refund_applications` 状态机，属 AC-62/69 领域 | owner order/ops；expiry 2026-12-31 |
 | D3 | **历史 `FAILED_PERMANENT` 保持 409**：迁移 0014 标记、ops 人工核对 | 空 gid 不能证明 direct；历史任务无可靠 TCC 标记 | owner payments/ops；expiry 2026-12-31 |
 | D4 | **capture-time 继续用 `order.created_at` 近似**，不新增 Payment 时间列/BFF 路由 | 不影响“不重复支付”安全；精确 capture 时间是独立 UX/数据变更 | owner payments；expiry 2026-12-31 |
 | D5 | **AC-72 用户入口/告警投递不并入 AC-61**；AC-61 只要求后端队列/re-arm/日切 | 两条是独立前端/部署工作，AC-72 已分段 | owner ops/BFF；expiry 2026-12-31 |
-| D6 | 上述 D1–D5 由 **人类书面 waiver** 覆盖；AC-61 在普通路径 B closure 后由 reviewer 写 `已验证`（waiver 记录在 AC 行/Release） | 与 AC-71:491 先例一致；不假装 TCC/capture 已实现 | human + reviewer |
+| D6 | **D2–D5 由人类书面 waiver 覆盖；D1 已实现并 UAT 验证**；AC-61 在普通路径 + TCC `payment_no` B closure 后由 reviewer 写状态 | D1 不再 waiver；TCC batch/capture/AC-72 仍残余 | human + reviewer |
 
 ## 备选（不推荐）
 
@@ -43,6 +43,11 @@ AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`paymen
 - 本 spike 只证明 DTM gid 行为，未证明真实服务分支/部分 Confirm 窗口。
 - Service-level spike（`PAY-AC61-TCC-IDEM-01`）：Order 同 payment 二次 Confirm、Inventory 二次 Try/Confirm、Pricing 二次 Try/Confirm 在**已终态**下幂等；partial-confirm window（部分 SKU CONFIRMED/部分 HELD）与真实 DTM+服务 E2E 仍未证。
 
+## 人类批准
+
+- 2026-12-12 人类选择 TCC spike → UAT；TCC UAT 新 gid 两次重放成功，批准 D1 生产 replay；D2–D5 仍 waiver。
+- 本 ADR 取代 ADR-0032 中“TCC 任务一律 409”的 scope-out，仅限 **new-gid replay**；old/legacy 仍 409。
+
 ## 不变量
 
 - 不做自动 TCC replay；不自动重试/退款。
@@ -53,8 +58,8 @@ AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`paymen
 ## 验证
 
 - Clarify：人类确认 D1–D6，记录 approved_by/date。
-- 若进入 B closure：普通路径 E2E、负例、日切、review 后端、 waiver 文本；reviewer 写 AC-61 状态。
-- 若选 TCC spike：另立 change，先红测试，本 ADR 不批准生产 TCC replay。
+- 若进入 B closure：普通路径 E2E、负例、日切、review 后端、 TCC new-gid replay、waiver 文本；reviewer 写 AC-61 状态。
+- TCC replay 已由 `PAY-AC61-TCC-REPLAY` 实现；本 ADR 的 D1 不再是“不批准生产 replay”。
 
 ## 后果
 

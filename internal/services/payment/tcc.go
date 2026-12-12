@@ -16,8 +16,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+type tccRunner interface {
+	TCC(ctx context.Context, gid string, fn func(*dtmgrpc.TccGrpc) error) error
+}
+
 type tccConfig struct {
-	client       *dtm.Client
+	client       tccRunner
 	orderURL     string
 	inventoryURL string
 	pricingURL   string

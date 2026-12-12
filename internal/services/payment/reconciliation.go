@@ -37,6 +37,7 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 	cst := day.In(paymentReconciliationTZ)
 	runAt := time.Date(cst.Year(), cst.Month(), cst.Day(), paymentReconciliationHour, paymentReconciliationMinute, 0, 0, paymentReconciliationTZ)
 	date := runAt.Format("2006-01-02")
+	captureCutoff := runAt.Add(-30 * time.Minute)
 
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -62,6 +63,7 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 		equation string
 		diffSQL  string
 		countSQL string
+		args     []any
 	}{
 		{
 			// ② order level: Σ refunded <= Σ captured. Non-effective captures
@@ -88,13 +90,42 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 				HAVING SUM(GREATEST(refunded_cent - captured_cent, 0)) > 0`,
 			countSQL: `SELECT COUNT(*) FROM payment_intents`,
 		},
+		{
+			// ③ Non-effective captures still PENDING after 30m are an
+			// unfinished refund backlog (expected 0 per order).
+			equation: "3_non_effective_capture_backlog",
+			diffSQL: `SELECT order_no, 0, COUNT(*) FROM payment_duplicate_captures
+				WHERE state = 'PENDING' AND created_at < ? GROUP BY order_no`,
+			countSQL: `SELECT COUNT(*) FROM payment_duplicate_captures
+				WHERE state = 'PENDING' AND created_at < ?`,
+			args: []any{captureCutoff},
+		},
+		{
+			// ⑤ A captured intent whose settlement task is still PENDING or
+			// PROCESSING after 30m is the "captured but not PAID" window.
+			equation: "5_captured_unsettled",
+			diffSQL: `SELECT order_no, 0, COUNT(*) FROM payment_settlement_tasks
+				WHERE state IN (?, ?) AND created_at < ? GROUP BY order_no`,
+			countSQL: `SELECT COUNT(*) FROM payment_settlement_tasks
+				WHERE state IN (?, ?) AND created_at < ?`,
+			args: []any{settlementPending, settlementProcessing, captureCutoff},
+		},
+		{
+			// ④ A permanently failed settlement task is a capture that never
+			// settled; it must be visible in the daily diff.
+			equation: "4_settlement_failed_permanent",
+			diffSQL: `SELECT order_no, 0, COUNT(*) FROM payment_settlement_tasks
+				WHERE state = 'FAILED_PERMANENT' GROUP BY order_no`,
+			countSQL: `SELECT COUNT(*) FROM payment_settlement_tasks
+				WHERE state = 'FAILED_PERMANENT'`,
+		},
 	} {
 		var scanned int64
-		if err := tx.QueryRowContext(ctx, q.countSQL).Scan(&scanned); err != nil {
+		if err := tx.QueryRowContext(ctx, q.countSQL, q.args...).Scan(&scanned); err != nil {
 			return 0, 0, err
 		}
 		checkedTotal += scanned
-		found, err := collectPaymentReconciliationDiffs(ctx, tx, q.equation, q.diffSQL)
+		found, err := collectPaymentReconciliationDiffs(ctx, tx, q.equation, q.diffSQL, q.args...)
 		if err != nil {
 			return 0, 0, err
 		}
@@ -118,7 +149,8 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 	return checkedTotal, int64(len(all)), nil
 }
 
-var paymentReconciliationEquations = []string{"2_order_refund_le_captured", "2_intent_over_refund"}
+var paymentReconciliationEquations = []string{"2_order_refund_le_captured", "2_intent_over_refund",
+	"3_non_effective_capture_backlog", "4_settlement_failed_permanent", "5_captured_unsettled"}
 
 func setPaymentReconciliationDiffMetrics(diffs []paymentReconciliationDiff) {
 	counts := make(map[string]int, len(paymentReconciliationEquations))

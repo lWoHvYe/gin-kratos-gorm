@@ -1426,3 +1426,23 @@ grpcurl ... .../ResolveLegacyResolution \
 | `mall_consumer_messages_total{subject="shop.refund.execute.v1",result="dlq"}` | >0 | payment |
 | `mall_refund_review_backlog` | >0 for 15m | order/ops |
 | stuck manual queue | `refund_review_commands` EXPIRED/UNKNOWN or TCC MANUAL_HOLD | ops |
+
+## Payment settlement reconciliation alerts (AC-61)
+
+Owner: payments/operations. These alerts are read-only signals; they never
+retry, settle or refund automatically.
+
+- `MallPaymentCapturedUnsettled` (`mall_payment_captured_unsettled > 0`, 5m):
+  a captured payment has a settlement task in `PENDING`/`PROCESSING` for more
+  than 30 minutes. Check `docs/ops.md` settlement runbook and the task lease;
+  do not mark the order paid manually.
+- `MallPaymentSettlementFailed` (`mall_payment_settlement_failed > 0`, 5m):
+  a settlement task is `FAILED_PERMANENT`. **No settlement replay entry is
+  delivered in this batch**; AC-61's `payment_no` manual replay remains open
+  (owner payments/ops, follow-up). Do not reset the task manually without an
+  approved runbook.
+- `MallReconciliationDiffs` includes the daily equations
+  `3_non_effective_capture_backlog`, `4_settlement_failed_permanent`,
+  `5_captured_unsettled` (payment) and `5_review_required_backlog`,
+  `6_unfinished_refund_application` (order). A non-zero diff is a read-only
+  finding; do not repair data in place.

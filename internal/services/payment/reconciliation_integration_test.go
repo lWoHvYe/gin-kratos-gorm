@@ -39,7 +39,8 @@ func reconciliationTestDB(t *testing.T) *sql.DB {
 			t.Fatalf("apply payment 0010 migration: %v", err)
 		}
 	}
-	for _, table := range []string{"payment_reconciliation_diffs", "payment_reconciliation_runs"} {
+	for _, table := range []string{"payment_reconciliation_diffs", "payment_reconciliation_runs",
+		"payment_duplicate_captures", "payment_settlement_tasks"} {
 		if _, err := db.Exec("DELETE FROM " + table); err != nil {
 			t.Fatal(err)
 		}
@@ -292,5 +293,48 @@ func TestPaymentReconciliationWindowOpen(t *testing.T) {
 	}
 	if !paymentReconciliationWindowOpen(day(23, 59)) {
 		t.Fatal("23:59 must be inside the window")
+	}
+}
+
+// AC-61: the daily payment reconciliation exposes non-effective captures and
+// permanently failed settlement tasks.
+func TestReconcileDayPaymentBacklogs(t *testing.T) {
+	db := reconciliationTestDB(t)
+	ctx := context.Background()
+	runAt := time.Date(2026, 12, 5, 0, 10, 0, 0, paymentReconciliationTZ)
+	runDate := runAt.Format("2006-01-02")
+	old := runAt.Add(-31 * time.Minute)
+	_, _ = db.Exec(`DELETE FROM payment_duplicate_captures`)
+	_, _ = db.Exec(`DELETE FROM payment_settlement_tasks`)
+
+	if _, err := db.Exec(`INSERT INTO payment_duplicate_captures
+		(payment_no, order_no, amount_cent, refund_id, state, created_at)
+		VALUES ('PAY-DUP', 'ORD-RECON-DUP', 100, 'RF-DUP', 'PENDING', ?)`, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO payment_settlement_tasks
+		(payment_no, order_no, state, created_at) VALUES ('PAY-FAILED', 'ORD-RECON-FAILED', 'FAILED_PERMANENT', ?)`, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO payment_settlement_tasks
+		(payment_no, order_no, state, created_at) VALUES ('PAY-UNSETTLED', 'ORD-RECON-UNSETTLED', 'PENDING', ?)`, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := ReconcileDay(ctx, db, runAt); err != nil {
+		t.Fatal(err)
+	}
+	diffs := paymentReconDiffs(t, db, runDate)
+	want := map[string]string{
+		"3_non_effective_capture_backlog": "ORD-RECON-DUP",
+		"4_settlement_failed_permanent":   "ORD-RECON-FAILED",
+		"5_captured_unsettled":            "ORD-RECON-UNSETTLED",
+	}
+	for _, d := range diffs {
+		if orderNo, ok := want[d.Equation]; ok && d.OrderNo == orderNo && d.Expected == 0 && d.Actual == 1 {
+			delete(want, d.Equation)
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing diffs: %+v in %+v", want, diffs)
 	}
 }

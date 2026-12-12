@@ -104,6 +104,27 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 			countSQL: `SELECT COUNT(DISTINCT order_no) FROM order_fulfillment_groups`,
 		},
 		{
+			// ⑤ REVIEW_REQUIRED items older than 24h are a manual backlog; the
+			// diff is a count per order (expected 0).
+			equation: "5_review_required_backlog",
+			diffSQL: `SELECT order_no, 0, COUNT(*) FROM order_refund_admissions
+				WHERE result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE' AND updated_at < ?
+				GROUP BY order_no`,
+			countSQL: `SELECT COUNT(*) FROM order_refund_admissions
+				WHERE result = 'REVIEW_REQUIRED' AND state = 'PENDING_REMOTE' AND updated_at < ?`,
+			args: []any{cutoff},
+		},
+		{
+			// ⑥ Refund applications still PENDING after 24h are an unfinished
+			// refund-task backlog; the diff is a count per order (expected 0).
+			equation: "6_unfinished_refund_application",
+			diffSQL: `SELECT order_no, 0, COUNT(*) FROM refund_applications
+				WHERE state = 'PENDING' AND updated_at < ? GROUP BY order_no`,
+			countSQL: `SELECT COUNT(*) FROM refund_applications
+				WHERE state = 'PENDING' AND updated_at < ?`,
+			args: []any{cutoff},
+		},
+		{
 			// ④ RESOLVED_REFUND shortage cases older than 24h must have an
 			// after-sale projection. expected/actual are case counts.
 			equation: "4_shortage_after_sale",
@@ -147,7 +168,8 @@ func ReconcileDay(ctx context.Context, db *sql.DB, day time.Time) (checked int64
 	return checkedTotal, int64(len(all)), nil
 }
 
-var orderReconciliationEquations = []string{"1_order_pay", "1a_freight", "3_group_freight", "4_shortage_after_sale"}
+var orderReconciliationEquations = []string{"1_order_pay", "1a_freight", "3_group_freight", "4_shortage_after_sale",
+	"5_review_required_backlog", "6_unfinished_refund_application"}
 
 func setReconciliationDiffMetrics(service string, diffs []reconciliationDiff) {
 	counts := make(map[string]int, len(orderReconciliationEquations))

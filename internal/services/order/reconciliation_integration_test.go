@@ -253,3 +253,40 @@ func TestReconciliationWindowOpen(t *testing.T) {
 		t.Fatal("23:59 must be inside the window")
 	}
 }
+
+// AC-61: the daily reconciliation must expose REVIEW_REQUIRED items and
+// unfinished refund applications older than 24h.
+func TestReconcileDayReviewAndRefundBacklog(t *testing.T) {
+	db := orderTestDB(t)
+	ctx := context.Background()
+	runAt := time.Date(2026, 12, 5, 0, 10, 0, 0, reconciliationTZ)
+	runDate := runAt.Format("2006-01-02")
+	old := runAt.Add(-25 * time.Hour)
+
+	if _, err := db.Exec(`INSERT INTO order_refund_admissions
+		(refund_id, order_no, group_no, result, state, amount_cent, updated_at)
+		VALUES ('RF-REVIEW', 'ORD-RECON-REVIEW', 'G1', 'REVIEW_REQUIRED', 'PENDING_REMOTE', 100, ?)`, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO refund_applications
+		(refund_id, source, order_no, amount_cent, goods_cent, freight_cent, state, updated_at)
+		VALUES ('RF-UNFINISHED', 'aftersale', 'ORD-RECON-UNFINISHED', 100, 100, 0, 'PENDING', ?)`, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := ReconcileDay(ctx, db, runAt); err != nil {
+		t.Fatal(err)
+	}
+	diffs := reconDiffs(t, db, runDate)
+	want := map[string]string{
+		"5_review_required_backlog":       "ORD-RECON-REVIEW",
+		"6_unfinished_refund_application": "ORD-RECON-UNFINISHED",
+	}
+	for _, d := range diffs {
+		if orderNo, ok := want[d.Equation]; ok && d.OrderNo == orderNo && d.Expected == 0 && d.Actual == 1 {
+			delete(want, d.Equation)
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing diffs: %+v in %+v", want, diffs)
+	}
+}

@@ -115,6 +115,13 @@ var (
 		Help: "Captured payments unsettled for more than 30 minutes.",
 	})
 
+	// PaymentSettlementFailed is AC-61: settlement tasks in FAILED_PERMANENT,
+	// which need an alert and a manual replay path.
+	PaymentSettlementFailed = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "mall_payment_settlement_failed",
+		Help: "Settlement tasks in FAILED_PERMANENT.",
+	})
+
 	// RefundCaseBacklog/Oldest expose the unified refund case worker queue.
 	RefundCaseBacklog = prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "mall_refund_case_backlog",
@@ -359,6 +366,7 @@ func init() {
 		RefundReviewBacklog, RefundReviewOldestSeconds, RefundReviewUnclaimedOldestSeconds,
 		ReceiptDisputeOverdue,
 		PaymentCapturedUnsettled,
+		PaymentSettlementFailed,
 		RefundCommitmentReleaseRejected,
 		OrderAC27AConsumedWithoutValidPRE,
 		OrderAC27ALateShipmentReopened,

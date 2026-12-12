@@ -27,6 +27,7 @@ func TestCapturedUnsettledGauge(t *testing.T) {
 		{"PAY-OLD-PROCESSING", settlementProcessing, "31 MINUTE"},
 		{"PAY-RECENT", settlementPending, "1 MINUTE"},
 		{"PAY-DONE", settlementDone, "31 MINUTE"},
+		{"PAY-FAILED", settlementFailed, "1 MINUTE"},
 	} {
 		if _, err := db.Exec(`INSERT INTO payment_settlement_tasks
 			(payment_no, order_no, state, created_at) VALUES (?, 'ORD-SLA', ?, NOW(3) - INTERVAL `+row.age+`)`,
@@ -40,5 +41,12 @@ func TestCapturedUnsettledGauge(t *testing.T) {
 	}
 	if count != 2 {
 		t.Fatalf("captured unsettled = %d, want 2", count)
+	}
+	failed, err := refreshSettlementFailed(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if failed != 1 {
+		t.Fatalf("settlement failed = %d, want 1", failed)
 	}
 }

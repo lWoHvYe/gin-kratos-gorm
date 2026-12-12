@@ -115,3 +115,9 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: Captured payments have been unsettled for more than 30 minutes
+      - alert: MallPaymentSettlementFailed
+        expr: mall_payment_settlement_failed > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: A payment settlement task is FAILED_PERMANENT and needs manual replay

@@ -24,6 +24,9 @@ func RunCapturedUnsettledWorker(ctx context.Context, db *sql.DB, logger *slog.Lo
 		if _, err := refreshCapturedUnsettled(ctx, db); err != nil {
 			logger.Error("captured unsettled refresh", "error", err)
 		}
+		if _, err := refreshSettlementFailed(ctx, db); err != nil {
+			logger.Error("settlement failed refresh", "error", err)
+		}
 	}
 	refresh()
 	ticker := time.NewTicker(interval)
@@ -46,5 +49,15 @@ func refreshCapturedUnsettled(ctx context.Context, db *sql.DB) (int, error) {
 		return 0, err
 	}
 	metrics.PaymentCapturedUnsettled.Set(float64(count))
+	return count, nil
+}
+
+func refreshSettlementFailed(ctx context.Context, db *sql.DB) (int, error) {
+	var count int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM payment_settlement_tasks
+		WHERE state = ?`, settlementFailed).Scan(&count); err != nil {
+		return 0, err
+	}
+	metrics.PaymentSettlementFailed.Set(float64(count))
 	return count, nil
 }

@@ -6,7 +6,7 @@
 
 | 场景 | 用法 |
 |---|---|
-| 行为/契约变更 | `specify → clarify（R3 高风险/未决必做）→ plan → tasks → implement` |
+| 行为/契约变更 | `specify → clarify（R3 高风险/未决必做；decisions 写 Spec/ADR）→ plan → tasks → implement` |
 | 已有 Spec 覆盖的实现 | 现有 Spec + 代码/测试；不重新 specify |
 | bugfix | 已批 Spec 覆盖且无契约主题 → 实现；否则契约变更 |
 | 探索/评估 | spike/assessment；不进入 implement |
@@ -22,7 +22,7 @@
 
 - 主体：`specs/<id>/spec.md`；feature-level plan/tasks 在 `specs/<id>/`，change-level plan/tasks 在 `docs/implementation/<change_id>/`；一套 canonical，不双写。
 - `plan` 是交付合同（`outcome/done_when/scope/verification`），不是设计文档；R2 一页即可。R3 高风险必须有 `tasks`（AC→check/依赖/红 seam/负例/退出条件）；R2 可无 tasks。
-- `tasks` 每条带 ADR/AC 引用；Clarify decisions 写 plan/ADR；行为变更测试不是 optional；核心 seam 先红后绿，unit/precheck-only 不能代替 E2E outcome。
+- `tasks` 每条带 ADR/AC 引用；Clarify decisions 写 Spec/ADR（无 ADR 时 Spec 的 Clarify 记录）；行为变更测试不是 optional；核心 seam 先红后绿，unit/precheck-only 不能代替 E2E outcome。
 - `/speckit-plan` 默认不生成 Phase 0/1；`/speckit-implement` 不做 ignore/目录整理/无关重构。
 - `analyze` 只作 lint；`converge` 可选；`implement` 按阶段中止。
 - A-B 交接、B 输入包/审查顺序见 [`ai-coding-handoff.md`](ai-coding-handoff.md)；规范以 `AGENTS.md`/`review-task.md` 为准。

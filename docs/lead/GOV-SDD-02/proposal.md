@@ -18,10 +18,10 @@
 
 ## 指标（可观测）
 
-1. R3 高风险 change 的 plan 有 `decisions/open_questions` 且无未决项进入契约 B：目标 100%。
+1. R3 高风险 change 的 **Spec/ADR** 有 `clarify_decisions`，且无未决项进入契约 B；clarify 由人类确认：目标 100%。
 2. 核心 seam 红测试在首个生产代码 commit 前存在：至少 1 条；作者自检 + B 复跑。
 3. 代码 B 的 AC→task→check 映射完整，真实 seam E2E 连续两次/负例/race：目标 100%。
-4. 不增加 R2 负担：R2 仍一页 plan，Clarify 仅在未决时使用。
+4. 不增加 R2 负担：R2 不强制 Clarify；只有升级 R3 或出现未决时才使用。
 
 ## 停止条件
 

@@ -87,7 +87,7 @@ SQL，缺少 CAS、审计与并发保护。因此需要一条受控、可审计�
 ## 假设与不确定性
 
 - **已 scope-out**：TCC `payment-confirm:<payment_no>` 的 replay 安全性不在本批；TCC 任务与迁移标记的 `legacy-unknown` 历史失败任务被 409 拒绝，另立 change。
-  **2026-12-12 ADR-0034 supersedes this for TCC new-gid replay**：`PAY-AC61-TCC-REPLAY` 用新 gid 重放；old/`legacy-unknown` 仍 409。
+  **2026-12-12 ADR-0034 supersedes this for TCC new-gid replay**：`PAY-AC61-TCC-REPLAY` 用新 gid 重放；old gid 不复用，`legacy-unknown` 仍 409。
 - **假设**：Payment gRPC 只在内网/服务网格内可达；Payment 不实现角色认证，Admin BFF 是唯一入口。
 - **假设**：worker 默认关闭；operator 必须先开启 worker，否则 replay 只复位不执行。
 - **假设**：Admin GET 读接口只读、无写；operator 用它取得 `expected_version`；无 UI 时用 curl/runbook。

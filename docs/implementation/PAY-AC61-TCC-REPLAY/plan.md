@@ -8,7 +8,10 @@
 | Spec | SPEC-0002 AC-61 `payment_no` TCC 分支 |
 | ADR | ADR-0034（TCC new-gid replay；UAT spike） |
 | base | `7a050b1` |
-| outcome | TCC `FAILED_PERMANENT` settlement task 可人工 replay：生成新 gid、worker 用 task gid 调 TCC；旧 gid/legacy 409；不自动重试/不重复副作用 |
+| outcome | TCC `FAILED_PERMANENT` settlement task 可人工 replay：生成新 gid、worker 用 task gid 调 TCC；旧 gid 不复用、legacy/unknown 409；不自动重试/不重复副作用 |
+| baseline_impact | AC-61/AC-43/AC-47；不改变 direct replay；TCC 新 gid 只重跑分支，不自动退款 |
+| stop_conditions | DTM old gid 行为变化；分支幂等失败；Order/Inventory/Pricing 任一不幂等；AC-61 残余未定的 TCC batch/capture |
+| AC→check | AC-61→ReplaySettlementTask/worker/UAT；AC-45→Order ALLOCATED Try/Confirm；AC-43→worker DONE |
 
 ## done_when
 

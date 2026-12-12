@@ -1447,8 +1447,8 @@ retry, settle or refund automatically.
   `expected_version/reason/ticket` (operator is derived from the Admin session).
   Only `FAILED_PERMANENT` is accepted; replay resets to `PENDING` and the worker
   must be enabled. TCC-owned tasks (`payment-confirm:*`) are replayed with a
-  **new gid** (`:r<version+1>`); old/`legacy-unknown` tasks (migration 0014) are
-  rejected and escalate to ops.
+  **new gid** (`:r<version+1>`); old gids are **not reused** (`:rN` is generated);
+  `legacy-unknown`/unknown gids are rejected and escalate to ops.
   **Warning**: `created_at` is not reset, so replaying an old inventory-failed
   task can immediately hit D-11 and cancel the order / queue an existing
   correction refund; inspect the order and age first. Do not reset the task
@@ -1463,7 +1463,7 @@ retry, settle or refund automatically.
 
 | Key / condition | Entry | Current scope |
 |---|---|---|
-| `payment_no`, settlement `FAILED_PERMANENT` | `GET/POST /api/admin/v1/payments/settlement-tasks/{payment_no}[/replay]` | Direct tasks (empty gid) and TCC (`payment-confirm:*`, new gid) replay; pre-rollout `legacy-unknown` 409/ops review; no auto retry |
+| `payment_no`, settlement `FAILED_PERMANENT` | `GET/POST /api/admin/v1/payments/settlement-tasks/{payment_no}[/replay]` | Direct tasks (empty gid) and TCC (`payment-confirm:*`, new gid) replay; old gid not reused (`:rN`); pre-rollout `legacy-unknown` 409/ops review; no auto retry |
 | `refund_id` / `after_sale_no`, automatic refund task permanently failed | `refund-ops request --action REPLAY` (authorized/audited; ordinary task only) | `amount_state=RELEASED` + `REFUNDING` + `effective_amount_cent == amount_cent` only; no existing successful refund; human abandon `FAILED_PERMANENT` is rejected; TCC/batch-only and orchestrator-on are 409 |
 | permit admission conflict / reservation release failure | `refund-ops request --action RELEASE` (only the AC-62/D-24 approved path) | Existing RefundOpsService; do not re-arm automatically |
 | `REVIEW_REQUIRED` | `refund-ops queue` / `claim` / `request --action REARM|ABANDON`; alerts from AC-72 backend | User-visible entry is `REVIEW-REQUIRED-ENTRY-01`; delivery/on-call is `REVIEW-REQUIRED-ALERTS-01` |

@@ -19,11 +19,11 @@ AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`paymen
 
 这些不是测试补口；是 AC-61 的完成范围选择。按 GOV-SDD-02，先 Clarify，再决定是否进入契约 B/实现。
 
-## 提议决策（推荐）
+## 决策
 
 | ID | 决策 | 理由 | 残余/owner |
 |---|---|---|---|
-| D1 | **TCC settlement replay 用新 gid，不复用旧 gid**：DTM 已证明 same gid 在 succeed/failed 后拒绝 prepare；UAT 新 gid 两次重放成功，Order/Inventory/Pricing 分支幂等已证（TccTry/Confirm、ALLOCATED、partial-confirm） | old gid 不可重放；new gid 已由真实 DTM+UAT 证明 | owner payments；已实现 `PAY-AC61-TCC-REPLAY` |
+| D1 | **TCC settlement replay 用新 gid，不复用旧 gid**：DTM 已证明 same gid 在 succeed/failed 后拒绝 prepare；UAT 新 gid 两次重放成功，Order/Inventory/Pricing 分支幂等已证（TccTry/Confirm、ALLOCATED、partial-confirm） | old gid 不复用；new gid 已由真实 DTM+UAT 证明 | owner payments；已实现 `PAY-AC61-TCC-REPLAY` |
 | D2 | **TCC batch-only replay 不进 AC-61 v1**：`batch_id` 仅证据，普通 REPLAY 拒绝 | 需重开 `refund_batches/refund_applications` 状态机，属 AC-62/69 领域 | owner order/ops；expiry 2026-12-31 |
 | D3 | **历史 `FAILED_PERMANENT` 保持 409**：迁移 0014 标记、ops 人工核对 | 空 gid 不能证明 direct；历史任务无可靠 TCC 标记 | owner payments/ops；expiry 2026-12-31 |
 | D4 | **capture-time 继续用 `order.created_at` 近似**，不新增 Payment 时间列/BFF 路由 | 不影响“不重复支付”安全；精确 capture 时间是独立 UX/数据变更 | owner payments；expiry 2026-12-31 |
@@ -40,8 +40,8 @@ AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`paymen
 
 - 同一 gid：成功后 `current status 'succeed', cannot prepare`；abort 后 `current status 'failed', cannot prepare` → **旧 gid 不能重放**。
 - 新 gid：Try/Confirm 会再次执行；因此 replay 安全 = 分支幂等（Order `TccTryMarkPaid/TccConfirmMarkPaid`、Inventory `TccTryConfirm/TccConfirm`、Pricing）。
-- 本 spike 只证明 DTM gid 行为，未证明真实服务分支/部分 Confirm 窗口。
-- Service-level spike（`PAY-AC61-TCC-IDEM-01`）：Order 同 payment 二次 Confirm、Inventory 二次 Try/Confirm、Pricing 二次 Try/Confirm 在**已终态**下幂等；partial-confirm window（部分 SKU CONFIRMED/部分 HELD）与真实 DTM+服务 E2E 仍未证。
+- DTM gid 行为已证明；真实服务分支/partial-confirm 由 `PAY-AC61-TCC-IDEM-01`/UAT 补证。
+- Service-level spike（`PAY-AC61-TCC-IDEM-01`）：Order 同 payment 二次 Confirm、Inventory 二次 Try/Confirm、Pricing 二次 Try/Confirm 在**已终态**下幂等；partial-confirm window 已由 `TestTccConfirmPartialWindowReplayConverges` 覆盖；真实 DTM+三服务 E2E 见 UAT 记录。
 
 ## 人类批准
 
@@ -53,7 +53,7 @@ AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`paymen
 - 不做自动 TCC replay；不自动重试/退款。
 - 普通 `payment_no`/ordinary refund task replay 仍走现有 CAS/authorization/审计。
 - AC-61 waiver 不改变 AC-62/69/71 的既有语义。
-- Release record 必须列 D1–D5 与 owner/expiry；不得声称 TCC/capture 已实现。
+- Release record 必须列 D2–D5 与 owner/expiry；D1 已实现，capture-time 仍未实现。
 
 ## 验证
 
@@ -65,4 +65,4 @@ AC-61 的四段中，普通路径已有证据：30m gauge/alert/文案、`paymen
 
 - 正面：AC-61 可在普通路径真实可用的前提下收口；不拿 DTM 资金风险换“全绿”。
 - 负面：TCC/batch/historical/capture 仍是已知残余，需 ops 手动与后续 change。
-- 回滚：拒绝 waiver 则 AC-61 保持 `有引用`；D1–D5 不产生代码/迁移。
+- 回滚：拒绝 waiver 则 AC-61 保持 `有引用`；D1 的代码可单独回退，D2–D5 无代码/迁移。

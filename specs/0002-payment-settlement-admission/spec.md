@@ -1131,7 +1131,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 
 ### 15.2 基线 AC（SPEC-0001）
 
-> 以下 AC 属于 **SPEC-0001 v1.6（historical reference）**。SPEC-0001 §17 是历史验收表（全部 historical），不再作为当前 evidence；本子表只记录本次变更受影响的 12 个 baseline AC 的当前回归影响，不修改 SPEC-0001 正文。AC-22/28/29/30/35/37 为 **DEFERRED/未验证**；明细见 §15.3。
+> 以下 AC 属于 **SPEC-0001 v1.6（historical reference）**。SPEC-0001 §17 是历史验收表（全部 historical），不再作为当前 evidence；本子表只记录本次变更受影响的 12 个 baseline AC 的当前回归影响，不修改 SPEC-0001 正文。AC-22/35/37 为 **DEFERRED/未验证**；AC-28/29 为 **已验证**，AC-30 为 **有引用**（明细见本表；`E2E-BASELINE-01` 已把 AC-28/29/30 移出 §15.3 延期清单）。
 
 | AC 编号 | 状态 (未验证/有引用/已验证/historical) | 检查类型 (测试/契约检查/可观测指标/oracle) | 检查引用（test/contract/metric/oracle） | 审查者 |
 |---|---|---|---|---|
@@ -1142,22 +1142,19 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | AC-31 | 有引用 | 测试 | `internal/services/aftersales/settlement_integration_test.go:1101` TestAC31FreightHoldTimeout（MySQL 8.4.13 @ 9322e75） | reviewer-r04（R0.3-R2） |
 | AC-32 | 有引用 | 测试 | `internal/services/aftersales/settlement_integration_test.go:1102` TestAC32FreightHoldTimeoutDefaultsToMerchant（MySQL 8.4.13 @ 9322e75） | reviewer-r04（R0.3-R2） |
 | AC-22 | 未验证 | 测试 | -（DEFERRED；见 §15.3 延期清单，expiry 2026-12-15） | reviewer-syntax（本次补行；未验收） |
-| AC-28 | 未验证 | 测试 | -（DEFERRED；见 §15.3 延期清单，expiry 2026-12-15） | reviewer-syntax（本次补行；未验收） |
-| AC-29 | 未验证 | 测试 | -（DEFERRED；见 §15.3 延期清单，expiry 2026-12-15） | reviewer-syntax（本次补行；未验收） |
-| AC-30 | 未验证 | 测试 | -（DEFERRED；见 §15.3 延期清单，expiry 2026-12-15） | reviewer-syntax（本次补行；未验收） |
+| AC-28 | 已验证 | 测试 | `internal/services/pricing/service.go:224` `GetQuote` 调 `deriveGroupCounts`（`:228`），从已加载的 `quote_groups` 派生 `package_count=len(groups)`、`warehouse_count=distinct(warehouse_id)`；`CreateQuote` 仍按组设置（`quotes` 表无计数列，`loadQuote` 不写计数）。check refs：`internal/services/pricing/quote_groups_test.go:202` `TestAC28QuoteExposesPackageCount`（2/2）；`frontend/e2e/checkout-split.spec.ts:15`（`/checkout` 预览 `本单将分 2 个包裹、来自 2 个仓` → 下单 → 订单详情 `本单共 2 个包裹、来自 2 个仓`；`GET /orders/{no}` 断言 `package_count=2/warehouse_count=2`）。独立复跑 2026-12-12（UAT `mall-uat`，pricing 镜像重启后）：`go test -count=1 ./internal/services/pricing/...` PASS；`pnpm exec playwright ... e2e/checkout-split.spec.ts` 1 passed。**未覆盖/说明**：单元测试直接调 `deriveGroupCounts`，未经 `GetQuote` 的 DB 读取（端到端由 e2e 覆盖）；e2e 未接入 CI（D3）；历史 0/0 订单未回填（forward-only，未做数据修复）。 | reviewer-e2e-baseline-01（2026-12-12 独立复跑） |
+| AC-29 | 已验证 | 测试 | `frontend/e2e/warehouse-split.spec.ts:93-99`（拆量订单先由后台 POST `/shipments` 给 G2 补 `carrier/tracking_no` 再 `ship`；订单详情分别断言 `仓库 1`、`仓库 2`、真实 `tracking_no`、组状态 `SHIPPED` 与 `ALLOCATED`）；`:103` 的 `SPLIT_RECEIVE=0` 仅跳过确认收货（UAT gateway 仍调 legacy `ConfirmReceipt`；确认收货不属于 AC-29 “已发 1 组”的显示范围）。独立复跑 2026-12-12：`SPLIT_RECEIVE=0 ... e2e/warehouse-split.spec.ts` 1 passed。**未覆盖**：e2e 未接入 CI（D3）；组间关联以页面全局文本断言（未逐行 scoped）；确认收货路径待 gateway 刷新。 | reviewer-e2e-baseline-01（2026-12-12 独立复跑） |
+| AC-30 | 有引用 | 测试 | `frontend/e2e/shortage.spec.ts:10`（NOTIFIED 订单：`缺货处理`/`待选择`/`预计补货`/`前选择`/`等待补货` → 点 `退款` → `已选退款`）；`internal/services/order/settlement_integration_test.go:884` `TestGroupShortageChoiceAndDefaultRefund`（48h 到期默认 `RESOLVED_REFUND`、`reason_code=SHORTAGE_DEFAULT`、`refund_after_sale_no/refund_state=REFUNDED/refunded_at` 可见；warehouse 不重分配）。独立复跑 2026-12-12：integration 1/1 PASS；UAT（新 seed NOTIFIED 订单）`e2e/shortage.spec.ts` 1 passed。**未覆盖**：48h 默认退款后的 C 端可见性未做浏览器断言（由 integration test 的 `GetShortageCase` + `orders/[orderNo].vue` 的 `refund_state` 渲染组合覆盖）；e2e 依赖外部 seed 订单、未接入 CI（D3）。 | reviewer-e2e-baseline-01（2026-12-12 独立复跑） |
 | AC-35 | 未验证 | 测试 | -（DEFERRED；见 §15.3 延期清单，expiry 2026-12-15） | reviewer-syntax（本次补行；未验收） |
 | AC-37 | 未验证 | 测试 | -（DEFERRED；见 §15.3 延期清单，expiry 2026-12-15） | reviewer-syntax（本次补行；未验收） |
 
 ### 15.3 延期清单（owner / expiry / reason）
 
-> 历史从 `docs/collab/ac-coverage.tsv` 全量迁入 32 行 `DEFERRED`（C-4 归档 tsv 后不丢失；该文件已归档，本表为 current authority）。`AC-22/28/29/30/35/37` 属 **SPEC-0001**，已在 §15.2 补当前值行，SPEC-0001 §17 仅为历史表；12 个 baseline AC 的当前值以本 Spec §15.2 为准。`REVIEW-AUDIT-01` 为本 Spec D-32 的 DEFERRED 工作项（历史 tsv 未单列，此处补齐）。到期前须由 owner 交付或交人类重新裁决；附录 A v3.0 已定义延期清单格式与到期规则；本表是迁移清单。
+> 历史从 `docs/collab/ac-coverage.tsv` 全量迁入 32 行 `DEFERRED`（C-4 归档 tsv 后不丢失；该文件已归档，本表为 current authority）。`AC-22/35/37` 属 **SPEC-0001**，已在 §15.2 补当前值行，SPEC-0001 §17 仅为历史表；12 个 baseline AC 的当前值以本 Spec §15.2 为准。`AC-28/29/30` 已由 `E2E-BASELINE-01` 移出本延期清单（AC-28/29 已验证、AC-30 有引用；见 §15.2）。`REVIEW-AUDIT-01` 为本 Spec D-32 的 DEFERRED 工作项（历史 tsv 未单列，此处补齐）。到期前须由 owner 交付或交人类重新裁决；附录 A v3.0 已定义延期清单格式与到期规则；本表是迁移清单。
 
 | AC | owner | expiry | reason |
 |---|---|---|---|
 | AC-22（SPEC-0001） | Developer | 2026-12-15 | 3 个工作日 SLA 告警 worker 与页面提示未实现 |
-| AC-28（SPEC-0001） | Developer | 2026-12-15 | Playwright 结算页包裹数断言未接入 CI |
-| AC-29（SPEC-0001） | Developer | 2026-12-15 | Playwright 订单详情组级物流断言未接入 CI |
-| AC-30（SPEC-0001） | Developer | 2026-12-15 | C 端缺货二选一按钮/进度页面未接 BFF |
 | AC-35（SPEC-0001） | Developer | 2026-12-15 | 同刻申诉与到期 job 的真实竞态 Playwright/并发用例未跑 |
 | AC-37（SPEC-0001） | Developer | 2026-12-15 | AUTO_T7 页面文案未做浏览器断言 |
 | AC-39 | Developer | 2026-12-31 | T5.3 fault injection: channel exception and amount != pay_cent refund (was orphan) |

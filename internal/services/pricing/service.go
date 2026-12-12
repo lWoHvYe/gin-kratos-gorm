@@ -218,7 +218,16 @@ func (s *Service) GetQuote(ctx context.Context, req *pb.GetQuoteRequest) (*pb.Qu
 	}
 	q.Lines = lines
 	q.Groups = groups
+	// AC-28: the stored quote row does not carry the derived package/warehouse
+	// counts, so recompute them from the persisted groups. Without this the
+	// checkout preview shows N/N while the placed order stores 0/0.
+	q.deriveGroupCounts()
 	return q.toProto(), nil
+}
+
+func (q *quote) deriveGroupCounts() {
+	q.PackageCount = int32(len(q.Groups))
+	q.WarehouseCount = warehouseCount(q.Groups)
 }
 
 // LockCoupon locks the coupon attached to the quote. It is idempotent: calling

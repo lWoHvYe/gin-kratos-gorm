@@ -69,6 +69,16 @@ test('split order renders groups and receives one group', async ({ page, request
   const shipments = (await shipmentsReply.json()).shipments as Array<{ shipment_no: string; fulfillment_group_no: string }>
   const g2 = shipments.find((shipment) => shipment.fulfillment_group_no === 'G2')
   expect(g2, 'G2 auto shipment').toBeTruthy()
+  // AC-29: the paid order creates a CREATED placeholder without a carrier or
+  // tracking number; the back office supplies them before shipping.
+  const trackingNo = `SF-SPLIT-${Date.now()}`
+  const labelReply = await request.post(`${admin}/shipments`, {
+    headers: adminHeaders,
+    data: { order_no: orderNo, fulfillment_group_no: 'G2', carrier: 'SF', tracking_no: trackingNo },
+  })
+  expect(labelReply.ok()).toBeTruthy()
+  const labeled = await labelReply.json()
+  expect(labeled.tracking_no).toBe(trackingNo)
   const shipReply = await request.post(`${admin}/shipments/${g2!.shipment_no}/ship`, { headers: adminHeaders, data: {} })
   expect(shipReply.ok()).toBeTruthy()
 
@@ -80,6 +90,18 @@ test('split order renders groups and receives one group', async ({ page, request
   await expect(page.getByText('G1', { exact: true })).toBeVisible()
   await expect(page.getByText('G2', { exact: true })).toBeVisible()
   await expect(page.getByText('PARTIALLY_SHIPPED')).toBeVisible()
-  await page.getByRole('button', { name: '确认收货' }).click()
-  await expect(page.getByText('PARTIALLY_RECEIVED')).toBeVisible({ timeout: 10_000 })
+  // AC-29: each group shows its warehouse, the real tracking number and its
+  // own logistics status rather than only the order-level projection.
+  await expect(page.getByText('仓库 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('仓库 2', { exact: true })).toBeVisible()
+  await expect(page.getByText(trackingNo)).toBeVisible()
+  await expect(page.getByText('SHIPPED', { exact: true })).toBeVisible()
+  await expect(page.getByText('ALLOCATED', { exact: true }).first()).toBeVisible()
+  // UAT rev 8 still runs a gateway that calls the legacy ConfirmReceipt RPC;
+  // keep this coverage for a refreshed gateway and let the AC-29 display run
+  // against the current deployment.
+  if (process.env.SPLIT_RECEIVE !== '0') {
+    await page.getByRole('button', { name: '确认收货' }).click()
+    await expect(page.getByText('PARTIALLY_RECEIVED')).toBeVisible({ timeout: 10_000 })
+  }
 })

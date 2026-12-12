@@ -197,9 +197,11 @@ func TestAC03SplitDoesNotChangePrice(t *testing.T) {
 }
 
 // AC-28: the quote exposes the package/warehouse counts shown before payment.
+// GetQuote reloads the quote from storage and must derive the counts from the
+// persisted groups; the stored quote row does not carry them.
 func TestAC28QuoteExposesPackageCount(t *testing.T) {
 	q := quote{
-		TotalCent: 2000, FreightCent: 0, PayCent: 2000, PackageCount: 2, WarehouseCount: 2,
+		TotalCent: 2000, FreightCent: 0, PayCent: 2000,
 		Lines: []quoteLine{
 			{LineNo: 1, SkuID: 1, PriceCent: 1000, Quantity: 1, WarehouseID: 1, GroupNo: "G1", LinePaidCent: 1000, UnitPaidCent: 1000},
 			{LineNo: 2, SkuID: 2, PriceCent: 1000, Quantity: 1, WarehouseID: 2, GroupNo: "G2", LinePaidCent: 1000, UnitPaidCent: 1000},
@@ -209,6 +211,7 @@ func TestAC28QuoteExposesPackageCount(t *testing.T) {
 			{GroupNo: "G2", WarehouseID: 2, GoodsCent: 1000, FreightShareCent: 0},
 		},
 	}
+	q.deriveGroupCounts()
 	out := q.toProto()
 	if out.GetPackageCount() != 2 || out.GetWarehouseCount() != 2 {
 		t.Fatalf("package/warehouse count = %d/%d", out.GetPackageCount(), out.GetWarehouseCount())

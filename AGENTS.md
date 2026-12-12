@@ -1,6 +1,6 @@
-# AGENTS.md v6.5.0
+# AGENTS.md v6.5.1
 
-> 2026-12-12 v6.5.0（MINOR：R3 高风险 tasks/红 seam/design FAIL 冻结；2.9/G0 dormant/70 保留）。人类 2026-12-12 指示；冲突以宪法 v7.1.0 为准。
+> 2026-12-12 v6.5.1（MINOR：Clarify/自检/Verify 映射；2.9/G0 dormant/70 保留）。人类 2026-12-12 指示；冲突以宪法 v7.1.0 为准。
 ## 0. 读取
 
 - **必读**：本文件、宪法、目标 Spec/ADR；运行命令前读 `docs/development.md` §1。
@@ -26,7 +26,7 @@
 | R0 文档/索引 | 直接改（无语义编辑=错字/纯链接/纯归档且不改权威：diff + 6a 客观项 + 人类抽查，不送 B；Spec/ADR/代码/迁移/脚本不得 R0/R1） | 0 |
 | R1 非行为引用/版本 | diff + 核对 | 1 |
 | R2 已批 Spec 的实现 | 现有 Spec + 一页 plan → 代码/测试/check refs | 1 |
-| R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2（契约/代码；code-only 可 1 代码） |
+| R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → Clarify（高风险/未决）→ 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2（契约/代码；code-only 可 1 代码） |
 | G0 原型（dormant） | 1–2 周、仅非生产；1 页 Spec/pitch + ADR-lite + demo + 一次 B + 人类 go/no-go | 1 |
 | G1 首个生产（dormant） | 补 Spec/AC/ADR + 高风险证据；契约 B + 代码 B | 2 |
 | G2 生产（dormant） | R0–R3 | 按层 |
@@ -35,7 +35,7 @@
 ### 2.1 R3
 
 1. Spec+ADR 同批；未命中附录 B 写“无 ADR + 理由”。
-2. 契约 B：AC、状态所有权、兼容/回滚、未决；已有批 Spec/ADR 且不改这些的 code-only，不重复契约 B；否则必须。人类批准 Spec+ADR（一次）。
+2. Clarify（R3 高风险/未决：decisions/open_questions 写 plan/ADR，不送 B）→ 契约 B：AC、状态所有权、兼容/回滚、未决；已有批 Spec/ADR 且不改这些的 code-only，不重复契约 B；否则必须。人类批准 Spec+ADR（一次）。
 3. plan/tasks：plan 含 `outcome/done_when/scope/verification/deadline/blockers/follow_ups`；tasks 每条 AC→check/依赖/红 seam/负例/退出条件。R3 高风险必须有 tasks，R2 一页 plan 可无；plan/tasks 不是独立 B 门。高风险另写 `baseline_impact/stop_conditions/AC→check`。
 4. 代码/测试/check refs；核心 seam 测试先写红再实现；高风险一行 evidence；代码 B 核对 outcome 是否在 diff；人类合入/Release，Release record 写 Spec/ADR。
 ### 2.2 轮次
@@ -63,7 +63,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 - 不建 evidence 文件/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 是证明不是契约，默认不提交，误提交同 change 删。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
 - 按风险层核验：R2 受影响测试+负例；R3 普通一行 E2E；R3 高风险 E2E+负例/并发/race。`make verify` ≠ 完整 CI（无 lint/集成）。
-- R3 高风险（资金/库存/权限/跨服务状态机/迁移）：A 送 B 前做最小 A-Preflight（`docs/guides/author-verification.md` §4.1 第 14–16 项：public 入口 early-return、核心不变量反向变异、授权/审批三角）；底稿 `.tmp`，不提交，不是 gate/PASS，不替代 B/不写 AC。
+- R3 高风险（资金/库存/权限/跨服务状态机/迁移）：核心 seam 红测试先于实现；A 送 B 前做 A-Preflight（`docs/guides/author-verification.md` §4.1 第 14–16 项）并跑两次/负例/race；底稿 `.tmp`，不提交，不是 gate/PASS，不替代 B/不写 AC。
 - R3 高风险：B 换不同模型（不可用=无第二模型可用；人类全量读关键 diff）+ 人类抽查关键 diff；review-task 输出记 `reviewer_model`（模型名或 `not_run`）/`human_spot_check`。
 ## 6. 提交边界
 

@@ -7,6 +7,7 @@ import (
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
 )
 
@@ -25,7 +26,7 @@ func (h *handlers) ragSearch(c *gin.Context) {
 		Query: c.Query("q"), Limit: limit,
 	})
 	if err != nil {
-		httpx.Error(c, apperr.Unavailable("search knowledge: "+err.Error(), err))
+		httpx.Error(c, bff.RemoteError(err))
 		return
 	}
 	httpx.OK(c, gin.H{"docs": reply.GetDocs()})

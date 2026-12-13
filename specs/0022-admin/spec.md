@@ -20,7 +20,7 @@
 
 - Public infra: health/metrics/readyz.
 - Admin group: JWT+admin+strict active+audit.
-- AI routes only when `aiEnabled`; payment mock not an admin route.
+- All AI routes (chat/draft, feedback, RAG, ops brief/latest/feedback) are gated by `aiEnabled`; nil AI returns 503, downstream errors map via `bff.RemoteError`; payment mock is not an admin route.
 - Replay/refund/user status/receipt dispute are privileged mutations and audited.
 
 ## 3. Invariants
@@ -34,7 +34,7 @@
 
 ## 4. APIs/errors
 
-`/api/admin/v1/**`; 401/403/404/409/422/429/500/503 via apperr. User status, settlement replay, receipt dispute, refunds, inventory replay.
+`/api/admin/v1/**`; 400/401/403/404/409/422/429/500/503 via apperr. User status, settlement replay, receipt dispute, refunds, inventory replay.
 
 ## 5. AC
 
@@ -43,10 +43,10 @@
 | A1 | all admin routes require token+admin | `admin/router_test.go` `TestAdminRoutesRequireAdminRole` | 有引用 |
 | A2 | missing Identity fails closed 503 | `TestAdminActiveCheckFailsClosedWithoutIdentity` | 有引用 |
 | A3 | operator derived from claims (receipt/replay) | receipt dispute/settlement tests | 有引用 |
-| A4 | self-disable rejected | `users.go` no direct test | 未验证（Admin/2026-12-31） |
-| A5 | audit non-GET uid/path/status | no direct test | 未验证（Admin/2026-12-31） |
-| A6 | downstream error/timeout mapping | partial handler tests | 未验证（Admin/2026-12-31） |
-| A7 | OpenAPI routes/security | `openapi_test.go` route-only; duplicates remain | 有引用（partial） |
+| A4 | self-disable rejected | `users.go` no direct test | 未验证 |
+| A5 | audit non-GET uid/path/status | no direct test | 未验证 |
+| A6 | downstream error/timeout mapping | partial handler tests | 未验证 |
+| A7 | OpenAPI routes/security | `openapi_test.go` route-only; duplicates remain | 有引用 |
 
 ## 6. Known gaps
 
@@ -55,5 +55,5 @@
 | OpenAPI `{param}` duplicates/OAS validity | Admin, 2026-12-31 |
 | Audit lacks entity/action payload | Admin/ops, 2026-12-31 |
 | No full error/timeout matrix | Admin, 2026-12-31 |
-| No self-disable/audit tests | Admin, 2026-12-31 |
+| No audit test; OpenAPI duplicates/security | Admin, 2026-12-31 |
 | Shared JWT/ADR-0001 residual | admin/architect, accepted |

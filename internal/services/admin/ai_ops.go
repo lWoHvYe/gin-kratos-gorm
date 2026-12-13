@@ -31,6 +31,10 @@ func (h *handlers) opsBrief(c *gin.Context) {
 }
 
 func (h *handlers) latestOpsBrief(c *gin.Context) {
+	if h.clients.AI == nil {
+		httpx.Error(c, apperr.Unavailable("ai assistant is not configured", nil))
+		return
+	}
 	reply, err := h.clients.AI.LatestOpsBrief(c.Request.Context(), &pb.Empty{})
 	if err != nil {
 		httpx.Error(c, bff.RemoteError(err))
@@ -46,6 +50,10 @@ type opsFeedbackBody struct {
 }
 
 func (h *handlers) opsFeedback(c *gin.Context) {
+	if h.clients.AI == nil {
+		httpx.Error(c, apperr.Unavailable("ai assistant is not configured", nil))
+		return
+	}
 	uid, err := adminUserID(c)
 	if err != nil {
 		httpx.Error(c, err)

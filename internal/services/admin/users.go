@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"strings"
+
 	"github.com/gin-gonic/gin"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -59,7 +61,8 @@ func (h *handlers) setUserStatus(c *gin.Context) {
 		httpx.Error(c, err)
 		return
 	}
-	if in.Status == "DISABLED" {
+	status := strings.ToUpper(strings.TrimSpace(in.Status))
+	if status == "DISABLED" {
 		if claims, ok := auth.FromContext(c.Request.Context()); ok && int64(claims.UserID) == id {
 			httpx.Error(c, apperr.Invalid("cannot disable the current admin account"))
 			return
@@ -70,7 +73,7 @@ func (h *handlers) setUserStatus(c *gin.Context) {
 		return
 	}
 	user, err := h.clients.Identity.SetUserStatus(c.Request.Context(), &pb.SetUserStatusRequest{
-		UserId: id, Status: in.Status,
+		UserId: id, Status: status,
 	})
 	if err != nil {
 		httpx.Error(c, bff.RemoteError(err))

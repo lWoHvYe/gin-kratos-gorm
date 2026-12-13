@@ -15,6 +15,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type fakeOrderClient struct {
@@ -74,7 +76,7 @@ func TestAdminOrderDetailRoute(t *testing.T) {
 
 func TestAdminOrderDetailRequiresAdmin(t *testing.T) {
 	manager := testManager(t)
-	engine := NewEngine(nil, manager, &Clients{}, false)
+	engine := NewEngine(nil, manager, &Clients{}, true)
 	token, _, err := manager.Generate(2, []string{"user"})
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +103,8 @@ func TestAdminRouteRequiresToken(t *testing.T) {
 
 type fakeIdentity struct {
 	pb.IdentityServiceClient
-	user *pb.User
+	user       *pb.User
+	lastStatus *pb.SetUserStatusRequest
 }
 
 func (f *fakeIdentity) GetUser(context.Context, *pb.GetUserRequest, ...grpc.CallOption) (*pb.User, error) {
@@ -110,7 +113,7 @@ func (f *fakeIdentity) GetUser(context.Context, *pb.GetUserRequest, ...grpc.Call
 
 func TestAdminRoutesRequireAdminRole(t *testing.T) {
 	manager := testManager(t)
-	engine := NewEngine(nil, manager, &Clients{}, false)
+	engine := NewEngine(nil, manager, &Clients{}, true)
 	token, _, err := manager.Generate(2, []string{"user"})
 	if err != nil {
 		t.Fatal(err)
@@ -152,5 +155,85 @@ func TestAdminActiveCheckFailsClosedWithoutIdentity(t *testing.T) {
 	engine.ServeHTTP(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503 (fail closed)", rec.Code)
+	}
+}
+
+func (f *fakeIdentity) SetUserStatus(_ context.Context, in *pb.SetUserStatusRequest, _ ...grpc.CallOption) (*pb.User, error) {
+	f.lastStatus = in
+	return &pb.User{Id: in.GetUserId(), Status: in.GetStatus()}, nil
+}
+
+func TestAdminSelfDisableNormalizesStatus(t *testing.T) {
+	manager := testManager(t)
+	id := &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}}
+	engine := NewEngine(nil, manager, &Clients{Identity: id}, false)
+	token, _, err := manager.Generate(1, []string{"admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, status := range []string{"DISABLED", " disabled", "disabled "} {
+		req := httptest.NewRequest(http.MethodPut, "/api/admin/v1/users/1/status", strings.NewReader(`{"status":"`+status+`"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("status %q = %d, want 400", status, rec.Code)
+		}
+	}
+	req := httptest.NewRequest(http.MethodPut, "/api/admin/v1/users/2/status", strings.NewReader(`{"status":" disabled "}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || id.lastStatus.GetStatus() != "DISABLED" {
+		t.Fatalf("normalized status = %d/%+v", rec.Code, id.lastStatus)
+	}
+}
+
+type fakeAdminAI struct {
+	pb.AIServiceClient
+	searchErr error
+}
+
+func (f *fakeAdminAI) SearchKnowledge(context.Context, *pb.KnowledgeSearchRequest, ...grpc.CallOption) (*pb.KnowledgeSearchReply, error) {
+	return nil, f.searchErr
+}
+
+func TestAdminAIRoutesFlagAndErrorMapping(t *testing.T) {
+	manager := testManager(t)
+	adminToken, _, err := manager.Generate(1, []string{"admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}}
+	// disabled flag: AI routes are absent
+	off := NewEngine(nil, manager, &Clients{Identity: id}, false)
+	req := httptest.NewRequest(http.MethodGet, "/api/admin/v1/ai/rag/search?q=x", nil)
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+	rec := httptest.NewRecorder()
+	off.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("AI disabled route = %d, want 404", rec.Code)
+	}
+	// enabled with nil AI: 503, not panic
+	on := NewEngine(nil, manager, &Clients{Identity: id}, true)
+	for _, path := range []string{"/api/admin/v1/ai/rag/search?q=x", "/api/admin/v1/ai/ops/latest"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("Authorization", "Bearer "+adminToken)
+		rec := httptest.NewRecorder()
+		on.ServeHTTP(rec, req)
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("%s = %d, want 503", path, rec.Code)
+		}
+	}
+	// downstream InvalidArgument must map to 400, not 503/raw text
+	rag := NewEngine(nil, manager, &Clients{Identity: id, AI: &fakeAdminAI{searchErr: status.Error(codes.InvalidArgument, "bad query")}}, true)
+	req = httptest.NewRequest(http.MethodGet, "/api/admin/v1/ai/rag/search?q=x", nil)
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+	rec = httptest.NewRecorder()
+	rag.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("rag error = %d body=%s", rec.Code, rec.Body.String())
 	}
 }

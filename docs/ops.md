@@ -563,7 +563,7 @@ make vet          # go vet ./...
 ```
 
 The Dockerfile builds a static binary (`CGO_ENABLED=0`) on
-`golang:1.27-alpine`, running as UID 10001 on `alpine:3.20` with
+`golang:1.27.5-alpine`, running as UID 10001 on `alpine:3.20` with
 `ca-certificates`, `tzdata` and `wget` for healthchecks. A missing `SERVICE`
 build argument fails the build with a clear message.
 
@@ -574,6 +574,11 @@ usually resolves to `https://goproxy.cn,direct`. Override explicitly if needed:
 ```bash
 GOPROXY=https://goproxy.cn,direct make k8s-images
 ```
+
+Base-image pulls use the **Docker Desktop proxy**, not `GOPROXY`; configure it
+as described in [`development.md`](development.md) §1.2.1. A build that fails at
+`auth.docker.io/token` or `golang:1.27.5-alpine` is a Docker proxy problem, not a
+Go module proxy problem.
 
 Module and Go-build cache mounts persist across source edits, so an incremental
 service rebuild normally reuses dependencies (module download is sub-second;

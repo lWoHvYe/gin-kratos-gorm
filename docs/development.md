@@ -59,6 +59,29 @@ GOPROXY=https://goproxy.cn,direct GOSUMDB=off \
 CI uses the same `GOPROXY` (`https://goproxy.cn,direct`) in the lint step. If
 you already have the prebuilt binary in `.tmp/bin`, no install is needed.
 
+### 1.2.1 Docker build / image pull proxy
+
+Docker does **not** inherit the host `GOPROXY` or `HTTP_PROXY`; this is separate
+from the Go proxy above.
+
+- **Docker Desktop (macOS)**: Settings → Resources → Proxies, set HTTP/HTTPS to
+  the local proxy (host side `http://127.0.0.1:7890`; containers reach it as
+  `http://host.docker.internal:7890`), then restart Docker Desktop. This is what
+  makes base-image pulls (`golang:1.27.5-alpine`, `alpine:3.20`) work.
+- **Go modules inside the build**: pass the domestic Go proxy explicitly:
+  `docker build --build-arg GOPROXY=https://goproxy.cn,direct ...`.
+  `make k8s-images` already passes `$(GOPROXY)`; do not rely on the daemon proxy
+  for Go modules.
+- **Build-container HTTP proxy only** (not base-image pull):
+  `docker build --build-arg HTTP_PROXY=http://host.docker.internal:7890
+  --build-arg HTTPS_PROXY=http://host.docker.internal:7890 ...`.
+- **k3s VM pull proxy** is separate: see
+  [`deploy/k8s/install/debian-k3s.md`](../deploy/k8s/install/debian-k3s.md)
+  §2 (`mihomo` on `127.0.0.1:7890`).
+
+If `docker build` fails at `auth.docker.io/token` or a base-image pull, fix the
+Docker Desktop proxy first; a `GOPROXY` build arg cannot fix image pulls.
+
 ### 1.3 Cache size and cleanup
 
 Caches are gitignored (`.tmp/`, `.gocache/`) and are not part of the repo:

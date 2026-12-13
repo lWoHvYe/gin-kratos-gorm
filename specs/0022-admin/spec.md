@@ -49,7 +49,7 @@
 | A6 | downstream error/timeout mapping | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping`；handler tests partial | 有引用 |
 | A7 | OpenAPI routes/security/no duplicate params | `openapi_test.go` `TestOpenAPIAdminRoutesExist`/`TestOpenAPIAdminNoDuplicateParams` | 有引用 |
 | A8 | AI routes gated by flag; nil AI 503 (incl abort) | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping` | 有引用 |
-| A9 | OpenAPI response-code drift | `openapi_test.go` `TestOpenAPIAdminSuccessCodes`; 16 routes aligned to handlers | 未验证 |
+| A9 | OpenAPI response-code drift | `openapi_test.go` `TestOpenAPIAdminSuccessCodes`; 16 routes aligned to handlers | 有引用 |
 
 ## 6. Known gaps
 

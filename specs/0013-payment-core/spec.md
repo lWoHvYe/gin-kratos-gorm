@@ -148,3 +148,16 @@
 | `SPEC-0016:55` `payment_refunds` unique includes `item_id`; migration/code use `(case_id,payment_no)` | lead/Payment, 2026-12-31 |
 | 0016 planned refs missing / amendment proposed vs code implemented | lead/Payment, 2026-12-31 |
 | P2 `payment.succeeded/failed` no consumer test | Payment, 2026-12-31 |
+
+### 10.7 State transitions（as-is）
+
+| State | Trigger | Guard | Next | Writer | Error |
+|---|---|---|---|---|---|
+| `payment_intents.status=PENDING` | channel success | signature/event unique | `SUCCEEDED` | Payment callback | duplicate event no-op |
+| `payment_intents.status=PENDING` | channel fail | signature/event unique | `FAILED` | Payment callback | duplicate event no-op |
+| `payment_intents.status=SUCCEEDED` | refund executor/legacy refund | amount ≤ captured | `PARTIALLY_REFUNDED`/`REFUNDED` | Payment | insufficient remaining |
+| `payment_intents.status=PARTIALLY_REFUNDED` | further refund | amount ≤ remaining | `PARTIALLY_REFUNDED`/`REFUNDED` | Payment | insufficient remaining |
+| `refunds` (legacy) | legacy Refund/RefundOrder/RefundBatch | flag off; idempotency | row terminal | Payment legacy | flag on fail-closed |
+| `payment_refund_executions` | ExecuteRefundCase | case/command id unique | `PENDING→SUCCEEDED/FAILED_PERMANENT`；`UNKNOWN` 只读对账 | Payment | atomic all-or-none |
+
+> `payment_intents.status` never moves back to PENDING after SUCCEEDED/FAILED; callback duplicate is idempotent, not a transition.

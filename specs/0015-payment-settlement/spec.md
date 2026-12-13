@@ -119,3 +119,16 @@
 | 0016 amendment proposed vs code implemented; planned refs missing | lead/Payment, 2026-12-31 |
 | `payment.correction_requested` vs `shop.refund.correction_requested.v1` event-name drift | Payment, 2026-12-31 |
 | P4 only points to AC-61; no TCC replay AC in 0015 | Payment, 2026-12-31 |
+
+### 10.6 State transitions（as-is）
+
+| State | Trigger | Guard | Next | Writer | Error |
+|---|---|---|---|---|---|
+| `payment_settlement_tasks.state=PENDING` | worker claim | lease/version | `PROCESSING` | Payment worker | stale lease |
+| `PROCESSING` | MarkPaid success/callback finish | task not FAILED_PERMANENT | `DONE` | Payment worker/callback | callback cannot override failed |
+| `PROCESSING` | MarkPaid retryable failure | attempts < max | `PENDING` | Payment worker | release lease |
+| `PROCESSING/PENDING` | attempts ≥ max | — | `FAILED_PERMANENT` | Payment worker | manual replay only |
+| `FAILED_PERMANENT` | Admin replay | version CAS; gid new | `PENDING` | Admin replay | stale version/state conflict |
+| `DONE` | duplicate replay/callback | — | `DONE` | none | 409/state conflict |
+
+> TCC replay never reuses old gid; `payment-confirm:<payment_no>:r<version+1>`; legacy/unknown rejected.

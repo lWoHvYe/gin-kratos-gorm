@@ -239,3 +239,20 @@ domain: order
 | O5 negative for PARTIALLY_REFUNDED/REFUNDED | Order, 2026-12-31 |
 | 0016 planned ref files missing (do not inherit) | lead/Payment, 2026-12-31 |
 | `SPEC-0016:55` payment_refunds item_id drift | lead/Payment, 2026-12-31 |
+
+### 12.8 State transitions（as-is）
+
+| State | Event/trigger | Guard | Next | Writer | Error |
+|---|---|---|---|---|---|
+| `orders.status=PENDING_PAYMENT` | MarkPaid/TCC confirm | payment idempotent, amount matches | `PAID` | Order | `DUPLICATE_PAYMENT` if another settlement |
+| `orders.status=PENDING_PAYMENT` | Cancel/expiry | no REFUNDING/FULL | `CANCELLED` | Order | `order cannot be cancelled in status ...` for PAID+ |
+| `orders.status=PAID` | first shipment | group shipped | `ALLOCATED` | Order shipment consumer | late/duplicate idempotent |
+| `orders.status=ALLOCATED` | all groups shipped | all non-cancelled groups shipped | `SHIPPED` | Order | no-op if already |
+| `orders.status=SHIPPED` | all groups received | all received | `COMPLETED` | Order | no-op if already |
+| `orders.refund_status` | `payment.refunded` | monotonic amount | `PARTIALLY_REFUNDED`/`REFUNDED` | Order refund projection | never writes `orders.status` |
+| group `status` | paid/ship/receive/cancel | AC-27A/closure predicate | `ALLOCATED/SHIPPED/RECEIVED/CANCELLED` | Order | late event must not reopen |
+| `order_shipping_permits.state` | Authorize/Block/Cancel | permit CAS | `NONE→GRANTED→CONSUMED/REVOKED` | Order | `REVOKED/CONSUMED` never grants again |
+| `order_refund_admissions.result/state` | AdmitRefund/re-arm | refund_id idempotent | `PENDING_REMOTE` / `PRE_SHIP_REVOKED` / `POST_SHIP_ALLOWED` / `REVIEW_REQUIRED` | Order | only `state=result` PRE/POST closes; REVIEW stays open |
+| `order_fulfillment_groups.refund_state` | refund projection | orthogonal to status | `NONE/REFUNDING/PARTIAL/FULL` | Order | never a lifecycle state |
+
+> `orders.status` is six-value lifecycle; `refund_status` is separate. `CANCELLED` group persisted only by whole-order cancel; AC-27A closure is read-model derived and must not write S3.

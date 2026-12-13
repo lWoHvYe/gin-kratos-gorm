@@ -62,12 +62,12 @@ Errors: `authentication is required`, `insufficient role`, `identity does not ma
 | I1 | password byte length 8–72 / bcrypt / check | `platform/auth/auth_test.go` `TestPassword` | 有引用（helper only；Identity/2026-12-31） |
 | I2 | register unique username + user role_id=2 | no service test | 未验证（Identity/2026-12-31） |
 | I3 | login ACTIVE only; same invalid error; limiter | `identity/limiter_test.go`; no login service test | 有引用（仅 limiter；Identity/2026-12-31） |
-| I4 | refresh one-time rotation/reuse/expiry; logout/refresh race no survivor | `identity/security_integration_test.go` `TestRefreshRotationAndLogoutAll`/`TestRefreshLogoutConcurrentNoSessionSurvives` | 未验证（测试未捕获旋转 token，不能证明 no survivor；Identity/2026-12-31） |
+| I4 | refresh one-time rotation/reuse/expiry; logout/refresh race no survivor | `identity/security_integration_test.go` `TestRefreshRotationAndLogoutAll`/`TestRefreshLogoutConcurrentNoSessionSurvives`（捕获并验证 rotated token） | 未验证（测试已加强；Identity/2026-12-31） |
 | I5 | logout revokes all refresh + bumps token_version; old/expired no-op; DB errors fail | `identity/security_integration_test.go` `TestLogoutOneSessionRevokesAllAndBumpsVersion`/`TestOldRefreshLogoutDoesNotKillNewSession`/`TestExpiredRefreshLogoutIsNoop` | 有引用（测试存在；logout-all/expired 未接入 CI；Identity/2026-12-31） |
 | I6 | disable revokes all/bumps version; last-admin serialized by role-row mutex | `identity/security_integration_test.go` `TestLastAdminConcurrentDisableKeepsOne` | 有引用（last-admin race test；CI 已接入；Identity/2026-12-31） |
 | I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` `TestJWTRejectsIssuerExpiryTypeAndAlg` | 有引用（manager Parse 负例；nbf/alg none 未测；本地未复跑；Identity/2026-12-31） |
-| I8 | gateway requireActive/cache 5s/strict high-risk | no dedicated test | 未验证（gateway/2026-12-31） |
-| I9 | address ownership/default/delete promote | no service test | 未验证（Identity/2026-12-31） |
+| I8 | gateway requireActive/cache 5s/strict high-risk | `gateway/core_test.go` `TestActiveCacheAndStrictBypass`/`TestGatewayActiveCheckFailsClosedWithoutIdentity` | 未验证（测试已加；gateway/2026-12-31） |
+| I9 | address ownership/default/delete promote | `identity/address_integration_test.go` `TestAddressOwnershipAndDefaultPromotion` | 未验证（测试已加；Identity/2026-12-31） |
 | I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self/version | `identity/auth_policy_test.go`/`auth_middleware_test.go`/`TestAuthMiddlewareRejectsStaleTokenVersion` | 有引用（auth policy/middleware tests；stale-version 未接入 CI；BFF self-disable 未测；Identity/2026-12-31） |
 
 ## 6. Known gaps

@@ -19,6 +19,18 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+type fakeGatewayIdentity struct {
+	pb.IdentityServiceClient
+	status  string
+	version int64
+	calls   int
+}
+
+func (f *fakeGatewayIdentity) GetUser(context.Context, *pb.GetUserRequest, ...grpc.CallOption) (*pb.User, error) {
+	f.calls++
+	return &pb.User{Id: 7, Status: f.status, TokenVersion: f.version}, nil
+}
+
 type fakeCart struct {
 	pb.CartServiceClient
 	updated *pb.UpdateItemRequest
@@ -76,7 +88,7 @@ func TestCartUpdateRewritesUserID(t *testing.T) {
 		t.Fatal(err)
 	}
 	cart := &fakeCart{}
-	engine := NewEngine(nil, manager, &Clients{Cart: cart}, Options{})
+	engine := NewEngine(nil, manager, &Clients{Cart: cart, Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 3}}, Options{})
 	req := httptest.NewRequest(http.MethodPatch, "/api/v1/cart/items", strings.NewReader(`{"user_id":999,"sku_id":1,"quantity":0,"selected":false}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -114,5 +126,65 @@ func TestEnsureStocksShadowMapsRemoteError(t *testing.T) {
 	err := h.ensureStocks(context.Background(), map[int64]int32{1: 1})
 	if !apperr.IsCode(err, apperr.CodeInvalidArgument) {
 		t.Fatalf("shadow stock error = %v, want INVALID_ARGUMENT", err)
+	}
+}
+
+func TestActiveCacheAndStrictBypass(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	manager := gatewayTestJWT(t)
+	token, _, err := manager.Generate(7, []string{"user"}, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity := &fakeGatewayIdentity{status: "ACTIVE", version: 3}
+	cart := &fakeCart{}
+	engine := NewEngine(nil, manager, &Clients{Cart: cart, Identity: identity}, Options{})
+	for i := 0; i < 2; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/cart", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("cart %d = %d", i, rec.Code)
+		}
+	}
+	if identity.calls != 1 {
+		t.Fatalf("active cache calls = %d, want 1", identity.calls)
+	}
+	identity.status = "DISABLED"
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/cart", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("non-strict cache = %d, want cached 200", rec.Code)
+	}
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/checkout/place", strings.NewReader(`{"quote_id":"Q","receiver_name":"N","receiver_phone":"P","receiver_address":"A"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec = httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("strict disabled = %d, want 401", rec.Code)
+	}
+	if identity.calls != 2 {
+		t.Fatalf("strict calls = %d, want 2", identity.calls)
+	}
+}
+
+func TestGatewayActiveCheckFailsClosedWithoutIdentity(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	manager := gatewayTestJWT(t)
+	token, _, err := manager.Generate(7, []string{"user"}, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine := NewEngine(nil, manager, &Clients{}, Options{})
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/cart", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("nil identity = %d, want 503", rec.Code)
 	}
 }

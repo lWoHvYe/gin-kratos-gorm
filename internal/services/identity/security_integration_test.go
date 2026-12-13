@@ -245,11 +245,14 @@ func TestRefreshLogoutConcurrentNoSessionSurvives(t *testing.T) {
 	}
 	var wg sync.WaitGroup
 	wg.Add(2)
+	rotatedCh := make(chan *pb.LoginReply, 1)
 	go func() {
 		defer wg.Done()
-		// The rotated token is intentionally not captured; logout-wins must
-		// leave no live session regardless of which transaction wins.
-		_, _ = svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: second.GetRefreshToken()})
+		rotated, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: second.GetRefreshToken()})
+		if err == nil {
+			rotatedCh <- rotated
+		}
+		close(rotatedCh)
 	}()
 	go func() {
 		defer wg.Done()
@@ -261,6 +264,11 @@ func TestRefreshLogoutConcurrentNoSessionSurvives(t *testing.T) {
 	for name, token := range map[string]string{"first": first.GetRefreshToken(), "second": second.GetRefreshToken()} {
 		if _, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: token}); err == nil {
 			t.Fatalf("%s refresh survived concurrent logout", name)
+		}
+	}
+	if rotated, ok := <-rotatedCh; ok && rotated.GetRefreshToken() != "" {
+		if _, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: rotated.GetRefreshToken()}); err == nil {
+			t.Fatal("rotated refresh token survived concurrent logout")
 		}
 	}
 }

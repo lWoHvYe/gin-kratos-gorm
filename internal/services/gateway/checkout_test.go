@@ -94,7 +94,7 @@ func TestPreviewUsesSelectedCartAndRejectsEmpty(t *testing.T) {
 		{SkuId: 1, Quantity: 2, Selected: true},
 		{SkuId: 2, Quantity: 1, Selected: false},
 	}}
-	engine := NewEngine(nil, gatewayTestJWT(t), &Clients{Cart: cart, Pricing: pricing, Inventory: &fakeCheckoutInventory{}}, Options{})
+	engine := NewEngine(nil, gatewayTestJWT(t), &Clients{Cart: cart, Pricing: pricing, Inventory: &fakeCheckoutInventory{}, Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 3}}, Options{})
 	rec := serveCheckout(t, engine, checkoutToken(t), "/api/v1/checkout/preview", `{}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("preview = %d %s", rec.Code, rec.Body.String())
@@ -115,7 +115,7 @@ func TestPlaceOrderIntentAndBestEffortClear(t *testing.T) {
 	order := &fakeCheckoutOrder{}
 	payment := &fakeCheckoutPayment{}
 	cart := &fakeCart{err: context.DeadlineExceeded}
-	engine := NewEngine(nil, gatewayTestJWT(t), &Clients{Order: order, Payment: payment, Cart: cart}, Options{})
+	engine := NewEngine(nil, gatewayTestJWT(t), &Clients{Order: order, Payment: payment, Cart: cart, Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 3}}, Options{})
 	rec := serveCheckout(t, engine, checkoutToken(t), "/api/v1/checkout/place",
 		`{"quote_id":"Q1","receiver_name":"N","receiver_phone":"P","receiver_address":"A"}`)
 	if rec.Code != http.StatusCreated {
@@ -133,7 +133,7 @@ func TestPlaceOrderStockChangedReturnsNextPreview(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	order := &fakeCheckoutOrder{err: apperr.Failed("stock changed").WithDetails(map[string]any{"stock_changed": true})}
 	pricing := &fakePricing{}
-	engine := NewEngine(nil, gatewayTestJWT(t), &Clients{Order: order, Pricing: pricing}, Options{})
+	engine := NewEngine(nil, gatewayTestJWT(t), &Clients{Order: order, Pricing: pricing, Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 3}}, Options{})
 	rec := serveCheckout(t, engine, checkoutToken(t), "/api/v1/checkout/place",
 		`{"quote_id":"Q1","receiver_name":"N","receiver_phone":"P","receiver_address":"A"}`)
 	if rec.Code != http.StatusUnprocessableEntity {

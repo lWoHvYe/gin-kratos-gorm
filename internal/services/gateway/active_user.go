@@ -16,8 +16,9 @@ func (h *handlers) requireActive(c *gin.Context) { h.activeCheck(c, false) }
 func (h *handlers) requireActiveStrict(c *gin.Context) { h.activeCheck(c, true) }
 
 func (h *handlers) activeCheck(c *gin.Context, strict bool) {
-	if h.clients.Identity == nil {
-		c.Next()
+	if h.clients == nil || h.clients.Identity == nil {
+		httpx.Error(c, apperr.Unavailable("identity client is not configured", nil))
+		c.Abort()
 		return
 	}
 	claims, ok := auth.FromContext(c.Request.Context())

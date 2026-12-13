@@ -15,7 +15,7 @@
 | ID | 决策 | 选项 |
 |---|---|---|
 | C1 | gRPC trust | **B 选定 2026-12-13：service auth interceptor + JWT metadata propagation；ADR-0035 draft** |
-| C2 | admin authz | A. 仅 BFF；B. Identity 也校验 admin/actor |
+| C2 | admin authz | **选定 2026-12-13：BFF + Identity 双层（B）** |
 | C3 | last-admin | **选定 2026-12-13：全 active admin 行锁（ORDER BY id FOR UPDATE）** |
 | C4 | logout | **选定 2026-12-13：撤全部 refresh + bump token_version** |
 

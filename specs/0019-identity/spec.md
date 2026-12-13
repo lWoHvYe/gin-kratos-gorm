@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（R3；**IDENTITY-SEC-01 code/chart implemented**；待安全测试/B/人类批准） |
+| status | draft（R3；**IDENTITY-SEC-01 code/chart/tests implemented**；待 B/人类批准） |
 | owner | lead |
 | version/base | 0.2 / `fb14195` |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |
@@ -14,7 +14,7 @@
 - Identity gRPC runs AuthMiddleware on protected methods; `IDENTITY_AUTH_REQUIRED` defaults true. Gateway/admin BFF propagate the user JWT in outgoing metadata. Public Register/Login/Refresh/Logout remain unauthenticated.
 - Identity also checks admin role on `ListUsers/SetUserStatus` and self/admin on user methods; BFF remains the public role gate.
 - Consequence: direct protected gRPC without a valid JWT/token_version is rejected; NetworkPolicy remains defense-in-depth.
-- **C1 已实现 2026-12-13**：JWT metadata + Identity interceptor + `IDENTITY_AUTH_REQUIRED`（chart/compose 默认 true）；安全测试/B 未完成，故仍 draft。
+- **C1 已实现 2026-12-13**：JWT metadata + Identity interceptor + `IDENTITY_AUTH_REQUIRED`（chart/compose 默认 true）；安全集成测试已补；B 未完成，故仍 draft。
 
 ## 2. Security invariants
 
@@ -42,7 +42,7 @@
 ## 4. APIs/errors
 
 Register/Login/Refresh/Logout/GetUser/address CRUD/ListUsers/SetUserStatus.
-Errors: `username already exists`, `invalid username or password`, `account disabled`, `too many login attempts`, `invalid or expired refresh token`, `refresh token already used`, `refresh token is required`, `account is not active`, `address not found`, `cannot disable the last active admin`, validation messages; BFF: role/self-disable.
+Errors: `authentication is required`, `insufficient role`, `identity does not match`, `username already exists`, `invalid username or password`, `account disabled`, `too many login attempts`, `invalid or expired refresh token`, `refresh token already used`, `refresh token is required`, `account is not active`, `address not found`, `cannot disable the last active admin`, validation messages; BFF: role/self-disable.
 
 ## 5. AC
 

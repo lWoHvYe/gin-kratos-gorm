@@ -1,51 +1,91 @@
-# Identity — as-is module contract (draft, backfill)
+# Identity — as-is module contract（draft，R3 backfill）
 
 | 项 | 值 |
 |---|---|
-| status | draft（backfill；待契约 B/人类批准） |
+| status | draft（R3；待 clarity/契约 B/人类批准；不声称 AC 已验证） |
 | owner | lead |
-| version/base | 0.1 / `fb14195` |
+| version/base | 0.2 / `fb14195` |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |
 | non-goals | password reset/MFA/SMS/email; BFF/UI; payment/order AC |
-| ADR | none（as-is；认证协议沿用现有 auth 平台） |
+| ADR | ADR-0001（BFF→gRPC trust）；无新 ADR |
 
-## 1. Security invariants
+## 1. Trust boundary（must be explicit）
 
-- Passwords are bcrypt hashes; 8–72 chars; never returned/logged.
-- Access token: HS256, issuer + expiry required; refresh token: 32 random bytes, hash stored, one-time rotation.
-- Logout/disable revokes refresh tokens; disable increments `token_version`; gateway revalidates high-risk writes.
-- Last active admin cannot be disabled; register always assigns `user`, never `admin`.
-- Address mutations lock the user row; at most one default; delete default promotes earliest remaining.
-- Login limiter fail-open on Redis error; this is a known risk, not a safety guarantee.
+- Identity gRPC **does not authenticate callers**; it trusts `user_id`, `admin` and request fields per ADR-0001.
+- The gateway/admin BFF validates JWT and enforces `admin` role; **Identity itself does not enforce admin** on `ListUsers/SetUserStatus`.
+- Consequence: any workload that can reach the gRPC port can act as any user/admin unless network policy/mTLS isolates it. This is a documented residual risk, not an invariant.
+- Open decision C1/C2: keep ADR-0001 or add service authentication.
 
-## 2. Ownership
+## 2. Security invariants
+
+- Password hash: bcrypt; length check is **bytes** (8–72), not Unicode chars; hash never returned/logged.
+- Access JWT: HS256, issuer + expiry required; refresh: 32 random bytes, stored as hash, one-time rotation.
+- Refresh reuse: serial reuse returns `invalid or expired refresh token`; concurrent update loser returns `refresh token already used`.
+- Logout revokes only the supplied refresh hash; it does **not** bump `token_version`; access tokens remain valid until expiry.
+- Disable revokes all user refresh tokens and increments `token_version`; every `SetUserStatus` (ACTIVE or DISABLED) increments `token_version`.
+- Gateway runs `requireActive` on all authed routes; strict revalidation on high-risk/admin routes; active cache TTL 5s.
+- Last active admin guard is **not concurrency-safe**: only target user row is locked; concurrent disables can leave zero active admins.
+- Register assigns hardcoded `role_id=2` (`user`), relying on seed order; no runtime role admin path.
+- Address mutation locks user row; at most one default; delete default promotes earliest remaining.
+- Login limiter fail-open on Redis error; no outage metric/alert.
+
+## 3. Ownership
 
 | State | Writer | Read-only |
 |---|---|---|
-| users.status/token_version | Identity admin | gateway/order BFF |
-| refresh_tokens | Identity login/refresh/logout | none |
-| user_addresses/default | Identity address tx | Order/BFF |
-| roles/user_roles | Identity seed/admin | gateway |
+| users.status/token_version | Identity SetUserStatus | gateway/admin BFF |
+| refresh_tokens.revoked_at | Identity login/refresh/logout/disable | none |
+| user_addresses.is_default/version | Identity address tx | Order/BFF |
+| roles/user_roles | Identity seed (role_id=2) | gateway |
+| phone | no unique/verified writer | Order/BFF |
 
-## 3. APIs/errors
+## 4. APIs/errors
 
 Register/Login/Refresh/Logout/GetUser/address CRUD/ListUsers/SetUserStatus.
-Errors: `username already exists`, `invalid username or password`, `account disabled`, `too many login attempts`, `invalid or expired refresh token`, `refresh token already used`, `address not found`, `cannot disable the last active admin`.
+Errors: `username already exists`, `invalid username or password`, `account disabled`, `too many login attempts`, `invalid or expired refresh token`, `refresh token already used`, `refresh token is required`, `account is not active`, `address not found`, `cannot disable the last active admin`, validation messages; BFF: role/self-disable.
 
-## 4. AC
+## 5. AC
 
 | AC | behavior | check ref | status |
 |---|---|---|---|
-| I1 | password length/hash/check; never plaintext | `platform/auth/auth_test.go` | — |
-| I2 | register unique username + user role | `identity/service_test.go` 不存在 | 未验证（Identity/2026-12-31） |
-| I3 | login ACTIVE only; wrong password same error; limiter | `identity/limiter_test.go`；service path无测试 | 未验证（Identity/2026-12-31） |
-| I4 | refresh one-time rotation/reuse/expiry; logout revoke | no service test | 未验证（Identity/2026-12-31） |
-| I5 | disable increments token_version/revokes refresh; last admin guard | no service test | 未验证（Identity/2026-12-31） |
-| I6 | address ownership/default uniqueness/delete promote | no service test | 未验证（Identity/2026-12-31） |
+| I1 | password byte length 8–72 / bcrypt / check | `platform/auth/auth_test.go` | 有引用（仅 helper；未覆盖 72/never-plaintext；Identity/2026-12-31） |
+| I2 | register unique username + user role_id=2 | no service test | 未验证（Identity/2026-12-31） |
+| I3 | login ACTIVE only; same invalid error; limiter | `identity/limiter_test.go`; no login service test | 有引用（仅 limiter；Identity/2026-12-31） |
+| I4 | refresh one-time rotation/reuse/expiry | no service test | 未验证（Identity/2026-12-31） |
+| I5 | logout only supplied refresh; no token_version bump | no service test | 未验证（Identity/2026-12-31） |
+| I6 | disable revokes all/bumps version; last-admin guard non-concurrent | no service test | 未验证（Identity/2026-12-31） |
+| I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` | 有引用（Identity/2026-12-31） |
+| I8 | gateway requireActive/cache 5s/strict high-risk | no dedicated test | 未验证（gateway/2026-12-31） |
+| I9 | address ownership/default/delete promote | no service test | 未验证（Identity/2026-12-31） |
+| I10 | BFF admin role/self-disable; direct gRPC no authz | admin tests/BFF only | 未验证（BFF/2026-12-31） |
 
-## 5. Known gaps
+## 6. Known gaps
 
-- 1 test file only; security paths lack integration/race tests.
-- limiter fail-open and no outage metric.
-- phone not unique/verified; no reset/MFA (non-goals).
-- gateway token-version cache TTL/staleness not specified.
+| Gap | owner/expiry |
+|---|---|
+| Only limiter test; no register/login/refresh/address/admin integration/race | Identity, 2026-12-31 |
+| Direct gRPC trust boundary/ADR-0001 residual; no service auth | Architect/human, 2026-12-31 |
+| Last-admin check not concurrency-safe | Identity, 2026-12-31 |
+| Logout does not revoke access/all refresh | Identity/human, 2026-12-31 |
+| role_id=2 hardcoded/seed-order dependent; no FK | Identity, 2026-12-31 |
+| limiter fail-open; no metric/alert | Identity/ops, 2026-12-31 |
+| phone not unique/verified | Product/Identity, 2026-12-31 |
+
+## 7. Exceptions/recovery
+
+- Redis limiter down: fail-open + warn; no block; alert gap.
+- Identity DB down: login/refresh/address fail with internal/unauthenticated; no fallback.
+- Refresh race: one winner; loser gets already-used.
+- Disable/logout: eventual access-token validity until expiry (cache 5s); no immediate JWT revocation.
+- Last-admin race: no DB guarantee; ops must audit active admins.
+
+## 8. Compatibility/rollback
+
+- As-is spec; no schema/code change.
+- Rollback: none; changes to trust/auth need new ADR.
+
+## 9. Backfill confidence
+
+- High: password helper, JWT parse, address SQL, limiter.
+- Medium: gateway cache/strict wiring.
+- Low/unverified: refresh rotation race, last-admin concurrency, direct gRPC authz, logout scope, role seed dependency.

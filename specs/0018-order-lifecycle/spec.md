@@ -256,3 +256,30 @@ domain: order
 | `order_fulfillment_groups.refund_state` | refund projection | orthogonal to status | `NONE/REFUNDING/PARTIAL/FULL` | Order | never a lifecycle state |
 
 > `orders.status` is six-value lifecycle; `refund_status` is separate. `CANCELLED` group persisted only by whole-order cancel; AC-27A closure is read-model derived and must not write S3.
+
+### 12.9 Event/error contract
+
+**Delivery semantics**: all order events are appended to `outbox_events` in the same tx as the state change; relay is at-least-once, no global ordering guarantee; consumers are idempotent by event id/domain key and must tolerate out-of-order (`EVENT_OUT_OF_ORDER`). Retries use consumer policy; exhausted events go to DLQ and alert; no silent drop. Topic suffix is `.v1`; payload changes are additive only.
+
+| Event | Required payload (at least) | Idempotency/consumer |
+|---|---|---|
+| `order.created` | order_no,user_id,quote_id,pay_cent,status,expire_at,items,created_at | event id; consumer no-op on duplicate |
+| `order.paid` | order_no,user_id,payment_no,paid_cent,pay_cent,status,paid_at,items | payment_no/event id |
+| `order.cancelled` | order_no,user_id,quote_id,reason,status,cancelled_at,items | order_no/event id |
+| `order.refund_admitted` | refund_id,order_no,group_no,result,amount_cent,version,state | refund_id |
+| `refund.execute` | case_id,order_no,command_id,amount_cent,items,allocations | (case_id,command_id) |
+| `refund.executed/failed` | case_id,order_no,command_id,state,refund_nos/reason | (case_id,command_id) |
+| `order.refund_projected` | order_no,payment_no,refunded_cent,captured_cent,refund_status,refund_state,order_status | event id; amount monotonic |
+
+**Error taxonomy**
+
+| Code/message | Condition | Caller action |
+|---|---|---|
+| `DUPLICATE_PAYMENT` | MarkPaid/TCC with another settlement | do not retry with same payment; reconcile |
+| `REFUND_ADMISSION_CONFLICT` | REVIEW_REQUIRED / zero conflict | no money; manual queue |
+| `REFUND_COMMITMENT_CONFLICT` | quota/commitment conflict | no release/refund; ops |
+| `REFUND_RELEASE_NOT_AUTHORIZED` | missing/expired/self authorization | reject; no release |
+| `REFUND_CASE_CAS` | concurrent execute | retry read/reconcile |
+| `EVENT_OUT_OF_ORDER` | projection before prerequisite | retry/durable; no state overwrite |
+| `CANCEL_CAS_LOST` | cancel lost to paid/other | read current; no retry |
+| `BATCH_STATE_INVALID` / `BATCH_SUM_MISMATCH` | refund batch invalid | reject whole batch |

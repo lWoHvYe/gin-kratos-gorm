@@ -161,3 +161,25 @@
 | `payment_refund_executions` | ExecuteRefundCase | case/command id unique | `PENDING→SUCCEEDED/FAILED_PERMANENT`；`UNKNOWN` 只读对账 | Payment | atomic all-or-none |
 
 > `payment_intents.status` never moves back to PENDING after SUCCEEDED/FAILED; callback duplicate is idempotent, not a transition.
+
+### 10.8 Event/error contract
+
+**Delivery semantics**: outbox same tx; at-least-once relay; no ordering guarantee; consumers idempotent by event id/domain key; retry then DLQ + alert; `.v1` additive payloads.
+
+| Event | Required payload | Idempotency |
+|---|---|---|
+| `payment.succeeded/failed` | payment_no,order_no,user_id,amount_cent,channel,status | event id/channel event |
+| `payment.refunded` | refund_no,refund_id,payment_no,order_no,user_id,amount_cent,refunded_cent,order_refunded_cent,captured_cent,reason,channel,status,idempotency_key,non_effective_capture | refund_id/idempotency_key |
+| `refund.executed/failed` | case_id,order_no,command_id,state,refund_nos/reason | (case_id,command_id) |
+| `refund.correction_requested` | order_no,payment_no,amount_cent,reason | payment_no/correction id |
+
+**Error taxonomy**
+
+| Code/message | Condition | Caller action |
+|---|---|---|
+| `IDEMPOTENCY_CONFLICT` | same key/different items/amount | reject; no write |
+| `ITEM_CONFLICT` | batch item set mismatch | reject whole batch |
+| `BATCH_UNAVAILABLE` | payment DB unavailable/flag off | retry/read-only; no money |
+| `INSUFFICIENT_REMAINING` | refund > remaining captured | reject; no partial write |
+| `REFUND_EXECUTION_NOT_RETRYABLE` | execution succeeded/non-retryable state | read/reconcile |
+| `DUPLICATE_PAYMENT` | order settled by another payment | no second settlement |

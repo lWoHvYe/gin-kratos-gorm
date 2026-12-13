@@ -70,7 +70,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -116,7 +116,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -162,7 +162,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -750,7 +750,7 @@ export interface paths {
             };
             responses: {
                 /** @description created */
-                200: {
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -840,7 +840,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -904,7 +904,7 @@ export interface paths {
             };
             responses: {
                 /** @description created */
-                200: {
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1022,7 +1022,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1241,7 +1241,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1411,7 +1411,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1482,7 +1482,7 @@ export interface paths {
             };
             responses: {
                 /** @description created */
-                200: {
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1784,7 +1784,7 @@ export interface paths {
             };
             responses: {
                 /** @description created */
-                200: {
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2015,7 +2015,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2303,7 +2303,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2349,7 +2349,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2435,7 +2435,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2634,7 +2634,7 @@ export interface paths {
             };
             responses: {
                 /** @description OK */
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };

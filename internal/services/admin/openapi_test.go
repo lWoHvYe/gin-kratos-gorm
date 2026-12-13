@@ -113,3 +113,51 @@ func TestOpenAPIAdminNoDuplicateParams(t *testing.T) {
 		seen[n] = true
 	}
 }
+
+func TestOpenAPIAdminSuccessCodes(t *testing.T) {
+	raw, err := os.ReadFile("../../../docs/openapi/admin.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Paths map[string]map[string]any `yaml:"paths"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	expected := map[string]string{
+		"POST /api/admin/v1/categories":                      "201",
+		"POST /api/admin/v1/products":                        "201",
+		"POST /api/admin/v1/campaigns":                       "201",
+		"POST /api/admin/v1/promotions":                      "201",
+		"POST /api/admin/v1/inventory/adjust":                "200",
+		"POST /api/admin/v1/orders/{orderNo}/cancel":         "200",
+		"POST /api/admin/v1/payments/{paymentNo}/verify":     "200",
+		"POST /api/admin/v1/shipments/{shipmentNo}/ship":     "200",
+		"POST /api/admin/v1/after-sales/{no}/approve":        "200",
+		"POST /api/admin/v1/after-sales/{no}/receive":        "200",
+		"POST /api/admin/v1/after-sales/{no}/refund":         "200",
+		"POST /api/admin/v1/campaigns/{id}/status":           "200",
+		"POST /api/admin/v1/promotions/{id}/status":          "200",
+		"POST /api/admin/v1/seckill/activities/{id}/publish": "200",
+		"POST /api/admin/v1/seckill/activities/{id}/pause":   "200",
+		"POST /api/admin/v1/seckill/activities/{id}/warmup":  "200",
+	}
+	for key, want := range expected {
+		parts := strings.SplitN(key, " ", 2)
+		op, ok := doc.Paths[parts[1]][strings.ToLower(parts[0])].(map[string]any)
+		if !ok {
+			t.Fatalf("missing operation %s", key)
+		}
+		responses, _ := op["responses"].(map[string]any)
+		got := ""
+		for code := range responses {
+			if strings.HasPrefix(code, "2") {
+				got = code
+			}
+		}
+		if got != want {
+			t.Errorf("%s success code = %q, want %q", key, got, want)
+		}
+	}
+}

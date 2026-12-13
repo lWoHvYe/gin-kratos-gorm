@@ -49,13 +49,13 @@
 | A6 | downstream error/timeout mapping | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping`；handler tests partial | 有引用 |
 | A7 | OpenAPI routes/security/no duplicate params | `openapi_test.go` `TestOpenAPIAdminRoutesExist`/`TestOpenAPIAdminNoDuplicateParams` | 有引用 |
 | A8 | AI routes gated by flag; nil AI 503 (incl abort) | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping` | 有引用 |
-| A9 | OpenAPI response-code drift | no test | 未验证 |
+| A9 | OpenAPI response-code drift | `openapi_test.go` `TestOpenAPIAdminSuccessCodes`; 16 routes aligned to handlers | 未验证 |
 
 ## 6. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
-| OpenAPI response-code drift (docs vs handlers) | Admin, 2026-12-31 |
+| OpenAPI response-code drift (remaining AI/SSE not in table) | Admin, 2026-12-31 |
 | Audit lacks entity/action payload | Admin/ops, 2026-12-31 |
 | No full error/timeout matrix | Admin, 2026-12-31 |
 | Shared JWT/ADR-0001 residual | admin/architect, accepted |

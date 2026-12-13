@@ -18,8 +18,8 @@
 
 | 服务 | Go/测试 | 风险 | 现有 Spec/ADR | 回填状态 |
 |---|---:|---|---|---|
-| order | 92/59 | 高 | SPEC-0002/0001/0018、ADR-0007/0005 | 已覆盖；2026-12-13 drift 审计补 AC-61 TCC new-gid / AC-72 入口投影（0018 as-is） |
-| payment | 24/16 | 高 | SPEC-0002/0013/0015/0016、ADR-0007 | 已覆盖（0013/0015 as-is；AC 仍有引用）；2026-12-13 无新模块 Spec，TCC replay 归 0002/ADR-0034 |
+| order | 50/90（prod/test 文件） | 高 | SPEC-0002/0001/0018、ADR-0007/0005 | **部分覆盖/不足**：0018 只有 11 AC/3 切片且明确不复制 0001/0002/0016；无 order 模块级状态/事件/接口/异常总表。需 as-is audit，不等于已回填 |
+| payment | 14/33（prod/test 文件） | 高 | SPEC-0002/0013/0015/0016、ADR-0007 | **有引用覆盖，不足**：0013/0015 仅 8/6 AC 且多为 `有引用`；0016 amendment proposed；TCC replay 在 0002；缺 intent/task/refund/outbox 状态所有权与幂等总表 |
 | aftersales | 20/17 | 高 | SPEC-0002/0001/0016、ADR-0007/0005 | **部分覆盖**：退款/准入/回库边界散在 0001/0002/0016；无独立 as-is 模块 Spec，需审计后再定 |
 | inventory | 36/17 | 高 | SPEC-0001/0002、ADR-0005/0007 | 已覆盖 |
 | fulfillment | 14/7 | 高 | SPEC-0001/0002、ADR-0005 | 已覆盖（AC-22 另立 `AC22-DISPUTE-01` plan） |
@@ -34,7 +34,7 @@
 
 > 选择原则：**高风险 + 无 active Spec + 边界清晰 + 可在一轮内完成 + 不与现有 Spec 争权威**。identity 风险按“认证/权限”上调为高；cart 次之；gateway/admin 只写 BFF 边界与所有权，不重复 order/payment 的领域 AC。
 
-**覆盖率（2026-12-12）**：已回填 seckill/catalog/AI×6（SPEC-0004–0011）；已由领域 Spec 覆盖 order/payment/inventory/fulfillment/pricing（0001/0002/0013/0015/0016/0017/0018）；未覆盖 **identity/cart/gateway/admin**；**aftersales 部分覆盖**（先审计）。因此下一批首选 identity，其次 cart。
+**覆盖率（2026-12-13）**：已回填 seckill/catalog/AI×6（SPEC-0004–0011）；order/payment 为**有引用覆盖但未完成 as-is 契约审计**（0001/0002/0013/0015/0016/0018 只覆盖切片/feature，不等于完整模块 Spec）；identity/cart/gateway/admin 未覆盖；aftersales 部分覆盖。下一批仍应先 identity（安全），order/payment 需独立 audit change，不与 identity 混做。
 
 ## 3. 回填流程
 

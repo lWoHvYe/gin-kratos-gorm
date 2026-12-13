@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（R3；待 clarity/契约 B/人类批准；不声称 AC 已验证） |
+| status | draft（R3；**blocked by IDENTITY-SEC-01**；待 trust/admin/last-admin/logout 修复后再 B） |
 | owner | lead |
 | version/base | 0.2 / `fb14195` |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |

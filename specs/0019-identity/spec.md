@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（R3；**IDENTITY-SEC-01 code/chart/tests implemented**；待 B/人类批准） |
+| status | draft（R3；IDENTITY-SEC-01 accepted by human 2026-12-13；contract B 待审） |
 | owner | lead |
 | version/base | 0.2 / `fb14195` |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |

@@ -1,6 +1,6 @@
-# IDENTITY-SEC-01 plan（R3）
+# IDENTITY-SEC-01 plan（R3；human accepted 2026-12-13）
 
-> 人类 2026-12-13 选择“先修安全再批准 identity backfill”。本 change 不改 backfill Spec 状态；identity 仍 draft。
+> 人类 2026-12-13 选择“先修安全再批准”；2026-12-13 接受当前安全修复与非关键测试残余，进入 identity backfill B。核心安全路径必须有测试；非关键负例可后续补。
 
 | 项 | 值 |
 |---|---|

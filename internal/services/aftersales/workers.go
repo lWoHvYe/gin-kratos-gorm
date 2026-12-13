@@ -673,6 +673,17 @@ func (s *Service) processRefundTask(ctx context.Context, afterSaleNo string) err
 	if reply != nil {
 		refundNo = reply.GetRefundNo()
 	}
+	if current.effectiveAmountCent > refundCent {
+		var ledger amountLedger
+		if err := tx.QueryRowContext(ctx, `SELECT order_no, captured_cent, consumed_cent, source, version
+			FROM after_sale_amount_ledger WHERE order_no = ? FOR UPDATE`, current.orderNo).
+			Scan(&ledger.orderNo, &ledger.captured, &ledger.consumed, &ledger.source, &ledger.version); err != nil {
+			return apperr.Internal("load ledger for refund remainder", err)
+		}
+		if err := releaseAmountTx(ctx, tx, &ledger, current.effectiveAmountCent-refundCent); err != nil {
+			return err
+		}
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE after_sales
 		SET status = ?, effective_amount_cent = ?, refund_no = ?, refunded_cent = ?, amount_state = ?, version = version + 1
 		WHERE id = ?`, statusRefunded, refundCent, refundNo, refundCent, amountConsumed, current.id); err != nil {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"strings"
 
@@ -73,6 +74,9 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 	if status == statusRefunded {
 		return tx.Commit()
 	}
+	if status != statusRefunding {
+		return apperr.Conflict("after sale is not REFUNDING: " + status)
+	}
 	switch strings.ToUpper(strings.TrimSpace(state)) {
 	case "SUCCEEDED":
 		refundNo := ""
@@ -87,8 +91,14 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 		err := tx.QueryRowContext(ctx, `SELECT state, refund_cent, goods_cent, freight_cent, rule_id, refunds_json
 			FROM after_sale_refund_cases WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo).
 			Scan(&pendingState, &pendingRefund, &goods, &freight, &ruleID, &refundsJSON)
-		if err != nil && err != sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
+			return apperr.Conflict("refund case result has no pending breakdown")
+		}
+		if err != nil {
 			return apperr.Internal("load pending refund breakdown", err)
+		}
+		if pendingState != "PENDING" {
+			return apperr.Conflict("refund case breakdown is not PENDING: " + pendingState)
 		}
 		if err == nil && pendingState == "PENDING" {
 			refundCent = pendingRefund
@@ -124,9 +134,20 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 				return apperr.Internal("apply pending refund breakdown", err)
 			}
 		}
+		if effective > refundCent {
+			var ledger amountLedger
+			if err := tx.QueryRowContext(ctx, `SELECT order_no, captured_cent, consumed_cent, source, version
+				FROM after_sale_amount_ledger WHERE order_no = ? FOR UPDATE`, orderNo).
+				Scan(&ledger.orderNo, &ledger.captured, &ledger.consumed, &ledger.source, &ledger.version); err != nil {
+				return apperr.Internal("load ledger for refund case", err)
+			}
+			if err := releaseAmountTx(ctx, tx, &ledger, effective-refundCent); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sales
-			SET status = ?, refund_no = ?, refunded_cent = ?, amount_state = ?, version = version + 1
-			WHERE after_sale_no = ?`, statusRefunded, refundNo, refundCent, amountConsumed, afterSaleNo); err != nil {
+			SET status = ?, effective_amount_cent = ?, refund_no = ?, refunded_cent = ?, amount_state = ?, version = version + 1
+			WHERE after_sale_no = ?`, statusRefunded, refundCent, refundNo, refundCent, amountConsumed, afterSaleNo); err != nil {
 			return apperr.Internal("mark after sale refunded from case", err)
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
@@ -135,8 +156,25 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 			return apperr.Internal("complete refund task from case", err)
 		}
 	case "FAILED_PERMANENT", "FAILED":
+		if err := s.releasePendingForAfterSaleTx(ctx, tx, afterSaleNo); err != nil {
+			return err
+		}
+		var ledger amountLedger
+		if effective > 0 {
+			if err := tx.QueryRowContext(ctx, `SELECT order_no, captured_cent, consumed_cent, source, version
+				FROM after_sale_amount_ledger WHERE order_no = ? FOR UPDATE`, orderNo).
+				Scan(&ledger.orderNo, &ledger.captured, &ledger.consumed, &ledger.source, &ledger.version); err != nil {
+				return apperr.Internal("load ledger for failed refund case", err)
+			}
+			if err := releaseAmountTx(ctx, tx, &ledger, effective); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_cases SET state='FAILED' WHERE after_sale_no=?`, afterSaleNo); err != nil {
 			return apperr.Internal("fail pending refund breakdown", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE after_sales SET amount_state = ?, version = version + 1 WHERE after_sale_no = ?`, amountReleased, afterSaleNo); err != nil {
+			return apperr.Internal("release failed after sale amount", err)
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
 			SET status = ?, last_error = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)

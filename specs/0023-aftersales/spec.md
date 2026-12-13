@@ -16,9 +16,9 @@ Aftersales owns the after-sale business case and its return/restock/responsibili
 ## 2. Lifecycle
 
 `REQUESTED → APPROVED/REJECTED`; `APPROVED → RETURNING/REFUNDING`; `RETURNING → RETURN_RECEIVED/REFUNDING`; `RETURN_RECEIVED/APPROVED → REFUNDING`; `REFUNDING → REFUNDED`; `REJECTED/REFUNDED` terminal.
-Types: refund-only and return/refund. All transitions via CAS/version; no silent status overwrite.
+Types: refund-only and return/refund. Transitions run under `SELECT ... FOR UPDATE`; `version` increments for audit/fencing, not an optimistic predicate. No silent status overwrite; refund-case results require `REFUNDING` + a PENDING breakdown.
 
-`amount_cent` is the requested amount; `effective_amount_cent` is the amount actually reserved and may be **capped to the order ledger available** when the request exceeds remaining captured. This is as-is behavior, not a rejection.
+`amount_cent` is the requested amount. For goods/lines, `effective_amount_cent` may be **capped to the order ledger available**; an amount-only request above remaining captured is rejected `INVALID_ARGUMENT`.
 
 ## 3. Ownership
 
@@ -34,7 +34,7 @@ Types: refund-only and return/refund. All transitions via CAS/version; no silent
 ## 4. APIs/errors
 
 Create/Get/Approve/SubmitReturnTracking/ReceiveReturn/Refund/List/Stats/PreviewRefundQuote/ListLineRefunds/AuthorizeCrossWarehouseRestock/DetermineResponsibility/VerifyRestockAuthorization; RefundTask precheck/apply.
-Errors: invalid status, amount/line mismatch, unauthorized restock, task conflict, refund not allowed, stale version.
+Errors: invalid status, amount/line mismatch, unauthorized restock, task conflict, refund not allowed, missing/wrong pending refund case.
 
 ## 5. Events
 
@@ -44,18 +44,18 @@ Produced `shop.aftersale.created/completed`, refund/restock task events; consume
 
 | AC | behavior | check ref | status |
 |---|---|---|---|
-| S1 | lifecycle transitions/CAS/terminal states | `service_test.go` partial | 未验证（Aftersales/2026-12-31） |
-| S2 | amount/line ledger/refund quote; effective amount capped to available captured | line/refund tests partial; `TestConcurrentAfterSaleCreateRespectsCaptured` | 未验证（Aftersales/2026-12-31） |
-| S3 | return/restock worker/task states | worker/restock tests partial | 未验证（Aftersales/2026-12-31） |
-| S4 | responsibility/freight hold | responsibility tests partial | 未验证（Aftersales/2026-12-31） |
-| S5 | refund case/task command integration | refund ops tests partial | 未验证（Aftersales/2026-12-31） |
-| S6 | cross-ref admission/execution/stock boundaries | 0002/0016/inventory | 有引用（cross-ref） |
+| S1 | lifecycle transitions/CAS/terminal states | `service_test.go` partial | 未验证 |
+| S2 | amount/line ledger/refund quote; goods cap vs amount-only rejection | `TestAC12RefundCappedByCapturedRemaining`/`TestAfterSaleAmountLedgerUsesCaptured` | 未验证 |
+| S3 | return/restock worker/task states | worker/restock tests partial | 未验证 |
+| S4 | responsibility/freight hold | responsibility tests partial | 未验证 |
+| S5 | refund case/task command; terminal safety/release | `TestApplyRefundCaseResult*`/refund ops tests | 未验证 |
+| S6 | cross-ref admission/execution/stock boundaries | 0002/0016/inventory | 有引用 |
 
 ## 7. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
 | Independent Spec first pass; no full state/task table | Aftersales, 2026-12-31 |
-| Line ledger/quote rules need exact AC; effective-amount cap semantics need explicit AC | Aftersales, 2026-12-31 |
+| Line ledger/quote rules need exact AC; responsibilities-change remainder test missing | Aftersales, 2026-12-31 |
 | Restock/responsibility edge cases | Aftersales/ops, 2026-12-31 |
 | MySQL/worker E2E gaps | Aftersales, 2026-12-31 |

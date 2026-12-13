@@ -272,7 +272,7 @@ test-integration:
 	@echo ">> payment settlement read (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" payment)" $(GO) test ./internal/services/payment -run 'TestGetPaymentByOrder|TestRefundOrderAllocatesAcrossCapturedIntents|TestListOrderIntentsReturnsAllStatuses|TestSettlementTaskClaimFinish|TestAC_C7|TestAC_C8|TestAC_S3|TestAC_S4' -count=1
 	@echo ">> after-sales amount/restock/refund protocol (MySQL)"
-	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" aftersales)" $(GO) test ./internal/services/aftersales -run 'TestAfterSaleAmount|TestPartialApproval|TestReturnRefund|TestRestockFailure|TestRestockPermanentFailureEmitsEvent|TestAfterSaleGroupRefundAndRestock|TestRefundOnlyBeforeGroupShipment|TestRefundTaskRetries|TestConcurrentAfterSale|TestAC' -count=1
+	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" aftersales)" $(GO) test -race ./internal/services/aftersales -count=1
 	@echo ">> fulfillment shipping permit (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" fulfillment)" $(GO) test ./internal/services/fulfillment -run 'TestShipRequiresOrderPermit|TestShipUsesShipmentGroup|TestCreateShipmentValidatesGroupWarehouseAndItems|TestCancelCreatedShipmentOnlyVoidsDraft|TestCancelIfCreatedOnlyCancelsCreated|TestAC' -count=1
 	@echo ">> catalog stock projection (MySQL)"

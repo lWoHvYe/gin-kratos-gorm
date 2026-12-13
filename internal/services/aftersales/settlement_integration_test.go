@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -27,6 +28,9 @@ func afterSaleTestDB(t *testing.T) *sql.DB {
 	cfg, err := mysqldriver.ParseDSN(dsn)
 	if err != nil || cfg.DBName == "" {
 		t.Fatalf("TEST_MYSQL_DSN must name a database: %v", err)
+	}
+	if !strings.Contains(cfg.DBName, "test") && !strings.Contains(cfg.DBName, "integration") {
+		t.Fatalf("refusing to drop non-test database %q", cfg.DBName)
 	}
 	adminCfg := *cfg
 	adminCfg.DBName = ""

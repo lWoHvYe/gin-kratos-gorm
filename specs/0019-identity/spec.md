@@ -65,7 +65,7 @@ Errors: `authentication is required`, `insufficient role`, `identity does not ma
 | I4 | refresh one-time rotation/reuse/expiry; logout/refresh race no survivor | `identity/security_integration_test.go` `TestRefreshRotationAndLogoutAll`/`TestRefreshLogoutConcurrentNoSessionSurvives` | 未验证（测试未捕获旋转 token，不能证明 no survivor；Identity/2026-12-31） |
 | I5 | logout revokes all refresh + bumps token_version; old/expired no-op; DB errors fail | `identity/security_integration_test.go` `TestLogoutOneSessionRevokesAllAndBumpsVersion`/`TestOldRefreshLogoutDoesNotKillNewSession`/`TestExpiredRefreshLogoutIsNoop` | 有引用（测试存在；logout-all/expired 未接入 CI；Identity/2026-12-31） |
 | I6 | disable revokes all/bumps version; last-admin serialized by role-row mutex | `identity/security_integration_test.go` `TestLastAdminConcurrentDisableKeepsOne` | 有引用（last-admin race test；CI 已接入；Identity/2026-12-31） |
-| I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` `TestJWTRejectsIssuerExpiryTypeAndAlg` | 未验证（测试已加；待审查者更新；Identity/2026-12-31） |
+| I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` `TestJWTRejectsIssuerExpiryTypeAndAlg` | 有引用（manager Parse 负例；nbf/alg none 未测；本地未复跑；Identity/2026-12-31） |
 | I8 | gateway requireActive/cache 5s/strict high-risk | no dedicated test | 未验证（gateway/2026-12-31） |
 | I9 | address ownership/default/delete promote | no service test | 未验证（Identity/2026-12-31） |
 | I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self/version | `identity/auth_policy_test.go`/`auth_middleware_test.go`/`TestAuthMiddlewareRejectsStaleTokenVersion` | 有引用（auth policy/middleware tests；stale-version 未接入 CI；BFF self-disable 未测；Identity/2026-12-31） |

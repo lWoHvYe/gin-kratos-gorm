@@ -46,9 +46,9 @@ Produced `shop.aftersale.created/completed`, refund/restock task events; consume
 | AC | behavior | check ref | status |
 |---|---|---|---|
 | S1 | lifecycle transitions/CAS/terminal states | `service_test.go` partial | 未验证 |
-| S2 | amount/line ledger/refund quote; goods cap vs amount-only rejection; remainder release | `TestAC12RefundCappedByCapturedRemaining`/`TestAfterSaleAmountLedgerUsesCaptured`/`TestResponsibilityChangeReleasesRefundRemainder` | 未验证 |
+| S2 | amount/line ledger/refund quote; goods cap vs amount-only rejection; remainder release | `TestAC12RefundCappedByCapturedRemaining`/`TestAfterSaleAmountLedgerUsesCaptured`/`TestResponsibilityChangeReleasesRefundRemainder` | 有引用 |
 | S3 | return/restock worker/task states; last-task/stale-owner serialization | `TestRestockCompletionLastTwoTasksSerialized`/`TestRestockCompletionStaleOwnerIgnored` | 有引用 |
-| S4 | responsibility/freight hold; CUSTOMER change releases freight reservation | `TestResponsibilityChangeReleasesRefundRemainder`；responsibility tests partial | 未验证 |
+| S4 | responsibility/freight hold; CUSTOMER change releases freight reservation | `TestResponsibilityChangeReleasesRefundRemainder`；responsibility tests partial | 有引用 |
 | S5 | refund case/task command; terminal safety/release | `TestApplyRefundCaseResult*`/refund ops tests | 有引用 |
 | S6 | cross-ref admission/execution/stock boundaries | 0002/0016/inventory | 有引用 |
 

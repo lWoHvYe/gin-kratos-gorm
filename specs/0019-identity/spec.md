@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（R3；**blocked by IDENTITY-SEC-01**；待 trust/admin/last-admin/logout 修复后再 B） |
+| status | draft（R3；**IDENTITY-SEC-01 code implemented**；待安全测试/B/人类批准） |
 | owner | lead |
 | version/base | 0.2 / `fb14195` |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |
@@ -11,9 +11,9 @@
 
 ## 1. Trust boundary（must be explicit）
 
-- Identity gRPC **does not authenticate callers**; it trusts `user_id`, `admin` and request fields per ADR-0001.
-- The gateway/admin BFF validates JWT and enforces `admin` role; **Identity itself does not enforce admin** on `ListUsers/SetUserStatus`.
-- Consequence: any workload that can reach the gRPC port can act as any user/admin unless network policy/mTLS isolates it. This is a documented residual risk, not an invariant.
+- Identity gRPC runs AuthMiddleware on protected methods; `IDENTITY_AUTH_REQUIRED` defaults true. Gateway/admin BFF propagate the user JWT in outgoing metadata. Public Register/Login/Refresh/Logout remain unauthenticated.
+- Identity also checks admin role on `ListUsers/SetUserStatus` and self/admin on user methods; BFF remains the public role gate.
+- Consequence: direct protected gRPC without a valid JWT/token_version is rejected; NetworkPolicy remains defense-in-depth.
 - **C1 选定 2026-12-13：服务端认证**（ADR-0035 draft；JWT metadata + Identity interceptor + `IDENTITY_AUTH_REQUIRED`；尚未实现，故本 Spec 仍 draft）。
 
 ## 2. Security invariants
@@ -21,13 +21,13 @@
 - Password hash: bcrypt; length check is **bytes** (8–72), not Unicode chars; hash never returned/logged.
 - Access JWT: HS256, issuer + expiry required; refresh: 32 random bytes, stored as hash, one-time rotation.
 - Refresh reuse: serial reuse returns `invalid or expired refresh token`; concurrent update loser returns `refresh token already used`.
-- Logout revokes only the supplied refresh hash; it does **not** bump `token_version`; access tokens remain valid until expiry.
+- Logout revokes **all** refresh tokens for the token owner and bumps `token_version`; access tokens are rejected by gateway/interceptor.
 - Disable revokes all user refresh tokens and increments `token_version`; every `SetUserStatus` (ACTIVE or DISABLED) increments `token_version`.
 - Gateway runs `requireActive` on all authed routes; strict revalidation on high-risk/admin routes; active cache TTL 5s.
-- Last active admin guard is **not concurrency-safe**: only target user row is locked; concurrent disables can leave zero active admins.
+- Last active admin guard locks all active admin rows in id order before counting; concurrent disables serialize.
 - Register assigns hardcoded `role_id=2` (`user`), relying on seed order; no runtime role admin path.
 - Address mutation locks user row; at most one default; delete default promotes earliest remaining.
-- Login limiter fail-open on Redis error; no outage metric/alert.
+- Login limiter fail-open on Redis error; no outage metric/alert (known gap).
 
 ## 3. Ownership
 
@@ -52,8 +52,8 @@ Errors: `username already exists`, `invalid username or password`, `account disa
 | I2 | register unique username + user role_id=2 | no service test | 未验证（Identity/2026-12-31） |
 | I3 | login ACTIVE only; same invalid error; limiter | `identity/limiter_test.go`; no login service test | 有引用（仅 limiter；Identity/2026-12-31） |
 | I4 | refresh one-time rotation/reuse/expiry | no service test | 未验证（Identity/2026-12-31） |
-| I5 | logout only supplied refresh; no token_version bump | no service test | 未验证（Identity/2026-12-31） |
-| I6 | disable revokes all/bumps version; last-admin guard non-concurrent | no service test | 未验证（Identity/2026-12-31） |
+| I5 | logout revokes all refresh + bumps token_version | no service test | 未验证（Identity/2026-12-31） |
+| I6 | disable revokes all/bumps version; last-admin serialized by active-admin row locks | no service test | 未验证（Identity/2026-12-31） |
 | I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` | 有引用（Identity/2026-12-31） |
 | I8 | gateway requireActive/cache 5s/strict high-risk | no dedicated test | 未验证（gateway/2026-12-31） |
 | I9 | address ownership/default/delete promote | no service test | 未验证（Identity/2026-12-31） |
@@ -64,9 +64,9 @@ Errors: `username already exists`, `invalid username or password`, `account disa
 | Gap | owner/expiry |
 |---|---|
 | Only limiter test; no register/login/refresh/address/admin integration/race | Identity, 2026-12-31 |
-| Direct gRPC trust boundary/ADR-0001 residual; no service auth | Architect/human, 2026-12-31 |
-| Last-admin check not concurrency-safe | Identity, 2026-12-31 |
-| Logout does not revoke access/all refresh | Identity/human, 2026-12-31 |
+| Direct protected gRPC auth implemented; security tests/B pending | Identity/architect, 2026-12-31 |
+| Last-admin row-lock fix needs race test | Identity, 2026-12-31 |
+| Logout all-refresh behavior needs integration test | Identity, 2026-12-31 |
 | role_id=2 hardcoded/seed-order dependent; no FK | Identity, 2026-12-31 |
 | limiter fail-open; no metric/alert | Identity/ops, 2026-12-31 |
 | phone not unique/verified | Product/Identity, 2026-12-31 |

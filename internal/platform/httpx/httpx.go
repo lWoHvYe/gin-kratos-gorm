@@ -6,6 +6,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"google.golang.org/grpc/metadata"
 	"time"
 
 	"gin-kratos-gorm/internal/platform/apperr"
@@ -117,7 +119,9 @@ func Auth(manager *auth.Manager) gin.HandlerFunc {
 			Error(c, err)
 			return
 		}
-		c.Request = c.Request.WithContext(auth.WithClaims(c.Request.Context(), claims))
+		ctx := auth.WithClaims(c.Request.Context(), claims)
+		ctx = metadata.AppendToOutgoingContext(ctx, "authorization", h)
+		c.Request = c.Request.WithContext(ctx)
 		c.Set("claims", claims)
 		c.Next()
 	}

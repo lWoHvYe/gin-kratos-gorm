@@ -134,11 +134,30 @@ func (s *Service) Refresh(ctx context.Context, req *pb.RefreshRequest) (*pb.Logi
 }
 
 func (s *Service) Logout(ctx context.Context, req *pb.LogoutRequest) (*pb.Empty, error) {
-	if raw := strings.TrimSpace(req.GetRefreshToken()); raw != "" {
-		if _, err := s.db.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at = NOW(3)
-			WHERE token_hash = ? AND revoked_at IS NULL`, auth.HashRefresh(raw)); err != nil {
-			return nil, apperr.Internal("revoke refresh token", err)
+	raw := strings.TrimSpace(req.GetRefreshToken())
+	if raw == "" {
+		return &pb.Empty{}, nil
+	}
+	hash := auth.HashRefresh(raw)
+	if err := db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
+		var userID int64
+		err := tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens WHERE token_hash = ?`, hash).Scan(&userID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
 		}
+		if err != nil {
+			return apperr.Internal("load refresh token", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at = NOW(3)
+			WHERE user_id = ? AND revoked_at IS NULL`, userID); err != nil {
+			return apperr.Internal("revoke refresh tokens", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET token_version = token_version + 1, updated_at = NOW(3) WHERE id = ?`, userID); err != nil {
+			return apperr.Internal("bump logout token version", err)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return &pb.Empty{}, nil
 }

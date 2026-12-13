@@ -47,8 +47,9 @@ func main() {
 	if cache != nil {
 		defer func() { _ = cache.Close() }()
 	}
-	gs := grpcx.NewServer(cfg, logger)
-	svc := identity.New(database, auth.NewManager(cfg), logger, identity.NewLoginLimiter(cache))
+	jwtManager := auth.NewManager(cfg)
+	gs := grpcx.NewServer(cfg, logger, identity.AuthMiddleware(jwtManager, database, cfg.IdentityAuthRequired))
+	svc := identity.New(database, jwtManager, logger, identity.NewLoginLimiter(cache))
 	pb.RegisterIdentityServiceServer(gs, svc)
 	app := runtime.NewApp(cfg, logger, gs, runtime.HealthServer(cfg, database, logger))
 	if err := app.Run(); err != nil {

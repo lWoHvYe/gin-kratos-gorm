@@ -113,30 +113,42 @@ func (s *Service) SetUserStatus(ctx context.Context, req *pb.SetUserStatusReques
 		return nil, apperr.Internal("begin user status", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if status == "DISABLED" {
+		// Lock every active admin row in id order before counting. This
+		// serializes concurrent disables so two transactions cannot both
+		// observe another active admin and leave zero.
+		rows, err := tx.QueryContext(ctx, `SELECT u.id FROM users u
+			JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
+			WHERE r.code = 'admin' AND u.status = 'ACTIVE' ORDER BY u.id FOR UPDATE`)
+		if err != nil {
+			return nil, apperr.Internal("lock active admins", err)
+		}
+		activeAdmins := make([]int64, 0, 2)
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				_ = rows.Close()
+				return nil, apperr.Internal("scan active admin", err)
+			}
+			activeAdmins = append(activeAdmins, id)
+		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return nil, apperr.Internal("iterate active admins", err)
+		}
+		_ = rows.Close()
+		for _, id := range activeAdmins {
+			if id == req.GetUserId() && len(activeAdmins) == 1 {
+				return nil, apperr.Conflict("cannot disable the last active admin")
+			}
+		}
+	}
 	var current string
 	if err := tx.QueryRowContext(ctx, `SELECT status FROM users WHERE id = ? FOR UPDATE`, req.GetUserId()).Scan(&current); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, apperr.NotFound("user not found")
 		}
 		return nil, apperr.Internal("lock user", err)
-	}
-	if status == "DISABLED" {
-		var isAdmin int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM user_roles ur
-			JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.code = 'admin'`, req.GetUserId()).Scan(&isAdmin); err != nil {
-			return nil, apperr.Internal("check admin role", err)
-		}
-		if isAdmin > 0 {
-			var others int
-			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM users u
-				JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
-				WHERE r.code = 'admin' AND u.status = 'ACTIVE' AND u.id <> ?`, req.GetUserId()).Scan(&others); err != nil {
-				return nil, apperr.Internal("count active admins", err)
-			}
-			if others == 0 {
-				return nil, apperr.Conflict("cannot disable the last active admin")
-			}
-		}
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE users SET status = ?, token_version = token_version + 1, updated_at = NOW(3) WHERE id = ?`, status, req.GetUserId()); err != nil {
 		return nil, apperr.Internal("update user status", err)

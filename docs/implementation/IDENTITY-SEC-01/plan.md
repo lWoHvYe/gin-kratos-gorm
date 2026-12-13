@@ -16,17 +16,17 @@
 |---|---|---|
 | C1 | gRPC trust | **B 选定 2026-12-13：service auth interceptor + JWT metadata propagation；ADR-0035 draft** |
 | C2 | admin authz | A. 仅 BFF；B. Identity 也校验 admin/actor |
-| C3 | last-admin | advisory lock / 全 active admin 行锁 / DB constraint |
-| C4 | logout | 只撤 refresh vs 撤全部 refresh + bump token_version |
+| C3 | last-admin | **选定 2026-12-13：全 active admin 行锁（ORDER BY id FOR UPDATE）** |
+| C4 | logout | **选定 2026-12-13：撤全部 refresh + bump token_version** |
 
 ## Tasks
 
 | # | task | AC→check | 状态 |
 |---|---|---|---|
 | T1 | ADR-0035 identity service auth（JWT metadata/interceptor/flag） | R3 | draft |
-| T2 | Identity service auth/admin authz（按 C1/C2） | security tests | pending |
-| T3 | last-admin 并发保护 + race test | security tests | pending |
-| T4 | logout scope 按 C4 + test | security tests | pending |
+| T2 | Identity service auth/admin authz（按 C1/C2） | security tests | code done；test pending |
+| T3 | last-admin 并发保护 + race test | security tests | code done；race test pending |
+| T4 | logout scope 按 C4 + test | security tests | code done；test pending |
 | T5 | token_version/cache TTL/negative tests | gateway/identity | pending |
 | T6 | identity backfill B | SPEC-0019 | blocked |
 

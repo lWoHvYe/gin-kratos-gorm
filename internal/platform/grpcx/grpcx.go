@@ -19,13 +19,11 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-func NewServer(cfg *config.Config, logger *slog.Logger) *kratosgrpc.Server {
+func NewServer(cfg *config.Config, logger *slog.Logger, extra ...kratosmiddleware.Middleware) *kratosgrpc.Server {
+	middlewares := []kratosmiddleware.Middleware{recovery.Recovery(), accessLog(logger), errorMapper()}
+	middlewares = append(middlewares, extra...)
 	opts := []kratosgrpc.ServerOption{
-		kratosgrpc.Middleware(
-			recovery.Recovery(),
-			accessLog(logger),
-			errorMapper(),
-		),
+		kratosgrpc.Middleware(middlewares...),
 		kratosgrpc.Options(grpc.StatsHandler(otelgrpc.NewServerHandler())),
 	}
 	if cfg != nil {

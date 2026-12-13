@@ -121,8 +121,10 @@ type Config struct {
 	DTMAddress         string
 	JWTSecret          string
 	JWTIssuer          string
-	AccessTTL          time.Duration
-	RefreshTTL         time.Duration
+	// IdentityAuthRequired enforces JWT auth on identity gRPC methods when true.
+	IdentityAuthRequired bool
+	AccessTTL            time.Duration
+	RefreshTTL           time.Duration
 	// MySQLMaxOpenConns/MySQLMaxIdleConns bound each service's connection pool.
 	MySQLMaxOpenConns int
 	MySQLMaxIdleConns int
@@ -182,35 +184,36 @@ type etcdFile struct {
 
 func Load(service string) (*Config, error) {
 	c := &Config{
-		Service:            service,
-		Env:                "dev",
-		GRPCAddr:           ":9000",
-		HTTPAddr:           ":9100",
-		MySQLDSN:           "root:root@tcp(127.0.0.1:3306)/mall?parseTime=true&loc=Local&charset=utf8mb4",
-		RedisMode:          RedisModeStandalone,
-		RedisAddr:          "127.0.0.1:6379",
-		NATSURL:            "nats://127.0.0.1:4222",
-		DTMAddress:         "127.0.0.1:36790",
-		JWTSecret:          DefaultDevJWTSecret,
-		PaymentMockEnabled: true,
-		JWTIssuer:          "mall",
-		AccessTTL:          15 * time.Minute,
-		RefreshTTL:         720 * time.Hour,
-		MySQLMaxOpenConns:  defaultMySQLMaxOpenConns,
-		MySQLMaxIdleConns:  defaultMySQLMaxIdleConns,
-		AIProvider:         "mock",
-		DeepSeekBaseURL:    "https://api.deepseek.com",
-		AIModel:            "deepseek-chat",
-		AIMaxTokens:        1024,
-		AITimeout:          30 * time.Second,
-		AIRateLimit:        20,
-		AIRateWindow:       10 * time.Minute,
-		EmbeddingProvider:  "hash",
-		EmbeddingBaseURL:   "https://api.openai.com/v1",
-		EmbeddingModel:     "text-embedding-3-small",
-		EmbeddingDim:       256,
-		AICircuitFailures:  5,
-		AICircuitCooldown:  60 * time.Second,
+		Service:              service,
+		Env:                  "dev",
+		GRPCAddr:             ":9000",
+		HTTPAddr:             ":9100",
+		MySQLDSN:             "root:root@tcp(127.0.0.1:3306)/mall?parseTime=true&loc=Local&charset=utf8mb4",
+		RedisMode:            RedisModeStandalone,
+		RedisAddr:            "127.0.0.1:6379",
+		NATSURL:              "nats://127.0.0.1:4222",
+		DTMAddress:           "127.0.0.1:36790",
+		JWTSecret:            DefaultDevJWTSecret,
+		IdentityAuthRequired: true,
+		PaymentMockEnabled:   true,
+		JWTIssuer:            "mall",
+		AccessTTL:            15 * time.Minute,
+		RefreshTTL:           720 * time.Hour,
+		MySQLMaxOpenConns:    defaultMySQLMaxOpenConns,
+		MySQLMaxIdleConns:    defaultMySQLMaxIdleConns,
+		AIProvider:           "mock",
+		DeepSeekBaseURL:      "https://api.deepseek.com",
+		AIModel:              "deepseek-chat",
+		AIMaxTokens:          1024,
+		AITimeout:            30 * time.Second,
+		AIRateLimit:          20,
+		AIRateWindow:         10 * time.Minute,
+		EmbeddingProvider:    "hash",
+		EmbeddingBaseURL:     "https://api.openai.com/v1",
+		EmbeddingModel:       "text-embedding-3-small",
+		EmbeddingDim:         256,
+		AICircuitFailures:    5,
+		AICircuitCooldown:    60 * time.Second,
 		// R1 settlement default is the legacy paid consumer; shadow/settled
 		// need an explicit env switch plus a valid approval row.
 		FulfillmentSettleConsumerMode: FulfillmentSettleConsumerPaid,
@@ -532,6 +535,11 @@ func applyEnv(c *Config) error {
 	}
 	if v := os.Getenv("JWT_ISSUER"); v != "" {
 		c.JWTIssuer = v
+	}
+	if v := strings.TrimSpace(os.Getenv("IDENTITY_AUTH_REQUIRED")); v != "" {
+		if parsed, err := strconv.ParseBool(v); err == nil {
+			c.IdentityAuthRequired = parsed
+		}
 	}
 	if v := os.Getenv("JWT_ACCESS_TTL"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {

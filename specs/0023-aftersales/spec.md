@@ -1,0 +1,59 @@
+# Aftersales — as-is module contract（draft，backfill）
+
+| 项 | 值 |
+|---|---|
+| status | draft（backfill；待契约 B/人类批准） |
+| owner | lead |
+| version/base | 0.1 / `6a07f83` |
+| scope | after-sale lifecycle/items/logs, refund quote/line ledgers, return/restock, responsibility/freight hold, refund/restock tasks |
+| non-goals | money execution/admission (0002/0016), stock (inventory), order lifecycle |
+| ADR | ADR-0001 trust; 0002/0016 cross-refs |
+
+## 1. Boundary
+
+Aftersales owns the after-sale business case and its return/restock/responsibility projections. Order owns admission/commitment; Payment owns refund execution; Inventory owns stock. Aftersales commands them but does not duplicate their facts.
+
+## 2. Lifecycle
+
+`REQUESTED → APPROVED/REJECTED`; `APPROVED → RETURNING/REFUNDING`; `RETURNING → RETURN_RECEIVED/REFUNDING`; `RETURN_RECEIVED/APPROVED → REFUNDING`; `REFUNDING → REFUNDED`; `REJECTED/REFUNDED` terminal.
+Types: refund-only and return/refund. All transitions via CAS/version; no silent status overwrite.
+
+## 3. Ownership
+
+| Fact | Writer | Read-only |
+|---|---|---|
+| after_sales/items/logs | Aftersales | BFF/admin |
+| amount/line ledger/refund breakdown | Aftersales | ops/BI |
+| refund/restock tasks | Aftersales worker/ops command | ops |
+| responsibility/freight hold | Aftersales | finance/ops |
+| admission/commitment | Order (0002) | Aftersales |
+| refund execution | Payment (0016) | Aftersales |
+
+## 4. APIs/errors
+
+Create/Get/Approve/SubmitReturnTracking/ReceiveReturn/Refund/List/Stats/PreviewRefundQuote/ListLineRefunds/AuthorizeCrossWarehouseRestock/DetermineResponsibility/VerifyRestockAuthorization; RefundTask precheck/apply.
+Errors: invalid status, amount/line mismatch, unauthorized restock, task conflict, refund not allowed, stale version.
+
+## 5. Events
+
+Produced `shop.aftersale.created/completed`, refund/restock task events; consumed dispute/shortage/order/refund-case events. Same-tx outbox; consumers idempotent.
+
+## 6. AC
+
+| AC | behavior | check ref | status |
+|---|---|---|---|
+| S1 | lifecycle transitions/CAS/terminal states | `service_test.go` partial | 未验证（Aftersales/2026-12-31） |
+| S2 | amount/line ledger/refund quote breakdown | line/refund tests partial | 未验证（Aftersales/2026-12-31） |
+| S3 | return/restock worker/task states | worker/restock tests partial | 未验证（Aftersales/2026-12-31） |
+| S4 | responsibility/freight hold | responsibility tests partial | 未验证（Aftersales/2026-12-31） |
+| S5 | refund case/task command integration | refund ops tests partial | 未验证（Aftersales/2026-12-31） |
+| S6 | cross-ref admission/execution/stock boundaries | 0002/0016/inventory | 有引用（cross-ref） |
+
+## 7. Known gaps
+
+| Gap | owner/expiry |
+|---|---|
+| Independent Spec first pass; no full state/task table | Aftersales, 2026-12-31 |
+| Line ledger/quote rules need exact AC | Aftersales, 2026-12-31 |
+| Restock/responsibility edge cases | Aftersales/ops, 2026-12-31 |
+| MySQL/worker E2E gaps | Aftersales, 2026-12-31 |

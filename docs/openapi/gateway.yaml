@@ -626,7 +626,7 @@ paths:
           application/json:
             schema: { type: object, additionalProperties: true }
       responses:
-        '201':
+        '200':
           description: OK
           content:
             application/json:
@@ -641,7 +641,7 @@ paths:
           application/json:
             schema: { type: object, additionalProperties: true }
       responses:
-        '201':
+        '200':
           description: OK
           content:
             application/json:
@@ -707,7 +707,7 @@ paths:
           application/json:
             schema: { type: object, additionalProperties: true }
       responses:
-        '201':
+        '200':
           description: OK
           content:
             application/json:
@@ -721,7 +721,7 @@ paths:
           application/json:
             schema: { type: object, additionalProperties: true }
       responses:
-        '201':
+        '200':
           description: OK
           content:
             application/json:
@@ -769,7 +769,7 @@ paths:
       summary: Delete address
       tags: [addresses]
       responses:
-        '204': { description: No Content }
+        '200': { description: OK }
   /api/v1/addresses/{id}/default:
     post:
       summary: Set default address

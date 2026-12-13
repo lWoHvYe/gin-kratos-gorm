@@ -40,8 +40,8 @@ Route groups as §2; error mapping via apperr. Public auth login/register/refres
 
 ## 4.1 Orchestration
 
-- Preview: empty `items` prices the selected cart lines; ensure stock; create quote. No selected lines → 422.
-- Place: CreateOrder → Payment CreateIntent → best-effort Cart.ClearSelected; order is authoritative if clear fails. `stock_changed` 422 includes `next_preview`.
+- Preview: empty `items` prices the selected cart lines; ensure stock; create quote. No selected lines → 400.
+- Place: CreateOrder → Payment CreateIntent → best-effort Cart.ClearSelected; order is authoritative if clear fails. `stock_changed` 422 includes `next_preview` **when repricing succeeds**.
 - Merge: aggregate existing+incoming quantities, one stock check, then sequential AddItem; merge is not atomic across lines.
 - Draft confirm: AI GetCartDraft; already confirmed → 200 idempotent; revalidate SKU ENABLED/price and stock; Cart.ConfirmCartDraft; AI CompleteCartDraft; close failure → 200 `draft_closed:false`.
 
@@ -56,8 +56,8 @@ Route groups as §2; error mapping via apperr. Public auth login/register/refres
 | G5 | timeout/checkoutTimeout/context cancel | no test | 未验证（bff 中间件 override 有测；gateway 接线/客户端取消未测；Gateway/2026-12-31） |
 | G6 | health/readyz presence | `gateway/core_test.go` `TestHealthz`；router test partial | 有引用（healthz only；readyz 未覆盖；Gateway/2026-12-31） |
 | G7 | OpenAPI route/security/duplicate-param drift | `openapi_test.go` `TestOpenAPIDocumentedRoutesExist`/`TestOpenAPIPublicSecurityAndDuplicateParams` | 有引用 |
-| G8 | preview empty→selected cart; no selected 422 | no direct test | 未验证（Gateway/2026-12-31） |
-| G9 | place order→intent→best-effort clear; stock_changed 422+next_preview | no direct test | 未验证（Gateway/2026-12-31） |
+| G8 | preview empty→selected cart; no selected 400 | no direct test | 未验证（Gateway/2026-12-31） |
+| G9 | place order→intent→best-effort clear; stock_changed 422+next_preview when repricing succeeds | no direct test | 未验证（Gateway/2026-12-31） |
 | G10 | merge aggregates stock before Add; non-atomic lines | no direct test | 未验证（Gateway/2026-12-31） |
 | G11 | draft idempotent/price-stock revalidate/200 draft_closed:false | `cart_draft_test.go` partial | 未验证（Gateway/2026-12-31） |
 

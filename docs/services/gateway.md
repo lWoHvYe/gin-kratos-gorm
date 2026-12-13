@@ -1,3 +1,5 @@
+> **Historical snapshot（2026-12-13）**：本文件可能滞后；当前 gateway 行为契约以 `specs/0021-gateway/spec.md` 为准。
+
 # gateway service (public BFF)
 
 Public HTTP entry point of the mall. The gateway is a stateless backend for the

@@ -1,4 +1,4 @@
-# SPEC-BACKFILL-IDENTITY-01 plan
+# SPEC-BACKFILL-IDENTITY-01 plan（approved 2026-12-13）
 
 | 项 | 值 |
 |---|---|
@@ -6,7 +6,7 @@
 | 级别 | 治理/回填（**R3**：认证/权限安全高风险） |
 | Spec | 新 `specs/0019-identity/spec.md`（as-is） |
 | base | `fb14195` |
-| outcome | identity as-is 契约：信任边界、用户/角色/地址/refresh token/token_version/限流/管理员的边界、所有权、接口、错误、安全不变量、AC/check ref；不复制 order/payment AC |
+| outcome | identity as-is 契约已批准；信任边界、所有权、接口、错误、安全不变量、AC/check ref；AC 保守状态 |
 | done_when | ① trust boundary/clarify；② ownership/state；③ API/error；④ AC/check ref；⑤ 契约 B、人类批准 |
 
 ## Clarify（open，等人类确认）

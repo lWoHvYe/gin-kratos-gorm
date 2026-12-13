@@ -2,9 +2,10 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（R3；IDENTITY-SEC-01 accepted by human 2026-12-13；contract B 待审） |
+| status | **approved 1.0.0（backfill；human 2026-12-13；AC 状态保守）** |
 | owner | lead |
-| version/base | 0.3 / `c9d02e5`（含 IDENTITY-SEC-01 `425898a..c9d02e5`） |
+| approved_by | human 2026-12-13 |
+| version/base | 1.0.0 / `c9d02e5`（含 IDENTITY-SEC-01 `425898a..c9d02e5`） |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |
 | non-goals | password reset/MFA/SMS/email; BFF/UI; payment/order AC |
 | ADR | ADR-0001（BFF→gRPC trust）+ ADR-0035（Identity service auth，implemented） |

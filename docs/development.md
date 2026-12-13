@@ -61,64 +61,38 @@ you already have the prebuilt binary in `.tmp/bin`, no install is needed.
 
 ### 1.2.1 Docker build / image pull proxy
 
-Docker Desktop's daemon proxy and the **build-time** proxy are different; do not
-rely on the Docker Desktop setting for build `RUN` steps.
+Set the standard proxy environment **explicitly**; do not rely on Docker
+Desktop's system-proxy mode.
 
-Docker Desktop is currently on `ProxyHTTPMode=system` (with empty override
-fields) on this host. That is **not** an explicit daemon proxy; a build can still
-fail at `auth.docker.io/token` or a `FROM` pull even though the host browser uses
-the system proxy. Set it explicitly:
+```bash
+export HTTP_PROXY=http://127.0.0.1:7890
+export HTTPS_PROXY=http://127.0.0.1:7890
+export NO_PROXY=localhost,127.0.0.1,10.211.55.0/24,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local
+export GOPROXY=https://goproxy.cn,direct
+make k8s-images
+```
 
-- **Docker Desktop → Settings → Resources → Proxies → Manual**:
-  - HTTP: `http://host.docker.internal:7890`
-  - HTTPS: `http://host.docker.internal:7890`
-  - Exclude: `localhost,127.0.0.1,10.211.55.0/24,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local`
-
-  Then `docker pull golang:1.27.5-alpine` must succeed before `make k8s-images`.
-  This is the daemon/base-image path; build args cannot replace it.
-
-- **Build-time proxy (explicit)**: pass it to the build so Go modules/git inside
-  `RUN` use it. `make k8s-images` does this when `DOCKER_PROXY` is set:
-
-  ```bash
-  DOCKER_PROXY=http://host.docker.internal:7890 \
-  GOPROXY=https://goproxy.cn,direct \
-    make k8s-images
-  ```
-
-  Manual equivalent:
+- Docker CLI uses `HTTP_PROXY`/`HTTPS_PROXY` for the daemon/base-image pull
+  (`golang:1.27.5-alpine`, `alpine:3.20`).
+- `make k8s-images` also passes them as build args for `RUN` steps, rewriting
+  loopback to `host.docker.internal` so the build container reaches the host
+  proxy. `GOPROXY` is passed separately for Go modules.
+- Manual build equivalent:
 
   ```bash
-  docker build --build-arg SERVICE=order \
-    --build-arg GOPROXY=https://goproxy.cn,direct \
-    --build-arg HTTP_PROXY=http://host.docker.internal:7890 \
-    --build-arg HTTPS_PROXY=http://host.docker.internal:7890 \
-    --build-arg NO_PROXY=localhost,127.0.0.1,.svc,.cluster.local \
-    -t mall/order:dev .
+  HTTP_PROXY=http://host.docker.internal:7890 \
+  HTTPS_PROXY=http://host.docker.internal:7890 \
+    docker build --build-arg SERVICE=order \
+      --build-arg GOPROXY=https://goproxy.cn,direct \
+      --build-arg HTTP_PROXY=http://host.docker.internal:7890 \
+      --build-arg HTTPS_PROXY=http://host.docker.internal:7890 \
+      -t mall/order:dev .
   ```
 
-  `host.docker.internal` is Docker Desktop; on Linux use the bridge gateway/host
-  IP. `GOPROXY` only covers Go modules; `HTTP_PROXY`/`HTTPS_PROXY` cover other
-  build downloads.
-
-- **`FROM` base image pulls** are performed by the Docker daemon, not by build
-  args. `--build-arg HTTP_PROXY` cannot fix `golang:1.27.5-alpine` pull failures.
-  Either configure the daemon proxy, pre-pull the base image, or load it from a
-  proxy-aware pull. Example with `skopeo`/`crane` (if installed):
-
-  ```bash
-  HTTPS_PROXY=http://127.0.0.1:7890 \
-    crane pull golang:1.27.5-alpine /tmp/golang-1.27.5.tar
-  docker load -i /tmp/golang-1.27.5.tar
-  ```
-
-  Setting Docker Desktop to Manual only covers the daemon pull; it is not a
-  substitute for the explicit build args above. Conversely, build args do not
-  make `FROM` pulls work.
-
-- **k3s VM pull proxy** is separate: see
-  [`deploy/k8s/install/debian-k3s.md`](../deploy/k8s/install/debian-k3s.md)
-  §2 (`mihomo` on `127.0.0.1:7890`).
+- If `docker pull golang:1.27.5-alpine` still fails, the proxy address is wrong
+  for the daemon; check `curl -x "$HTTP_PROXY" https://auth.docker.io/token`.
+  The k3s VM pull proxy is separate:
+  [`deploy/k8s/install/debian-k3s.md`](../deploy/k8s/install/debian-k3s.md) §2.
 
 ### 1.3 Cache size and cleanup
 

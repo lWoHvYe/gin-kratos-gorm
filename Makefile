@@ -8,12 +8,11 @@ K8S_REMOTE ?= root@10.211.55.29
 # Docker does not inherit the host GOPROXY or HTTP proxy automatically; it is
 # passed explicitly to the image build below.
 GOPROXY ?= $(shell go env GOPROXY)
-# Build-time HTTP proxy for RUN steps (Go modules, git, etc.). This is NOT the
-# Docker daemon proxy used for FROM pulls; set it explicitly instead of relying
-# on Docker Desktop. Example: DOCKER_PROXY=http://host.docker.internal:7890.
-DOCKER_PROXY ?=
-DOCKER_NO_PROXY ?= localhost,127.0.0.1,10.211.55.0/24,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local
-DOCKER_BUILD_PROXY_ARGS = $(if $(DOCKER_PROXY),--build-arg HTTP_PROXY=$(DOCKER_PROXY) --build-arg HTTPS_PROXY=$(DOCKER_PROXY) --build-arg NO_PROXY=$(DOCKER_NO_PROXY))
+# Standard proxy env: Docker CLI uses it for daemon/base-image pulls; the
+# Makefile also passes it to RUN steps. Loopback is rewritten for containers.
+BUILD_HTTP_PROXY = $(subst 127.0.0.1,host.docker.internal,$(subst localhost,host.docker.internal,$(HTTP_PROXY)))
+BUILD_HTTPS_PROXY = $(subst 127.0.0.1,host.docker.internal,$(subst localhost,host.docker.internal,$(HTTPS_PROXY)))
+DOCKER_BUILD_PROXY_ARGS = $(if $(HTTP_PROXY),--build-arg HTTP_PROXY=$(BUILD_HTTP_PROXY) --build-arg HTTPS_PROXY=$(BUILD_HTTPS_PROXY) --build-arg NO_PROXY=$(NO_PROXY))
 
 COMPOSE_DIR := deploy/compose
 COMPOSE_ENV_ARG := $(if $(wildcard $(COMPOSE_DIR)/.env),--env-file $(COMPOSE_DIR)/.env,)

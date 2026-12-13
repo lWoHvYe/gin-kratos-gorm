@@ -575,11 +575,12 @@ usually resolves to `https://goproxy.cn,direct`. Override explicitly if needed:
 GOPROXY=https://goproxy.cn,direct make k8s-images
 ```
 
-Build-time proxy is explicit (`DOCKER_PROXY=... make k8s-images`); base-image
-pulls use the **Docker daemon proxy**, not `GOPROXY` or build args. Both are
-described in [`development.md`](development.md) §1.2.1. A build that fails at
-`auth.docker.io/token` or `golang:1.27.5-alpine` is a daemon/base-pull problem,
-not a Go module proxy problem.
+Set `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` explicitly before `make k8s-images`;
+Docker CLI uses them for base-image pulls and the Makefile passes them to build
+`RUN` steps (loopback rewritten to `host.docker.internal`). `GOPROXY` is separate.
+See [`development.md`](development.md) §1.2.1. A build that fails at
+`auth.docker.io/token` or `golang:1.27.5-alpine` means the daemon proxy did not
+take effect, not a Go module proxy problem.
 
 Module and Go-build cache mounts persist across source edits, so an incremental
 service rebuild normally reuses dependencies (module download is sub-second;

@@ -57,5 +57,4 @@
 | OpenAPI response-code drift (docs vs handlers) | Admin, 2026-12-31 |
 | Audit lacks entity/action payload | Admin/ops, 2026-12-31 |
 | No full error/timeout matrix | Admin, 2026-12-31 |
-| Audit lacks entity/action payload | Admin/ops, 2026-12-31 |
 | Shared JWT/ADR-0001 residual | admin/architect, accepted |

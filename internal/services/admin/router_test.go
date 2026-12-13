@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,7 +43,7 @@ func testManager(t *testing.T) *auth.Manager {
 func TestAdminOrderDetailRoute(t *testing.T) {
 	manager := testManager(t)
 	fake := &fakeOrderClient{}
-	engine := NewEngine(nil, manager, &Clients{Order: fake}, false)
+	engine := NewEngine(nil, manager, &Clients{Order: fake, Identity: &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}}}, false)
 	token, _, err := manager.Generate(1, []string{"admin"})
 	if err != nil {
 		t.Fatal(err)
@@ -95,5 +96,61 @@ func TestAdminRouteRequiresToken(t *testing.T) {
 	engine.ServeHTTP(rec, req)
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", rec.Code)
+	}
+}
+
+type fakeIdentity struct {
+	pb.IdentityServiceClient
+	user *pb.User
+}
+
+func (f *fakeIdentity) GetUser(context.Context, *pb.GetUserRequest, ...grpc.CallOption) (*pb.User, error) {
+	return f.user, nil
+}
+
+func TestAdminRoutesRequireAdminRole(t *testing.T) {
+	manager := testManager(t)
+	engine := NewEngine(nil, manager, &Clients{}, false)
+	token, _, err := manager.Generate(2, []string{"user"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes := engine.Routes()
+	for _, route := range routes {
+		if !strings.HasPrefix(route.Path, "/api/admin/v1/") {
+			continue
+		}
+		path := strings.ReplaceAll(route.Path, ":id", "1")
+		path = strings.ReplaceAll(path, ":no", "1")
+		path = strings.ReplaceAll(path, ":orderNo", "ORD-1")
+		path = strings.ReplaceAll(path, ":paymentNo", "PAY-1")
+		path = strings.ReplaceAll(path, ":shipmentNo", "SHIP-1")
+		path = strings.ReplaceAll(path, ":operationId", "OP-1")
+		path = strings.ReplaceAll(path, ":date", "2026-12-13")
+		path = strings.ReplaceAll(path, ":checkpoint", "cp-1")
+		req := httptest.NewRequest(route.Method, path, strings.NewReader(`{}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("%s %s = %d, want 403", route.Method, path, rec.Code)
+		}
+	}
+}
+
+func TestAdminActiveCheckFailsClosedWithoutIdentity(t *testing.T) {
+	manager := testManager(t)
+	engine := NewEngine(nil, manager, &Clients{}, false)
+	token, _, err := manager.Generate(1, []string{"admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/admin/v1/orders/ORD-1", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503 (fail closed)", rec.Code)
 	}
 }

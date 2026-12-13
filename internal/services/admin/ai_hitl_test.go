@@ -68,7 +68,7 @@ func TestConfirmCampaignDraftAbortsWhenSaveFailsAndRetries(t *testing.T) {
 	manager := testManager(t)
 	ai := &fakeHitlAI{state: "CONFIRMING"}
 	promo := &fakePromotionClient{}
-	engine := NewEngine(nil, manager, &Clients{AI: ai, Promotion: promo}, true)
+	engine := NewEngine(nil, manager, &Clients{AI: ai, Promotion: promo, Identity: &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}}}, true)
 	token, _, err := manager.Generate(1, []string{"admin"})
 	if err != nil {
 		t.Fatal(err)

@@ -59,3 +59,4 @@
 | SPEC-0019 | identity | approved 1.0.0（backfill；human 2026-12-13；AC 保守） | [specs/0019-identity/spec.md](0019-identity/spec.md) | lead |
 | SPEC-0020 | cart | approved 1.0.0（backfill；human 2026-12-13；AC 保守） | [specs/0020-cart/spec.md](0020-cart/spec.md) | lead |
 | SPEC-0021 | gateway | approved 1.0.0（backfill；human 2026-12-13；AC 保守） | [specs/0021-gateway/spec.md](0021-gateway/spec.md) | lead |
+| SPEC-0022 | admin | draft 0.1（backfill；待 B/人类） | [specs/0022-admin/spec.md](0022-admin/spec.md) | lead |

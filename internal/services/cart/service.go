@@ -216,12 +216,15 @@ func (s *Service) ClearSelected(ctx context.Context, req *pb.ClearCartRequest) (
 		return nil, apperr.Invalid("user_id is required")
 	}
 	err := db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
-		cartID, err := s.repo.cartID(ctx, tx, userID)
+		// Lock the cart row against a concurrent AddItem upsert; otherwise a
+		// line added after checkout could be cleared as "selected".
+		var cartID int64
+		err := tx.QueryRowContext(ctx, `SELECT id FROM carts WHERE user_id = ? FOR UPDATE`, userID).Scan(&cartID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
-			return apperr.Internal("query cart", err)
+			return apperr.Internal("lock cart", err)
 		}
 		res, err := tx.ExecContext(ctx, `DELETE FROM cart_items WHERE cart_id = ? AND selected = 1`, cartID)
 		if err != nil {

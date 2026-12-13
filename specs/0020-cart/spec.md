@@ -40,19 +40,19 @@ Errors: user_id/sku_id required; quantity >0 and ≤9999; catalog unavailable/SK
 | AC | behavior | check ref | status |
 |---|---|---|---|
 | C1 | GetCart empty/no-create; total selected only | `cart/service_test.go` `TestTotalCent`; gorm test | 有引用（partial） |
-| C2 | Add upsert/accumulate/selected/quantity caps | no service integration test | 未验证（Cart/2026-12-31） |
-| C3 | Update existing only; qty≤0 removes; selected applied | no service test | 未验证（Cart/2026-12-31） |
-| C4 | Remove idempotent; no event when absent | no service test | 未验证（Cart/2026-12-31） |
-| C5 | ClearSelected selected-only; event only when deleted | no service test | 未验证（Cart/2026-12-31） |
-| C6 | Draft idempotency/retry/catalog-down/atomic | no service test | 未验证（Cart/2026-12-31） |
-| C7 | Same-tx outbox event schema | no service test | 未验证（Cart/2026-12-31） |
+| C2 | Add upsert/accumulate/selected/quantity caps | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 未验证（测试已加；Cart/2026-12-31） |
+| C3 | Update existing only; qty≤0 removes; selected applied | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 未验证（测试已加；Cart/2026-12-31） |
+| C4 | Remove idempotent; no event when absent | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 未验证（测试已加；Cart/2026-12-31） |
+| C5 | ClearSelected selected-only; event only when deleted | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 未验证（测试已加；Cart/2026-12-31） |
+| C6 | Draft idempotency/retry/catalog-down/atomic | `cart/cart_integration_test.go` `TestConfirmCartDraftIdempotentAndRetry`/`TestConfirmCartDraftConcurrentOnce` | 未验证（测试已加；Cart/2026-12-31） |
+| C7 | Same-tx outbox event schema/count | `cart/cart_integration_test.go` `TestConfirmCartDraftIdempotentAndRetry` | 未验证（测试已加；Cart/2026-12-31） |
 
 ## 6. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
-| No service integration tests (add/update/remove/clear/draft) | Cart, 2026-12-31 |
-| Catalog failure/negative path untested | Cart, 2026-12-31 |
+| Integration tests added; line-total 9999 cap unverified; ClearSelected now locks cart row | Cart, 2026-12-31 |
+| Catalog failure covered for draft retry; add catalog-down/price negative not all | Cart, 2026-12-31 |
 | carts.status no lifecycle | Cart, 2026-12-31 |
 | cart events no consumer/replay contract | Cart, 2026-12-31 |
 | user_id trust boundary ADR-0001 | gateway, accepted |

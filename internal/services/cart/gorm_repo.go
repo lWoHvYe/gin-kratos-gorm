@@ -51,7 +51,9 @@ func newCartGorm(sqlDB *sql.DB) (*cartGorm, error) {
 
 func (g *cartGorm) GetCart(ctx context.Context, userID int64) (*pb.Cart, error) {
 	var row cartRow
-	err := g.db.WithContext(ctx).Preload("Items").Where("user_id = ?", userID).First(&row).Error
+	err := g.db.WithContext(ctx).Preload("Items", func(db *gorm.DB) *gorm.DB {
+		return db.Order("id")
+	}).Where("user_id = ?", userID).First(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return &pb.Cart{UserId: userID}, nil
 	}

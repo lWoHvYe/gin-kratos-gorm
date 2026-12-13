@@ -17,7 +17,7 @@
 - **A-B 试点**：`PAY-AC58-CHAIN-01`（R3 code-only，SCOPED-PASS）已记录于 [ab-mode-observation](implementation/ab-mode-observation.md)；R0/R1/R2 待做。
 - **P0–P3**：P0–P2 基本 done（生产备份/恢复 deferred）；P3-0 done；P3 implementation blocked。
 - **未来计划**：frontend（缺货 C 端已收口，支付状态仍缺）、seckill S4、HA/Ambient、phase-legacy 均有半成品；cost-reduction 已撤回。
-- **UAT Refund Release 已记录**；全仓仍 **NOT RELEASE**（生产 cutover/Release 未做）；本批 commit 待推送。
+- **UAT Refund Release 已记录**；**UAT-RELEASE-2026-12-13 已记录**（`docs/lead/UAT-RELEASE-2026-12-13/record.md`）；全仓仍 **NOT production RELEASE**（生产 cutover/Release 未做）；本批 commit 待推送。
 - **2026-12-05 Payment 状态**：`REFUND-DOMAIN-01`/SPEC-0016/ADR-0026 已实现并在 UAT SCOPED-PASS；SPEC-0013/0015 approved + code implemented（AC C1–C8/S1–S6 `有引用`，无已验证；C1/C2 幂等/冲突证据已由 `PAY-IDEM-EVIDENCE-01` 补齐，§7 C1/C2 关闭）；SPEC-0012/0014 historical；ADR-0025 superseded。不是全仓 Release。
 
 ## 1. P0 — 人类/收尾（先做）
@@ -27,7 +27,7 @@
 | P0-1 | **推送本批 commit** | `git log origin/main..HEAD` | `85b337d` 已推送；本快照 commit 待推送；CI 未确认 | push；CI 复跑 | 人类 |
 | P0-2 | ~~v5 治理草案决策~~ | PROMOTED（已删除，见 git history） | **已完成**：人类批准为 v4.1.0；草案留档 | 无需动作（v5.0.0 未生效） | — |
 | P0-3 | ~~T5（PAY-SETTLE）冻结/解冻~~ | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | **已解冻**；`PAY-T5-01` 已补 E/T 证据；**AC-62/69/71 已于 2026-12-10 升 `已验证`；AC-61 已于 2026-12-12 升 `已验证`（waiver）** | 无（AC-61 残余见 ADR-0034） | 人类 |
-| P0-4 | **Release** | 台账 | UAT Refund `RELEASED (SCOPED-PASS)`；OPS-TOOL **AC 已验证但未生产 Release**；全仓 `NOT RELEASE` | OPS-TOOL 生产 Release 需真实 Payment/UAT、迁移/secret/CLI、Release record；全仓 AC-27 NOWB/LIVE 与 AC-72 告警投递/值班已 waiver；AC-61/AC-72 入口 verified；AC-27A alert done；AC-27 NOWB/LIVE waiver；其余 Release 项 | 人类 |
+| P0-4 | **Release** | 台账 | **UAT-RELEASE-2026-12-13 PASS**（非生产）；OPS-TOOL **AC 已验证但未生产 Release**；全仓 `NOT production RELEASE` | OPS-TOOL 生产 Release 需真实 Payment/UAT、迁移/secret/CLI、Release record；全仓 AC-27 NOWB/LIVE 与 AC-72 告警投递/值班已 waiver；AC-61/AC-72 入口 verified；AC-27A alert done；AC-27 NOWB/LIVE waiver；其余 Release 项 | 人类 |
 
 ## 2. P1 — 高优先（spec/AI 收口）
 

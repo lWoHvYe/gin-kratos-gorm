@@ -6,17 +6,17 @@
 |---|---|
 | release_id | `UAT-RELEASE-2026-12-13` |
 | 环境 | `mall-uat` + `mall-uat-data` |
-| candidate commit | `f1da0da` |
+| candidate commit | `96ba285`（code `475cbd2`；docs `96ba285`） |
 | 批准人/日期 | 人类 2026-12-13（“Release 到 UAT”） |
 | scope | 全部 UAT 应用镜像（14 个 Go 服务 + admin-web/storefront-web + migrate）；本批变更集中在 order/gateway/payment/admin/frontend |
-| images | `mall/order:dev` `sha256:a50b97f9…`；`mall/gateway:dev` `sha256:0bf33ade…`；`mall/payment:dev` `sha256:9a240eb5…`；`mall/admin:dev` `sha256:4f5e9825…`；`mall/admin-web:dev`；`mall/storefront-web:dev` `sha256:b796b0b9…`；其余服务同 `dev` tag 重建/导入 |
+| images | `mall/order:dev` `sha256:a62031e3…`；`mall/gateway:dev` `sha256:1240d085…`；`mall/payment:dev` `sha256:5313a946…`；`mall/admin:dev` `sha256:f4c1e78b…`；`mall/admin-web:dev` `sha256:940b9d9e…`；`mall/storefront-web:dev` `sha256:b796b0b9…`；其余服务同 `dev` tag 重建/导入 |
 | migrations | 本批无新增 schema/migration |
 | known limitations | 见下；UAT 不是生产安全/容量/值班证明 |
 
 ## Deploy method / docs consistency
 
 - Canonical docs: `make k8s-images IMAGE_REGISTRY=mall IMAGE_TAG=dev` → `make k8s-import K8S_REMOTE=...` → `kubectl -n mall-uat rollout restart/status`.
-- This run: **all 14 Go images** via `make k8s-images` (GOPROXY/amd64), frontends via their Dockerfiles; import via the documented **no-SSH privileged loader fallback** (SSH to `root@10.211.55.29` is not available in this environment), then `kubectl rollout restart deployment` for all.
+- This run: **all 14 Go images** via `make k8s-images` with explicit `HTTP_PROXY`/`HTTPS_PROXY`/`GOPROXY` (no Docker Desktop manual proxy), frontends via their Dockerfiles; import via the documented **no-SSH privileged loader fallback** (SSH to `root@10.211.55.29` is not available in this environment), then `kubectl rollout restart deployment` for all.
 - Deviation: no `make k8s-import` SSH path; fallback is documented in `docs/runbooks/uat-environment.md` and is UAT-only. Not a production deployment method.
 
 ## Gate

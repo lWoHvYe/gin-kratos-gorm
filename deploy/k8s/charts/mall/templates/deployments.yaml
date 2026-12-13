@@ -143,8 +143,10 @@ spec:
                   name: {{ $.Values.jwt.secretName }}
                   key: {{ $.Values.jwt.secretKey }}
             {{- if eq $name "identity" }}
+            {{- $identityAuth := "true" }}
+            {{- if hasKey $svc "authRequired" }}{{ $identityAuth = toString $svc.authRequired }}{{ end }}
             - name: IDENTITY_AUTH_REQUIRED
-              value: {{ $svc.authRequired | default "true" | quote }}
+              value: {{ $identityAuth | quote }}
             {{- end }}
             - name: HTTP_ADDR
               value: ":{{ $svc.healthPort }}"

@@ -171,3 +171,61 @@ func TestLastAdminConcurrentDisableKeepsOne(t *testing.T) {
 		t.Fatalf("active=%d ok=%d conflicts=%d, want 1/1/1 (errs=%v)", active, ok, conflicts, fmt.Sprint(errs))
 	}
 }
+
+func TestLogoutOneSessionRevokesAllAndBumpsVersion(t *testing.T) {
+	db := identityTestDB(t)
+	svc := identityService(t, db)
+	ctx := context.Background()
+	first, err := svc.Register(ctx, &pb.RegisterRequest{Username: "logout-two", Password: "password123", Nickname: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := svc.Login(ctx, &pb.LoginRequest{Username: "logout-two", Password: "password123"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var before int64
+	if err := db.QueryRow(`SELECT token_version FROM users WHERE username='logout-two'`).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Logout(ctx, &pb.LogoutRequest{RefreshToken: first.GetRefreshToken()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: second.GetRefreshToken()}); err == nil {
+		t.Fatal("logout must revoke the other session")
+	}
+	var after int64
+	if err := db.QueryRow(`SELECT token_version FROM users WHERE username='logout-two'`).Scan(&after); err != nil {
+		t.Fatal(err)
+	}
+	if after != before+1 {
+		t.Fatalf("token_version = %d, want %d", after, before+1)
+	}
+}
+
+func TestExpiredRefreshLogoutIsNoop(t *testing.T) {
+	db := identityTestDB(t)
+	svc := identityService(t, db)
+	ctx := context.Background()
+	reply, err := svc.Register(ctx, &pb.RegisterRequest{Username: "expired-logout", Password: "password123", Nickname: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE refresh_tokens SET expires_at = DATE_SUB(NOW(3), INTERVAL 1 MINUTE) WHERE user_id=(SELECT id FROM users WHERE username='expired-logout')`); err != nil {
+		t.Fatal(err)
+	}
+	var before int64
+	if err := db.QueryRow(`SELECT token_version FROM users WHERE username='expired-logout'`).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Logout(ctx, &pb.LogoutRequest{RefreshToken: reply.GetRefreshToken()}); err != nil {
+		t.Fatal(err)
+	}
+	var after int64
+	if err := db.QueryRow(`SELECT token_version FROM users WHERE username='expired-logout'`).Scan(&after); err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Fatalf("expired token bumped version: %d -> %d", before, after)
+	}
+}

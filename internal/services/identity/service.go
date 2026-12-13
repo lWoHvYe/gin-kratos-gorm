@@ -177,14 +177,20 @@ func (s *Service) Logout(ctx context.Context, req *pb.LogoutRequest) (*pb.Empty,
 	}
 	var locked int64
 	if err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE id = ? FOR UPDATE`, userID).Scan(&locked); err != nil {
-		return &pb.Empty{}, nil
+		if errors.Is(err, sql.ErrNoRows) {
+			return &pb.Empty{}, nil
+		}
+		return nil, apperr.Internal("lock logout user", err)
 	}
 	// Re-check after the user lock so a concurrent Refresh cannot insert a
-	// token after we revoke.
+	// token after we revoke. Logout wins: any post-lock live session is revoked.
 	var still int64
 	if err := tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens
 		WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW(3)`, hash).Scan(&still); err != nil {
-		return &pb.Empty{}, nil
+		if errors.Is(err, sql.ErrNoRows) {
+			return &pb.Empty{}, nil
+		}
+		return nil, apperr.Internal("recheck logout token", err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at = NOW(3)
 		WHERE user_id = ? AND revoked_at IS NULL`, userID); err != nil {

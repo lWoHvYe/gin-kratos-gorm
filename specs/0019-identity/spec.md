@@ -24,7 +24,7 @@
 - Logout revokes **all** refresh tokens for the token owner and bumps `token_version`; access tokens are rejected by gateway/interceptor.
 - Disable revokes all user refresh tokens and increments `token_version`; every `SetUserStatus` (ACTIVE or DISABLED) increments `token_version`.
 - Gateway runs `requireActive` on all authed routes; strict revalidation on high-risk/admin routes; active cache TTL 5s.
-- Last active admin guard locks all active admin rows in id order before counting; concurrent disables serialize.
+- Last active admin guard locks the admin role row, then active admin users; concurrent disables serialize via the role row.
 - Register assigns hardcoded `role_id=2` (`user`), relying on seed order; no runtime role admin path.
 - Address mutation locks user row; at most one default; delete default promotes earliest remaining.
 - Login limiter fail-open on Redis error; no outage metric/alert (known gap).
@@ -35,6 +35,7 @@
 |---|---|---|
 | users.status/token_version | Identity SetUserStatus | gateway/admin BFF |
 | refresh_tokens.revoked_at | Identity login/refresh/logout/disable | none |
+| users.token_version | Identity disable **and logout-all** | gateway/interceptor |
 | user_addresses.is_default/version | Identity address tx | Order/BFF |
 | roles/user_roles | Identity seed (role_id=2) | gateway |
 | phone | no unique/verified writer | Order/BFF |
@@ -51,19 +52,19 @@ Errors: `authentication is required`, `insufficient role`, `identity does not ma
 | I1 | password byte length 8–72 / bcrypt / check | `platform/auth/auth_test.go` | 有引用（仅 helper；未覆盖 72/never-plaintext；Identity/2026-12-31） |
 | I2 | register unique username + user role_id=2 | no service test | 未验证（Identity/2026-12-31） |
 | I3 | login ACTIVE only; same invalid error; limiter | `identity/limiter_test.go`; no login service test | 有引用（仅 limiter；Identity/2026-12-31） |
-| I4 | refresh one-time rotation/reuse/expiry | no service test | 未验证（Identity/2026-12-31） |
-| I5 | logout revokes all refresh + bumps token_version | no service test | 未验证（Identity/2026-12-31） |
-| I6 | disable revokes all/bumps version; last-admin serialized by active-admin row locks | no service test | 未验证（Identity/2026-12-31） |
+| I4 | refresh one-time rotation/reuse/expiry | `identity/security_integration_test.go` `TestRefreshRotationAndLogoutAll` | 未验证（测试已加；Identity/2026-12-31） |
+| I5 | logout revokes all refresh + bumps token_version; old/expired no-op | `identity/security_integration_test.go` `TestLogoutOneSessionRevokesAllAndBumpsVersion`/`TestOldRefreshLogoutDoesNotKillNewSession`/`TestExpiredRefreshLogoutIsNoop` | 未验证（测试已加；Identity/2026-12-31） |
+| I6 | disable revokes all/bumps version; last-admin serialized by role-row mutex | `identity/security_integration_test.go` `TestLastAdminConcurrentDisableKeepsOne` | 未验证（测试已加；Identity/2026-12-31） |
 | I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` | 有引用（Identity/2026-12-31） |
 | I8 | gateway requireActive/cache 5s/strict high-risk | no dedicated test | 未验证（gateway/2026-12-31） |
 | I9 | address ownership/default/delete promote | no service test | 未验证（Identity/2026-12-31） |
-| I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self | admin tests/BFF only；identity auth policy tests | 未验证（BFF/Identity/2026-12-31） |
+| I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self | `identity/auth_policy_test.go` + BFF tests (middleware negative not covered) | 未验证（BFF/Identity/2026-12-31） |
 
 ## 6. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
-| No address/admin-list/error-path tests; refresh+logout concurrency race still unverified | Identity, 2026-12-31 |
+| No address/admin-list/middleware-negative tests; refresh+logout concurrent race still unverified | Identity, 2026-12-31 |
 | Protected gRPC auth implemented; middleware no-token/version-mismatch test still missing | Identity, 2026-12-31 |
 | Last-admin race test added; production-like deadlock/lock-range evidence missing | Identity, 2026-12-31 |
 | Logout rotation/old-token bomb tests added; logout+refresh concurrent race still missing | Identity, 2026-12-31 |

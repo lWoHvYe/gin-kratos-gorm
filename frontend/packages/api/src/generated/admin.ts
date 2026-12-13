@@ -956,7 +956,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/after-sales/{param}/approve": {
+    "/api/admin/v1/after-sales/:no/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -971,7 +971,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    no: string;
                 };
                 cookie?: never;
             };
@@ -1002,7 +1002,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/after-sales/{param}/receive": {
+    "/api/admin/v1/after-sales/:no/receive": {
         parameters: {
             query?: never;
             header?: never;
@@ -1017,7 +1017,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    no: string;
                 };
                 cookie?: never;
             };
@@ -1048,7 +1048,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/after-sales/{param}/refund": {
+    "/api/admin/v1/after-sales/:no/refund": {
         parameters: {
             query?: never;
             header?: never;
@@ -1063,7 +1063,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    no: string;
                 };
                 cookie?: never;
             };
@@ -1094,7 +1094,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/brands/{param}": {
+    "/api/admin/v1/brands/:id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1108,7 +1108,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1140,7 +1140,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1170,7 +1170,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/campaigns/{param}": {
+    "/api/admin/v1/campaigns/:id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1184,7 +1184,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1216,7 +1216,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/campaigns/{param}/status": {
+    "/api/admin/v1/campaigns/:id/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -1231,7 +1231,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1262,7 +1262,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/categories/{param}": {
+    "/api/admin/v1/categories/:id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1276,7 +1276,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1308,7 +1308,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1428,7 +1428,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/orders/{param}": {
+    "/api/admin/v1/orders/:orderNo": {
         parameters: {
             query?: never;
             header?: never;
@@ -1441,7 +1441,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    orderNo: string;
                 };
                 cookie?: never;
             };
@@ -1468,7 +1468,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/orders/{param}/cancel": {
+    "/api/admin/v1/orders/:orderNo/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -1483,7 +1483,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    orderNo: string;
                 };
                 cookie?: never;
             };
@@ -1552,7 +1552,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/reconciliation/{param}": {
+    "/api/admin/v1/reconciliation/:date": {
         parameters: {
             query?: never;
             header?: never;
@@ -1565,7 +1565,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    date: string;
                 };
                 cookie?: never;
             };
@@ -1612,7 +1612,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/payments/{param}/verify": {
+    "/api/admin/v1/payments/:paymentNo/verify": {
         parameters: {
             query?: never;
             header?: never;
@@ -1627,7 +1627,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    paymentNo: string;
                 };
                 cookie?: never;
             };
@@ -1658,7 +1658,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/products/{param}": {
+    "/api/admin/v1/products/:id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1671,7 +1671,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1696,7 +1696,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1728,7 +1728,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1758,7 +1758,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/products/{param}/skus": {
+    "/api/admin/v1/products/:id/skus": {
         parameters: {
             query?: never;
             header?: never;
@@ -1773,7 +1773,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1804,7 +1804,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/products/{param}/status": {
+    "/api/admin/v1/products/:id/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -1818,7 +1818,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1850,7 +1850,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/promotions/{param}": {
+    "/api/admin/v1/promotions/:id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1864,7 +1864,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1896,7 +1896,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/promotions/{param}/status": {
+    "/api/admin/v1/promotions/:id/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -1911,7 +1911,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1942,7 +1942,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/seckill/activities/{param}": {
+    "/api/admin/v1/seckill/activities/:id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1955,7 +1955,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -1980,7 +1980,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2012,7 +2012,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/seckill/activities/{param}/pause": {
+    "/api/admin/v1/seckill/activities/:id/pause": {
         parameters: {
             query?: never;
             header?: never;
@@ -2027,7 +2027,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2058,7 +2058,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/seckill/activities/{param}/publish": {
+    "/api/admin/v1/seckill/activities/:id/publish": {
         parameters: {
             query?: never;
             header?: never;
@@ -2073,7 +2073,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2104,7 +2104,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/seckill/activities/{param}/stock": {
+    "/api/admin/v1/seckill/activities/:id/stock": {
         parameters: {
             query?: never;
             header?: never;
@@ -2117,7 +2117,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2144,7 +2144,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/seckill/activities/{param}/warmup": {
+    "/api/admin/v1/seckill/activities/:id/warmup": {
         parameters: {
             query?: never;
             header?: never;
@@ -2159,7 +2159,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2256,7 +2256,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/shipments/{param}": {
+    "/api/admin/v1/shipments/:shipmentNo": {
         parameters: {
             query?: never;
             header?: never;
@@ -2269,7 +2269,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    shipmentNo: string;
                 };
                 cookie?: never;
             };
@@ -2382,7 +2382,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/receipt-disputes/{param}/resolve": {
+    "/api/admin/v1/receipt-disputes/:id/resolve": {
         parameters: {
             query?: never;
             header?: never;
@@ -2397,7 +2397,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2428,7 +2428,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/shipments/{param}/ship": {
+    "/api/admin/v1/shipments/:shipmentNo/ship": {
         parameters: {
             query?: never;
             header?: never;
@@ -2443,7 +2443,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    shipmentNo: string;
                 };
                 cookie?: never;
             };
@@ -2474,7 +2474,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/skus/{param}": {
+    "/api/admin/v1/skus/:id": {
         parameters: {
             query?: never;
             header?: never;
@@ -2488,7 +2488,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2520,7 +2520,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2550,7 +2550,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/skus/{param}/status": {
+    "/api/admin/v1/skus/:id/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -2564,7 +2564,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2795,7 +2795,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/users/{param}/status": {
+    "/api/admin/v1/users/:id/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -2809,7 +2809,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -2943,7 +2943,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/ai/campaign-draft/{param}/confirm": {
+    "/api/admin/v1/ai/campaign-draft/:checkpoint/confirm": {
         parameters: {
             query?: never;
             header?: never;
@@ -2958,7 +2958,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    param: string;
+                    checkpoint: string;
                 };
                 cookie?: never;
             };

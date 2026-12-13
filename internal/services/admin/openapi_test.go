@@ -85,3 +85,25 @@ func readOpenAPIKeys(t *testing.T, file string) map[string]bool {
 	}
 	return out
 }
+
+func TestOpenAPIAdminNoDuplicateParams(t *testing.T) {
+	raw, err := os.ReadFile("../../../docs/openapi/admin.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Paths    map[string]map[string]any `yaml:"paths"`
+		Security []map[string][]string     `yaml:"security"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Security) == 0 {
+		t.Fatal("admin OpenAPI must declare global bearer security")
+	}
+	for path := range doc.Paths {
+		if strings.Contains(path, "{param}") {
+			t.Errorf("duplicate templated path: %s", path)
+		}
+	}
+}

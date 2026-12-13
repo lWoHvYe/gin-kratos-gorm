@@ -8,7 +8,7 @@
 # deploy/compose/services.yml passes SERVICE for each service. Building with a
 # missing or unknown SERVICE fails loudly instead of producing an empty image.
 
-FROM golang:1.27-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 ARG SERVICE
 ARG GOPROXY=https://proxy.golang.org,direct

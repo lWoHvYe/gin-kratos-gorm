@@ -8,6 +8,12 @@ K8S_REMOTE ?= root@10.211.55.29
 # Docker does not inherit the host GOPROXY or HTTP proxy automatically; it is
 # passed explicitly to the image build below.
 GOPROXY ?= $(shell go env GOPROXY)
+# Build-time HTTP proxy for RUN steps (Go modules, git, etc.). This is NOT the
+# Docker daemon proxy used for FROM pulls; set it explicitly instead of relying
+# on Docker Desktop. Example: DOCKER_PROXY=http://host.docker.internal:7890.
+DOCKER_PROXY ?=
+DOCKER_NO_PROXY ?= localhost,127.0.0.1,10.211.55.0/24,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local
+DOCKER_BUILD_PROXY_ARGS = $(if $(DOCKER_PROXY),--build-arg HTTP_PROXY=$(DOCKER_PROXY) --build-arg HTTPS_PROXY=$(DOCKER_PROXY) --build-arg NO_PROXY=$(DOCKER_NO_PROXY))
 
 COMPOSE_DIR := deploy/compose
 COMPOSE_ENV_ARG := $(if $(wildcard $(COMPOSE_DIR)/.env),--env-file $(COMPOSE_DIR)/.env,)
@@ -288,10 +294,10 @@ db-reset:
 
 k8s-images:
 	@set -e; for svc in $(SERVICES); do \
-		echo ">> docker build --build-arg SERVICE=$$svc --build-arg GOPROXY=$(GOPROXY) -t $(IMAGE_REGISTRY)/$$svc:$(IMAGE_TAG) ."; \
-		docker build --build-arg SERVICE=$$svc --build-arg GOPROXY=$(GOPROXY) -t $(IMAGE_REGISTRY)/$$svc:$(IMAGE_TAG) .; \
+		echo ">> docker build --build-arg SERVICE=$$svc --build-arg GOPROXY=$(GOPROXY) $(DOCKER_BUILD_PROXY_ARGS) -t $(IMAGE_REGISTRY)/$$svc:$(IMAGE_TAG) ."; \
+		docker build --build-arg SERVICE=$$svc --build-arg GOPROXY=$(GOPROXY) $(DOCKER_BUILD_PROXY_ARGS) -t $(IMAGE_REGISTRY)/$$svc:$(IMAGE_TAG) .; \
 	done
-	docker build -f $(K8S_DIR)/images/migrate/Dockerfile -t $(IMAGE_REGISTRY)/migrate:$(IMAGE_TAG) .
+	docker build $(DOCKER_BUILD_PROXY_ARGS) -f $(K8S_DIR)/images/migrate/Dockerfile -t $(IMAGE_REGISTRY)/migrate:$(IMAGE_TAG) .
 
 k8s-import:
 	@set -e; for image in $(addprefix $(IMAGE_REGISTRY)/,$(SERVICES)) $(IMAGE_REGISTRY)/migrate; do \

@@ -280,7 +280,7 @@ test-integration:
 	@echo ">> pricing quote cleanup (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" pricing)" $(GO) test ./internal/services/pricing -run TestCleanupQuotesRemovesOnlyExpiredRetention -count=1
 	@echo ">> cart add/update/draft/outbox (MySQL)"
-	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" cart)" $(GO) test -race ./internal/services/cart -run 'TestCart|TestConfirm' -count=1
+	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" cart)" $(GO) test -race ./internal/services/cart -run 'TestCart|TestConfirm|TestAdd|TestClear|TestDraft' -count=1
 	@echo ">> identity auth/logout/last-admin (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" identity)" $(GO) test -race ./internal/services/identity -run 'TestRefresh|TestOld|TestLastAdmin|TestLogoutOneSession|TestExpiredRefresh|TestAuthMiddleware|TestIdentityMethod' -count=1
 	@echo ">> cross-service AC-58 chain (MySQL, two disposable DBs)"

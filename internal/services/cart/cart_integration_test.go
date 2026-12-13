@@ -263,3 +263,40 @@ func TestClearSelectedOnlySelected(t *testing.T) {
 		t.Fatalf("selected_cleared events = %d/%v", selectedCleared, err)
 	}
 }
+
+func TestClearSelectedNoSelectedNoEvent(t *testing.T) {
+	db := cartTestDB(t)
+	svc, _ := testCart(t, db)
+	ctx := context.Background()
+	if _, err := svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 1, Quantity: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UpdateItem(ctx, &pb.UpdateItemRequest{UserId: 1, SkuId: 1, Quantity: 1, Selected: false}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ClearSelected(ctx, &pb.ClearCartRequest{UserId: 1}); err != nil {
+		t.Fatal(err)
+	}
+	var events int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM outbox_events WHERE event_type='cart.selected_cleared'`).Scan(&events); err != nil || events != 0 {
+		t.Fatalf("no-selected clear events = %d/%v", events, err)
+	}
+}
+
+func TestDraftRepricesWholeLine(t *testing.T) {
+	db := cartTestDB(t)
+	svc, fake := testCart(t, db)
+	ctx := context.Background()
+	if _, err := svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 1, Quantity: 2}); err != nil {
+		t.Fatal(err)
+	}
+	fake.skus[1].PriceCent = 120
+	cart, err := svc.ConfirmCartDraft(ctx, &pb.ConfirmCartDraftRequest{UserId: 1, DraftId: "d-reprice", Items: []*pb.CartItem{{SkuId: 1, Quantity: 1}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := cart.GetItems()[0]
+	if item.GetQuantity() != 3 || item.GetPriceCent() != 120 || cart.GetTotalCent() != 360 {
+		t.Fatalf("draft whole-line reprice = %+v total=%d", item, cart.GetTotalCent())
+	}
+}

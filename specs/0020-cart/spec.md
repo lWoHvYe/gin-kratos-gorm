@@ -40,10 +40,10 @@ Errors: user_id/sku_id required; quantity >0 and ≤9999 per call (line total ma
 | AC | behavior | check ref | status |
 |---|---|---|---|
 | C1 | GetCart empty/no-create; total selected only | `cart/service_test.go` `TestTotalCent`; gorm test | 有引用 |
-| C2 | Add upsert/accumulate/selected/quantity caps | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 未验证 |
+| C2 | Add upsert/accumulate/selected/quantity caps | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 有引用 |
 | C3 | Update existing only; qty≤0 removes; selected applied | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 有引用 |
 | C4 | Remove idempotent; no event when absent | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 有引用 |
-| C5 | ClearSelected selected-only; event only when deleted | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 未验证 |
+| C5 | ClearSelected selected-only; event only when deleted | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 有引用 |
 | C6 | Draft idempotency/retry/catalog-down/atomic | `cart/cart_integration_test.go` `TestConfirmCartDraftIdempotentAndRetry`/`TestConfirmCartDraftConcurrentOnce` | 有引用 |
 | C7 | Same-tx outbox event schema/count | `cart/cart_integration_test.go` `TestConfirmCartDraftIdempotentAndRetry` | 未验证 |
 
@@ -51,7 +51,7 @@ Errors: user_id/sku_id required; quantity >0 and ≤9999 per call (line total ma
 
 | Gap | owner/expiry |
 |---|---|
-| 9999 is per-call only; line total uncapped/overflow untested | Cart, 2026-12-31 |
+| 9999 is per-call only; line total uncapped/overflow untested；C5 payload sku_id=0 未断言 | Cart, 2026-12-31 |
 | Test DB helper refuses non-test DB names | Cart, 2026-12-31 |
 | Catalog failure covered for draft retry; Add catalog-down/SKU-not-found not tested | Cart, 2026-12-31 |
 | carts.status no lifecycle | Cart, 2026-12-31 |

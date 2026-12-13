@@ -42,19 +42,19 @@ Route groups as §2; error mapping via apperr. Public auth login/register/refres
 
 | AC | behavior | check ref | status |
 |---|---|---|---|
-| G1 | public/authed/strict route classification | `gateway/router_test.go` | — |
-| G2 | user_id rewritten from claims for every authed handler | no broad negative test | 未验证（Gateway/2026-12-31） |
+| G1 | key authed routes reject missing token; health public | `gateway/core_test.go` `TestAuthedRoutesRejectMissingToken`/`TestHealthz` | 有引用（sample, not full matrix） |
+| G2 | user_id rewritten from claims (body spoof ignored) | `gateway/core_test.go` `TestCartUpdateRewritesUserID` | 有引用（cart sample） |
 | G3 | requireActive cache 5s/strict bypass | no dedicated test | 未验证（Gateway/2026-12-31） |
 | G4 | downstream error → HTTP mapping | handler tests partial | 未验证（Gateway/2026-12-31） |
 | G5 | timeout/checkoutTimeout/context cancel | no test | 未验证（Gateway/2026-12-31） |
-| G6 | readyz dependency checks | `router_test.go` partial | — |
+| G6 | health/readyz presence | `gateway/core_test.go` `TestHealthz`；router test partial | 有引用（readyz deps partial） |
 | G7 | OpenAPI route/field drift | `openapi_test.go` | — |
 
 ## 6. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
-| No full route/auth matrix test | Gateway, 2026-12-31 |
+| Full route/auth matrix still not covered; current tests are samples | Gateway, 2026-12-31 |
 | No cross-handler user_id rewrite negative test | Gateway, 2026-12-31 |
 | No timeout/error mapping matrix | Gateway, 2026-12-31 |
 | OpenAPI drift test partial | Gateway, 2026-12-31 |

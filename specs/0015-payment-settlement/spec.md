@@ -129,6 +129,7 @@
 | `PROCESSING` | MarkPaid retryable failure | attempts < max | `PENDING` | Payment worker | release lease |
 | `PROCESSING/PENDING` | attempts ≥ max | — | `FAILED_PERMANENT` | Payment worker | manual replay only |
 | `FAILED_PERMANENT` | Admin replay | version CAS; gid new | `PENDING` | Admin replay | stale version/state conflict |
-| `DONE` | duplicate replay/callback | — | `DONE` | none | 409/state conflict |
+| `DONE` | duplicate callback | — | `DONE` | callback | successful no-op |
+| `DONE` | Admin replay | — | `DONE` | Admin replay | 409/state conflict |
 
 > TCC replay never reuses old gid; `payment-confirm:<payment_no>:r<version+1>`; legacy/unknown rejected.

@@ -171,23 +171,16 @@
 | `payment.succeeded/failed` | payment_no,order_no,user_id,amount_cent,channel,status | event id/channel event |
 | `payment.refunded` | refund_no,refund_id,payment_no,order_no,user_id,amount_cent,refunded_cent,order_refunded_cent,captured_cent,reason,channel,status,idempotency_key,non_effective_capture | refund_id/idempotency_key |
 | `refund.executed/failed` | case_id,order_no,command_id,state,refund_nos/reason | (case_id,command_id) |
-| `refund.correction_requested` | order_no,payment_no,amount_cent,reason | payment_no/correction id |
+| `payment.correction_requested`（topic `shop.refund.correction_requested.v1`） | order_no,payment_no,amount_cent,reason | payment_no/correction id |
 
 **Error taxonomy**
 
 | Code/message | Condition | Caller action |
 |---|---|---|
-| `IDEMPOTENCY_CONFLICT` | same key/different items/amount | reject; no write |
-| `ITEM_CONFLICT` | batch item set mismatch | reject whole batch |
-| `BATCH_UNAVAILABLE` | payment DB unavailable/flag off | retry/read-only; no money |
+| `IDEMPOTENCY_CONFLICT` | same `(payment_no,batch_id)` with a different item set | reject; no write |
+| `ITEM_CONFLICT` | same `refund_id` with a different amount | reject whole batch |
+| `BATCH_UNAVAILABLE` | payment DB unavailable | retry/read-only; no money |
+| `PAYMENT_REFUND_DISABLED` | legacy refund flag off/cutover | no money; use new path |
 | `INSUFFICIENT_REMAINING` | refund > remaining captured | reject; no partial write |
 | `REFUND_EXECUTION_NOT_RETRYABLE` | execution succeeded/non-retryable state | read/reconcile |
 | `DUPLICATE_PAYMENT` | order settled by another payment | no second settlement |
-
-### 10.9 Behavior AC（状态由审查者写）
-
-| AC | behavior (pre/post/error) | check ref | status | authority |
-|---|---|---|---|---|
-| P5 | Callback `(channel,event_id)` duplicate no-op; same payment status transition only forward; different amount/event conflict | `payment/payment_idempotency_test.go`；`payment/ac_c7c8_test.go` | — | 0013 §10.7 |
-| P6 | Refund batch all-or-none; same batch_id same items idempotent; different items `IDEMPOTENCY_CONFLICT`; amount > remaining `INSUFFICIENT_REMAINING` no row | `payment/refund_batch_integration_test.go` | — | 0013 §10.8 |
-| P7 | Refund execution `(case_id,command_id)` unique; atomic refund rows/outbox; terminal failure `REFUND_EXECUTION_NOT_RETRYABLE`, no double money | `payment/refund_executor_test.go`；`payment/refund_execute_consumer_test.go` | — | 0013 §10.8 |

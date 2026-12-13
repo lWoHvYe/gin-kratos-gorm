@@ -246,12 +246,12 @@ domain: order
 |---|---|---|---|---|---|
 | `orders.status=PENDING_PAYMENT` | MarkPaid/TCC confirm | payment idempotent, amount matches | `PAID` | Order | `DUPLICATE_PAYMENT` if another settlement |
 | `orders.status=PENDING_PAYMENT` | Cancel/expiry | no REFUNDING/FULL | `CANCELLED` | Order | `order cannot be cancelled in status ...` for PAID+ |
-| `orders.status=PAID` | first shipment | group shipped | `ALLOCATED` | Order shipment consumer | late/duplicate idempotent |
+| `orders.status=PAID` | `shipment.created` | group not already ALLOCATED/SHIPPED/RECEIVED/CANCELLED | `ALLOCATED` | Order shipment consumer | late/duplicate idempotent |
 | `orders.status=ALLOCATED` | all groups shipped | all non-cancelled groups shipped | `SHIPPED` | Order | no-op if already |
 | `orders.status=SHIPPED` | all groups received | all received | `COMPLETED` | Order | no-op if already |
 | `orders.refund_status` | `payment.refunded` | monotonic amount | `PARTIALLY_REFUNDED`/`REFUNDED` | Order refund projection | never writes `orders.status` |
-| group `status` | paid/ship/receive/cancel | AC-27A/closure predicate | `ALLOCATED/SHIPPED/RECEIVED/CANCELLED` | Order | late event must not reopen |
-| `order_shipping_permits.state` | Authorize/Block/Cancel | permit CAS | `NONE→GRANTED→CONSUMED/REVOKED` | Order | `REVOKED/CONSUMED` never grants again |
+| group `status` | paid/ship/receive/cancel/late shipment | AC-27A/closure predicate | `ALLOCATED/SHIPPED/RECEIVED/CANCELLED` | Order | late SHIPPED/RECEIVED follows AC-27A; cannot rewrite PRE admission |
+| `order_shipping_permits.state` | Authorize/Block/Cancel | permit CAS | `NONE→CONSUMED` or `NONE→REVOKED` | Order | `GRANTED` is not persisted (0020 constraint); terminal never grants again |
 | `order_refund_admissions.result/state` | AdmitRefund/re-arm | refund_id idempotent | `PENDING_REMOTE` / `PRE_SHIP_REVOKED` / `POST_SHIP_ALLOWED` / `REVIEW_REQUIRED` | Order | only `state=result` PRE/POST closes; REVIEW stays open |
 | `order_fulfillment_groups.refund_state` | refund projection | orthogonal to status | `NONE/REFUNDING/PARTIAL/FULL` | Order | never a lifecycle state |
 
@@ -263,7 +263,7 @@ domain: order
 
 | Event | Required payload (at least) | Idempotency/consumer |
 |---|---|---|
-| `order.created` | order_no,user_id,quote_id,pay_cent,status,expire_at,items,created_at | event id; consumer no-op on duplicate |
+| `order.created` | order_no,user_id,quote_id,pay_cent,status,expire_at,items；`created_at` optional (seckill omits) | event id; consumer no-op on duplicate |
 | `order.paid` | order_no,user_id,payment_no,paid_cent,pay_cent,status,paid_at,items | payment_no/event id |
 | `order.cancelled` | order_no,user_id,quote_id,reason,status,cancelled_at,items | order_no/event id |
 | `order.refund_admitted` | refund_id,order_no,group_no,result,amount_cent,version,state | refund_id |
@@ -281,14 +281,4 @@ domain: order
 | `REFUND_RELEASE_NOT_AUTHORIZED` | missing/expired/self authorization | reject; no release |
 | `REFUND_CASE_CAS` | concurrent execute | retry read/reconcile |
 | `EVENT_OUT_OF_ORDER` | projection before prerequisite | retry/durable; no state overwrite |
-| `CANCEL_CAS_LOST` | cancel lost to paid/other | read current; no retry |
 | `BATCH_STATE_INVALID` / `BATCH_SUM_MISMATCH` | refund batch invalid | reject whole batch |
-
-### 12.10 Behavior AC（状态由审查者写）
-
-| AC | behavior (pre/post/error) | check ref | status | authority |
-|---|---|---|---|---|
-| O6 | Cancel only `PENDING_PAYMENT` and no REFUNDING/FULL; `PAID+` returns failed; `CANCELLED` is idempotent no-op; CAS loser does not write side effects | `order/service_test.go` Cancel tests；`order/create_idempotency_race_test.go` | — | 0018 §12.8；0002 AC-46 |
-| O7 | MarkPaid/TCC: same payment idempotent; another settlement returns `DUPLICATE_PAYMENT`; no duplicate `order.paid`/outbox | `order/duplicate_payment_integration_test.go`；`order/tcc_precheck_integration_test.go` | — | 0018 §12.8；0002 AC-47 |
-| O8 | Permit transitions only `NONE→GRANTED→CONSUMED/REVOKED`; refund admission `refund_id` idempotent; REVIEW never closes group | `order/settlement_integration_test.go`；`order/refund_admission_integration_test.go`；`order/ac27a_closure_integration_test.go` | — | 0018 §12.8；0002 AC-50/69/72 |
-| O9 | Outbox event and state change same tx; duplicate/out-of-order consumer no state overwrite | `order/refund_consumer_integration_test.go`；`order/refund_correction_nats_test.go` | — | 0018 §12.9 |

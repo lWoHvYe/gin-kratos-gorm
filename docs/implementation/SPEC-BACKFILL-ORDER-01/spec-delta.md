@@ -20,6 +20,8 @@
 | `order_reconciliation_runs/diffs` | Order recon worker | Admin BFF | 0018/0002 AC-61 |
 | `legacy_payment_resolution/legacy_refund_allocations` | Order ops/backfill | Payment/ops | 0002/0016 |
 | `outbox_events/dead_letters` | each business tx writer | consumers | 0018 |
+| `pricing_confirmation_tasks` | pricing confirmation worker | Pricing/Order | non-goal/infra；0018 |
+| `dtm_barrier` | DTM | DTM internal | non-goal/infra；0018 |
 
 ## 5.1 Event matrix
 

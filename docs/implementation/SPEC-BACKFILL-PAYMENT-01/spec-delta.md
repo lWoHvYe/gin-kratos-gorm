@@ -8,8 +8,8 @@
 |---|---|---|---|
 | `payment_intents.status/captured/refunded` | Payment callback/refund executor/legacy `Refund` | Order/AfterSales | 0013 C1/C2/C4；0016（cross-ref，not authority） |
 | `payment_callbacks` | Payment Callback | Payment | 0013 C2 |
-| `payment_settlement_tasks.state/dtm_gid` | Payment callback creates; worker finishes; Admin replay CAS | Order/Admin | 0015 S1/S2；0002 AC-61 |
-| `payment_refunds/executions` | Payment ExecuteRefundCase | Order/AfterSales | 0016 F10/F11/F22 |
+| `payment_settlement_tasks.state/dtm_gid` | Payment callback creates and finishes DONE after TCC success; worker claim/finish/retry; Admin replay CAS | Order/Admin | 0015 S1/S2；0002 AC-61 |
+| `payment_refunds/executions` | Payment ExecuteRefundCase | Order/AfterSales | 0016（cross-ref，not authority；P1/P3） |
 | `payment_refund_batches` | legacy `RefundBatch` (flag-off path) | Order/Admin | 0016/legacy |
 | `payment_duplicate_captures` | Payment callback; `refundNonEffective`; `refund_case_updated_consumer` | recon/BFF | 0013 C4；0016（cross-ref） |
 | `refunds` (legacy) | legacy Refund/RefundOrder/RefundBatch (flag off) | Admin/BFF | 0013/0015 legacy |

@@ -82,6 +82,10 @@ func TestApplyRefundCaseResultFailedReleasesReservation(t *testing.T) {
 	if state != amountReleased || consumed != 0 {
 		t.Fatalf("failed failure release = %s/%d", state, consumed)
 	}
+	// At-least-once duplicate delivery is a no-op.
+	if err := svc.applyRefundCaseResult(context.Background(), "AS-CASE-F2", "FAILED_PERMANENT", nil); err != nil {
+		t.Fatalf("duplicate failure delivery: %v", err)
+	}
 }
 
 func TestApplyRefundCaseResultFailed(t *testing.T) {

@@ -202,11 +202,22 @@ func (s *Service) completeRestockTask(ctx context.Context, afterSaleNo string, s
 		return apperr.Internal("begin complete restock", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, `UPDATE after_sale_restock_tasks
+	var restockState string
+	if err := tx.QueryRowContext(ctx, `SELECT restock_state FROM after_sales WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo).Scan(&restockState); err != nil {
+		return apperr.Internal("lock after sale for restock completion", err)
+	}
+	if restockState == restockDone {
+		return tx.Commit()
+	}
+	res, err := tx.ExecContext(ctx, `UPDATE after_sale_restock_tasks
 		SET status = ?, last_error = '', lease_owner = '', lease_until = NULL, updated_at = NOW(3)
-		WHERE after_sale_no = ? AND sku_id = ? AND warehouse_id = ? AND group_no = ? AND status = ?`,
-		taskDone, afterSaleNo, skuID, warehouseID, groupNo, taskProcessing); err != nil {
+		WHERE after_sale_no = ? AND sku_id = ? AND warehouse_id = ? AND group_no = ? AND status = ? AND lease_owner = ?`,
+		taskDone, afterSaleNo, skuID, warehouseID, groupNo, taskProcessing, owner)
+	if err != nil {
 		return apperr.Internal("complete restock task", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return tx.Commit()
 	}
 	var remaining int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM after_sale_restock_tasks
@@ -250,6 +261,9 @@ func (s *Service) releaseRestockTask(ctx context.Context, afterSaleNo string, sk
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM after_sales WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo); err != nil {
+		return
+	}
 	var attempts int
 	var status string
 	if err := tx.QueryRowContext(ctx, `SELECT attempts, status FROM after_sale_restock_tasks
@@ -271,8 +285,8 @@ func (s *Service) releaseRestockTask(ctx context.Context, afterSaleNo string, sk
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE after_sale_restock_tasks
 		SET status = ?, last_error = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
-		WHERE after_sale_no = ? AND sku_id = ? AND warehouse_id = ? AND group_no = ?`,
-		next, cutRunes(cause.Error(), 512), afterSaleNo, skuID, warehouseID, groupNo); err != nil {
+		WHERE after_sale_no = ? AND sku_id = ? AND warehouse_id = ? AND group_no = ? AND lease_owner = ?`,
+		next, cutRunes(cause.Error(), 512), afterSaleNo, skuID, warehouseID, groupNo, owner); err != nil {
 		return
 	}
 	if permanent {

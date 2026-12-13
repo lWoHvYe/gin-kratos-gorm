@@ -62,10 +62,10 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 		return apperr.Internal("begin refund case result", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	var status, orderNo string
+	var status, orderNo, amountState string
 	var effective int64
-	if err := tx.QueryRowContext(ctx, `SELECT status, effective_amount_cent, order_no FROM after_sales
-		WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo).Scan(&status, &effective, &orderNo); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT status, effective_amount_cent, amount_state, order_no FROM after_sales
+		WHERE after_sale_no = ? FOR UPDATE`, afterSaleNo).Scan(&status, &effective, &amountState, &orderNo); err != nil {
 		if err == sql.ErrNoRows {
 			return apperr.NotFound("after sale not found")
 		}
@@ -156,6 +156,18 @@ func (s *Service) applyRefundCaseResult(ctx context.Context, afterSaleNo, state 
 			return apperr.Internal("complete refund task from case", err)
 		}
 	case "FAILED_PERMANENT", "FAILED":
+		if amountState == amountReleased {
+			// Duplicate at-least-once delivery: release already happened.
+			if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_cases SET state='FAILED' WHERE after_sale_no=?`, afterSaleNo); err != nil {
+				return apperr.Internal("fail pending refund breakdown", err)
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE after_sale_refund_tasks
+				SET status = ?, last_error = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
+				WHERE after_sale_no = ?`, taskFailed, "refund case failed permanently", afterSaleNo); err != nil {
+				return apperr.Internal("fail refund task from case", err)
+			}
+			return tx.Commit()
+		}
 		if err := s.releasePendingForAfterSaleTx(ctx, tx, afterSaleNo); err != nil {
 			return err
 		}

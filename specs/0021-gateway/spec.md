@@ -54,11 +54,11 @@ Route groups as §2; error mapping via apperr. Public auth login/register/refres
 | G2 | user_id rewritten from claims (body spoof ignored) | `gateway/core_test.go` `TestCartUpdateRewritesUserID` | 有引用（cart sample） |
 | G3 | requireActive cache 5s/strict bypass; nil Identity fail-closed | `core_test.go` `TestActiveCacheAndStrictBypass`/`TestGatewayActiveCheckFailsClosedWithoutIdentity` | 有引用（cache hit/strict bypass/fail-closed；5s TTL 未直接断言；Gateway/2026-12-31） |
 | G4 | downstream error → HTTP mapping | handler tests partial | 未验证（零散 handler/bff 映射测试；无统一矩阵；Gateway/2026-12-31） |
-| G5 | timeout/checkoutTimeout/context cancel | `checkout_test.go` `TestPlaceOrderIntentAndBestEffortClear`/`TestDefaultTimeoutAndClientCancel`（place ~35s/default ~15s/cancel） | 有引用（Gateway/2026-12-31） |
+| G5 | timeout/checkoutTimeout/context cancel | `checkout_test.go` `TestPlaceOrderIntentAndBestEffortClear`/`TestDefaultTimeoutAndClientCancel`（place ~35s/default ~15s/cancel） | 有引用（place ~35s/default ~15s/cancel；Gateway/2026-12-31） |
 | G6 | health/readyz presence | `gateway/core_test.go` `TestHealthz`；router test partial | 有引用（healthz only；readyz 未覆盖；Gateway/2026-12-31） |
 | G7 | OpenAPI route/security/duplicate-param drift | `openapi_test.go` `TestOpenAPIDocumentedRoutesExist`/`TestOpenAPIPublicSecurityAndDuplicateParams` | 有引用 |
 | G8 | preview empty→selected cart; no selected 400 | `checkout_test.go` `TestPreviewUsesSelectedCartAndRejectsEmpty` | 有引用（preview selected/no-selected；Gateway/2026-12-31） |
-| G9 | place order→intent→best-effort clear; stock_changed 422+next_preview when repricing succeeds | `checkout_test.go` `TestPlaceOrderIntentAndBestEffortClear`/`TestPlaceOrderStockChangedReturnsNextPreview` | 有引用（intent 字段/next_preview 内容/payment skip 已断言；顺序未断言；Gateway/2026-12-31） |
+| G9 | place order→intent→best-effort clear; stock_changed 422+next_preview when repricing succeeds | `checkout_test.go` `TestPlaceOrderIntentAndBestEffortClear`/`TestPlaceOrderStockChangedReturnsNextPreview` | 有引用（order/intent 字段、next_preview 内容、payment skip 已断言；调用顺序未断言；Gateway/2026-12-31） |
 | G10 | merge aggregates stock before Add; non-atomic lines | no direct test | 未验证（Gateway/2026-12-31） |
 | G11 | draft idempotent/price-stock revalidate/200 draft_closed:false | `cart_draft_test.go` partial | 未验证（Gateway/2026-12-31） |
 

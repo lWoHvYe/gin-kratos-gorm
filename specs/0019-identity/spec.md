@@ -52,13 +52,13 @@ Errors: `authentication is required`, `insufficient role`, `identity does not ma
 | I1 | password byte length 8–72 / bcrypt / check | `platform/auth/auth_test.go` | 有引用（仅 helper；未覆盖 72/never-plaintext；Identity/2026-12-31） |
 | I2 | register unique username + user role_id=2 | no service test | 未验证（Identity/2026-12-31） |
 | I3 | login ACTIVE only; same invalid error; limiter | `identity/limiter_test.go`; no login service test | 有引用（仅 limiter；Identity/2026-12-31） |
-| I4 | refresh one-time rotation/reuse/expiry | `identity/security_integration_test.go` `TestRefreshRotationAndLogoutAll` | 未验证（测试已加；Identity/2026-12-31） |
-| I5 | logout revokes all refresh + bumps token_version; old/expired no-op | `identity/security_integration_test.go` `TestLogoutOneSessionRevokesAllAndBumpsVersion`/`TestOldRefreshLogoutDoesNotKillNewSession`/`TestExpiredRefreshLogoutIsNoop` | 未验证（测试已加；Identity/2026-12-31） |
+| I4 | refresh one-time rotation/reuse/expiry; logout/refresh race no survivor | `identity/security_integration_test.go` `TestRefreshRotationAndLogoutAll`/`TestRefreshLogoutConcurrentNoSessionSurvives` | 未验证（测试已加；Identity/2026-12-31） |
+| I5 | logout revokes all refresh + bumps token_version; old/expired no-op; DB errors fail | `identity/security_integration_test.go` `TestLogoutOneSessionRevokesAllAndBumpsVersion`/`TestOldRefreshLogoutDoesNotKillNewSession`/`TestExpiredRefreshLogoutIsNoop` | 未验证（测试已加；Identity/2026-12-31） |
 | I6 | disable revokes all/bumps version; last-admin serialized by role-row mutex | `identity/security_integration_test.go` `TestLastAdminConcurrentDisableKeepsOne` | 未验证（测试已加；Identity/2026-12-31） |
 | I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` | 有引用（Identity/2026-12-31） |
 | I8 | gateway requireActive/cache 5s/strict high-risk | no dedicated test | 未验证（gateway/2026-12-31） |
 | I9 | address ownership/default/delete promote | no service test | 未验证（Identity/2026-12-31） |
-| I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self | `identity/auth_policy_test.go` + BFF tests (middleware negative not covered) | 未验证（BFF/Identity/2026-12-31） |
+| I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self/version | `identity/auth_policy_test.go`/`auth_middleware_test.go`/`TestAuthMiddlewareRejectsStaleTokenVersion` | 未验证（BFF/Identity/2026-12-31） |
 
 ## 6. Known gaps
 

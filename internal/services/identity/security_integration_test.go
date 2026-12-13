@@ -12,6 +12,7 @@ import (
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/auth"
 	"gin-kratos-gorm/internal/platform/config"
 
@@ -227,5 +228,57 @@ func TestExpiredRefreshLogoutIsNoop(t *testing.T) {
 	}
 	if after != before {
 		t.Fatalf("expired token bumped version: %d -> %d", before, after)
+	}
+}
+
+func TestRefreshLogoutConcurrentNoSessionSurvives(t *testing.T) {
+	db := identityTestDB(t)
+	svc := identityService(t, db)
+	ctx := context.Background()
+	first, err := svc.Register(ctx, &pb.RegisterRequest{Username: "race-session", Password: "password123", Nickname: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := svc.Login(ctx, &pb.LoginRequest{Username: "race-session", Password: "password123"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		// The rotated token is intentionally not captured; logout-wins must
+		// leave no live session regardless of which transaction wins.
+		_, _ = svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: second.GetRefreshToken()})
+	}()
+	go func() {
+		defer wg.Done()
+		if _, err := svc.Logout(ctx, &pb.LogoutRequest{RefreshToken: first.GetRefreshToken()}); err != nil {
+			t.Errorf("logout: %v", err)
+		}
+	}()
+	wg.Wait()
+	for name, token := range map[string]string{"first": first.GetRefreshToken(), "second": second.GetRefreshToken()} {
+		if _, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: token}); err == nil {
+			t.Fatalf("%s refresh survived concurrent logout", name)
+		}
+	}
+}
+
+func TestAuthMiddlewareRejectsStaleTokenVersion(t *testing.T) {
+	db := identityTestDB(t)
+	svc := identityService(t, db)
+	ctx := context.Background()
+	reply, err := svc.Register(ctx, &pb.RegisterRequest{Username: "stale-token", Password: "password123", Nickname: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE users SET token_version = token_version + 1 WHERE id = ?`, reply.GetUser().GetId()); err != nil {
+		t.Fatal(err)
+	}
+	mw := AuthMiddleware(svc.jwt, db, true)
+	call := testMiddlewareContext("GetUser", reply.GetAccessToken())
+	if _, err := mw(testHandler())(call, &pb.GetUserRequest{UserId: reply.GetUser().GetId()}); !apperr.IsCode(err, apperr.CodeUnauthenticated) {
+		t.Fatalf("stale token err = %v, want UNAUTHENTICATED", err)
 	}
 }

@@ -52,7 +52,7 @@ Route groups as §2; error mapping via apperr. Public auth login/register/refres
 |---|---|---|---|
 | G1 | key authed routes reject missing token; health public | `gateway/core_test.go` `TestAuthedRoutesRejectMissingToken`/`TestHealthz` | 有引用（sample, not full matrix） |
 | G2 | user_id rewritten from claims (body spoof ignored) | `gateway/core_test.go` `TestCartUpdateRewritesUserID` | 有引用（cart sample） |
-| G3 | requireActive cache 5s/strict bypass; nil Identity fail-closed | `core_test.go` `TestActiveCacheAndStrictBypass`/`TestGatewayActiveCheckFailsClosedWithoutIdentity` | 未验证（测试已加；Gateway/2026-12-31） |
+| G3 | requireActive cache 5s/strict bypass; nil Identity fail-closed | `core_test.go` `TestActiveCacheAndStrictBypass`/`TestGatewayActiveCheckFailsClosedWithoutIdentity` | 有引用（cache hit/strict bypass/fail-closed；5s TTL 未直接断言；Gateway/2026-12-31） |
 | G4 | downstream error → HTTP mapping | handler tests partial | 未验证（零散 handler/bff 映射测试；无统一矩阵；Gateway/2026-12-31） |
 | G5 | timeout/checkoutTimeout/context cancel | `checkout_test.go` `TestPlaceOrderIntentAndBestEffortClear`（仅 place ~35s；default/cancel 未测） | 有引用（仅 place ~35s；default/cancel 未测；Gateway/2026-12-31） |
 | G6 | health/readyz presence | `gateway/core_test.go` `TestHealthz`；router test partial | 有引用（healthz only；readyz 未覆盖；Gateway/2026-12-31） |

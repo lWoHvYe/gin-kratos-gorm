@@ -324,6 +324,7 @@ adr: [0007]
 - IF 捕获后 30 分钟仍未结算，THEN THE SYSTEM SHALL 向用户显示“支付处理中，已记录，无需重复支付”，并向运营告警；该 30 分钟不改变 AC-47 的终态判定。
 - IF 退款任务永久失败、许可准入冲突或预留释放失败，THEN THE SYSTEM SHALL 告警并提供按 `payment_no/refund_id/after_sale_no/batch_id` 的人工重放入口；用户侧显示“处理中”。
 - IF 某个 `refund_id` 的准入裁决为 `REVIEW_REQUIRED`，THEN THE SYSTEM SHALL 按 AC-72 告警并进入人工队列，提供按 `refund_id`（TCC 另加 `batch_id`）的人工 re-arm 入口；不得只依赖发起方 `last_error` 发现该队列。
+- WHEN TCC settlement task 进入 `FAILED_PERMANENT` 且人工 replay，THE SYSTEM SHALL 使用新 gid `payment-confirm:<payment_no>:r<version+1>`（不复用旧 gid），worker SHALL 使用 task 的新 gid；旧 gid 不复用，`legacy-unknown`/未知 gid SHALL 拒绝；不得自动重试；分支幂等由 Order/Inventory/Pricing 保证（ADR-0034）。
 - WHEN 每日对账，THE SYSTEM SHALL 对平 Payment `captured/refunded`、intent 级“已收未 PAID”资金（含时间窗口）、Order 投影、非生效捕获退款、未完成退款任务与 `REVIEW_REQUIRED` 复核项；差异 SHALL 告警并保留可重放记录。
 
 ### 4.9 准入后生命周期、历史解析与行级退款
@@ -492,7 +493,9 @@ adr: [0007]
 
 **AC-72** 复核决定的可见性、SLA、owner 与对账（后端段；告警规则/用户入口另立）
 
-> **AC-72 验收分段（QC R4-M2/R5-M3，D-33/D-34）**：本 AC 的**后端可验收段**＝复核 metric、SLA/升级、owner、对账（结构化的告警事件/字段可供采集）；**5 分钟告警规则与值班部署**归 `REVIEW-REQUIRED-ALERTS-01`（DEFERRED，owner ops，expiry 2026-12-31；`deploy/**` 不在本 L2）；**用户可见文案与人工操作入口**归 `REVIEW-REQUIRED-ENTRY-01`（DEFERRED，owner Lead/BFF/ops，expiry 2026-12-31）。`Spec §15 验收表` MUST 三段登记（后端/告警规则/入口），**AC-72 不得整体标 AC-VERIFIED，也不得声称“5 分钟告警已上线”**。
+> **AC-72 验收分段（QC R4-M2/R5-M3，D-33/D-34）**：本 AC 的**后端可验收段**＝复核 metric、SLA/升级、owner、对账（结构化的告警事件/字段可供采集）；**5 分钟告警规则与值班部署**归 `REVIEW-REQUIRED-ALERTS-01`（2026-12-13 人类 waiver 覆盖投递/值班；owner ops，expiry 2026-12-31；`deploy/**` 不在本 L2）；**用户可见文案与人工操作入口**归 `REVIEW-REQUIRED-ENTRY-01`（**2026-12-13 已交付**；owner Lead/BFF/ops）。`Spec §15 验收表` 分三段登记；**AC-72 不得声称“5 分钟告警已上线”**。
+>
+> **2026-12-13 errata**：下文历史裁决中的 `REVIEW-REQUIRED-ENTRY-01（DEFERRED）`/“本 L2 不交付 BFF”保留为 2026-11-26 批准时记录；入口已由 `REVIEW-REQUIRED-ENTRY-01` 交付（`TestGetOrderExposesRefundReviewMarker` + storefront 文案），以 §15.1 AC-72 行为准。
 
 - WHEN 某 `refund_id` 进入 `REVIEW_REQUIRED`，THE SYSTEM SHALL 产生可被告警规则采集的结构化事件/metric，字段至少含 `refund_id/order_no/group_no/source/result=REVIEW_REQUIRED/state=PENDING_REMOTE/reason/manual_queue=AC-27-NOWB-01`；`reason` 取值稳定且不得改名（至少区分 `CONSUMED_WITHOUT_SHIPMENT`、`PARTIAL_AMOUNT_UNCLASSIFIABLE`、`LEGACY_SHIPMENT_UNKNOWN`）；TCC 另含 `batch_id`。**5 分钟内告警的规则与部署由 `REVIEW-REQUIRED-ALERTS-01` 交付，不属于本 L2 的可验收范围**（本 L2 只保证字段/事件可采集）。零元冲突**不计入**本条的 `REVIEW_REQUIRED` 计数（零元不持久化，见 AC-67）。
 - WHEN 写入发起方镜像 `last_error`（普通售后 `after_sale_refund_tasks`；TCC `refund_batches`），THE SYSTEM SHALL 使用**唯一规范格式（canonical，QC R6-B2 定稿）**：
@@ -503,7 +506,8 @@ adr: [0007]
   - **长度与截断规则（确定性）**：普通售后列宽 W=512、TCC W=1024（均为字符数）。canonical 长度 `L = len("REVIEW_REQUIRED reason=") + len(<CODE>) + len(" ticket=RVW:") + len(<refund_id>)`；实际数据 `<CODE> ≤64`、`refund_id ≤128`，故 `L ≤ 229 < 512`，正常不触发截断（截断分支属防御性，以单元测试注入超长 `refund_id` 验证，不得依赖真实 DB 列超限）。IF `L > W`，THEN SHALL 保留前缀 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:`，把 `<refund_id>` 截断到 `W - len(prefix) - len(" truncated=1")` 个字符（至少保留 1 字符）并追加 ` truncated=1`；不得截断 `<CODE>`，不得改写前缀，不得使用其它截断形式。
   - **解析契约（O19/O23/TestAC69/TestAC72 同一实现）**：未截断记录 SHALL 与 canonical **逐字符相等**（含单一空格，无 `arm`，无尾随空格）；截断记录 SHALL 匹配 `^REVIEW_REQUIRED reason=(<CODE枚举>) ticket=RVW:[^ ]+ truncated=1$`；`truncated` 只允许在截断记录出现且只允许 `1`；未知 key、空 `ticket`、缺失 `reason`、`arm` 出现均判为**不可解析**（告警并按人工队列处理，不得猜测/回填）。单一解析器 SHALL 同时覆盖 512（task）与 1024（batch）两列；ADR 的 O19/O23 必须按本契约改写（不得要求 `arm`，不得接受空 ticket）。
   - **写入方（QC R5-M4）**：AfterSales 写 task `last_error`（仅镜像/任务状态）；TCC 写 `refund_batches.last_error`（**不得**用 `refund_applications.last_error` 承载 REVIEW，会被 reconcile 清除）；Order 不写这两张表。
-- WHEN 用户查看该组/该退款，THE SYSTEM SHALL 至少不得展示“已退款”“已关闭”“退款失败”或完成时间承诺，也不得据此恢复/放宽发货或展示“可退款金额已完成”；目标文案“退款处理中（需人工核对）”与人工操作入口由 `REVIEW-REQUIRED-ENTRY-01` 交付，交付前 SHALL 沿用既有“退款处理中”文案。本 L2 不交付 BFF/UI 入口改造。
+- WHEN 用户查看该组/该退款，THE SYSTEM SHALL 至少不得展示“已退款”“已关闭”“退款失败”或完成时间承诺，也不得据此恢复/放宽发货或展示“可退款金额已完成”；目标文案“退款处理中（需人工核对）”与人工操作入口由 `REVIEW-REQUIRED-ENTRY-01` 交付（**2026-12-13 已交付**），交付前 SHALL 沿用既有“退款处理中”文案。本 L2 原不交付 BFF/UI；入口现由独立 change 交付。
+- WHEN `GetOrder` 返回某组 `REVIEW_REQUIRED/PENDING_REMOTE`，THE SYSTEM SHALL 仅对该组设置 `refund_review_required=true` 和 `refund_review_ticket=RVW:<refund_id>`；不得泄漏到其他组，不得改退款/订单状态。
 - WHEN 运营认领，THE SYSTEM SHALL 记录认领人/时间，并在 **24 小时**内首次响应、**7 个自然日**内处置；IF 逾期，THEN SHALL 升级至财务/运营负责人并保持未关闭；不得自动收敛、自动关闭、自动退款，也不得自动置 `FAILED_PERMANENT`/`DONE`。owner=`ops`（队列/重放）/`Developer`（Order 数据核对）/`AfterSales`（task 镜像与状态）/`Fulfillment`（S6 证据）。
 - WHEN 对账（AC-61），THE SYSTEM SHALL 每日对平 `REVIEW_REQUIRED` 的笔数/金额/原因分布与人工队列记录（只统计持久化路径；零元冲突单列，不混入）；差异告警并保留可重放记录；`REVIEW_REQUIRED` SHALL NOT 计入已退款、已关闭、已释放或已完成。
 - IF 任何自动任务/脚本/worker 试图把 `REVIEW_REQUIRED` 改为 PRE/POST/已退款/已释放，或自动 re-arm、自动删除复核记录，THEN THE SYSTEM SHALL 拒绝并告警；AC-62/D-24 的人工授权释放是唯一例外（只释放额度）。

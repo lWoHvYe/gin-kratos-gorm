@@ -64,6 +64,19 @@ you already have the prebuilt binary in `.tmp/bin`, no install is needed.
 Docker Desktop's daemon proxy and the **build-time** proxy are different; do not
 rely on the Docker Desktop setting for build `RUN` steps.
 
+Docker Desktop is currently on `ProxyHTTPMode=system` (with empty override
+fields) on this host. That is **not** an explicit daemon proxy; a build can still
+fail at `auth.docker.io/token` or a `FROM` pull even though the host browser uses
+the system proxy. Set it explicitly:
+
+- **Docker Desktop → Settings → Resources → Proxies → Manual**:
+  - HTTP: `http://host.docker.internal:7890`
+  - HTTPS: `http://host.docker.internal:7890`
+  - Exclude: `localhost,127.0.0.1,10.211.55.0/24,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local`
+
+  Then `docker pull golang:1.27.5-alpine` must succeed before `make k8s-images`.
+  This is the daemon/base-image path; build args cannot replace it.
+
 - **Build-time proxy (explicit)**: pass it to the build so Go modules/git inside
   `RUN` use it. `make k8s-images` does this when `DOCKER_PROXY` is set:
 
@@ -99,8 +112,9 @@ rely on the Docker Desktop setting for build `RUN` steps.
   docker load -i /tmp/golang-1.27.5.tar
   ```
 
-  The old "set Docker Desktop proxy" instruction only covers this daemon pull;
-  it is not a substitute for the explicit build args above.
+  Setting Docker Desktop to Manual only covers the daemon pull; it is not a
+  substitute for the explicit build args above. Conversely, build args do not
+  make `FROM` pulls work.
 
 - **k3s VM pull proxy** is separate: see
   [`deploy/k8s/install/debian-k3s.md`](../deploy/k8s/install/debian-k3s.md)

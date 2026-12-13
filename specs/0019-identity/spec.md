@@ -7,7 +7,7 @@
 | version/base | 0.2 / `fb14195` |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |
 | non-goals | password reset/MFA/SMS/email; BFF/UI; payment/order AC |
-| ADR | ADR-0001（BFF→gRPC trust）；无新 ADR |
+| ADR | ADR-0001（BFF→gRPC trust）+ ADR-0035（Identity service auth，implemented） |
 
 ## 1. Trust boundary（must be explicit）
 
@@ -63,10 +63,10 @@ Errors: `username already exists`, `invalid username or password`, `account disa
 
 | Gap | owner/expiry |
 |---|---|
-| Only limiter test; no register/login/refresh/address/admin integration/race | Identity, 2026-12-31 |
-| Protected gRPC auth implemented; no service integration/race tests | Identity, 2026-12-31 |
-| Last-admin row-lock fix needs race test | Identity, 2026-12-31 |
-| Logout all-refresh behavior needs integration test | Identity, 2026-12-31 |
+| No address/admin-list/error-path tests; refresh+logout concurrency race still unverified | Identity, 2026-12-31 |
+| Protected gRPC auth implemented; middleware no-token/version-mismatch test still missing | Identity, 2026-12-31 |
+| Last-admin race test added; production-like deadlock/lock-range evidence missing | Identity, 2026-12-31 |
+| Logout rotation/old-token bomb tests added; logout+refresh concurrent race still missing | Identity, 2026-12-31 |
 | role_id=2 hardcoded/seed-order dependent; no FK | Identity, 2026-12-31 |
 | limiter fail-open; no metric/alert | Identity/ops, 2026-12-31 |
 | phone not unique/verified | Product/Identity, 2026-12-31 |
@@ -76,16 +76,17 @@ Errors: `username already exists`, `invalid username or password`, `account disa
 - Redis limiter down: fail-open + warn; no block; alert gap.
 - Identity DB down: login/refresh/address fail with internal/unauthenticated; no fallback.
 - Refresh race: one winner; loser gets already-used.
-- Disable/logout: eventual access-token validity until expiry (cache 5s); no immediate JWT revocation.
-- Last-admin race: no DB guarantee; ops must audit active admins.
+- Disable/logout: token_version bump + gateway/interceptor DB check rejects access tokens; cache may delay up to 5s on cached routes.
+- Last-admin race: serialized by admin role row + active user row locks; ops still audits.
 
 ## 8. Compatibility/rollback
 
-- As-is spec; no schema/code change.
-- Rollback: none; changes to trust/auth need new ADR.
+- IDENTITY-SEC-01 adds code/chart/migration 0006; rollback: disable `IDENTITY_AUTH_REQUIRED` or roll back the identity change; schema index is additive.
+- Trust/auth semantics need ADR-0035.
 
 ## 9. Backfill confidence
 
 - High: password helper, JWT parse, address SQL, limiter.
 - Medium: gateway cache/strict wiring.
-- Low/unverified: refresh rotation race, last-admin concurrency, direct gRPC authz, logout scope, role seed dependency.
+- Medium: refresh rotation, logout-all, last-admin race now have integration tests; direct gRPC middleware negative tests and refresh/logout concurrent race remain unverified.
+- Low: role seed dependency, phone uniqueness, limiter fail-open.

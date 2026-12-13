@@ -1,0 +1,173 @@
+package identity
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"sync"
+	"testing"
+	"time"
+
+	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/auth"
+	"gin-kratos-gorm/internal/platform/config"
+
+	mysqldriver "github.com/go-sql-driver/mysql"
+)
+
+func identityTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+	dsn := os.Getenv("TEST_MYSQL_DSN")
+	if dsn == "" {
+		t.Skip("set TEST_MYSQL_DSN to run identity integration tests")
+	}
+	cfg, err := mysqldriver.ParseDSN(dsn)
+	if err != nil {
+		t.Fatalf("parse TEST_MYSQL_DSN: %v", err)
+	}
+	if cfg.DBName == "" {
+		t.Fatal("TEST_MYSQL_DSN must name a database")
+	}
+	cfg.MultiStatements = true
+	adminCfg := *cfg
+	adminCfg.DBName = ""
+	admin, err := sql.Open("mysql", adminCfg.FormatDSN())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec("DROP DATABASE IF EXISTS `" + cfg.DBName + "`"); err != nil {
+		t.Fatalf("drop test database: %v", err)
+	}
+	if _, err := admin.Exec("CREATE DATABASE `" + cfg.DBName + "` CHARACTER SET utf8mb4"); err != nil {
+		t.Fatalf("create test database: %v", err)
+	}
+	_ = admin.Close()
+	db, err := sql.Open("mysql", cfg.FormatDSN())
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(8)
+	t.Cleanup(func() { _ = db.Close() })
+	files, err := filepath.Glob(filepath.Join("..", "..", "..", "migrations", "identity", "*.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(files)
+	for _, file := range files {
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatalf("read %s: %v", file, err)
+		}
+		if _, err := db.Exec(string(raw)); err != nil {
+			t.Fatalf("apply %s: %v", file, err)
+		}
+	}
+	return db
+}
+
+func identityService(t *testing.T, db *sql.DB) *Service {
+	t.Helper()
+	mgr := auth.NewManager(&config.Config{JWTSecret: "identity-test-secret-32-characters", JWTIssuer: "test", AccessTTL: time.Minute, RefreshTTL: time.Hour})
+	return New(db, mgr, nil, nil)
+}
+
+func TestRefreshRotationAndLogoutAll(t *testing.T) {
+	db := identityTestDB(t)
+	svc := identityService(t, db)
+	ctx := context.Background()
+	first, err := svc.Register(ctx, &pb.RegisterRequest{Username: "logout-user", Password: "password123", Nickname: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rotated, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: first.GetRefreshToken()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: first.GetRefreshToken()}); err == nil {
+		t.Fatal("old refresh token must not be reusable")
+	}
+	if _, err := svc.Logout(ctx, &pb.LogoutRequest{RefreshToken: rotated.GetRefreshToken()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: rotated.GetRefreshToken()}); err == nil {
+		t.Fatal("refresh after logout must fail")
+	}
+}
+
+func TestOldRefreshLogoutDoesNotKillNewSession(t *testing.T) {
+	db := identityTestDB(t)
+	svc := identityService(t, db)
+	ctx := context.Background()
+	first, err := svc.Register(ctx, &pb.RegisterRequest{Username: "logout-bomb", Password: "password123", Nickname: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Logout(ctx, &pb.LogoutRequest{RefreshToken: first.GetRefreshToken()}); err != nil {
+		t.Fatal(err)
+	}
+	second, err := svc.Login(ctx, &pb.LoginRequest{Username: "logout-bomb", Password: "password123"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Replaying the already-revoked old token must be a no-op, not kill the
+	// newly issued session.
+	if _, err := svc.Logout(ctx, &pb.LogoutRequest{RefreshToken: first.GetRefreshToken()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Refresh(ctx, &pb.RefreshRequest{RefreshToken: second.GetRefreshToken()}); err != nil {
+		t.Fatalf("old revoked token killed new session: %v", err)
+	}
+}
+
+func TestLastAdminConcurrentDisableKeepsOne(t *testing.T) {
+	db := identityTestDB(t)
+	svc := identityService(t, db)
+	ctx := context.Background()
+	hash, err := auth.HashPassword("password123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]int64, 0, 2)
+	for i, name := range []string{"admin-a", "admin-b"} {
+		res, err := db.Exec(`INSERT INTO users (username,password_hash,nickname,status) VALUES (?,?,?, 'ACTIVE')`, name, hash, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := res.LastInsertId()
+		if _, err := db.Exec(`INSERT INTO user_roles (user_id, role_id) VALUES (?, 1)`, id); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+		_ = i
+	}
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for _, id := range ids {
+		wg.Add(1)
+		go func(id int64) {
+			defer wg.Done()
+			_, err := svc.SetUserStatus(ctx, &pb.SetUserStatusRequest{UserId: id, Status: "DISABLED"})
+			errs <- err
+		}(id)
+	}
+	wg.Wait()
+	close(errs)
+	var ok, conflicts int
+	for err := range errs {
+		if err == nil {
+			ok++
+		} else {
+			conflicts++
+		}
+	}
+	var active int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM users u JOIN user_roles ur ON ur.user_id=u.id WHERE ur.role_id=1 AND u.status='ACTIVE'`).Scan(&active); err != nil {
+		t.Fatal(err)
+	}
+	if active != 1 || ok != 1 || conflicts != 1 {
+		t.Fatalf("active=%d ok=%d conflicts=%d, want 1/1/1 (errs=%v)", active, ok, conflicts, fmt.Sprint(errs))
+	}
+}

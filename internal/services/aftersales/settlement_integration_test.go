@@ -227,6 +227,7 @@ func (f *fakeOrderService) AdmitRefund(_ context.Context, in *pb.AdmitRefundRequ
 
 type fakePaymentService struct {
 	pb.PaymentServiceClient
+	mu           sync.Mutex
 	captured     int64
 	refundErr    error
 	refundCalls  int
@@ -235,11 +236,15 @@ type fakePaymentService struct {
 }
 
 func (f *fakePaymentService) GetPaymentByOrder(context.Context, *pb.GetPaymentByOrderRequest, ...grpc.CallOption) (*pb.Intent, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.lookupCalls++
 	return &pb.Intent{PaymentNo: "PAY-1", CapturedCent: f.captured, Status: "SUCCEEDED"}, nil
 }
 
 func (f *fakePaymentService) RefundOrder(_ context.Context, in *pb.RefundOrderRequest, _ ...grpc.CallOption) (*pb.RefundOrderReply, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.refundCalls++
 	f.refundAmount = append(f.refundAmount, in.GetAmountCent())
 	if f.refundErr != nil {

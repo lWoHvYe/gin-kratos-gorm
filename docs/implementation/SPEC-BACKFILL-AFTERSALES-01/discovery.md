@@ -35,6 +35,8 @@ Produced: `shop.aftersale.created/completed`, refund task/restock events. Consum
 - Refund quote/line ledger rules need explicit AC.
 - Responsibility/freight hold and restock authorization need boundaries.
 - Unknown: exactly which refund task failure paths are replayable vs AC-61/0016.
+- `effective_amount_cent` may be capped to available captured on create; as-is, not an error. Needs explicit AC.
+- Self-check: full aftersales tests pass; fixed a data race in `fakePaymentService` (test-only); `-race` now passes.
 
 ## Recommendation
 

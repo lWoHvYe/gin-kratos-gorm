@@ -18,6 +18,8 @@ Aftersales owns the after-sale business case and its return/restock/responsibili
 `REQUESTED → APPROVED/REJECTED`; `APPROVED → RETURNING/REFUNDING`; `RETURNING → RETURN_RECEIVED/REFUNDING`; `RETURN_RECEIVED/APPROVED → REFUNDING`; `REFUNDING → REFUNDED`; `REJECTED/REFUNDED` terminal.
 Types: refund-only and return/refund. All transitions via CAS/version; no silent status overwrite.
 
+`amount_cent` is the requested amount; `effective_amount_cent` is the amount actually reserved and may be **capped to the order ledger available** when the request exceeds remaining captured. This is as-is behavior, not a rejection.
+
 ## 3. Ownership
 
 | Fact | Writer | Read-only |
@@ -43,7 +45,7 @@ Produced `shop.aftersale.created/completed`, refund/restock task events; consume
 | AC | behavior | check ref | status |
 |---|---|---|---|
 | S1 | lifecycle transitions/CAS/terminal states | `service_test.go` partial | 未验证（Aftersales/2026-12-31） |
-| S2 | amount/line ledger/refund quote breakdown | line/refund tests partial | 未验证（Aftersales/2026-12-31） |
+| S2 | amount/line ledger/refund quote; effective amount capped to available captured | line/refund tests partial; `TestConcurrentAfterSaleCreateRespectsCaptured` | 未验证（Aftersales/2026-12-31） |
 | S3 | return/restock worker/task states | worker/restock tests partial | 未验证（Aftersales/2026-12-31） |
 | S4 | responsibility/freight hold | responsibility tests partial | 未验证（Aftersales/2026-12-31） |
 | S5 | refund case/task command integration | refund ops tests partial | 未验证（Aftersales/2026-12-31） |
@@ -54,6 +56,6 @@ Produced `shop.aftersale.created/completed`, refund/restock task events; consume
 | Gap | owner/expiry |
 |---|---|
 | Independent Spec first pass; no full state/task table | Aftersales, 2026-12-31 |
-| Line ledger/quote rules need exact AC | Aftersales, 2026-12-31 |
+| Line ledger/quote rules need exact AC; effective-amount cap semantics need explicit AC | Aftersales, 2026-12-31 |
 | Restock/responsibility edge cases | Aftersales/ops, 2026-12-31 |
 | MySQL/worker E2E gaps | Aftersales, 2026-12-31 |

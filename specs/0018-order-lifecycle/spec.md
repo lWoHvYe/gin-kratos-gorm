@@ -150,7 +150,8 @@ domain: order
 
 | 事实 | 唯一 writer | 只读消费者 | authority |
 |---|---|---|---|
-| `orders.status`（含 `PARTIALLY_REFUNDED/REFUNDED`） | Order create/MarkPaid/Cancel/shipment/refund projection | BFF/Fulfillment/AfterSales | 0018 §2；0002 AC-46/47 |
+| `orders.status`（六值，不含退款态） | Order create/MarkPaid/Cancel/shipment event | BFF/Fulfillment/AfterSales | 0018 §2；0002 AC-46/47 |
+| `orders.refund_status`（`PARTIALLY_REFUNDED/REFUNDED`） | Order refund projection consumer | BFF/AfterSales | 0018 §12.1；0002 AC-47 |
 | `order_fulfillment_groups.status/refund_state` | Order shipment/refund admission | BFF/Inventory | 0001/0002 |
 | `order_shipping_permits.state` | Order `AuthorizeShipment`/`BlockShipmentForRefund` | Fulfillment | 0002 AC-46/50 |
 | `order_refund_admissions` | Order `AdmitRefund`/re-arm | Payment/AfterSales/ops | 0002 AC-50/69/72 |
@@ -228,7 +229,7 @@ domain: order
 | O2 | produced event matrix (all subjects) | test/contract | 无单点 oracle；producer in `order/service.go`/registry | 未验证（Order/2026-12-31） | 0018 §12.2 |
 | O3 | consumed event matrix | test | `order/consumer_test.go`、`aftersale_created_consumer_test.go`、`refund_case_result_consumer_test.go`、`refund_correction_nats_test.go`、`refund_release_ack_consumer_test.go`、`refund_consumer_integration_test.go` | 有引用 | 0018 §12.2 |
 | O4 | review marker fields | test | `order/refund_review_projection_integration_test.go` `TestGetOrderExposesRefundReviewMarker` | 有引用 | 0002 AC-72 |
-| O5 | `orders.status` value set incl refunded states | test | `order/refund_consumer_integration_test.go` | 有引用 | 0018 §12.1 |
+| O5 | `orders.status` six-value set; refund status lives in `refund_status`, not lifecycle | test | `order/refund_consumer_integration_test.go`；`order/ac27_projection_cancelled_test.go` | 有引用 | 0018 §2/§12.1；0002 AC-46/47 |
 
 ### 12.7 Known gaps
 

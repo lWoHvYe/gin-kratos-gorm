@@ -6,7 +6,7 @@
 
 | 事实 | 唯一 writer | 只读消费者 | authority |
 |---|---|---|---|
-| `orders.status`（含 `PARTIALLY_REFUNDED/REFUNDED`） | Order create/MarkPaid/Cancel/shipment/refund projection | BFF/Fulfillment/AfterSales | 0018 §2；0002 AC-46/47 |
+| `orders.status`（六值，不含退款态）；`orders.refund_status` 单独承载 `PARTIALLY_REFUNDED/REFUNDED` | Order create/MarkPaid/Cancel/shipment/refund projection | BFF/Fulfillment/AfterSales | 0018 §2；0002 AC-46/47 |
 | `order_fulfillment_groups.status/refund_state` | Order shipment/refund admission | BFF/Inventory | 0001/0002 |
 | `order_shipping_permits.state` | Order `AuthorizeShipment`/`BlockShipmentForRefund` | Fulfillment | 0002 AC-46/50 |
 | `order_refund_admissions` | Order `AdmitRefund`/re-arm | Payment/AfterSales/ops | 0002 AC-50/69/72 |

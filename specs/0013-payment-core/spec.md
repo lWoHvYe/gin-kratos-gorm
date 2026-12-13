@@ -87,3 +87,64 @@
 - 跨模块：SPEC-0002 AC-39/41/43/44/45/47（不复制）。
 - Refund execution：SPEC-0016；Settlement：SPEC-0015。
 - cutover 后 GetPaymentByOrder 的 refunded 读路径以 `payment_refunds` 为准。
+
+## 10. Module contract addendum（backfill 2026-12-13）
+
+> 仅补 payment core/refund-executor 横切 as-is 契约；0016 仍为 `approved 1.0 + amendment proposed`，不是本 addendum 的 authority；F10/F11/F22/F31 仅 cross-ref。settlement/TCC replay 归 0015。
+
+### 10.1 Ownership
+
+| 事实 | 唯一 writer | 只读消费者 | authority |
+|---|---|---|---|
+| `payment_intents.status/captured/refunded` | Payment callback/refund executor/legacy `Refund` | Order/AfterSales | 0013 C1/C2/C4 |
+| `payment_callbacks` | Payment Callback | Payment | 0013 C2 |
+| `payment_refunds/executions` | Payment ExecuteRefundCase | Order/AfterSales | 0016 cross-ref（not authority）；P1/P3 |
+| `payment_refund_batches` | legacy `RefundBatch` (flag-off) | Order/Admin | 0016 cross-ref |
+| `payment_duplicate_captures` | Payment callback; `refundNonEffective`; `refund_case_updated_consumer` | recon/BFF | 0013 C4 |
+| `refunds` (legacy) | legacy Refund/RefundOrder/RefundBatch (flag off) | Admin/BFF | 0013/0015 legacy |
+| `outbox_events/dead_letters` | same tx | Order/AfterSales | 0013 C7 |
+
+### 10.2 Event matrix
+
+| Event | Producer | Consumer | same-tx/durable |
+|---|---|---|---|
+| `shop.payment.succeeded.v1` | Payment callback | none in repo（external/Order not subscribed） | outbox |
+| `shop.payment.failed.v1` | Payment callback | none in repo | outbox |
+| `shop.payment.refunded.v1` | executor + legacy flag off | Order | outbox |
+| `shop.refund.executed.v1` | Payment ExecuteRefundCase | Order | outbox |
+| `shop.refund.failed.v1` | Payment ExecuteRefundCase | Order | outbox |
+| `shop.refund.correction_requested.v1` | Payment non-effective | Order | outbox |
+| `shop.refund.execute.v1` | Order | Payment | durable |
+| `shop.refund.case_updated.v1` | Order | Payment, AfterSales | durable |
+| `shop.order.refund_requested.v1` (legacy) | Order | Payment legacy consumer（flag off） | durable |
+
+### 10.3 Idempotency
+
+| Operation | Key/guard |
+|---|---|
+| CreateIntent | `(order_no, amount_cent, channel)` |
+| Callback | `(channel,event_id)` unique; intent status CAS |
+| Refund execute | `(case_id, command_id)`; `payment_refunds` `(case_id,payment_no)` |
+| Legacy refund | `(payment_no, amount_cent, reason)`/order-level idempotency |
+| Outbox | same tx + event id |
+
+### 10.4 Interface/exception
+
+- PaymentService methods as proto; settlement replay fields live in 0015.
+- Callback duplicate: no double capture/task; refund execute atomic all-or-none; UNKNOWN read-only reconcile; outbox DLQ alert; flag-off legacy path drains on cutover.
+
+### 10.5 AC（状态由审查者写）
+
+| AC | behavior | type | check ref | status | authority |
+|---|---|---|---|---|---|
+| P1 | intent/callback/refund/outbox ownership + idempotency | test/contract | `payment/payment_idempotency_test.go`; `ac44_test.go`; `ac_c7c8_test.go`; `refund_executor_test.go` `TestExecuteRefundCaseAtomic`; `scripts/check-refund-writers.sh` | 有引用 | 0013 C1/C2/C4/C7 |
+| P2 | event matrix (all subjects) | test/contract | `refund_execute_consumer_test.go`、`refund_case_updated_nats_test.go`、`refund_executor_test.go`；`payment.succeeded/failed` no consumer test | 未验证（Payment/2026-12-31） | 0013 |
+| P3 | callback/refund execute/legacy idempotency | test | `payment_idempotency_test.go`；`refund_batch_integration_test.go` `TestRefundBatchReplayIsIdempotent`；`refund_consumer_flag_test.go` `TestRunRefundConsumerFlagOnDoesNotSubscribe` | 有引用 | 0013 C2；0016 cross-ref |
+
+### 10.6 Known gaps
+
+| Gap | owner/expiry |
+|---|---|
+| `SPEC-0016:55` `payment_refunds` unique includes `item_id`; migration/code use `(case_id,payment_no)` | lead/Payment, 2026-12-31 |
+| 0016 planned refs missing / amendment proposed vs code implemented | lead/Payment, 2026-12-31 |
+| P2 `payment.succeeded/failed` no consumer test | Payment, 2026-12-31 |

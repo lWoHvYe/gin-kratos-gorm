@@ -224,8 +224,17 @@ domain: order
 
 | AC | behavior | type | check ref | status | authority |
 |---|---|---|---|---|---|
-| O1 | ownership/permit/admission/commitment/release/refund-case idempotency | test/contract | `order/settlement_integration_test.go` `TestAC48ShippingPermitGates`/`TestShippingPermitAndRefundRace`/`TestBlockShipmentRevokesUnusedPermit`；`order/refund_admission_integration_test.go` `TestAdmitRefundPreShipAndIdempotent`；`order/refund_commitment_release_integration_test.go` `TestReleaseCommitmentSuccessAndIdempotent`/`TestReleaseCommitmentConcurrentOnlyOne`；`scripts/check-refund-writers.sh` | — | 0002 AC-46/50/62/69/72 |
-| O2 | produced event matrix (all subjects) | test/contract | 无单点 oracle；producer in `order/service.go`/registry | — | 0018 §12.2 |
-| O3 | consumed event matrix | test | `order/consumer_test.go`、`aftersale_created_consumer_test.go`、`refund_case_result_consumer_test.go`、`refund_correction_nats_test.go`、`refund_release_ack_consumer_test.go`、`refund_consumer_integration_test.go` | — | 0018 §12.2 |
-| O4 | review marker fields | test | `order/refund_review_projection_integration_test.go` `TestGetOrderExposesRefundReviewMarker` | — | 0002 AC-72 |
-| O5 | `orders.status` value set incl refunded states | test | `order/refund_consumer_integration_test.go` | — | 0018 §12.1 |
+| O1 | ownership/permit/admission/commitment/release/refund-case idempotency | test/contract | `order/t5_ac48_test.go` `TestAC48ShippingPermitGates`；`order/settlement_integration_test.go` `TestShippingPermitAndRefundRace`/`TestBlockShipmentRevokesUnusedPermit`；`order/refund_admission_integration_test.go` `TestAdmitRefundPreShipAndIdempotent`；`order/refund_commitment_release_integration_test.go` `TestReleaseCommitmentSuccessAndIdempotent`/`TestReleaseCommitmentConcurrentOnlyOne`；`scripts/check-refund-writers.sh` | 有引用 | 0002 AC-46/50/62/69/72 |
+| O2 | produced event matrix (all subjects) | test/contract | 无单点 oracle；producer in `order/service.go`/registry | 未验证（Order/2026-12-31） | 0018 §12.2 |
+| O3 | consumed event matrix | test | `order/consumer_test.go`、`aftersale_created_consumer_test.go`、`refund_case_result_consumer_test.go`、`refund_correction_nats_test.go`、`refund_release_ack_consumer_test.go`、`refund_consumer_integration_test.go` | 有引用 | 0018 §12.2 |
+| O4 | review marker fields | test | `order/refund_review_projection_integration_test.go` `TestGetOrderExposesRefundReviewMarker` | 有引用 | 0002 AC-72 |
+| O5 | `orders.status` value set incl refunded states | test | `order/refund_consumer_integration_test.go` | 有引用 | 0018 §12.1 |
+
+### 12.7 Known gaps
+
+| Gap | owner/expiry |
+|---|---|
+| O2 produced event matrix no single oracle; add contract test | Order, 2026-12-31 |
+| O5 negative for PARTIALLY_REFUNDED/REFUNDED | Order, 2026-12-31 |
+| 0016 planned ref files missing (do not inherit) | lead/Payment, 2026-12-31 |
+| `SPEC-0016:55` payment_refunds item_id drift | lead/Payment, 2026-12-31 |

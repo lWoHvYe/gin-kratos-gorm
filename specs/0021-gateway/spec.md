@@ -2,9 +2,10 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（backfill；待契约 B/人类批准） |
+| status | **approved 1.0.0（backfill；human 2026-12-13；AC 保守）** |
 | owner | lead |
-| version/base | 0.1 / `7dc3fee` |
+| approved_by | human 2026-12-13 |
+| version/base | 1.0.0 / `ee9b2e9` |
 | scope | public C-end BFF routing/auth/active-user/user_id rewrite/downstream calls/errors/timeouts/readiness |
 | non-goals | domain AC (order/payment/cart/after-sales); admin BFF; UI |
 | ADR | ADR-0001 (BFF trust), ADR-0035 (identity auth) |

@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0（2026-12-03 human；code implemented 2026-12-04；REFUND-IMPLEMENT-01 SCOPED-PASS；AC 状态 reviewer 已写：C1–C6 有引用；C7/C8 已验证）** |
+| status | **approved 1.1（2026-12-13 human batch apply；backfill addendum；C1–C8 AC 状态仍以本表/reviewer 为准）** |
 | owner | lead |
-| version/base | v0.2 / code `e5a0de0`；Spec HEAD `e5a0de0`；2026-12-04 refund executor delta |
+| version/base | v1.1.0 / v0.2（backfill addendum 2026-12-13） / code `e5a0de0`；Spec HEAD `e5a0de0`；2026-12-04 refund executor delta |
 | scope | Payment 的 intent、channel callback、read APIs、succeeded/failed outbox；settlement task 只创建，生命周期见 0015；退款见 0016 |
 | non-goals | 不执行退款（SPEC-0016）；不写 settlement 生命周期/consumer/TCC（SPEC-0015）；callback 只创建 settlement task；不复制 SPEC-0002 跨模块 AC |
 

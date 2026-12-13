@@ -2,12 +2,12 @@
 id: SPEC-0018
 title: order lifecycle（下单 saga / 过期 / action policy）
 status: approved
-version: 1.0.0
-updated_at: 2026-12-07
+version: 1.1.0
+updated_at: 2026-12-13
 owner: lead
-change_id: SPEC0018-BACKFILL-01
-approved_by: human
-approved_at: 2026-12-07
+change_id: SPEC-BACKFILL-ORDER-01
+approved_by: human（2026-12-13 batch backfill apply）
+approved_at: 2026-12-13
 base: a5a6715
 backfill: true
 adr: []                   # 无新 ADR；决策沿用 ADR-0005/0007/0027
@@ -141,3 +141,91 @@ domain: order
 - SPEC-0001 §6.6/E5/P-17 + ADR-0005 §5.3：付款前重校验/`next_preview`。
 - SPEC-0002 AC-46：取消 CAS/唯一胜者；本 Spec 的过期 worker 只调用该路径。
 - SPEC-0001 INV-19/§6.1–6.4、SPEC-0017/ADR-0027：组数/金额/quote 权威。
+
+## 12. Module contract addendum（backfill 2026-12-13）
+
+> 仅补横切 as-is 契约；0001/0002/0016 的 AC 仍是权威，不复制。AC 状态由审查者确认。
+
+### 12.1 Ownership
+
+| 事实 | 唯一 writer | 只读消费者 | authority |
+|---|---|---|---|
+| `orders.status`（含 `PARTIALLY_REFUNDED/REFUNDED`） | Order create/MarkPaid/Cancel/shipment/refund projection | BFF/Fulfillment/AfterSales | 0018 §2；0002 AC-46/47 |
+| `order_fulfillment_groups.status/refund_state` | Order shipment/refund admission | BFF/Inventory | 0001/0002 |
+| `order_shipping_permits.state` | Order `AuthorizeShipment`/`BlockShipmentForRefund` | Fulfillment | 0002 AC-46/50 |
+| `order_refund_admissions` | Order `AdmitRefund`/re-arm | Payment/AfterSales/ops | 0002 AC-50/69/72 |
+| `order_refund_commitments/lines/releases` | Order admission/AC-62 | Payment/ops | 0002 AC-62 |
+| `refund_cases/items/allocations/ops/review` | Order refund case service | Payment/BFF | 0016 |
+| `order_shortage_cases` | Order shortage | AfterSales/BFF | 0001/0018 |
+| `order_allocation_snapshots/decisions` | Order allocation | Fulfillment/BFF | 0001/0018 |
+| `order_refund_sequences` | Order admission | internal | 0002 |
+| `refund_release_receipts` | Order release ack consumer | Inventory/ops | 0002 AC-62 |
+| `order_status_logs` | Order write tx | audit/BFF | 0018 |
+| `order_reconciliation_runs/diffs` | Order recon worker | Admin BFF | 0018/0002 AC-61 |
+| `pricing_confirmation_tasks` | Order settlement tx + `RunPricingConfirmationWorker` | Order worker（调用 Pricing） | non-goal/infra；0018 |
+| `dtm_barrier` | DTM | DTM internal | non-goal/infra；0018 |
+| `outbox_events/dead_letters` | each business tx writer | consumers | 0018 |
+
+### 12.2 Event matrix
+
+| Event | Producer | Consumer | same-tx/durable | authority |
+|---|---|---|---|---|
+| `shop.order.created.v1` | Order create | none in repo（external not evidenced） | outbox | 0018 |
+| `shop.order.paid.v1` | Order MarkPaid/TCC | Fulfillment, Pricing | outbox | 0018 |
+| `shop.order.cancelled.v1` | Order cancel | Inventory, Pricing, Seckill | outbox | 0018 |
+| `shop.order.allocated.v1` | Order allocation | none in repo | outbox | 0018 |
+| `shop.order.shipped.v1` | Order shipment event | none in repo | outbox | 0018 |
+| `shop.order.completed.v1` | Order completion | none in repo | outbox | 0018 |
+| `shop.order.allocation_frozen.v1` | Order allocation | none in repo | outbox | 0018 |
+| `shop.order.settled.v1` | Order settlement | Fulfillment | outbox | 0018 |
+| `shop.order.refund_admitted.v1` | Order admission | Fulfillment | outbox | 0018/0002 |
+| `shop.order.refund_requested.v1` | Order cancel | Payment（legacy flag-off） | outbox | 0018/0002 |
+| `shop.order.refund_projected.v1` | Order refund projection | none in repo | outbox | 0018 |
+| `shop.order.shortage.reported.v1` | Order shortage | none in repo | outbox | 0018 |
+| `shop.order.shortage.resolved.v1` | Order shortage | AfterSales | outbox | 0018 |
+| `shop.refund.execute.v1` | Order refund executor | Payment | outbox | 0016 |
+| `shop.refund.case_updated.v1` | Order refund case | AfterSales, Payment | outbox | 0016 |
+| `shop.aftersale.created/completed.v1` | AfterSales | Order | durable | 0002/0016 |
+| `shop.shipment.created/shipped/received.v1` | Fulfillment | Order | durable | 0001 |
+| `shop.payment.refunded.v1` | Payment | Order | durable | 0002 |
+| `shop.refund.executed/failed.v1` | Payment | Order | durable | 0016 |
+| `shop.refund.correction_requested.v1` | Payment | Order | durable | 0016 |
+| `shop.inventory.refund_release_completed.v1` | Inventory | Order | durable | 0002 |
+
+### 12.3 Idempotency/concurrency
+
+| Operation | Key/guard |
+|---|---|
+| CreateOrder | `(user_id, client_request_id)` unique + DTM barrier |
+| CreateOrderInner | order_no + DTM branch |
+| MarkPaid/TCC | payment_no + status; dtm gid |
+| Cancel | status CAS PENDING_PAYMENT |
+| AdmitRefund | refund_id unique/CAS |
+| AC-62 release | release_id/refund_id unique |
+| refund execute | `(case_id, command_id)` |
+| outbox | same tx + event id |
+
+### 12.4 Interface/read model
+
+- OrderService: CreateOrder/CreateSeckillOrder/CreateOrderInner/CancelOrder/CancelOrderInner/MarkPaid/SettleZero/GetOrder/ListOrders/GetOrderStats/TCC/AuthorizeShipment/BlockShipmentForRefund/AdmitRefund/legacy/shortage/GetReconciliation。
+- `GetOrder` group fields: `refund_review_required`, `refund_review_ticket`（authority 0002 AC-72）。
+- RefundCaseService/RefundOpsService: case/claim/rearm/abandon/release/replay。
+
+### 12.5 Exception/recovery
+
+- DTM branch crash: barrier idempotency；no duplicate order/outbox。
+- MarkPaid timeout: task remains; worker retry/manual replay（0002 AC-61）。
+- Admission conflict/REVIEW: no money; REVIEW_REQUIRED persists; manual re-arm（0002 AC-69/72）。
+- Refund execute UNKNOWN: 0016 reconciler；no auto double-pay。
+- Outbox dead letter: relay + DLQ；no silent drop。
+- Recon diff: alert + replayable record；no auto repair。
+
+### 12.6 AC（状态由审查者写）
+
+| AC | behavior | type | check ref | status | authority |
+|---|---|---|---|---|---|
+| O1 | ownership/permit/admission/commitment/release/refund-case idempotency | test/contract | `order/settlement_integration_test.go` `TestAC48ShippingPermitGates`/`TestShippingPermitAndRefundRace`/`TestBlockShipmentRevokesUnusedPermit`；`order/refund_admission_integration_test.go` `TestAdmitRefundPreShipAndIdempotent`；`order/refund_commitment_release_integration_test.go` `TestReleaseCommitmentSuccessAndIdempotent`/`TestReleaseCommitmentConcurrentOnlyOne`；`scripts/check-refund-writers.sh` | — | 0002 AC-46/50/62/69/72 |
+| O2 | produced event matrix (all subjects) | test/contract | 无单点 oracle；producer in `order/service.go`/registry | — | 0018 §12.2 |
+| O3 | consumed event matrix | test | `order/consumer_test.go`、`aftersale_created_consumer_test.go`、`refund_case_result_consumer_test.go`、`refund_correction_nats_test.go`、`refund_release_ack_consumer_test.go`、`refund_consumer_integration_test.go` | — | 0018 §12.2 |
+| O4 | review marker fields | test | `order/refund_review_projection_integration_test.go` `TestGetOrderExposesRefundReviewMarker` | — | 0002 AC-72 |
+| O5 | `orders.status` value set incl refunded states | test | `order/refund_consumer_integration_test.go` | — | 0018 §12.1 |

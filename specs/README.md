@@ -39,9 +39,9 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0013 | payment-core | approved 1.0; code implemented 2026-12-04; AC 有引用 (C1–C8) | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
+| SPEC-0013 | payment-core | approved 1.1 (backfill addendum 2026-12-13); AC 有引用 (C1–C8) | [specs/0013-payment-core/spec.md](0013-payment-core/spec.md) | lead |
 | SPEC-0014 | payment-refund | historical (superseded by 0016) | [specs/0014-payment-refund/spec.md](0014-payment-refund/spec.md) | lead |
-| SPEC-0015 | payment-settlement | approved 1.0; code implemented 2026-12-04; AC 有引用 (S1–S6) | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
+| SPEC-0015 | payment-settlement | approved 1.1 (backfill addendum 2026-12-13); AC 有引用 (S1–S6) | [specs/0015-payment-settlement/spec.md](0015-payment-settlement/spec.md) | lead |
 
 ## Refund domain redesign（Proposed）
 
@@ -55,4 +55,4 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0018 | order-lifecycle | approved v1.0.0（backfill；AC 有引用/未验证） | [specs/0018-order-lifecycle/spec.md](0018-order-lifecycle/spec.md) | lead |
+| SPEC-0018 | order-lifecycle | approved v1.1.0（backfill addendum 2026-12-13；AC 有引用/未验证） | [specs/0018-order-lifecycle/spec.md](0018-order-lifecycle/spec.md) | lead |

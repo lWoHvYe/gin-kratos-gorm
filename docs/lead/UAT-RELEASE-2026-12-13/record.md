@@ -8,10 +8,16 @@
 | 环境 | `mall-uat` + `mall-uat-data` |
 | candidate commit | `f1da0da` |
 | 批准人/日期 | 人类 2026-12-13（“Release 到 UAT”） |
-| scope | order / gateway / storefront-web（AC-61/AC-72/AC-27 关闭批次）；其他服务保持既有 dev 镜像 |
-| images | `mall/order:dev` `sha256:a50b97f9…`；`mall/gateway:dev` `sha256:0bf33ade…`；`mall/storefront-web:dev` `sha256:b796b0b9…` |
+| scope | 全部 UAT 应用镜像（14 个 Go 服务 + admin-web/storefront-web + migrate）；本批变更集中在 order/gateway/payment/admin/frontend |
+| images | `mall/order:dev` `sha256:a50b97f9…`；`mall/gateway:dev` `sha256:0bf33ade…`；`mall/payment:dev` `sha256:9a240eb5…`；`mall/admin:dev` `sha256:4f5e9825…`；`mall/admin-web:dev`；`mall/storefront-web:dev` `sha256:b796b0b9…`；其余服务同 `dev` tag 重建/导入 |
 | migrations | 本批无新增 schema/migration |
 | known limitations | 见下；UAT 不是生产安全/容量/值班证明 |
+
+## Deploy method / docs consistency
+
+- Canonical docs: `make k8s-images IMAGE_REGISTRY=mall IMAGE_TAG=dev` → `make k8s-import K8S_REMOTE=...` → `kubectl -n mall-uat rollout restart/status`.
+- This run: **all 14 Go images** via `make k8s-images` (GOPROXY/amd64), frontends via their Dockerfiles; import via the documented **no-SSH privileged loader fallback** (SSH to `root@10.211.55.29` is not available in this environment), then `kubectl rollout restart deployment` for all.
+- Deviation: no `make k8s-import` SSH path; fallback is documented in `docs/runbooks/uat-environment.md` and is UAT-only. Not a production deployment method.
 
 ## Gate
 
@@ -20,8 +26,8 @@
 | AC verified/waiver | **PASS for UAT**：SPEC-0002 baseline + AC-61/72 已验证；AC-27 historical SCOPED + NOWB/LIVE waiver；refund/AI/seckill 按 UAT waiver（见下） |
 | build | `go build ./...` PASS；frontend typecheck/build PASS |
 | contract/arch | `make contract-check` PASS；proto-guard PASS |
-| UAT deploy | order/gateway/storefront-web rollout success；images imported |
-| smoke | storefront `/`=200；gateway `/healthz`=200；BFF order review marker：G1 `true/RVW:...`，G2 `false` |
+| UAT deploy | 全部 deployment rollout success；17 images imported（14 Go + migrate + 2 web） |
+| smoke | storefront `/`=200；gateway `/healthz`=200；payment `/readyz` `{"status":"ready"}`；admin ready；BFF order review marker：G1 `true/RVW:...`，G2 `false` |
 | rollback | 旧 dev 镜像 digest 保留；`kubectl -n mall-uat rollout undo deployment/<svc>` |
 
 ## UAT AC waiver

@@ -34,7 +34,7 @@
 
 > 选择原则：**高风险 + 无 active Spec + 边界清晰 + 可在一轮内完成 + 不与现有 Spec 争权威**。identity 风险按“认证/权限”上调为高；cart 次之；gateway/admin 只写 BFF 边界与所有权，不重复 order/payment 的领域 AC。
 
-**覆盖率（2026-12-13）**：已回填 seckill/catalog/AI×6（SPEC-0004–0011）；order/payment 为**有引用覆盖但未完成 as-is 契约审计**（0001/0002/0013/0015/0016/0018 只覆盖切片/feature，不等于完整模块 Spec）；identity/cart/gateway/admin 已 approved 1.0.0（backfill，2026-12-13）；aftersales 部分覆盖，下一批先审计。order/payment addenda 已 applied，但 AC 仍保守。
+**覆盖率（2026-12-13）**：已回填 seckill/catalog/AI×6（SPEC-0004–0011）；order/payment 为**有引用覆盖但未完成 as-is 契约审计**（0001/0002/0013/0015/0016/0018 只覆盖切片/feature，不等于完整模块 Spec）；全部核心模块已有 Spec：order/payment addenda、identity/cart/gateway/admin/aftersales approved 1.0.0（backfill，2026-12-13）；seckill/catalog/AI 已有 backfill。后续按 known gaps/AC 提升处理。order/payment addenda 已 applied，但 AC 仍保守。
 
 ## 3. 回填流程
 

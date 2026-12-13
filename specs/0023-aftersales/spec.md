@@ -2,9 +2,10 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（backfill；待契约 B/人类批准） |
+| status | **approved 1.0.0（backfill；human 2026-12-13；AC 保守）** |
 | owner | lead |
-| version/base | 0.1 / `6a07f83` |
+| approved_by | human 2026-12-13 |
+| version/base | 1.0.0 / `d0b1e3c` |
 | scope | after-sale lifecycle/items/logs, refund quote/line ledgers, return/restock, responsibility/freight hold, refund/restock tasks |
 | non-goals | money execution/admission (0002/0016), stock (inventory), order lifecycle |
 | ADR | ADR-0001 trust; 0002/0016 cross-refs |

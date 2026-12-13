@@ -237,8 +237,7 @@ domain: order
 |---|---|
 | O2 produced event matrix no single oracle; add contract test | Order, 2026-12-31 |
 | O5 negative for PARTIALLY_REFUNDED/REFUNDED | Order, 2026-12-31 |
-| 0016 planned ref files missing (do not inherit) | lead/Payment, 2026-12-31 |
-| `SPEC-0016:55` payment_refunds item_id drift | lead/Payment, 2026-12-31 |
+| 0016 F1–F31 planned refs missing / AC 有引用 | lead/Payment, 2026-12-31 |
 
 ### 12.8 State transitions（as-is）
 

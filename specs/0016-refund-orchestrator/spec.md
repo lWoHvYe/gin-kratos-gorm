@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0 + REFUND-API-01 amendment proposed（契约 B 待审；代码待实现）** |
+| status | **approved 1.1（REFUND-API-01 amendment accepted 2026-12-13 human；AC 仍 有引用/historical，无已验证）** |
 | owner | lead |
-| version/base | v0.3 / design base `8e491f0`（代码重新生成） |
+| version/base | v1.1 / design base `8e491f0`；amendment approved 2026-12-13 |
 | ADR | ADR-0026 v0.3 + ADR-0028（API/planner/cutover） |
 | supersedes | ADR-0007 D-07/D-08/A-02/A-04/A-07/A-08/A-13 的退款分类/退款申请账本；ADR-0015/0025、SPEC-0012；0013–15 refund/settlement 部分。**admission/commitment 仍由 Order 的 `order_refund_admissions/order_refund_commitments` 权威。** |
 | non-goals | 不改 admission/permit/commitment 语义；不设计真实渠道 SDK；不做 BFF/UI |
@@ -52,7 +52,7 @@
 ### 2.3 Payment 执行事实
 
 - `payment_refund_executions(execution_id PK, case_id, command_id, state, attempts, last_error)`，`UNIQUE(case_id,command_id)`；一 leaf case 一次执行。
-- `payment_refunds(refund_no PK, case_id, payment_no, item_id, amount, created_at)`，`UNIQUE(case_id,payment_no,item_id)`；成功才写。
+- `payment_refunds(refund_no PK, case_id, command_id, payment_no, amount_cent, created_at)`，`UNIQUE(case_id,payment_no)`；成功才写。
 - Payment 不写 `refund_cases`；不提供 `Refund/RefundOrder/RefundBatch` 公共写 API。
 
 ## 3. 状态机
@@ -218,7 +218,7 @@ UNKNOWN
 
 0（人类 2026-12-03 已定：统一 Order、新账本、单一 executor、TCC 父子、纠正全经 Order、cutover）。
 
-## 14. REFUND-API-01 amendment（2026-12-03，人类选择）
+## 14. REFUND-API-01 amendment（2026-12-03 人类选择；2026-12-13 人类批准）
 
 ### 14.1 Allocation planner
 
@@ -262,6 +262,8 @@ UNKNOWN
 | AC-F29 | RefundCaseService Submit/Get/Cancel/Claim/Review/Resolve 契约 | test | `order/refund_case_service_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-F30 | AdmitRefund 绑定 case（投影刷新）；strict/transitional/missing/scanner；CreateTCCBatch 父+子/门禁 | test | `order/refund_case_repo_test.go` + `order/refund_case_executor_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-F31 | 迁移顺序/旧路径退役/无 Payment 规划；no-history cutover（无 backfill） | arch/test | `scripts/check-refund-writers.sh` + `scripts/refund-cutover-empty-order.sql`/`-payment.sql` | 有引用 | reviewer-refund-domain 2026-12-04 |
+
+**2026-12-13 人类批准**：REFUND-API-01 amendment 全部条款（§14.1–14.4）接受；Spec 从 `approved 1.0 + amendment proposed` 升为 `approved 1.1`；AC F1–F31 仍为 `有引用`/F20 `historical`，不因批准升级为已验证；生产 cutover 仍未执行。
 
 ## 15. Human acceptance / known limitations（2026-12-04）
 

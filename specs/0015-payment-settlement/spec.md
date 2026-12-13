@@ -85,7 +85,7 @@
 
 ## 10. Module contract addendum（backfill 2026-12-13）
 
-> 仅补 settlement/TCC 横切 as-is 契约；intent/callback/refund 归 0013/0016，本 addendum 不越界。0016 仍为 `approved 1.0 + amendment proposed`，不是本 addendum 的 authority；F10/F11/F22/F31 仅 cross-ref。
+> 仅补 settlement/TCC 横切 as-is 契约；intent/callback/refund 归 0013/0016，本 addendum 不越界。0016 已于 2026-12-13 批准 REFUND-API-01（refund executor authority）。
 
 ### 10.1 Ownership
 
@@ -116,7 +116,7 @@
 
 | Gap | owner/expiry |
 |---|---|
-| 0016 amendment proposed vs code implemented; planned refs missing | lead/Payment, 2026-12-31 |
+| 0016 F1–F31 仍 有引用；planned refs missing/无独立 oracle | lead/Payment, 2026-12-31 |
 | `payment.correction_requested` vs `shop.refund.correction_requested.v1` event-name drift | Payment, 2026-12-31 |
 | P4 only points to AC-61; no TCC replay AC in 0015 | Payment, 2026-12-31 |
 

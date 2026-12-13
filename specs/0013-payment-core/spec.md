@@ -90,7 +90,7 @@
 
 ## 10. Module contract addendum（backfill 2026-12-13）
 
-> 仅补 payment core/refund-executor 横切 as-is 契约；0016 仍为 `approved 1.0 + amendment proposed`，不是本 addendum 的 authority；F10/F11/F22/F31 仅 cross-ref。settlement/TCC replay 归 0015。
+> 仅补 payment core/refund-executor 横切 as-is 契约；0016 已于 2026-12-13 批准 REFUND-API-01，是本 addendum 的 refund executor authority；settlement/TCC replay 归 0015。
 
 ### 10.1 Ownership
 
@@ -98,8 +98,8 @@
 |---|---|---|---|
 | `payment_intents.status/captured/refunded` | Payment callback/refund executor/legacy `Refund` | Order/AfterSales | 0013 C1/C2/C4 |
 | `payment_callbacks` | Payment Callback | Payment | 0013 C2 |
-| `payment_refunds/executions` | Payment ExecuteRefundCase | Order/AfterSales | 0016 cross-ref（not authority）；P1/P3 |
-| `payment_refund_batches` | legacy `RefundBatch` (flag-off) | Order/Admin | 0016 cross-ref |
+| `payment_refunds/executions` | Payment ExecuteRefundCase | Order/AfterSales | 0016（accepted 2026-12-13）；P1/P3 |
+| `payment_refund_batches` | legacy `RefundBatch` (flag-off) | Order/Admin | 0016（accepted）；legacy path |
 | `payment_duplicate_captures` | Payment callback; `refundNonEffective`; `refund_case_updated_consumer` | recon/BFF | 0013 C4 |
 | `refunds` (legacy) | legacy Refund/RefundOrder/RefundBatch (flag off) | Admin/BFF | 0013/0015 legacy |
 | `outbox_events/dead_letters` | same tx | Order/AfterSales | 0013 C7 |
@@ -145,8 +145,8 @@
 
 | Gap | owner/expiry |
 |---|---|
-| `SPEC-0016:55` `payment_refunds` unique includes `item_id`; migration/code use `(case_id,payment_no)` | lead/Payment, 2026-12-31 |
-| 0016 planned refs missing / amendment proposed vs code implemented | lead/Payment, 2026-12-31 |
+| `SPEC-0016` F1–F31 planned refs missing/AC 有引用 | lead/Payment, 2026-12-31 |
+| 0016 F1–F31 仍 有引用；无独立 oracle | lead/Payment, 2026-12-31 |
 | P2 `payment.succeeded/failed` no consumer test | Payment, 2026-12-31 |
 
 ### 10.7 State transitions（as-is）

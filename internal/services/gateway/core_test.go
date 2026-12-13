@@ -22,6 +22,9 @@ import (
 type fakeCart struct {
 	pb.CartServiceClient
 	updated *pb.UpdateItemRequest
+	items   []*pb.CartItem
+	err     error
+	cleared bool
 }
 
 func (f *fakeCart) UpdateItem(_ context.Context, in *pb.UpdateItemRequest, _ ...grpc.CallOption) (*pb.Cart, error) {
@@ -29,7 +32,11 @@ func (f *fakeCart) UpdateItem(_ context.Context, in *pb.UpdateItemRequest, _ ...
 	return &pb.Cart{UserId: in.GetUserId()}, nil
 }
 func (f *fakeCart) GetCart(_ context.Context, in *pb.GetCartRequest, _ ...grpc.CallOption) (*pb.Cart, error) {
-	return &pb.Cart{UserId: in.GetUserId()}, nil
+	return &pb.Cart{UserId: in.GetUserId(), Items: f.items}, f.err
+}
+func (f *fakeCart) ClearSelected(context.Context, *pb.ClearCartRequest, ...grpc.CallOption) (*pb.Empty, error) {
+	f.cleared = true
+	return &pb.Empty{}, f.err
 }
 
 func gatewayTestJWT(t *testing.T) *auth.Manager {

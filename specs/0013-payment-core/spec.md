@@ -183,3 +183,11 @@
 | `INSUFFICIENT_REMAINING` | refund > remaining captured | reject; no partial write |
 | `REFUND_EXECUTION_NOT_RETRYABLE` | execution succeeded/non-retryable state | read/reconcile |
 | `DUPLICATE_PAYMENT` | order settled by another payment | no second settlement |
+
+### 10.9 Behavior AC（状态由审查者写）
+
+| AC | behavior (pre/post/error) | check ref | status | authority |
+|---|---|---|---|---|
+| P5 | Callback `(channel,event_id)` duplicate no-op; same payment status transition only forward; different amount/event conflict | `payment/payment_idempotency_test.go`；`payment/ac_c7c8_test.go` | — | 0013 §10.7 |
+| P6 | Refund batch all-or-none; same batch_id same items idempotent; different items `IDEMPOTENCY_CONFLICT`; amount > remaining `INSUFFICIENT_REMAINING` no row | `payment/refund_batch_integration_test.go` | — | 0013 §10.8 |
+| P7 | Refund execution `(case_id,command_id)` unique; atomic refund rows/outbox; terminal failure `REFUND_EXECUTION_NOT_RETRYABLE`, no double money | `payment/refund_executor_test.go`；`payment/refund_execute_consumer_test.go` | — | 0013 §10.8 |

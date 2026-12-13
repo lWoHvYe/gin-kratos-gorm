@@ -283,3 +283,12 @@ domain: order
 | `EVENT_OUT_OF_ORDER` | projection before prerequisite | retry/durable; no state overwrite |
 | `CANCEL_CAS_LOST` | cancel lost to paid/other | read current; no retry |
 | `BATCH_STATE_INVALID` / `BATCH_SUM_MISMATCH` | refund batch invalid | reject whole batch |
+
+### 12.10 Behavior AC（状态由审查者写）
+
+| AC | behavior (pre/post/error) | check ref | status | authority |
+|---|---|---|---|---|
+| O6 | Cancel only `PENDING_PAYMENT` and no REFUNDING/FULL; `PAID+` returns failed; `CANCELLED` is idempotent no-op; CAS loser does not write side effects | `order/service_test.go` Cancel tests；`order/create_idempotency_race_test.go` | — | 0018 §12.8；0002 AC-46 |
+| O7 | MarkPaid/TCC: same payment idempotent; another settlement returns `DUPLICATE_PAYMENT`; no duplicate `order.paid`/outbox | `order/duplicate_payment_integration_test.go`；`order/tcc_precheck_integration_test.go` | — | 0018 §12.8；0002 AC-47 |
+| O8 | Permit transitions only `NONE→GRANTED→CONSUMED/REVOKED`; refund admission `refund_id` idempotent; REVIEW never closes group | `order/settlement_integration_test.go`；`order/refund_admission_integration_test.go`；`order/ac27a_closure_integration_test.go` | — | 0018 §12.8；0002 AC-50/69/72 |
+| O9 | Outbox event and state change same tx; duplicate/out-of-order consumer no state overwrite | `order/refund_consumer_integration_test.go`；`order/refund_correction_nats_test.go` | — | 0018 §12.9 |

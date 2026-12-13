@@ -1,3 +1,5 @@
+> **Status: applied to canonical Spec; this draft is historical. Use the Spec (SPEC-0018/0013/0015) as authority.**
+
 # SPEC-0013/0015 delta（draft v1.1.0，待契约 B/人类批准）
 
 > 只补 payment 横切契约；0002/0016 的 AC 仍是权威。apply 后：0013/0015 version `1.1.0`、status `approved`（需人类）。

@@ -1,3 +1,5 @@
+> **Status: applied to canonical Spec; this draft is historical. Use the Spec (SPEC-0018/0013/0015) as authority.**
+
 # SPEC-0018 delta（draft v1.1.0，待契约 B/人类批准）
 
 > 只补 as-is 横切契约；0001/0002/0016 的 AC 仍是权威，不复制。apply 后：version `1.1.0`、status `approved`（需人类）、approved_by/date 记录在 Spec 头。

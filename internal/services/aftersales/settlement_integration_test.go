@@ -1371,3 +1371,59 @@ func TestFreightHoldBeforeGoodsRefundIsRecordedInBreakdown(t *testing.T) {
 		t.Fatalf("hold = %s", state)
 	}
 }
+
+// M3/B5: when responsibility changes to CUSTOMER after the effective amount was
+// computed with freight, the actual refund is lower; the unused reservation must
+// return to the order ledger.
+func TestResponsibilityChangeReleasesRefundRemainder(t *testing.T) {
+	db := afterSaleTestDB(t)
+	order := &fakeOrderService{order: &pb.Order{
+		OrderNo: "ORD-RESP", UserId: 1, Status: "PAID", PaidCent: 2000, FreightCent: 1000, RefundState: "NONE",
+		FulfillmentGroups: []*pb.OrderFulfillmentGroup{
+			{GroupNo: "G1", WarehouseId: 1, Status: "ALLOCATED", FreightShareCent: 1000},
+		},
+		Items: []*pb.OrderItem{
+			{LineNo: 1, SkuId: 1, PriceCent: 1000, Quantity: 1, WarehouseId: 1, GroupNo: "G1",
+				LinePaidCent: 1000, UnitPaidCent: 1000},
+		},
+	}}
+	payment := &fakePaymentService{captured: 2000}
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	svc := NewWithOptions(db, nil, payment, &fakeInventoryService{}, order, logger, Options{FreightResponsibilityEnabled: true})
+	ctx := context.Background()
+	as, err := svc.CreateAfterSale(ctx, &pb.CreateAfterSaleRequest{
+		OrderNo: "ORD-RESP", UserId: 1, Type: typeRefundOnly, AmountCent: 2000, Reason: "customer changed mind",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if as.GetEffectiveAmountCent() != 2000 {
+		t.Fatalf("effective = %d, want 2000 (goods+freight)", as.GetEffectiveAmountCent())
+	}
+	if _, err := svc.DetermineResponsibility(ctx, &pb.DetermineResponsibilityRequest{
+		AfterSaleNo: as.GetAfterSaleNo(), Party: partyCustomer, ReasonCode: "NO_REASON_RETURN",
+		Source: sourceAgent, Operator: "admin:1", EvidenceRef: "ticket-1",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Approve(ctx, &pb.ApproveRequest{AfterSaleNo: as.GetAfterSaleNo(), Approved: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Refund(ctx, &pb.RefundAfterSaleRequest{AfterSaleNo: as.GetAfterSaleNo()}); err != nil {
+		t.Fatal(err)
+	}
+	if len(payment.refundAmount) != 1 || payment.refundAmount[0] != 1000 {
+		t.Fatalf("refund amounts = %v, want [1000]", payment.refundAmount)
+	}
+	var effective, refunded, consumed int64
+	if err := db.QueryRow(`SELECT effective_amount_cent, refunded_cent FROM after_sales WHERE after_sale_no = ?`, as.GetAfterSaleNo()).
+		Scan(&effective, &refunded); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT consumed_cent FROM after_sale_amount_ledger WHERE order_no = 'ORD-RESP'`).Scan(&consumed); err != nil {
+		t.Fatal(err)
+	}
+	if effective != 1000 || refunded != 1000 || consumed != 1000 {
+		t.Fatalf("effective/refunded/consumed = %d/%d/%d, want 1000/1000/1000", effective, refunded, consumed)
+	}
+}

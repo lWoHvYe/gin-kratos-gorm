@@ -4,10 +4,19 @@
 |---|---|
 | status | draft（R3；IDENTITY-SEC-01 accepted by human 2026-12-13；contract B 待审） |
 | owner | lead |
-| version/base | 0.2 / `fb14195` |
+| version/base | 0.3 / `c9d02e5`（含 IDENTITY-SEC-01 `425898a..c9d02e5`） |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |
 | non-goals | password reset/MFA/SMS/email; BFF/UI; payment/order AC |
 | ADR | ADR-0001（BFF→gRPC trust）+ ADR-0035（Identity service auth，implemented） |
+
+## 0. Clarify decisions
+
+| ID | decision | status/date |
+|---|---|---|
+| C1 | Identity service auth via JWT metadata + interceptor | accepted 2026-12-13 |
+| C2 | BFF + Identity double-layer admin/self checks | accepted 2026-12-13 |
+| C3 | admin role row mutex + active admin row locks + role_id index | accepted 2026-12-13 |
+| C4 | logout-all + token_version bump (valid token only) | accepted 2026-12-13 |
 
 ## 1. Trust boundary（must be explicit）
 
@@ -20,8 +29,8 @@
 
 - Password hash: bcrypt; length check is **bytes** (8–72), not Unicode chars; hash never returned/logged.
 - Access JWT: HS256, issuer + expiry required; refresh: 32 random bytes, stored as hash, one-time rotation.
-- Refresh reuse: serial reuse returns `invalid or expired refresh token`; concurrent update loser returns `refresh token already used`.
-- Logout revokes **all** refresh tokens for the token owner and bumps `token_version`; access tokens are rejected by gateway/interceptor.
+- Refresh reuse: serial reuse returns `invalid or expired refresh token`; concurrent update loser may return `refresh token already used` or invalid/expired (timing-dependent).
+- Logout requires a currently valid refresh token; then revokes **all** refresh tokens for the owner and bumps `token_version`. Invalid/expired/revoked tokens are no-op. Access tokens are rejected by gateway/interceptor.
 - Disable revokes all user refresh tokens and increments `token_version`; every `SetUserStatus` (ACTIVE or DISABLED) increments `token_version`.
 - Gateway runs `requireActive` on all authed routes; strict revalidation on high-risk/admin routes; active cache TTL 5s.
 - Last active admin guard locks the admin role row, then active admin users; concurrent disables serialize via the role row.
@@ -52,19 +61,20 @@ Errors: `authentication is required`, `insufficient role`, `identity does not ma
 | I1 | password byte length 8–72 / bcrypt / check | `platform/auth/auth_test.go` | 有引用（仅 helper；未覆盖 72/never-plaintext；Identity/2026-12-31） |
 | I2 | register unique username + user role_id=2 | no service test | 未验证（Identity/2026-12-31） |
 | I3 | login ACTIVE only; same invalid error; limiter | `identity/limiter_test.go`; no login service test | 有引用（仅 limiter；Identity/2026-12-31） |
-| I4 | refresh one-time rotation/reuse/expiry; logout/refresh race no survivor | `identity/security_integration_test.go` `TestRefreshRotationAndLogoutAll`/`TestRefreshLogoutConcurrentNoSessionSurvives` | 未验证（测试已加；Identity/2026-12-31） |
-| I5 | logout revokes all refresh + bumps token_version; old/expired no-op; DB errors fail | `identity/security_integration_test.go` `TestLogoutOneSessionRevokesAllAndBumpsVersion`/`TestOldRefreshLogoutDoesNotKillNewSession`/`TestExpiredRefreshLogoutIsNoop` | 未验证（测试已加；Identity/2026-12-31） |
-| I6 | disable revokes all/bumps version; last-admin serialized by role-row mutex | `identity/security_integration_test.go` `TestLastAdminConcurrentDisableKeepsOne` | 未验证（测试已加；Identity/2026-12-31） |
-| I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` | 有引用（Identity/2026-12-31） |
+| I4 | refresh one-time rotation/reuse/expiry; logout/refresh race no survivor | `identity/security_integration_test.go` `TestRefreshRotationAndLogoutAll`/`TestRefreshLogoutConcurrentNoSessionSurvives` | 未验证（测试未捕获旋转 token，不能证明 no survivor；Identity/2026-12-31） |
+| I5 | logout revokes all refresh + bumps token_version; old/expired no-op; DB errors fail | `identity/security_integration_test.go` `TestLogoutOneSessionRevokesAllAndBumpsVersion`/`TestOldRefreshLogoutDoesNotKillNewSession`/`TestExpiredRefreshLogoutIsNoop` | 有引用（测试存在；logout-all/expired 未接入 CI；Identity/2026-12-31） |
+| I6 | disable revokes all/bumps version; last-admin serialized by role-row mutex | `identity/security_integration_test.go` `TestLastAdminConcurrentDisableKeepsOne` | 有引用（last-admin race test；CI 已接入；Identity/2026-12-31） |
+| I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` | 未验证（auth_test 仅 parse/wrong secret；未覆盖 issuer/expiry/type；Identity/2026-12-31） |
 | I8 | gateway requireActive/cache 5s/strict high-risk | no dedicated test | 未验证（gateway/2026-12-31） |
 | I9 | address ownership/default/delete promote | no service test | 未验证（Identity/2026-12-31） |
-| I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self/version | `identity/auth_policy_test.go`/`auth_middleware_test.go`/`TestAuthMiddlewareRejectsStaleTokenVersion` | 未验证（BFF/Identity/2026-12-31） |
+| I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self/version | `identity/auth_policy_test.go`/`auth_middleware_test.go`/`TestAuthMiddlewareRejectsStaleTokenVersion` | 有引用（auth policy/middleware tests；stale-version 未接入 CI；BFF self-disable 未测；Identity/2026-12-31） |
 
 ## 6. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
-| No address/admin-list/middleware-negative tests; refresh+logout concurrent race still unverified | Identity, 2026-12-31 |
+| Address/admin-list tests absent；middleware negative tests exist | Identity, 2026-12-31 |
+| Refresh/logout race test does not capture rotated token (no-survivor proof incomplete) | Identity, 2026-12-31 |
 | Protected gRPC auth implemented; middleware no-token/version-mismatch test still missing | Identity, 2026-12-31 |
 | Last-admin race test added; production-like deadlock/lock-range evidence missing | Identity, 2026-12-31 |
 | Logout rotation/old-token bomb tests added; logout+refresh concurrent race still missing | Identity, 2026-12-31 |

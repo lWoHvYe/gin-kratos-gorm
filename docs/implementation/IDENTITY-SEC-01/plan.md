@@ -10,7 +10,7 @@
 | base | `425898a` |
 | outcome | 关闭 identity 的 trust boundary/admin authz/last-admin race/logout scope 四个安全缺口；再加 identity backfill B |
 
-## Clarify（open）
+## Clarify（accepted 2026-12-13）
 
 | ID | 决策 | 选项 |
 |---|---|---|

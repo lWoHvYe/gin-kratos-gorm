@@ -5,9 +5,9 @@
 Payment owns intent/callback/read/outbox, settlement task/MarkPaid/TCC, refund execution/correction: 14 prod files, 33 test files.
 Authoritative specs: SPEC-0013 (core), SPEC-0015 (settlement), SPEC-0016 (refund executor), SPEC-0002 (admission/settlement AC), ADR-0034 (TCC replay).
 
-## Tables (11)
+## Tables (12)
 
-`payment_intents, payment_callbacks, payment_settlement_tasks, payment_duplicate_captures, payment_refunds, payment_refund_batches, payment_refund_executions, refunds, payment_reconciliation_*, outbox_events, outbox_dead_letters`.
+`payment_intents, payment_callbacks, payment_settlement_tasks, payment_duplicate_captures, payment_refunds, payment_refund_batches, payment_refund_executions, refunds (legacy), payment_reconciliation_runs, payment_reconciliation_diffs, outbox_events, outbox_dead_letters`.
 
 ## State ownership (needs spec table)
 

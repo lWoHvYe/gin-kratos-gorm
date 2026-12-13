@@ -13,30 +13,37 @@
 
 - Gateway is the public auth boundary: parses HS256 JWT, requires user, revalidates active status/token_version; strict checks on checkout/payment.
 - Handlers MUST overwrite downstream `user_id` with claims.UserID; body/query user_id is never authoritative.
-- Gateway forwards Authorization to Identity; downstream services still trust BFF fields per ADR-0001.
+- Gateway forwards Authorization to **all** downstream metadata. Identity validates JWT/status/token_version/admin/self (ADR-0035); other services still trust BFF fields per ADR-0001.
 - Admin routes are owned by the separate admin BFF, not gateway.
 
 ## 2. Route classes
 
 | Class | Auth | Examples |
 |---|---|---|
-| public | none | health/metrics/readyz/auth/catalog reads/seckill reads |
-| authed | JWT + active | addresses/cart/orders/after-sales/shipments/seckill reserve |
+| public | none | health/metrics/readyz/auth/catalog reads/seckill reads/`ai/status` |
+| authed | JWT + active | addresses/cart/orders/after-sales/shipments/seckill reserve; AI authed routes (flag, non-strict) |
 | authed+strict | JWT + strict active | checkout preview/place, payment mock |
-| feature flag | auth + flag | AI routes, payment mock |
+| feature flag | auth + flag | AI authed (non-strict); payment mock (**strict+flag**) |
 
 ## 3. Invariants
 
 - No handler trusts client `user_id`; it is replaced from claims.
 - `requireActive` cache TTL 5s on non-strict routes; strict bypasses cache on high-risk writes.
-- Downstream errors map to stable HTTP status/code; no 200 fallback.
-- Timeout: default requestTimeout; `/checkout/place` uses checkoutTimeout; client cancellation propagates.
+- Downstream errors map to stable HTTP status/code; exception: draft-confirm returns 200 with `draft_closed:false` when only the AI close step fails (cart already updated).
+- Timeout: default requestTimeout; `/checkout/place` uses checkoutTimeout. AI chat/feedback intentionally detach from client cancellation (`context.WithoutCancel`) and may run to its own bound.
 - `readyz` checks identity/order/payment; not a liveness substitute.
 - No tables/events owned by gateway.
 
 ## 4. APIs/errors
 
-Route groups as §2; error mapping via apperr. Public auth login/register/refresh/logout; authed handlers return 401/403/404/409/422/503. OpenAPI is the public contract.
+Route groups as §2; error mapping via apperr. Public auth login/register/refresh/logout; handlers may return 400/401/403/404/409/422/429/500/503. OpenAPI is the public contract; public operations MUST declare `security: []`.
+
+## 4.1 Orchestration
+
+- Preview: empty `items` prices the selected cart lines; ensure stock; create quote. No selected lines → 422.
+- Place: CreateOrder → Payment CreateIntent → best-effort Cart.ClearSelected; order is authoritative if clear fails. `stock_changed` 422 includes `next_preview`.
+- Merge: aggregate existing+incoming quantities, one stock check, then sequential AddItem; merge is not atomic across lines.
+- Draft confirm: AI GetCartDraft; already confirmed → 200 idempotent; revalidate SKU ENABLED/price and stock; Cart.ConfirmCartDraft; AI CompleteCartDraft; close failure → 200 `draft_closed:false`.
 
 ## 5. AC
 
@@ -45,10 +52,14 @@ Route groups as §2; error mapping via apperr. Public auth login/register/refres
 | G1 | key authed routes reject missing token; health public | `gateway/core_test.go` `TestAuthedRoutesRejectMissingToken`/`TestHealthz` | 有引用（sample, not full matrix） |
 | G2 | user_id rewritten from claims (body spoof ignored) | `gateway/core_test.go` `TestCartUpdateRewritesUserID` | 有引用（cart sample） |
 | G3 | requireActive cache 5s/strict bypass | no dedicated test | 未验证（Gateway/2026-12-31） |
-| G4 | downstream error → HTTP mapping | handler tests partial | 未验证（Gateway/2026-12-31） |
-| G5 | timeout/checkoutTimeout/context cancel | no test | 未验证（Gateway/2026-12-31） |
-| G6 | health/readyz presence | `gateway/core_test.go` `TestHealthz`；router test partial | 有引用（readyz deps partial） |
-| G7 | OpenAPI route/field drift | `openapi_test.go` | — |
+| G4 | downstream error → HTTP mapping | handler tests partial | 未验证（零散 handler/bff 映射测试；无统一矩阵；Gateway/2026-12-31） |
+| G5 | timeout/checkoutTimeout/context cancel | no test | 未验证（bff 中间件 override 有测；gateway 接线/客户端取消未测；Gateway/2026-12-31） |
+| G6 | health/readyz presence | `gateway/core_test.go` `TestHealthz`；router test partial | 有引用（healthz only；readyz 未覆盖；Gateway/2026-12-31） |
+| G7 | OpenAPI route/security/duplicate-param drift | `openapi_test.go` `TestOpenAPIDocumentedRoutesExist`/`TestOpenAPIPublicSecurityAndDuplicateParams` | 有引用 |
+| G8 | preview empty→selected cart; no selected 422 | no direct test | 未验证（Gateway/2026-12-31） |
+| G9 | place order→intent→best-effort clear; stock_changed 422+next_preview | no direct test | 未验证（Gateway/2026-12-31） |
+| G10 | merge aggregates stock before Add; non-atomic lines | no direct test | 未验证（Gateway/2026-12-31） |
+| G11 | draft idempotent/price-stock revalidate/200 draft_closed:false | `cart_draft_test.go` partial | 未验证（Gateway/2026-12-31） |
 
 ## 6. Known gaps
 

@@ -9,11 +9,14 @@ import (
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/auth"
 	"gin-kratos-gorm/internal/platform/config"
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type fakeCart struct {
@@ -87,5 +90,22 @@ func TestHealthz(t *testing.T) {
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "ok") {
 		t.Fatalf("healthz = %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+type fakeInventory struct {
+	pb.InventoryServiceClient
+	err error
+}
+
+func (f *fakeInventory) AllocateOrder(context.Context, *pb.AllocateOrderRequest, ...grpc.CallOption) (*pb.AllocateOrderReply, error) {
+	return nil, f.err
+}
+
+func TestEnsureStocksShadowMapsRemoteError(t *testing.T) {
+	h := &handlers{clients: &Clients{Inventory: &fakeInventory{err: status.Error(codes.InvalidArgument, "bad")}}, warehouseShadow: true}
+	err := h.ensureStocks(context.Background(), map[int64]int32{1: 1})
+	if !apperr.IsCode(err, apperr.CodeInvalidArgument) {
+		t.Fatalf("shadow stock error = %v, want INVALID_ARGUMENT", err)
 	}
 }

@@ -32,7 +32,7 @@ func (h *handlers) ensureStocks(ctx context.Context, totals map[int64]int32) err
 			lines = append(lines, &pb.AllocateOrderLine{SkuId: skuID, Quantity: quantity})
 		}
 		if _, err := h.clients.Inventory.AllocateOrder(ctx, &pb.AllocateOrderRequest{Lines: lines}); err != nil {
-			return err
+			return bff.RemoteError(err)
 		}
 		return nil
 	}

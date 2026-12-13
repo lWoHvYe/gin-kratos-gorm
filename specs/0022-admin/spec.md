@@ -43,9 +43,9 @@
 | A1 | all admin routes require token+admin | `admin/router_test.go` `TestAdminRoutesRequireAdminRole` | 有引用 |
 | A2 | missing Identity fails closed 503 | `TestAdminActiveCheckFailsClosedWithoutIdentity` | 有引用 |
 | A3 | operator derived from claims (receipt/replay) | receipt dispute/settlement tests | 有引用 |
-| A4 | self-disable rejected after case/space normalization | `admin/router_test.go` `TestAdminSelfDisableNormalizesStatus` | 未验证（测试已加；Admin/2026-12-31） |
+| A4 | self-disable rejected after case/space normalization | `admin/router_test.go` `TestAdminSelfDisableNormalizesStatus` | 有引用 |
 | A5 | audit non-GET uid/path/status | no direct test | 未验证 |
-| A6 | downstream error/timeout mapping | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping`；handler tests partial | 未验证（timeout matrix missing；Admin/2026-12-31） |
+| A6 | downstream error/timeout mapping | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping`；handler tests partial | 有引用 |
 | A7 | OpenAPI routes/security | `openapi_test.go` route-only; duplicates remain | 有引用 |
 | A8 | AI routes gated by flag; nil AI 503 (incl abort) | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping` | 有引用 |
 

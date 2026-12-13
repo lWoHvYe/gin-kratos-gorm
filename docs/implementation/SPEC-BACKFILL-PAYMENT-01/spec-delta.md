@@ -1,51 +1,74 @@
-# SPEC-0013/0015/0016 delta（draft，待契约 B）
+# SPEC-0013/0015 delta（draft v1.1.0，待契约 B/人类批准）
 
-> 只补 payment 横切契约；0002/0016 的 AC 仍是权威，不复制。拟升 0013 1.1.0、0015 1.1.0。
+> 只补 payment 横切契约；0002/0016 的 AC 仍是权威。apply 后：0013/0015 version `1.1.0`、status `approved`（需人类）。
 
-## Ownership
+## 1.1 Ownership
 
-| 事实 | 唯一 writer | 只读消费者 |
+| 事实 | 唯一 writer | 只读消费者 | authority |
+|---|---|---|---|
+| `payment_intents.status/captured/refunded` | Payment callback/refund executor | Order/AfterSales | 0013 C1/C2/C4；0016 F10/F11 |
+| `payment_callbacks` | Payment Callback | Payment | 0013 C2 |
+| `payment_settlement_tasks.state/dtm_gid` | Payment worker/Admin replay | Order/Admin | 0015 S1/S2；0002 AC-61 |
+| `payment_refunds/executions` | Payment ExecuteRefundCase | Order/AfterSales | 0016 F10/F11/F22 |
+| `payment_refund_batches` | Payment refund executor | Order | 0016 |
+| `payment_duplicate_captures` | Payment callback | recon/BFF | 0013 C4 |
+| `refunds` (legacy) | legacy Refund/RefundOrder/RefundBatch (flag off) | Admin/BFF | 0013/0015 legacy |
+| `outbox_events/dead_letters` | same tx | Order/AfterSales | 0013 C7 |
+
+## 2.1 Event matrix
+
+| Event | Producer | Consumer | same-tx/durable | check/status |
+|---|---|---|---|---|
+| `shop.payment.succeeded.v1` | Payment callback | none in repo (external/Order not subscribed) | outbox | P2 未验证 |
+| `shop.payment.failed.v1` | Payment callback | none in repo | outbox | P2 未验证 |
+| `shop.payment.refunded.v1` | executor + legacy flag off | Order | outbox | P2 |
+| `shop.refund.executed.v1` | Payment ExecuteRefundCase | Order | outbox | P2/P3 |
+| `shop.refund.failed.v1` | Payment ExecuteRefundCase | Order | outbox | P2/P3 |
+| `shop.refund.correction_requested.v1` | Payment non-effective | Order | outbox | P2 |
+| `shop.refund.execute.v1` | Order | Payment | durable | P2 |
+| `shop.refund.case_updated.v1` | Order | Payment, AfterSales | durable | P2 |
+| `shop.order.refund_requested.v1` (legacy) | Order | Payment legacy consumer (flag off) | durable | P2/P3 |
+
+## 3.1 Idempotency/concurrency
+
+| Operation | Key/guard | check |
 |---|---|---|
-| `payment_intents.status/captured/refunded` | Payment callback/refund executor | Order/AfterSales |
-| `payment_callbacks` | Payment Callback | Payment |
-| `payment_settlement_tasks.state/dtm_gid` | Payment worker/Admin replay | Order/Admin |
-| `payment_refunds/executions` | Payment ExecuteRefundCase | Order/AfterSales |
-| `payment_duplicate_captures` | Payment callback | recon/BFF |
-| outbox | same tx | Order/AfterSales |
+| CreateIntent | `(order_no, amount_cent, channel)` | P1/P3 |
+| Callback | `(channel,event_id)` unique; intent status CAS | P1/P3 |
+| Settlement worker | payment_no lease; task state CAS | P3 |
+| Replay | version CAS; TCC `payment-confirm:<payment_no>:r<version+1>` | P3/P4 |
+| Refund execute | `(case_id, command_id)`; `payment_refunds` `(case_id,payment_no)` | P1/P3 |
+| Legacy refund | `(payment_no, amount_cent, reason)`/order-level idempotency | P3 |
+| Outbox | same tx + event id | P2 |
 
-## Event matrix
+## 4. Interface
 
-| Event | Producer | Consumer |
-|---|---|---|
-| `shop.payment.succeeded.v1` | Payment callback | Order |
-| `shop.payment.failed.v1` | Payment callback | Order |
-| `shop.payment.refunded.v1` | Payment refund executor | Order |
-| `shop.refund.executed.v1` | Payment ExecuteRefundCase | Order |
-| `shop.refund.failed.v1` | Payment ExecuteRefundCase | Order |
-| `shop.refund.correction_requested.v1` | Payment non-effective | Order |
-| `shop.refund.execute.v1` | Order | Payment |
-| `shop.refund.case_updated.v1` | Order | Payment/AfterSales |
+- PaymentService: CreateIntent/GetIntent/GetPaymentByOrder/ListOrderIntents/Callback/Refund/RefundOrder/VerifyPayment/ListRefunds/GetRefundByKey/RefundBatch/GetRefundExecutions/GetReconciliation/GetSettlementTask/ReplaySettlementTask.
+- `SettlementTask` fields: payment_no/order_no/state/attempts/dtm_gid/version/last_error; replay requires expected_version + operator/ticket/reason.
+- Legacy `Refund`/`RefundOrder`/`RefundBatch` are flag-off fail-closed after cutover; `refunds` remains historical read-only.
 
-## Idempotency
+## 5. Exception/recovery
 
-| Operation | Key/guard |
-|---|---|
-| CreateIntent | `(order_no, amount_cent, channel)` |
-| Callback | `(channel, event_id)` unique; intent status CAS |
-| Settlement worker | payment_no lease; task state CAS |
-| Manual replay | version CAS; TCC `payment-confirm:<payment_no>:r<version+1>` (AC-61/ADR-0034) |
-| Refund execute | case_id/refund_id; all-or-none batch |
-| Outbox | same tx + event id |
+- Callback duplicate: unique event id; no double capture/settlement.
+- MarkPaid timeout: task retry/FAILED_PERMANENT; manual replay new gid; no auto refund.
+- Refund execute atomic: all-or-none; UNKNOWN read-only reconcile; no auto retry money.
+- Outbox dead letter: alert; no silent drop.
+- Flag-off legacy: old refund path reachable; migration/cutover must drain.
 
-## TCC replay placement
+## 6. AC（新增，状态由审查者写）
 
-- SPEC-0015 adds a pointer to SPEC-0002 AC-61/ADR-0034; does not duplicate the AC.
-- Old gid is not reused; `legacy-unknown`/unknown rejected; no auto retry.
+| AC | behavior | type | check ref | status | authority |
+|---|---|---|---|---|---|
+| P1 | intent/callback/task/refund/outbox ownership + idempotency | test/contract | `payment/payment_idempotency_test.go`; `ac44_test.go`; `ac_c7c8_test.go`; `settlement_task_integration_test.go`; `refund_executor_test.go` `TestExecuteRefundCaseAtomic`; `scripts/check-refund-writers.sh` | 有引用 | 0013 C1/C2/C4/C7；0015 S1/S2；0016 F10/F11/F22 |
+| P2 | event matrix (all subjects) | test/contract | `refund_execute_consumer_test.go`、`refund_case_updated_nats_test.go`、`refund_executor_test.go`；`payment.succeeded/failed` no consumer test | 未验证/需补 | 0013/0015 |
+| P3 | callback/replay/execute/legacy idempotency | test | `payment_idempotency_test.go`；`settlement_replay_test.go` `TestReplaySettlementTaskCAS`/`TestReplaySettlementTaskStateAndTCCGuards`/`TestSettlementWorkerUsesReplayGID`；`refund_batch_integration_test.go` `TestRefundBatchReplayIsIdempotent`；`refund_consumer_flag_test.go` `TestRunRefundConsumerFlagOnDoesNotSubscribe` | 有引用 | 0013 C2；0015 S1；0002 AC-61；0016 F10/F31 |
+| P4 | TCC replay pointer only | test | `settlement_replay_test.go`；`admin/settlement_replay_handlers_test.go` | 有引用 | 0002 AC-61/ADR-0034 |
 
-## Known gaps
+## 7. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
-| 0016 amendment proposed vs code implemented | Payment/lead, 2026-12-31 |
-| SPEC-0015 AC-S5 TCC behavior test ref | Payment, 2026-12-31 |
-| outbox/error taxonomy consolidation | Payment, 2026-12-31 |
+| `SPEC-0016:55` `payment_refunds` unique includes `item_id`; migration/code use `(case_id,payment_no)` | lead/Payment, 2026-12-31 |
+| 0016 amendment proposed vs code implemented; planned refs missing | lead/Payment, 2026-12-31 |
+| P2 producer/consumer oracle; `payment.succeeded/failed` no consumer | Payment, 2026-12-31 |
+| N4 event-name drift `payment.correction_requested` vs `shop.refund.correction_requested.v1` | Payment, 2026-12-31 |

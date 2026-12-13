@@ -265,31 +265,36 @@ func (s *Service) releaseRestockTask(ctx context.Context, afterSaleNo string, sk
 		return
 	}
 	var attempts int
-	var status string
-	if err := tx.QueryRowContext(ctx, `SELECT attempts, status FROM after_sale_restock_tasks
+	var status, leaseOwner string
+	if err := tx.QueryRowContext(ctx, `SELECT attempts, status, COALESCE(lease_owner,'') FROM after_sale_restock_tasks
 		WHERE after_sale_no = ? AND sku_id = ? AND warehouse_id = ? AND group_no = ? FOR UPDATE`,
-		afterSaleNo, skuID, warehouseID, groupNo).Scan(&attempts, &status); err != nil {
+		afterSaleNo, skuID, warehouseID, groupNo).Scan(&attempts, &status, &leaseOwner); err != nil {
 		return
 	}
-	if status != taskProcessing {
+	if status != taskProcessing || leaseOwner != owner {
 		return
 	}
 	next := taskPending
 	permanent := attempts >= maxTaskAttempts
 	if permanent {
 		next = taskFailed
+	}
+	res, err := tx.ExecContext(ctx, `UPDATE after_sale_restock_tasks
+		SET status = ?, last_error = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
+		WHERE after_sale_no = ? AND sku_id = ? AND warehouse_id = ? AND group_no = ? AND lease_owner = ?`,
+		next, cutRunes(cause.Error(), 512), afterSaleNo, skuID, warehouseID, groupNo, owner)
+	if err != nil {
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		_ = tx.Commit()
+		return
+	}
+	if permanent {
 		if _, err := tx.ExecContext(ctx, `UPDATE after_sales
 			SET restock_state = ?, version = version + 1 WHERE after_sale_no = ?`, restockFailed, afterSaleNo); err != nil {
 			return
 		}
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE after_sale_restock_tasks
-		SET status = ?, last_error = ?, lease_owner = '', lease_until = NULL, updated_at = NOW(3)
-		WHERE after_sale_no = ? AND sku_id = ? AND warehouse_id = ? AND group_no = ? AND lease_owner = ?`,
-		next, cutRunes(cause.Error(), 512), afterSaleNo, skuID, warehouseID, groupNo, owner); err != nil {
-		return
-	}
-	if permanent {
 		var row afterSaleRow
 		if err := tx.QueryRowContext(ctx, `SELECT id, order_no, user_id, `+"`type`"+`, status, amount_cent,
 			effective_amount_cent, amount_state, restock_state, reason

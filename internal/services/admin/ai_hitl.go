@@ -102,6 +102,10 @@ func (h *handlers) confirmCampaignDraft(c *gin.Context) {
 }
 
 func (h *handlers) abortCampaignDraft(c *gin.Context) {
+	if h.clients.AI == nil {
+		httpx.Error(c, apperr.Unavailable("ai assistant is not configured", nil))
+		return
+	}
 	uid, err := adminUserID(c)
 	if err != nil {
 		httpx.Error(c, err)

@@ -227,6 +227,14 @@ func TestAdminAIRoutesFlagAndErrorMapping(t *testing.T) {
 			t.Fatalf("%s = %d, want 503", path, rec.Code)
 		}
 	}
+	abortReq := httptest.NewRequest(http.MethodPost, "/api/admin/v1/ai/campaign-draft/cp-1/abort", strings.NewReader(`{}`))
+	abortReq.Header.Set("Content-Type", "application/json")
+	abortReq.Header.Set("Authorization", "Bearer "+adminToken)
+	abortRec := httptest.NewRecorder()
+	on.ServeHTTP(abortRec, abortReq)
+	if abortRec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("abort nil AI = %d, want 503", abortRec.Code)
+	}
 	// downstream InvalidArgument must map to 400, not 503/raw text
 	rag := NewEngine(nil, manager, &Clients{Identity: id, AI: &fakeAdminAI{searchErr: status.Error(codes.InvalidArgument, "bad query")}}, true)
 	req = httptest.NewRequest(http.MethodGet, "/api/admin/v1/ai/rag/search?q=x", nil)

@@ -14,6 +14,9 @@
 | `refund_cases/items/allocations/ops/review` | Order refund case service | Payment/BFF | 0016 |
 | `order_shortage_cases` | Order shortage | AfterSales/BFF | 0001/0018 |
 | `order_status_logs` | Order write tx | audit/BFF | 0018 |
+| `order_allocation_snapshots/decisions` | Order allocation | Fulfillment/BFF | 0001/0018 |
+| `order_refund_sequences` | Order admission | internal | 0002 |
+| `refund_release_receipts` | Order release ack consumer | Inventory/ops | 0002 AC-62 |
 | `order_reconciliation_runs/diffs` | Order recon worker | Admin BFF | 0018/0002 AC-61 |
 | `legacy_payment_resolution/legacy_refund_allocations` | Order ops/backfill | Payment/ops | 0002/0016 |
 | `outbox_events/dead_letters` | each business tx writer | consumers | 0018 |
@@ -22,18 +25,19 @@
 
 | Event | Producer | Consumer | same-tx/durable | check ref/status |
 |---|---|---|---|---|
-| `shop.order.created.v1` | Order create | AfterSales/BI | outbox | O2 未验证/需 producer oracle |
+| `shop.order.created.v1` | Order create | none in repo (external not evidenced) | outbox | O2 未验证 |
 | `shop.order.paid.v1` | Order MarkPaid/TCC | Fulfillment, Pricing | outbox | O2 未验证 |
-| `shop.order.cancelled.v1` | Order cancel | Inventory, Pricing | outbox | O2 未验证 |
-| `shop.order.allocated.v1` | Order allocation | Fulfillment | outbox | O2 未验证 |
-| `shop.order.shipped.v1` | Order shipment event | AfterSales/BI | outbox | O2 未验证 |
-| `shop.order.completed.v1` | Order completion | AfterSales/BI | outbox | O2 未验证 |
+| `shop.order.cancelled.v1` | Order cancel | Inventory, Pricing, Seckill | outbox | O2 未验证 |
+| `shop.order.allocated.v1` | Order allocation | none in repo | outbox | O2 未验证 |
+| `shop.order.shipped.v1` | Order shipment event | none in repo | outbox | O2 未验证 |
+| `shop.order.completed.v1` | Order completion | none in repo | outbox | O2 未验证 |
 | `shop.order.allocation_frozen.v1` | Order allocation | none in repo | outbox | O2 未验证 |
-| `shop.order.settled.v1` | Order settlement | Fulfillment/AfterSales | outbox | O2 未验证 |
+| `shop.order.settled.v1` | Order settlement | Fulfillment | outbox | O2 未验证 |
 | `shop.order.refund_admitted.v1` | Order admission | Fulfillment | outbox | O1/O2 |
 | `shop.order.refund_requested.v1` | Order cancel | Payment (legacy flag-off) | outbox | O1/P3 |
-| `shop.order.refund_projected.v1` | Order refund projection | BFF/AfterSales | outbox | O2 未验证 |
-| `shop.order.shortage.reported/resolved.v1` | Order shortage | none in repo | outbox | O2 未验证 |
+| `shop.order.refund_projected.v1` | Order refund projection | none in repo | outbox | O2 未验证 |
+| `shop.order.shortage.reported.v1` | Order shortage | none in repo | outbox | O2 未验证 |
+| `shop.order.shortage.resolved.v1` | Order shortage | AfterSales | outbox | O3 |
 | `shop.refund.execute.v1` | Order refund executor | Payment | outbox | O1 |
 | `shop.refund.case_updated.v1` | Order refund case | AfterSales, Payment | outbox | O3 |
 | `shop.aftersale.created.v1` | AfterSales | Order | durable | O3 |
@@ -76,11 +80,11 @@
 
 | AC | behavior | type | check ref | status | authority |
 |---|---|---|---|---|---|
-| O1 | ownership/permit/admission/commitment/release/refund-case idempotency | test/contract | `order/settlement_integration_test.go` `TestAC48ShippingPermitGates`/`TestShippingPermitAndRefundRace`/`TestBlockShipmentRevokesUnusedPermit`; `order/refund_admission_integration_test.go` `TestAdmitRefundPreShipAndIdempotent`; `order/refund_commitment_release_integration_test.go` `TestReleaseCommitmentSuccessAndIdempotent`/`TestReleaseCommitmentConcurrentOnlyOne`; `scripts/check-refund-writers.sh` | 有引用 | 0002 AC-46/50/62/69/72；0016 F1/F3/F9/F25/F27 |
-| O2 | produced event matrix (all subjects) | test/contract | 无单点 oracle；producer in `order/service.go`/registry | 未验证 | 0018 §5.1 |
-| O3 | consumed event matrix | test | `order/consumer_test.go`、`aftersale_created_consumer_test.go`、`refund_case_result_consumer_test.go`、`refund_correction_nats_test.go`、`refund_release_ack_consumer_test.go`、`refund_consumer_integration_test.go` | 有引用 | 0018 §5.1 |
-| O4 | review marker fields | test | `order/refund_review_projection_integration_test.go` `TestGetOrderExposesRefundReviewMarker` | 有引用 | 0002 AC-72 |
-| O5 | `orders.status` value set incl refunded states | test | `order/refund_consumer_integration_test.go` | 有引用/需补负例 | 0018 §2；0002 AC-46 |
+| O1 | ownership/permit/admission/commitment/release/refund-case idempotency | test/contract | `order/settlement_integration_test.go` `TestAC48ShippingPermitGates`/`TestShippingPermitAndRefundRace`/`TestBlockShipmentRevokesUnusedPermit`; `order/refund_admission_integration_test.go` `TestAdmitRefundPreShipAndIdempotent`; `order/refund_commitment_release_integration_test.go` `TestReleaseCommitmentSuccessAndIdempotent`/`TestReleaseCommitmentConcurrentOnlyOne`; `scripts/check-refund-writers.sh` | — | 0002 AC-46/50/62/69/72 |
+| O2 | produced event matrix (all subjects) | test/contract | 无单点 oracle；producer in `order/service.go`/registry | — | 0018 §5.1 |
+| O3 | consumed event matrix | test | `order/consumer_test.go`、`aftersale_created_consumer_test.go`、`refund_case_result_consumer_test.go`、`refund_correction_nats_test.go`、`refund_release_ack_consumer_test.go`、`refund_consumer_integration_test.go` | — | 0018 §5.1 |
+| O4 | review marker fields | test | `order/refund_review_projection_integration_test.go` `TestGetOrderExposesRefundReviewMarker` | — | 0002 AC-72 |
+| O5 | `orders.status` value set incl refunded states | test | `order/refund_consumer_integration_test.go` | — | 0018 §2；0002 AC-46 |
 
 ## 10. Known gaps
 

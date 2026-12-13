@@ -6,12 +6,12 @@
 
 | 事实 | 唯一 writer | 只读消费者 | authority |
 |---|---|---|---|
-| `payment_intents.status/captured/refunded` | Payment callback/refund executor | Order/AfterSales | 0013 C1/C2/C4；0016 F10/F11 |
+| `payment_intents.status/captured/refunded` | Payment callback/refund executor/legacy `Refund` | Order/AfterSales | 0013 C1/C2/C4；0016（cross-ref，not authority） |
 | `payment_callbacks` | Payment Callback | Payment | 0013 C2 |
-| `payment_settlement_tasks.state/dtm_gid` | Payment worker/Admin replay | Order/Admin | 0015 S1/S2；0002 AC-61 |
+| `payment_settlement_tasks.state/dtm_gid` | Payment callback creates; worker finishes; Admin replay CAS | Order/Admin | 0015 S1/S2；0002 AC-61 |
 | `payment_refunds/executions` | Payment ExecuteRefundCase | Order/AfterSales | 0016 F10/F11/F22 |
-| `payment_refund_batches` | Payment refund executor | Order | 0016 |
-| `payment_duplicate_captures` | Payment callback | recon/BFF | 0013 C4 |
+| `payment_refund_batches` | legacy `RefundBatch` (flag-off path) | Order/Admin | 0016/legacy |
+| `payment_duplicate_captures` | Payment callback; `refundNonEffective`; `refund_case_updated_consumer` | recon/BFF | 0013 C4；0016（cross-ref） |
 | `refunds` (legacy) | legacy Refund/RefundOrder/RefundBatch (flag off) | Admin/BFF | 0013/0015 legacy |
 | `outbox_events/dead_letters` | same tx | Order/AfterSales | 0013 C7 |
 
@@ -59,10 +59,14 @@
 
 | AC | behavior | type | check ref | status | authority |
 |---|---|---|---|---|---|
-| P1 | intent/callback/task/refund/outbox ownership + idempotency | test/contract | `payment/payment_idempotency_test.go`; `ac44_test.go`; `ac_c7c8_test.go`; `settlement_task_integration_test.go`; `refund_executor_test.go` `TestExecuteRefundCaseAtomic`; `scripts/check-refund-writers.sh` | 有引用 | 0013 C1/C2/C4/C7；0015 S1/S2；0016 F10/F11/F22 |
-| P2 | event matrix (all subjects) | test/contract | `refund_execute_consumer_test.go`、`refund_case_updated_nats_test.go`、`refund_executor_test.go`；`payment.succeeded/failed` no consumer test | 未验证/需补 | 0013/0015 |
-| P3 | callback/replay/execute/legacy idempotency | test | `payment_idempotency_test.go`；`settlement_replay_test.go` `TestReplaySettlementTaskCAS`/`TestReplaySettlementTaskStateAndTCCGuards`/`TestSettlementWorkerUsesReplayGID`；`refund_batch_integration_test.go` `TestRefundBatchReplayIsIdempotent`；`refund_consumer_flag_test.go` `TestRunRefundConsumerFlagOnDoesNotSubscribe` | 有引用 | 0013 C2；0015 S1；0002 AC-61；0016 F10/F31 |
-| P4 | TCC replay pointer only | test | `settlement_replay_test.go`；`admin/settlement_replay_handlers_test.go` | 有引用 | 0002 AC-61/ADR-0034 |
+| P1 | intent/callback/task/refund/outbox ownership + idempotency | test/contract | `payment/payment_idempotency_test.go`; `ac44_test.go`; `ac_c7c8_test.go`; `settlement_task_integration_test.go`; `refund_executor_test.go` `TestExecuteRefundCaseAtomic`; `scripts/check-refund-writers.sh` | — | 0013 C1/C2/C4/C7；0015 S1/S2 |
+| P2 | event matrix (all subjects) | test/contract | `refund_execute_consumer_test.go`、`refund_case_updated_nats_test.go`、`refund_executor_test.go`；`payment.succeeded/failed` no consumer test | — | 0013/0015 |
+| P3 | callback/replay/execute/legacy idempotency | test | `payment_idempotency_test.go`；`settlement_replay_test.go` `TestReplaySettlementTaskCAS`/`TestReplaySettlementTaskStateAndTCCGuards`/`TestSettlementWorkerUsesReplayGID`；`refund_batch_integration_test.go` `TestRefundBatchReplayIsIdempotent`；`refund_consumer_flag_test.go` `TestRunRefundConsumerFlagOnDoesNotSubscribe` | — | 0013 C2；0015 S1；0002 AC-61 |
+| P4 | TCC replay pointer only | test | `settlement_replay_test.go`；`admin/settlement_replay_handlers_test.go` | — | 0002 AC-61/ADR-0034 |
+
+## 6.1 Authority note (B6)
+
+`SPEC-0016` is currently `approved 1.0 + amendment proposed`; it is **not** an authority input for this delta. F10/F11/F22/F31 are cross-refs only. 0013/0015/0002/ADR-0034 are the authority until the 0016 amendment is approved.
 
 ## 7. Known gaps
 

@@ -126,20 +126,18 @@ func (s *Service) SetUserStatus(ctx context.Context, req *pb.SetUserStatusReques
 		if err != nil {
 			return nil, apperr.Internal("lock active admins", err)
 		}
+		defer func() { _ = rows.Close() }()
 		activeAdmins := make([]int64, 0, 2)
 		for rows.Next() {
 			var id int64
 			if err := rows.Scan(&id); err != nil {
-				_ = rows.Close()
 				return nil, apperr.Internal("scan active admin", err)
 			}
 			activeAdmins = append(activeAdmins, id)
 		}
 		if err := rows.Err(); err != nil {
-			_ = rows.Close()
 			return nil, apperr.Internal("iterate active admins", err)
 		}
-		_ = rows.Close()
 		for _, id := range activeAdmins {
 			if id == req.GetUserId() && len(activeAdmins) == 1 {
 				return nil, apperr.Conflict("cannot disable the last active admin")

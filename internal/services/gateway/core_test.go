@@ -33,17 +33,23 @@ func (f *fakeGatewayIdentity) GetUser(context.Context, *pb.GetUserRequest, ...gr
 
 type fakeCart struct {
 	pb.CartServiceClient
-	updated *pb.UpdateItemRequest
-	items   []*pb.CartItem
-	err     error
-	cleared bool
+	updated  *pb.UpdateItemRequest
+	items    []*pb.CartItem
+	err      error
+	cleared  bool
+	deadline time.Duration
+	canceled error
 }
 
 func (f *fakeCart) UpdateItem(_ context.Context, in *pb.UpdateItemRequest, _ ...grpc.CallOption) (*pb.Cart, error) {
 	f.updated = in
 	return &pb.Cart{UserId: in.GetUserId()}, nil
 }
-func (f *fakeCart) GetCart(_ context.Context, in *pb.GetCartRequest, _ ...grpc.CallOption) (*pb.Cart, error) {
+func (f *fakeCart) GetCart(ctx context.Context, in *pb.GetCartRequest, _ ...grpc.CallOption) (*pb.Cart, error) {
+	if d, ok := ctx.Deadline(); ok {
+		f.deadline = time.Until(d)
+	}
+	f.canceled = ctx.Err()
 	return &pb.Cart{UserId: in.GetUserId(), Items: f.items}, f.err
 }
 func (f *fakeCart) ClearSelected(context.Context, *pb.ClearCartRequest, ...grpc.CallOption) (*pb.Empty, error) {

@@ -37,9 +37,11 @@ type fakeCheckoutOrder struct {
 	pb.OrderServiceClient
 	err      error
 	deadline time.Duration
+	req      *pb.CreateOrderRequest
 }
 
 func (f *fakeCheckoutOrder) CreateOrder(ctx context.Context, in *pb.CreateOrderRequest, _ ...grpc.CallOption) (*pb.Order, error) {
+	f.req = in
 	if d, ok := ctx.Deadline(); ok {
 		f.deadline = time.Until(d)
 	}
@@ -52,10 +54,12 @@ func (f *fakeCheckoutOrder) CreateOrder(ctx context.Context, in *pb.CreateOrderR
 type fakeCheckoutPayment struct {
 	pb.PaymentServiceClient
 	called bool
+	req    *pb.CreateIntentRequest
 }
 
-func (f *fakeCheckoutPayment) CreateIntent(context.Context, *pb.CreateIntentRequest, ...grpc.CallOption) (*pb.Intent, error) {
+func (f *fakeCheckoutPayment) CreateIntent(_ context.Context, in *pb.CreateIntentRequest, _ ...grpc.CallOption) (*pb.Intent, error) {
 	f.called = true
+	f.req = in
 	return &pb.Intent{PaymentNo: "PAY-1"}, nil
 }
 
@@ -124,6 +128,12 @@ func TestPlaceOrderIntentAndBestEffortClear(t *testing.T) {
 	if !payment.called || !cart.cleared {
 		t.Fatalf("payment/clear = %v/%v", payment.called, cart.cleared)
 	}
+	if order.req.GetUserId() != 7 || order.req.GetQuoteId() != "Q1" || order.req.GetClientRequestId() == "" {
+		t.Fatalf("order request = %+v", order.req)
+	}
+	if payment.req.GetOrderNo() != "ORD-1" || payment.req.GetUserId() != 7 || payment.req.GetAmountCent() != 1000 || payment.req.GetChannel() != "MOCK" {
+		t.Fatalf("intent request = %+v", payment.req)
+	}
 	if order.deadline < 30*time.Second || order.deadline > 40*time.Second {
 		t.Fatalf("checkout deadline = %v, want ~35s", order.deadline)
 	}
@@ -133,7 +143,8 @@ func TestPlaceOrderStockChangedReturnsNextPreview(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	order := &fakeCheckoutOrder{err: apperr.Failed("stock changed").WithDetails(map[string]any{"stock_changed": true})}
 	pricing := &fakePricing{}
-	engine := NewEngine(nil, gatewayTestJWT(t), &Clients{Order: order, Pricing: pricing, Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 3}}, Options{})
+	payment := &fakeCheckoutPayment{}
+	engine := NewEngine(nil, gatewayTestJWT(t), &Clients{Order: order, Pricing: pricing, Payment: payment, Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 3}}, Options{})
 	rec := serveCheckout(t, engine, checkoutToken(t), "/api/v1/checkout/place",
 		`{"quote_id":"Q1","receiver_name":"N","receiver_phone":"P","receiver_address":"A"}`)
 	if rec.Code != http.StatusUnprocessableEntity {
@@ -146,5 +157,42 @@ func TestPlaceOrderStockChangedReturnsNextPreview(t *testing.T) {
 	details, _ := body["details"].(map[string]any)
 	if details["stock_changed"] != true || details["next_preview"] == nil {
 		t.Fatalf("details = %#v", details)
+	}
+	preview, _ := details["next_preview"].(map[string]any)
+	if preview["quote_id"] != "Q1" || preview["pay_cent"] != float64(1000) {
+		t.Fatalf("next_preview = %#v", preview)
+	}
+	if payment.called {
+		t.Fatal("stock_changed must not create a payment intent")
+	}
+}
+
+func TestDefaultTimeoutAndClientCancel(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	manager := gatewayTestJWT(t)
+	token, _, err := manager.Generate(7, []string{"user"}, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cart := &fakeCart{}
+	engine := NewEngine(nil, manager, &Clients{Cart: cart, Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 3}}, Options{})
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/cart", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("cart = %d", rec.Code)
+	}
+	if cart.deadline < 10*time.Second || cart.deadline > 20*time.Second {
+		t.Fatalf("default deadline = %v, want ~15s", cart.deadline)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/cart", nil).WithContext(ctx)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec = httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if cart.canceled != context.Canceled {
+		t.Fatalf("downstream context = %v, want canceled", cart.canceled)
 	}
 }

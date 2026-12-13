@@ -14,7 +14,7 @@
 - Identity gRPC **does not authenticate callers**; it trusts `user_id`, `admin` and request fields per ADR-0001.
 - The gateway/admin BFF validates JWT and enforces `admin` role; **Identity itself does not enforce admin** on `ListUsers/SetUserStatus`.
 - Consequence: any workload that can reach the gRPC port can act as any user/admin unless network policy/mTLS isolates it. This is a documented residual risk, not an invariant.
-- Open decision C1/C2: keep ADR-0001 or add service authentication.
+- **C1 选定 2026-12-13：服务端认证**（ADR-0035 draft；JWT metadata + Identity interceptor + `IDENTITY_AUTH_REQUIRED`；尚未实现，故本 Spec 仍 draft）。
 
 ## 2. Security invariants
 

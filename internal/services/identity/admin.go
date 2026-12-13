@@ -114,12 +114,15 @@ func (s *Service) SetUserStatus(ctx context.Context, req *pb.SetUserStatusReques
 	}
 	defer func() { _ = tx.Rollback() }()
 	if status == "DISABLED" {
-		// Lock every active admin row in id order before counting. This
-		// serializes concurrent disables so two transactions cannot both
-		// observe another active admin and leave zero.
+		// Lock the admin role row as a mutex, then the active admin users.
+		// This serializes concurrent disables without relying on join order.
+		var adminRoleID int64
+		if err := tx.QueryRowContext(ctx, `SELECT id FROM roles WHERE code = 'admin' FOR UPDATE`).Scan(&adminRoleID); err != nil {
+			return nil, apperr.Internal("lock admin role", err)
+		}
 		rows, err := tx.QueryContext(ctx, `SELECT u.id FROM users u
-			JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
-			WHERE r.code = 'admin' AND u.status = 'ACTIVE' ORDER BY u.id FOR UPDATE`)
+			JOIN user_roles ur ON ur.user_id = u.id
+			WHERE ur.role_id = ? AND u.status = 'ACTIVE' ORDER BY u.id FOR UPDATE`, adminRoleID)
 		if err != nil {
 			return nil, apperr.Internal("lock active admins", err)
 		}

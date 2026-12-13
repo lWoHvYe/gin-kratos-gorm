@@ -105,16 +105,30 @@ func (s *Service) Refresh(ctx context.Context, req *pb.RefreshRequest) (*pb.Logi
 		return nil, apperr.Unauthenticated("refresh token is required")
 	}
 	hash := auth.HashRefresh(raw)
-	var userID int64
-	err := s.db.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens
-		WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW(3)`, hash).Scan(&userID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, apperr.Unauthenticated("invalid or expired refresh token")
-	}
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
+		return nil, apperr.Internal("begin refresh", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var userID int64
+	if err := tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens
+		WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW(3)`, hash).Scan(&userID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, apperr.Unauthenticated("invalid or expired refresh token")
+		}
 		return nil, apperr.Internal("query refresh token", err)
 	}
-	res, err := s.db.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at = NOW(3)
+	// Serialize with Logout and SetUserStatus; lock order is users -> refresh.
+	var locked int64
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE id = ? FOR UPDATE`, userID).Scan(&locked); err != nil {
+		return nil, apperr.Unauthenticated("account is not active")
+	}
+	var still int64
+	if err := tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens
+		WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW(3)`, hash).Scan(&still); err != nil {
+		return nil, apperr.Unauthenticated("invalid or expired refresh token")
+	}
+	res, err := tx.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at = NOW(3)
 		WHERE token_hash = ? AND revoked_at IS NULL`, hash)
 	if err != nil {
 		return nil, apperr.Internal("rotate refresh token", err)
@@ -123,14 +137,21 @@ func (s *Service) Refresh(ctx context.Context, req *pb.RefreshRequest) (*pb.Logi
 		return nil, apperr.Unauthenticated("refresh token already used")
 	}
 	var username, nickname string
-	if err := s.db.QueryRowContext(ctx, `SELECT username, nickname FROM users WHERE id = ? AND status = 'ACTIVE'`, userID).Scan(&username, &nickname); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT username, nickname FROM users WHERE id = ? AND status = 'ACTIVE'`, userID).Scan(&username, &nickname); err != nil {
 		return nil, apperr.Unauthenticated("account is not active")
 	}
-	roles, err := s.roles(ctx, userID)
+	roles, err := rolesTx(ctx, tx, userID)
 	if err != nil {
 		return nil, err
 	}
-	return s.loginReply(ctx, userID, username, nickname, roles)
+	reply, err := s.loginReplyTx(ctx, tx, userID, username, nickname, roles)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, apperr.Internal("commit refresh", err)
+	}
+	return reply, nil
 }
 
 func (s *Service) Logout(ctx context.Context, req *pb.LogoutRequest) (*pb.Empty, error) {
@@ -139,25 +160,41 @@ func (s *Service) Logout(ctx context.Context, req *pb.LogoutRequest) (*pb.Empty,
 		return &pb.Empty{}, nil
 	}
 	hash := auth.HashRefresh(raw)
-	if err := db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
-		var userID int64
-		err := tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens WHERE token_hash = ?`, hash).Scan(&userID)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, apperr.Internal("begin logout", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var userID int64
+	// Only a currently valid refresh token may terminate sessions; old,
+	// revoked or expired tokens are a no-op (prevents logout bombs).
+	if err := tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens
+		WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW(3)`, hash).Scan(&userID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil
+			return &pb.Empty{}, nil
 		}
-		if err != nil {
-			return apperr.Internal("load refresh token", err)
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at = NOW(3)
-			WHERE user_id = ? AND revoked_at IS NULL`, userID); err != nil {
-			return apperr.Internal("revoke refresh tokens", err)
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE users SET token_version = token_version + 1, updated_at = NOW(3) WHERE id = ?`, userID); err != nil {
-			return apperr.Internal("bump logout token version", err)
-		}
-		return nil
-	}); err != nil {
-		return nil, err
+		return nil, apperr.Internal("load refresh token", err)
+	}
+	var locked int64
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE id = ? FOR UPDATE`, userID).Scan(&locked); err != nil {
+		return &pb.Empty{}, nil
+	}
+	// Re-check after the user lock so a concurrent Refresh cannot insert a
+	// token after we revoke.
+	var still int64
+	if err := tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens
+		WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW(3)`, hash).Scan(&still); err != nil {
+		return &pb.Empty{}, nil
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at = NOW(3)
+		WHERE user_id = ? AND revoked_at IS NULL`, userID); err != nil {
+		return nil, apperr.Internal("revoke refresh tokens", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET token_version = token_version + 1, updated_at = NOW(3) WHERE id = ?`, userID); err != nil {
+		return nil, apperr.Internal("bump logout token version", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, apperr.Internal("commit logout", err)
 	}
 	return &pb.Empty{}, nil
 }
@@ -381,3 +418,38 @@ func (s *Service) loginReply(ctx context.Context, id int64, username, nickname s
 }
 
 var _ = fmt.Sprintf
+
+func (s *Service) loginReplyTx(ctx context.Context, tx *sql.Tx, id int64, username, nickname string, roles []string) (*pb.LoginReply, error) {
+	s.limiter.Reset(ctx, username)
+	var tokenVersion int64
+	if err := tx.QueryRowContext(ctx, `SELECT token_version FROM users WHERE id = ?`, id).Scan(&tokenVersion); err != nil {
+		return nil, apperr.Internal("load token version", err)
+	}
+	access, refresh, err := s.jwt.Generate(uint64(id), roles, tokenVersion)
+	if err != nil {
+		return nil, err
+	}
+	hash := auth.HashRefresh(refresh)
+	if _, err := tx.ExecContext(ctx, `INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)`, id, hash, time.Now().Add(s.jwt.RefreshTTL())); err != nil {
+		return nil, apperr.Internal("store refresh token", err)
+	}
+	return &pb.LoginReply{AccessToken: access, RefreshToken: refresh,
+		User: &pb.User{Id: id, Username: username, Nickname: nickname, Roles: roles}}, nil
+}
+
+func rolesTx(ctx context.Context, tx *sql.Tx, userID int64) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT r.code FROM roles r JOIN user_roles ur ON ur.role_id = r.id WHERE ur.user_id = ?`, userID)
+	if err != nil {
+		return nil, apperr.Internal("query roles", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var roles []string
+	for rows.Next() {
+		var r string
+		if err := rows.Scan(&r); err != nil {
+			return nil, apperr.Internal("scan role", err)
+		}
+		roles = append(roles, r)
+	}
+	return roles, rows.Err()
+}

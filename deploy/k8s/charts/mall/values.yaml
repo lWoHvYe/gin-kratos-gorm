@@ -243,6 +243,7 @@ services:
     port: 9001
     healthPort: 9101
     mysqlDatabase: mall_identity
+    authRequired: "true"
   catalog:
     protocol: grpc
     port: 9002

@@ -142,6 +142,10 @@ spec:
                 secretKeyRef:
                   name: {{ $.Values.jwt.secretName }}
                   key: {{ $.Values.jwt.secretKey }}
+            {{- if eq $name "identity" }}
+            - name: IDENTITY_AUTH_REQUIRED
+              value: {{ $svc.authRequired | default "true" | quote }}
+            {{- end }}
             - name: HTTP_ADDR
               value: ":{{ $svc.healthPort }}"
             {{- if eq $svc.protocol "grpc" }}

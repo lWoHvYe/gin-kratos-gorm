@@ -150,6 +150,7 @@ services:
       MYSQL_DSN: "root:root@tcp(mysql:3306)/mall_identity?parseTime=true&loc=Local&charset=utf8mb4"
       GRPC_ADDR: ":9001"
       HTTP_ADDR: ":9101"
+      IDENTITY_AUTH_REQUIRED: ${IDENTITY_AUTH_REQUIRED:-true}
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9101/healthz"]

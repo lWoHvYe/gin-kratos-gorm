@@ -1,6 +1,6 @@
 # ADR-0035（draft）— Identity service authentication
 
-- Status: proposed（人类 2026-12-13 选择“服务端认证”；契约 B/人类批准待）
+- Status: implemented（code/chart 2026-12-13；契约 B/人类批准待）
 - Context: ADR-0001 lets every gRPC service trust BFF `user_id/admin`. Identity is reachable directly (K8s Service, tests) and `ListUsers/SetUserStatus` trust fields; BFF-only admin check is insufficient.
 - Decision:
   1. Gateway/admin BFF propagate the original user JWT in outgoing gRPC metadata (`authorization: Bearer ...`); no new internal secret.

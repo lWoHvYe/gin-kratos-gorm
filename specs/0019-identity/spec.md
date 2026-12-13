@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（R3；**IDENTITY-SEC-01 code implemented**；待安全测试/B/人类批准） |
+| status | draft（R3；**IDENTITY-SEC-01 code/chart implemented**；待安全测试/B/人类批准） |
 | owner | lead |
 | version/base | 0.2 / `fb14195` |
 | scope | users/roles/refresh_tokens/addresses; password/JWT/token_version; admin user status; login limiter |
@@ -14,7 +14,7 @@
 - Identity gRPC runs AuthMiddleware on protected methods; `IDENTITY_AUTH_REQUIRED` defaults true. Gateway/admin BFF propagate the user JWT in outgoing metadata. Public Register/Login/Refresh/Logout remain unauthenticated.
 - Identity also checks admin role on `ListUsers/SetUserStatus` and self/admin on user methods; BFF remains the public role gate.
 - Consequence: direct protected gRPC without a valid JWT/token_version is rejected; NetworkPolicy remains defense-in-depth.
-- **C1 选定 2026-12-13：服务端认证**（ADR-0035 draft；JWT metadata + Identity interceptor + `IDENTITY_AUTH_REQUIRED`；尚未实现，故本 Spec 仍 draft）。
+- **C1 已实现 2026-12-13**：JWT metadata + Identity interceptor + `IDENTITY_AUTH_REQUIRED`（chart/compose 默认 true）；安全测试/B 未完成，故仍 draft。
 
 ## 2. Security invariants
 
@@ -57,14 +57,14 @@ Errors: `username already exists`, `invalid username or password`, `account disa
 | I7 | JWT HS256/issuer/expiry/type | `platform/auth/auth_test.go` | 有引用（Identity/2026-12-31） |
 | I8 | gateway requireActive/cache 5s/strict high-risk | no dedicated test | 未验证（gateway/2026-12-31） |
 | I9 | address ownership/default/delete promote | no service test | 未验证（Identity/2026-12-31） |
-| I10 | BFF admin role/self-disable; direct gRPC no authz | admin tests/BFF only | 未验证（BFF/2026-12-31） |
+| I10 | BFF admin role/self-disable; direct protected gRPC requires JWT/admin/self | admin tests/BFF only；identity auth policy tests | 未验证（BFF/Identity/2026-12-31） |
 
 ## 6. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
 | Only limiter test; no register/login/refresh/address/admin integration/race | Identity, 2026-12-31 |
-| Direct protected gRPC auth implemented; security tests/B pending | Identity/architect, 2026-12-31 |
+| Protected gRPC auth implemented; no service integration/race tests | Identity, 2026-12-31 |
 | Last-admin row-lock fix needs race test | Identity, 2026-12-31 |
 | Logout all-refresh behavior needs integration test | Identity, 2026-12-31 |
 | role_id=2 hardcoded/seed-order dependent; no FK | Identity, 2026-12-31 |

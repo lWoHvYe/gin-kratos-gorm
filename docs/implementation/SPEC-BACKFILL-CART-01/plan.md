@@ -1,4 +1,4 @@
-# SPEC-BACKFILL-CART-01 plan
+# SPEC-BACKFILL-CART-01 plan（approved 2026-12-13）
 
 | 项 | 值 |
 |---|---|

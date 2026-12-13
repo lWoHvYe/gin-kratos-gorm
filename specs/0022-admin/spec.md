@@ -2,9 +2,10 @@
 
 | 项 | 值 |
 |---|---|
-| status | draft（backfill；待契约 B/人类批准） |
+| status | **approved 1.0.0（backfill；human 2026-12-13；AC 保守）** |
 | owner | lead |
-| version/base | 0.1 / `735b227` |
+| approved_by | human 2026-12-13 |
+| version/base | 1.0.0 / `3ec50e5` |
 | scope | `/api/admin/v1` auth/role/strict active/audit; operator derivation; downstream calls/error/timeouts; replay/AI HITL |
 | non-goals | admin UI; domain AC; new approval workflow |
 | ADR | ADR-0001 (BFF trust), ADR-0035 (identity auth) |

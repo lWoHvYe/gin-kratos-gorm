@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 
@@ -46,6 +47,9 @@ func cartTestDB(t *testing.T) *sql.DB {
 	cfg, err := mysqldriver.ParseDSN(dsn)
 	if err != nil || cfg.DBName == "" {
 		t.Fatalf("parse TEST_MYSQL_DSN: %v", err)
+	}
+	if !strings.Contains(cfg.DBName, "test") && !strings.Contains(cfg.DBName, "integration") {
+		t.Fatalf("refusing to drop non-test database %q", cfg.DBName)
 	}
 	cfg.MultiStatements = true
 	adminCfg := *cfg
@@ -196,5 +200,66 @@ func TestConfirmCartDraftConcurrentOnce(t *testing.T) {
 	}
 	if len(cart.GetItems()) != 1 || cart.GetItems()[0].GetQuantity() != 2 {
 		t.Fatalf("concurrent draft doubled items: %+v", cart)
+	}
+}
+
+func TestAddQuantityCapIsPerCall(t *testing.T) {
+	db := cartTestDB(t)
+	svc, _ := testCart(t, db)
+	ctx := context.Background()
+	cart, err := svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 1, Quantity: 9999})
+	if err != nil || cart.GetItems()[0].GetQuantity() != 9999 {
+		t.Fatalf("add max = %+v/%v", cart, err)
+	}
+	cart, err = svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 1, Quantity: 1})
+	if err != nil || cart.GetItems()[0].GetQuantity() != 10000 {
+		t.Fatalf("line total must be uncapped as-is: %+v/%v", cart, err)
+	}
+	if _, err := svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 1, Quantity: 10000}); err == nil {
+		t.Fatal("single Add > 9999 must be rejected")
+	}
+}
+
+func TestAddRepricesWholeLine(t *testing.T) {
+	db := cartTestDB(t)
+	svc, fake := testCart(t, db)
+	ctx := context.Background()
+	if _, err := svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 1, Quantity: 2}); err != nil {
+		t.Fatal(err)
+	}
+	fake.skus[1].PriceCent = 120
+	cart, err := svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 1, Quantity: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := cart.GetItems()[0]
+	if item.GetQuantity() != 3 || item.GetPriceCent() != 120 || cart.GetTotalCent() != 360 {
+		t.Fatalf("whole line reprice = %+v total=%d", item, cart.GetTotalCent())
+	}
+}
+
+func TestClearSelectedOnlySelected(t *testing.T) {
+	db := cartTestDB(t)
+	svc, _ := testCart(t, db)
+	ctx := context.Background()
+	if _, err := svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 1, Quantity: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AddItem(ctx, &pb.AddItemRequest{UserId: 1, SkuId: 2, Quantity: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UpdateItem(ctx, &pb.UpdateItemRequest{UserId: 1, SkuId: 1, Quantity: 1, Selected: false}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ClearSelected(ctx, &pb.ClearCartRequest{UserId: 1}); err != nil {
+		t.Fatal(err)
+	}
+	cart, err := svc.GetCart(ctx, &pb.GetCartRequest{UserId: 1})
+	if err != nil || len(cart.GetItems()) != 1 || cart.GetItems()[0].GetSkuId() != 1 || cart.GetItems()[0].GetSelected() {
+		t.Fatalf("clear selected = %+v/%v", cart, err)
+	}
+	var selectedCleared int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM outbox_events WHERE event_type='cart.selected_cleared'`).Scan(&selectedCleared); err != nil || selectedCleared != 1 {
+		t.Fatalf("selected_cleared events = %d/%v", selectedCleared, err)
 	}
 }

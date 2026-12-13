@@ -44,11 +44,11 @@
 | A2 | missing Identity fails closed 503 | `TestAdminActiveCheckFailsClosedWithoutIdentity` | 有引用 |
 | A3 | operator derived from claims (receipt/replay) | receipt dispute/settlement tests | 有引用 |
 | A4 | self-disable rejected after case/space normalization | `admin/router_test.go` `TestAdminSelfDisableNormalizesStatus` | 有引用 |
-| A5 | audit non-GET uid/path/status | `admin/audit_test.go` `TestAuditLogsMutationsOnly` | 有引用（entity/action missing） |
+| A5 | audit non-GET uid/path/status | `admin/audit_test.go` `TestAuditLogsMutationsOnly` | 有引用 |
 | A6 | downstream error/timeout mapping | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping`；handler tests partial | 有引用 |
 | A7 | OpenAPI routes/security/no duplicate params | `openapi_test.go` `TestOpenAPIAdminRoutesExist`/`TestOpenAPIAdminNoDuplicateParams` | 有引用 |
-| A9 | OpenAPI response-code drift | no test | 未验证（Admin/2026-12-31） |
 | A8 | AI routes gated by flag; nil AI 503 (incl abort) | `admin/router_test.go` `TestAdminAIRoutesFlagAndErrorMapping` | 有引用 |
+| A9 | OpenAPI response-code drift | no test | 未验证 |
 
 ## 6. Known gaps
 

@@ -510,37 +510,311 @@ components:
           type: integer
           format: int64
 paths:
-  /api/admin/v1/categories:
+  /api/admin/v1/after-sales:
     get:
+      summary: Get after-sales
+      tags:
+      - v1
       responses:
         '200':
-          description: categories
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/after-sales/{no}/approve:
+    post:
+      summary: Create approve
+      tags:
+      - v1
+      parameters:
+      - name: 'no'
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/after-sales/{no}/receive:
+    post:
+      summary: Create receive
+      tags:
+      - v1
+      parameters:
+      - name: 'no'
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/after-sales/{no}/refund:
+    post:
+      summary: Create refund
+      tags:
+      - v1
+      parameters:
+      - name: 'no'
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/ai/campaign-draft:
+    post:
+      summary: Start an ADK campaign draft review checkpoint
+      tags:
+      - ai
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Checkpoint and draft JSON
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  categories:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Category'
+                  checkpoint_id:
+                    type: string
+                  draft_json:
+                    type: string
+  /api/admin/v1/ai/campaign-draft/{checkpoint}/abort:
     post:
+      summary: Mark a HITL draft checkpoint FAILED while keeping it retryable
+      tags:
+      - ai
+      parameters:
+      - name: checkpoint
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: reason
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Aborted
+  /api/admin/v1/ai/campaign-draft/{checkpoint}/confirm:
+    post:
+      summary: Close the ADK checkpoint and save the DRAFT campaign
+      tags:
+      - ai
+      parameters:
+      - name: checkpoint
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Saved campaign and rule
+  /api/admin/v1/ai/chat:
+    post:
+      summary: Operations assistant (SSE stream, aggregate data only)
+      tags:
+      - ai
+      security:
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              required:
+              - message
               properties:
-                category:
-                  $ref: '#/components/schemas/Category'
+                message:
+                  type: string
+                session_id:
+                  type: string
+              additionalProperties: false
       responses:
         '200':
-          description: created
+          description: text/event-stream of assistant events (delta/tool/done/error)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '429':
+          description: per-user quota exceeded
+  /api/admin/v1/ai/feedback/summary:
+    get:
+      summary: Assistant feedback quality summary
+      tags:
+      - ai
+      parameters:
+      - name: days
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 30
+      responses:
+        '200':
+          description: Feedback totals by day
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Category'
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    format: int64
+                  helpful:
+                    type: integer
+                    format: int64
+                  not_helpful:
+                    type: integer
+                    format: int64
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        day:
+                          type: string
+                        helpful:
+                          type: integer
+                          format: int64
+                        not_helpful:
+                          type: integer
+                          format: int64
+                  not_helpful_comments:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        day:
+                          type: string
+                        comment:
+                          type: string
+  /api/admin/v1/ai/ops/brief:
+    get:
+      summary: Deterministic operations brief from aggregate admin RPCs
+      tags:
+      - ai
+      parameters:
+      - name: days
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 30
+      responses:
+        '200':
+          description: Operations brief
+  /api/admin/v1/ai/ops/feedback:
+    post:
+      summary: Admin feedback on an operations brief
+      tags:
+      - ai
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - rating
+              properties:
+                day:
+                  type: string
+                rating:
+                  type: integer
+                  enum:
+                  - 1
+                  - -1
+                comment:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Saved
+  /api/admin/v1/ai/ops/latest:
+    get:
+      summary: Latest scheduled deterministic operations brief
+      tags:
+      - ai
+      responses:
+        '200':
+          description: Brief
+  /api/admin/v1/ai/rag/search:
+    get:
+      summary: Admin retrieval inspection for quality evaluation
+      tags:
+      - ai
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 8
+      responses:
+        '200':
+          description: Retrieved knowledge documents
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
   /api/admin/v1/brands:
     post:
       summary: Create brand
@@ -573,563 +847,7 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Brand'
-  /api/admin/v1/products:
-    get:
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: page_size
-        in: query
-        schema:
-          type: integer
-      - name: keyword
-        in: query
-        schema:
-          type: string
-      - name: status
-        in: query
-        schema:
-          type: string
-      - name: category_id
-        in: query
-        schema:
-          type: integer
-          format: int64
-      - name: brand_id
-        in: query
-        schema:
-          type: integer
-          format: int64
-      responses:
-        '200':
-          description: products
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  total:
-                    type: integer
-                    format: int64
-                  products:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Product'
-    post:
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Product'
-      responses:
-        '200':
-          description: created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Product'
-  /api/admin/v1/products/{id}:
-    get:
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        '200':
-          description: product
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Product'
-    put:
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Product'
-      responses:
-        '200':
-          description: updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Product'
-  /api/admin/v1/inventory/stocks:
-    get:
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: page_size
-        in: query
-        schema:
-          type: integer
-      - name: sku_id
-        in: query
-        schema:
-          type: integer
-          format: int64
-      - name: warehouse_id
-        in: query
-        schema:
-          type: integer
-          format: int64
-      responses:
-        '200':
-          description: stocks
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  total:
-                    type: integer
-                    format: int64
-                  stocks:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Stock'
-  /api/admin/v1/orders:
-    get:
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: page_size
-        in: query
-        schema:
-          type: integer
-      - name: status
-        in: query
-        schema:
-          type: string
-      responses:
-        '200':
-          description: orders
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  total:
-                    type: integer
-                    format: int64
-                  orders:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Order'
-  /api/admin/v1/orders/{orderNo}:
-    get:
-      parameters:
-      - name: orderNo
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        '200':
-          description: order
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Order'
-  /api/admin/v1/campaigns:
-    get:
-      responses:
-        '200':
-          description: campaigns
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  campaigns:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Campaign'
-    post:
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Campaign'
-      responses:
-        '200':
-          description: created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Campaign'
-  /api/admin/v1/promotions:
-    get:
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: page_size
-        in: query
-        schema:
-          type: integer
-      - name: campaign_id
-        in: query
-        schema:
-          type: integer
-          format: int64
-      - name: status
-        in: query
-        schema:
-          type: string
-      responses:
-        '200':
-          description: promotions
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  total:
-                    type: integer
-                    format: int64
-                  promotions:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/PromotionRule'
-    post:
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PromotionRule'
-      responses:
-        '200':
-          description: created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PromotionRule'
-  /api/admin/v1/promotions/evaluate:
-    post:
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PromotionEvaluationRequest'
-      responses:
-        '200':
-          description: evaluation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PromotionEvaluation'
-  /api/admin/v1/promotion-reservations:
-    get:
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: page_size
-        in: query
-        schema:
-          type: integer
-      - name: order_no
-        in: query
-        schema:
-          type: string
-      responses:
-        '200':
-          description: reservations
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  total:
-                    type: integer
-                    format: int64
-                  reservations:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/PromotionReservation'
-  /api/admin/v1/seckill/activities:
-    get:
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: page_size
-        in: query
-        schema:
-          type: integer
-      - name: status
-        in: query
-        schema:
-          type: string
-      responses:
-        '200':
-          description: seckill activities
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  total:
-                    type: integer
-                    format: int64
-                  activities:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/SeckillActivity'
-    post:
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SeckillActivity'
-      responses:
-        '201':
-          description: created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SeckillActivity'
-  /api/admin/v1/seckill/activities/{id}:
-    get:
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        '200':
-          description: activity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SeckillActivity'
-    put:
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SeckillActivity'
-      responses:
-        '200':
-          description: updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SeckillActivity'
-  /api/admin/v1/seckill/activities/{id}/publish:
-    post:
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        '200':
-          description: published
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SeckillActivity'
-  /api/admin/v1/seckill/activities/{id}/pause:
-    post:
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        '200':
-          description: paused
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SeckillActivity'
-  /api/admin/v1/seckill/activities/{id}/warmup:
-    post:
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        '200':
-          description: warmed up
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SeckillActivity'
-  /api/admin/v1/seckill/activities/{id}/stock:
-    get:
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        '200':
-          description: stock
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SeckillStock'
-  /api/admin/v1/seckill/dlq/replay:
-    post:
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                activity_id:
-                  type: integer
-                  format: int64
-                limit:
-                  type: integer
-      responses:
-        '200':
-          description: replay result
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  replayed:
-                    type: integer
-                  skipped:
-                    type: integer
-                  errors:
-                    type: string
-  /api/admin/v1/after-sales:
-    get:
-      summary: Get after-sales
-      tags:
-      - v1
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/after-sales/:no/approve:
-    post:
-      summary: Create approve
-      tags:
-      - v1
-      parameters:
-      - name: 'no'
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '201':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/after-sales/:no/receive:
-    post:
-      summary: Create receive
-      tags:
-      - v1
-      parameters:
-      - name: 'no'
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '201':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/after-sales/:no/refund:
-    post:
-      summary: Create refund
-      tags:
-      - v1
-      parameters:
-      - name: 'no'
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '201':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/brands/:id:
+  /api/admin/v1/brands/{id}:
     delete:
       summary: Delete item
       tags:
@@ -1178,7 +896,35 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/campaigns/:id:
+  /api/admin/v1/campaigns:
+    get:
+      responses:
+        '200':
+          description: campaigns
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campaigns:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Campaign'
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Campaign'
+      responses:
+        '200':
+          description: created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+  /api/admin/v1/campaigns/{id}:
     put:
       summary: Update item
       tags:
@@ -1203,7 +949,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/campaigns/:id/status:
+  /api/admin/v1/campaigns/{id}/status:
     post:
       summary: Create status
       tags:
@@ -1228,7 +974,38 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/categories/:id:
+  /api/admin/v1/categories:
+    get:
+      responses:
+        '200':
+          description: categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  $ref: '#/components/schemas/Category'
+      responses:
+        '200':
+          description: created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+  /api/admin/v1/categories/{id}:
     delete:
       summary: Delete item
       tags:
@@ -1326,7 +1103,73 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/orders/:orderNo:
+  /api/admin/v1/inventory/stocks:
+    get:
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        schema:
+          type: integer
+      - name: sku_id
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: warehouse_id
+        in: query
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: stocks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    format: int64
+                  stocks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Stock'
+  /api/admin/v1/orders:
+    get:
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        schema:
+          type: integer
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    format: int64
+                  orders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+  /api/admin/v1/orders/{orderNo}:
     get:
       summary: Get item
       tags:
@@ -1345,7 +1188,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/orders/:orderNo/cancel:
+  /api/admin/v1/orders/{orderNo}/cancel:
     post:
       summary: Create cancel
       tags:
@@ -1383,7 +1226,488 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/reconciliation/:date:
+  /api/admin/v1/payments/settlement-tasks/{paymentNo}:
+    get:
+      summary: Get a payment settlement task
+      tags:
+      - v1
+      parameters:
+      - name: paymentNo
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/payments/settlement-tasks/{paymentNo}/replay:
+    post:
+      summary: Replay a FAILED_PERMANENT payment settlement task
+      tags:
+      - v1
+      parameters:
+      - name: paymentNo
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/payments/{paymentNo}/verify:
+    post:
+      summary: Create verify
+      tags:
+      - v1
+      parameters:
+      - name: paymentNo
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/products:
+    get:
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        schema:
+          type: integer
+      - name: keyword
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: category_id
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: brand_id
+        in: query
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    format: int64
+                  products:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Product'
+      responses:
+        '200':
+          description: created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+  /api/admin/v1/products/{id}:
+    get:
+      summary: Get item
+      tags:
+      - v1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    put:
+      summary: Update item
+      tags:
+      - v1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    delete:
+      summary: Delete item
+      tags:
+      - v1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/products/{id}/skus:
+    post:
+      summary: Create skus
+      tags:
+      - v1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/products/{id}/status:
+    put:
+      summary: Update status
+      tags:
+      - v1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/promotion-reservations:
+    get:
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        schema:
+          type: integer
+      - name: order_no
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: reservations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    format: int64
+                  reservations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PromotionReservation'
+  /api/admin/v1/promotions:
+    get:
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        schema:
+          type: integer
+      - name: campaign_id
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: promotions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    format: int64
+                  promotions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PromotionRule'
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromotionRule'
+      responses:
+        '200':
+          description: created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromotionRule'
+  /api/admin/v1/promotions/apply-draft:
+    post:
+      summary: Save a campaign and promotion draft after explicit confirmation
+      tags:
+      - promotions
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - campaign
+              - rule
+              - confirm
+              properties:
+                campaign:
+                  type: object
+                  additionalProperties: true
+                rule:
+                  type: object
+                  additionalProperties: true
+                confirm:
+                  type: boolean
+      responses:
+        '200':
+          description: Created campaign and promotion
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/promotions/evaluate:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromotionEvaluationRequest'
+      responses:
+        '200':
+          description: evaluation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromotionEvaluation'
+  /api/admin/v1/promotions/evaluate-draft:
+    post:
+      summary: Preview a campaign/promotion draft without saving it
+      tags:
+      - promotions
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - evaluation
+              - rule
+              properties:
+                campaign:
+                  type: object
+                  additionalProperties: true
+                rule:
+                  type: object
+                  additionalProperties: true
+                evaluation:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '200':
+          description: Promotion evaluation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/promotions/{id}:
+    put:
+      summary: Update item
+      tags:
+      - v1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/promotions/{id}/status:
+    post:
+      summary: Create status
+      tags:
+      - v1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/receipt-disputes/{id}/resolve:
+    post:
+      summary: Resolve a receipt dispute
+      tags:
+      - v1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/admin/v1/reconciliation/{date}:
     get:
       summary: Get daily reconciliation
       tags:
@@ -1441,56 +1765,51 @@ paths:
                         diff_cent:
                           type: integer
                           format: int64
-  /api/admin/v1/payments/:paymentNo/verify:
-    post:
-      summary: Create verify
-      tags:
-      - v1
+  /api/admin/v1/seckill/activities:
+    get:
       parameters:
-      - name: paymentNo
-        in: path
-        required: true
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        schema:
+          type: integer
+      - name: status
+        in: query
         schema:
           type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '201':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/products/:id:
-    delete:
-      summary: Delete item
-      tags:
-      - v1
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
       responses:
         '200':
-          description: OK
+          description: seckill activities
           content:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                properties:
+                  total:
+                    type: integer
+                    format: int64
+                  activities:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SeckillActivity'
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeckillActivity'
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeckillActivity'
+  /api/admin/v1/seckill/activities/{id}:
     get:
       summary: Get item
       tags:
@@ -1533,150 +1852,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/products/:id/skus:
-    post:
-      summary: Create skus
-      tags:
-      - v1
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '201':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/products/:id/status:
-    put:
-      summary: Update status
-      tags:
-      - v1
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/promotions/:id:
-    put:
-      summary: Update item
-      tags:
-      - v1
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/promotions/:id/status:
-    post:
-      summary: Create status
-      tags:
-      - v1
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '201':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/seckill/activities/:id:
-    get:
-      summary: Get item
-      tags:
-      - v1
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-    put:
-      summary: Update item
-      tags:
-      - v1
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/seckill/activities/:id/pause:
+  /api/admin/v1/seckill/activities/{id}/pause:
     post:
       summary: Create pause
       tags:
@@ -1701,7 +1877,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/seckill/activities/:id/publish:
+  /api/admin/v1/seckill/activities/{id}/publish:
     post:
       summary: Create publish
       tags:
@@ -1726,7 +1902,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/seckill/activities/:id/stock:
+  /api/admin/v1/seckill/activities/{id}/stock:
     get:
       summary: Get stock
       tags:
@@ -1745,7 +1921,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/seckill/activities/:id/warmup:
+  /api/admin/v1/seckill/activities/{id}/warmup:
     post:
       summary: Create warmup
       tags:
@@ -1770,6 +1946,33 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+  /api/admin/v1/seckill/dlq/replay:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activity_id:
+                  type: integer
+                  format: int64
+                limit:
+                  type: integer
+      responses:
+        '200':
+          description: replay result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  replayed:
+                    type: integer
+                  skipped:
+                    type: integer
+                  errors:
+                    type: string
   /api/admin/v1/shipments:
     get:
       summary: Get shipments
@@ -1801,7 +2004,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/shipments/:shipmentNo:
+  /api/admin/v1/shipments/{shipmentNo}:
     get:
       summary: Get item
       tags:
@@ -1820,76 +2023,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/payments/settlement-tasks/{paymentNo}:
-    get:
-      summary: Get a payment settlement task
-      tags:
-      - v1
-      parameters:
-      - name: paymentNo
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/payments/settlement-tasks/{paymentNo}/replay:
-    post:
-      summary: Replay a FAILED_PERMANENT payment settlement task
-      tags:
-      - v1
-      parameters:
-      - name: paymentNo
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/receipt-disputes/:id/resolve:
-    post:
-      summary: Resolve a receipt dispute
-      tags:
-      - v1
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/shipments/:shipmentNo/ship:
+  /api/admin/v1/shipments/{shipmentNo}/ship:
     post:
       summary: Create ship
       tags:
@@ -1914,7 +2048,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/skus/:id:
+  /api/admin/v1/skus/{id}:
     delete:
       summary: Delete item
       tags:
@@ -1963,7 +2097,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/skus/:id/status:
+  /api/admin/v1/skus/{id}/status:
     put:
       summary: Update status
       tags:
@@ -1983,104 +2117,6 @@ paths:
       responses:
         '200':
           description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/ai/chat:
-    post:
-      summary: Operations assistant (SSE stream, aggregate data only)
-      tags:
-      - ai
-      security:
-      - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - message
-              properties:
-                message:
-                  type: string
-                session_id:
-                  type: string
-              additionalProperties: false
-      responses:
-        '200':
-          description: text/event-stream of assistant events (delta/tool/done/error)
-          content:
-            text/event-stream:
-              schema:
-                type: string
-        '429':
-          description: per-user quota exceeded
-  /api/admin/v1/promotions/evaluate-draft:
-    post:
-      summary: Preview a campaign/promotion draft without saving it
-      tags:
-      - promotions
-      security:
-      - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - evaluation
-              - rule
-              properties:
-                campaign:
-                  type: object
-                  additionalProperties: true
-                rule:
-                  type: object
-                  additionalProperties: true
-                evaluation:
-                  type: object
-                  additionalProperties: true
-      responses:
-        '200':
-          description: Promotion evaluation
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/promotions/apply-draft:
-    post:
-      summary: Save a campaign and promotion draft after explicit confirmation
-      tags:
-      - promotions
-      security:
-      - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - campaign
-              - rule
-              - confirm
-              properties:
-                campaign:
-                  type: object
-                  additionalProperties: true
-                rule:
-                  type: object
-                  additionalProperties: true
-                confirm:
-                  type: boolean
-      responses:
-        '200':
-          description: Created campaign and promotion
           content:
             application/json:
               schema:
@@ -2124,7 +2160,7 @@ paths:
                   total:
                     type: integer
                     format: int64
-  /api/admin/v1/users/:id/status:
+  /api/admin/v1/users/{id}/status:
     put:
       summary: Enable or disable a user
       tags:
@@ -2154,190 +2190,3 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /api/admin/v1/ai/feedback/summary:
-    get:
-      summary: Assistant feedback quality summary
-      tags:
-      - ai
-      parameters:
-      - name: days
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 30
-      responses:
-        '200':
-          description: Feedback totals by day
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  total:
-                    type: integer
-                    format: int64
-                  helpful:
-                    type: integer
-                    format: int64
-                  not_helpful:
-                    type: integer
-                    format: int64
-                  days:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        day:
-                          type: string
-                        helpful:
-                          type: integer
-                          format: int64
-                        not_helpful:
-                          type: integer
-                          format: int64
-                  not_helpful_comments:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        day:
-                          type: string
-                        comment:
-                          type: string
-  /api/admin/v1/ai/campaign-draft:
-    post:
-      summary: Start an ADK campaign draft review checkpoint
-      tags:
-      - ai
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: Checkpoint and draft JSON
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  checkpoint_id:
-                    type: string
-                  draft_json:
-                    type: string
-  /api/admin/v1/ai/campaign-draft/:checkpoint/confirm:
-    post:
-      summary: Close the ADK checkpoint and save the DRAFT campaign
-      tags:
-      - ai
-      parameters:
-      - name: checkpoint
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: Saved campaign and rule
-  /api/admin/v1/ai/rag/search:
-    get:
-      summary: Admin retrieval inspection for quality evaluation
-      tags:
-      - ai
-      parameters:
-      - name: q
-        in: query
-        required: true
-        schema:
-          type: string
-      - name: limit
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 8
-      responses:
-        '200':
-          description: Retrieved knowledge documents
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /api/admin/v1/ai/ops/brief:
-    get:
-      summary: Deterministic operations brief from aggregate admin RPCs
-      tags:
-      - ai
-      parameters:
-      - name: days
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 30
-      responses:
-        '200':
-          description: Operations brief
-  /api/admin/v1/ai/ops/latest:
-    get:
-      summary: Latest scheduled deterministic operations brief
-      tags:
-      - ai
-      responses:
-        '200':
-          description: Brief
-  /api/admin/v1/ai/ops/feedback:
-    post:
-      summary: Admin feedback on an operations brief
-      tags:
-      - ai
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - rating
-              properties:
-                day:
-                  type: string
-                rating:
-                  type: integer
-                  enum:
-                  - 1
-                  - -1
-                comment:
-                  type: string
-                  maxLength: 500
-      responses:
-        '200':
-          description: Saved
-  /api/admin/v1/ai/campaign-draft/{checkpoint}/abort:
-    post:
-      summary: Mark a HITL draft checkpoint FAILED while keeping it retryable
-      tags:
-      - ai
-      parameters:
-      - name: checkpoint
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: reason
-        in: query
-        schema:
-          type: string
-      responses:
-        '200':
-          description: Aborted

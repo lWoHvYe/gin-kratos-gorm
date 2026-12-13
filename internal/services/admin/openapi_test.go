@@ -101,9 +101,15 @@ func TestOpenAPIAdminNoDuplicateParams(t *testing.T) {
 	if len(doc.Security) == 0 {
 		t.Fatal("admin OpenAPI must declare global bearer security")
 	}
+	seen := map[string]bool{}
 	for path := range doc.Paths {
-		if strings.Contains(path, "{param}") {
-			t.Errorf("duplicate templated path: %s", path)
+		if strings.Contains(path, "{param}") || strings.Contains(path, ":") {
+			t.Errorf("invalid/duplicate templated path: %s", path)
 		}
+		n := normalizeParams(path)
+		if seen[n] {
+			t.Errorf("duplicate normalized path: %s", path)
+		}
+		seen[n] = true
 	}
 }

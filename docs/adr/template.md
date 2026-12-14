@@ -10,6 +10,12 @@
 
 问题、约束、当前行为、为什么现在必须决定；引用具体 Spec/INV/代码行。
 
+## Clarify decisions
+
+| question | decision | owner | status(open/closed) | approved_by | date |
+|---|---|---|---|---|---|
+| | | | | | |
+
 ## 决策
 
 一句话结论；列出必须成立的不变量。

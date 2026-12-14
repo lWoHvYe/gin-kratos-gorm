@@ -69,3 +69,26 @@
 | 操作任务 | development/ops/UAT/contracts/dtm 节选 | 单独测量，按节 pin |
 
 > 目标不是“再砍 10 行”，而是让 **必读/可选/操作/休眠** 四类各自可见；引用的规范行必须进预算，引用的任务行必须进 C 测量。
+
+
+## 6. 实施后计数（`gov-health-02`，待 B）
+
+| 文件 | 非空 | 类/说明 |
+|---|---:|---|
+| AGENTS | 68 | A（任务书回到 §3；预算 70） |
+| constitution | 50 | A |
+| review-task | 55 | B（任务书格式移出；B 输入包保留） |
+| r3-flow | 7 | B（规范性） |
+| r3-high-risk | 9 | B（规范性；含高风险/两次定义） |
+| delivery-contract | 13 | B（规范性；未拆） |
+| preflight-r3-high-risk | 8 | B（规范性最小版） |
+| spec-short-path | 5 | B（规范性） |
+| spec-guide | 30 | C（非规范写法） |
+| author-verification | 136 | C（完整方法，可选） |
+| ai-coding-handoff | 12 | C（裁剪后） |
+| greenfield | 35 | D（dormant） |
+| spec-backfill / spec-kit-upgrade | 125 / 102 | C（任务触发） |
+| guides README | 20 | 索引 |
+| change-flow | 3 | redirect（不作为活跃预算） |
+
+**实施后**：A=118（≤130）；R3 作者必读=190（≤200）；R3 B=210（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=338（旧基线 412，减少 74）。

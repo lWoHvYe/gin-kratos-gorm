@@ -1,5 +1,7 @@
 # A 交付前验证（A-Preflight，非规范）
 
+> 最小规范版见 [`preflight-r3-high-risk.md`](preflight-r3-high-risk.md)；本文件为完整方法，可选读。
+
 > 按需读；冲突以宪法 / `AGENTS.md` / `review-task.md` 为准。本文件是 A 的自检方法（AGENTS §5 要求 R3 高风险做最小版），不是新角色、新状态或新审批门。
 
 ## 1. 定位

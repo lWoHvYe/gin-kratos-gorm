@@ -69,6 +69,22 @@ class GovernanceCheckTest(unittest.TestCase):
         finally:
             gc.BASELINE, gc.FAILS, gc.WARNS = old_base, old_fails, old_warns
 
+    def test_context_budget_hard_limit(self):
+        old_root, old_ctx = gc.ROOT, gc.CONTEXT_BUDGET
+        old_fails, old_warns = gc.FAILS, gc.WARNS
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                root = pathlib.Path(td)
+                (root / "AGENTS.md").write_text("x\n" * 2, encoding="utf-8")
+                gc.ROOT = root
+                gc.CONTEXT_BUDGET = {"A": {"files": ["AGENTS.md"], "limit": 1}}
+                gc.FAILS, gc.WARNS = [], []
+                gc.check_context_budget()
+                self.assertEqual(len(gc.FAILS), 1)
+        finally:
+            gc.ROOT, gc.CONTEXT_BUDGET = old_root, old_ctx
+            gc.FAILS, gc.WARNS = old_fails, old_warns
+
     def test_check_budget_hard_limit(self):
         old_root, old_budget, old_target = gc.ROOT, gc.HARD_BUDGET, gc.TARGET_BUDGET
         old_fails, old_warns = gc.FAILS, gc.WARNS

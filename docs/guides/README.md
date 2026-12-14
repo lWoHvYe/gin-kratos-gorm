@@ -1,20 +1,24 @@
 # Guides（按需读取）
 
-除下述两个规范性引用外，这些文件只在对应场景读取；不默认作为验收依据。
+除下列规范性引用外，这些文件只在对应场景读取；不默认作为验收依据。
 冲突时以 `.specify/memory/constitution.md` / `AGENTS.md` 为准。
 
-**例外（规范性引用）**：`change-flow.md`、`delivery-contract.md` 由 `AGENTS.md` §0 引入，是 AGENTS §2/§8 的执行细则；冲突仍以宪法/AGENTS 为准。
+**例外（规范性引用）**：`r3-flow.md`、`r3-high-risk.md`、`delivery-contract.md`、`preflight-r3-high-risk.md`、`spec-short-path.md`；由 `AGENTS.md` §0/§2/§5/§7 引入，是 AGENTS 的执行细则。`change-flow.md` 只是拆分后的 redirect。
 
 | 文件 | 何时读 |
 |---|---|
-| `change-flow.md` | R3 流程、Clarify、plan/tasks、红 seam、design FAIL 冻结（规范性引用） |
+| `r3-flow.md` | R3 流程、人类门（规范性引用） |
+| `r3-high-risk.md` | R3 高风险 Clarify/tasks/红 seam/design FAIL/“两次”（规范性引用） |
+| `change-flow.md` | 已拆分；redirect 到上述两份 |
 | `delivery-contract.md` | WIP/时间盒/2-FAIL/暗发布（规范性引用） |
-| `spec-guide.md` | 写 Spec/AC、使用 Spec Kit short path、模板/preset |
+| `preflight-r3-high-risk.md` | R3 高风险最小 A-Preflight（规范性引用） |
+| `spec-short-path.md` | Spec Kit short path（规范性引用） |
+| `spec-guide.md` | 写 Spec/AC、plan/tasks 写法（非规范） |
+| `author-verification.md` | 完整 A 交付前验证（非规范；最小版见 preflight） |
+| `ai-coding-handoff.md` | A-B 交接（非规范） |
+| `greenfield.md` | 仅人类书面宣布 greenfield 时（dormant） |
 | `spec-backfill.md` | brownfield 模块化回填、AI 模块回填 |
-| `greenfield.md` | G0/G1/G2 |
 | `spec-kit-upgrade.md` | 升级 specify CLI / DSH / preset / bundle |
-| `ai-coding-handoff.md` | A-B 交接、B 输入包/审查顺序、风险验证矩阵、Spec Kit short path |
-| `author-verification.md` | A 交付前验证（A-Preflight；AGENTS §5 要求 R3 高风险最小版） |
 
 ADR 模板见 `docs/adr/template.md`。过程材料默认不提交；见 AGENTS §6。
 

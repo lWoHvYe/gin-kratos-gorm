@@ -1,14 +1,11 @@
-# 审查任务书（review-task）v3.5.2
+# 审查任务书（review-task）v3.5.3
 
-> 2026-12-12 v3.5.2（PATCH：任务书格式移入 §0；AGENTS v6.6.0）。人类 2026-12-12 指示；低于宪法 v7.1.0 与 AGENTS v6.6.0。
+> 2026-12-14 v3.5.3（PATCH：GOV-HEALTH-02 任务书回 AGENTS §3；B 输入包保留；R3 高风险引用拆分）。人类 2026-12-14 指示；低于宪法 v7.1.0 与 AGENTS v6.7.0。
 ## 0. 任务书与输入
 
-- 任务书格式：
-```text
-change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写"无">
-声称受影响的其他 Spec AC: <编号，没有写"无">; base: <sha>; head: <sha>; 阶段: Spec|代码; 风险层: R0|R1|R2|R3（作者声明；审查者可升级）
-```
+- 任务书格式见 `AGENTS.md` §3。
 - B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、outcome/done_when、Spec/ADR 及版本、`clarify_decisions`、受影响 AC/INV、base/head、diff、checks（命令/退出码/范围）、uncovered、human_decisions。A 的推理链、聊天记录、自评不入包。
+- R3 高风险另读 `docs/guides/r3-high-risk.md`、`docs/guides/preflight-r3-high-risk.md`（规范性）。
 ## 1. 独立性
 
 - 不审自己；不改代码/正文；不给补丁；不替作者设计。
@@ -38,7 +35,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 - 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；**R3 高风险另查 `clarify_decisions` 无 open 且人类确认、`baseline_impact/stop_conditions/AC→check`**；普通 R3 沿用既有未决检查、不要求该记录；Spec/ADR 的 outcome 是否调用方/AC 可见且由**非作者**确认；Gate 使用处查 writer/ALLOW/BLOCK。
 - 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC→task→check 映射完整；AC 状态由审查者写；首轮在本次 diff/受影响 AC 范围内，同一失败类的所有实例一次列全（如多个 early-return/多角色），只报单点视为漏审。
 - **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。
-- R3：真实 seam E2E/受影响测试；高风险运行两次+负例/并发/race；unit/precheck-only 不能单独作为 outcome 证据（人类 waiver 除外）；不建 evidence/逐 AC 矩阵；能复跑就复跑。
+- R3：真实 seam E2E/受影响测试；高风险运行两次（定义见 `docs/guides/r3-high-risk.md`）+负例/并发/race；unit/precheck-only 不能单独作为 outcome 证据（人类 waiver 除外）；不建 evidence/逐 AC 矩阵；能复跑就复跑。
 - R2：check refs + 能复跑；行为变更至少一个异常/负例。
 - R0/R1：不要求执行证据；不声称测试通过。
 - 暗发布：默认关、无用户路径、下一批切换可 PASS；半接线线上可达 FAIL。

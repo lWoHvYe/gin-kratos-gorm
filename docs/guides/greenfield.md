@@ -1,5 +1,6 @@
 # Greenfield 轨（G0/G1/G2）
 
+> **DORMANT（2026-12-14）**：非 greenfield 期间不加载；人类书面宣布 greenfield 时启用。G0-G2 原则仍在宪法 §V。
 > 非规范；冲突以宪法/AGENTS 为准。目标是“先学习，再上生产”，不是给原型套 R3。
 
 ## 1. 阶段

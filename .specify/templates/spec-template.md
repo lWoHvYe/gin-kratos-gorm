@@ -146,3 +146,9 @@ adr: []
 | [AC-...] | 未验证 / 有引用 / 已验证 / historical | test / contract / metric / oracle | [path:line] | [reviewer/date] |
 
 - 状态由审查者写；check ref 指向 test/contract/metric/oracle；Release record 单独写。
+
+## Clarify decisions
+
+| question | decision | owner | status(open/closed) | approved_by | date |
+|---|---|---|---|---|---|
+| [Q-...] | [decision] | [owner] | open/closed | [human] | [date] |

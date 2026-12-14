@@ -1,6 +1,6 @@
-# AGENTS.md v6.8.0
+# AGENTS.md v6.9.0
 
-> 2026-12-14 v6.8.0（MINOR：GOV-HEALTH-02 上下文预算/任务书；GOV-HEALTH-02B 提交边界）。人类 2026-12-14 指示；冲突以宪法 v7.2.0 为准。
+> 2026-12-15 v6.9.0（MINOR：GOV-HEALTH-04 合并 R3 guide/角色预算降级/ADR 前移）。人类 2026-12-15 指示；冲突以宪法 v7.2.0 为准。
 ## 0. 读取与引用
 
 - **必读**：本文件、宪法、目标 Spec/ADR。
@@ -9,13 +9,13 @@
   - build/镜像/部署：[docs/ops.md](docs/ops.md)；k3s：[deploy/k8s/install/debian-k3s.md](deploy/k8s/install/debian-k3s.md) §6/§7
   - UAT：[docs/runbooks/uat-environment.md](docs/runbooks/uat-environment.md)
   - Spec/plan/tasks：[docs/guides/spec-guide.md](docs/guides/spec-guide.md)；short path：[docs/guides/spec-short-path.md](docs/guides/spec-short-path.md)（规范性引用）
-  - R3 流程：[docs/guides/r3-flow.md](docs/guides/r3-flow.md)、[docs/guides/r3-high-risk.md](docs/guides/r3-high-risk.md)（规范性引用）
+  - R3 流程：[docs/guides/r3-flow.md](docs/guides/r3-flow.md)（规范性引用；含高风险细则）
   - 交付合同：[docs/guides/delivery-contract.md](docs/guides/delivery-contract.md)（规范性引用）
   - 自检/A-Preflight：[docs/guides/preflight-r3-high-risk.md](docs/guides/preflight-r3-high-risk.md)（规范性引用）；完整方法：[docs/guides/author-verification.md](docs/guides/author-verification.md)
   - A-B 交接：[docs/guides/ai-coding-handoff.md](docs/guides/ai-coding-handoff.md)
   - 接口/契约/DTM：[docs/contracts.md](docs/contracts.md)、[docs/dtm.md](docs/dtm.md)；Makefile targets 见 `make help`
   - 审查：[.specify/memory/review-task.md](.specify/memory/review-task.md)
-- **预算**：A ≤130（宪法 ≤75、AGENTS ≤70；当前 118）；R3 作者 ≤200（当前 161）；R3 B ≤250（当前 211）；C 任务参考按触发测量；超预算先移细节。
+- **监控**：A ≤130（当前 118）、R3 作者 ≤200（当前 161）、R3 B ≤250（当前 212）（超限仅告警）；AGENTS/宪法/review-task 硬限 70/75/65；C 按触发测量。
 ## 1. 角色
 
 | 角色 | 做 | 不做 |
@@ -45,8 +45,8 @@
 4. 代码/测试/check refs；核心 seam 测试先写红再实现；**R3 高风险** A-Preflight 后送代码 B；人类合入/Release，Release record 写 Spec/ADR。
 ### 2.2 轮次
 
-- R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍；无语义编辑走 R0。
-- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker 的冻结/重计划见 [docs/guides/r3-high-risk.md](docs/guides/r3-high-risk.md)。
+- R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍；无语义编辑走 R0。治理语义变更的 ADR/Release 须合入前落地，不得先合后补。
+- 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker 的冻结/重计划见 [docs/guides/r3-flow.md](docs/guides/r3-flow.md)。
 - 审查开始后升级风险层 → 停审/重送/轮次重置；不得降级。
 ## 3. 任务书
 
@@ -79,4 +79,4 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 ## 8. 交付合同
 
 - **WIP=1/outcome**：一个作者一个 active change；只做 outcome/blocker；follow-up 记录不做；拆 change 需非作者批准。
-- **时间盒/2-FAIL/暗发布/design FAIL**：细则见 [docs/guides/delivery-contract.md](docs/guides/delivery-contract.md) 与 [r3-flow.md](docs/guides/r3-flow.md)/[r3-high-risk.md](docs/guides/r3-high-risk.md)；人类一次裁决，无裁决默认停/缩范围。
+- **时间盒/2-FAIL/暗发布/design FAIL**：细则见 [docs/guides/delivery-contract.md](docs/guides/delivery-contract.md) 与 [r3-flow.md](docs/guides/r3-flow.md)；人类一次裁决，无裁决默认停/缩范围。

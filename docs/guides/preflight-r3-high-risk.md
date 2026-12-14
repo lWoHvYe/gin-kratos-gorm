@@ -2,7 +2,7 @@
 
 > 由 AGENTS §5 引入；不是 gate/PASS，不替代 B、不写 AC。完整四层见 `author-verification.md` §4.1。
 
-- 适用：R3 高风险（定义见 `r3-high-risk.md`）。
+- 适用：R3 高风险（定义见 `r3-flow.md`）。
 - 范围：本次 diff / 受影响 AC；public 入口所有 early-return 的 commit/log 副作用。
 - 反向变异：至少 1 个核心不变量，删/改核心分支后测试必须 FAIL。
 - 授权/审批三角：operator/authorizer/reviewer 两两互异；金额取权威行；双人复核按阈值。

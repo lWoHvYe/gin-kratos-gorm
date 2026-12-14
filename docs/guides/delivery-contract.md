@@ -17,4 +17,4 @@
 
 - 暗发布：默认关、无用户路径、下一批切换允许；B 核验无用户路径；半接线线上可达不算完成。
 - 2-FAIL：人类一次裁决；无裁决默认停/缩范围；重开最多 1 次；不自动 reset。
-- 代码 B 首个 `design` blocker 的冻结/重计划规则见 `docs/guides/r3-high-risk.md`。
+- 代码 B 首个 `design` blocker 的冻结/重计划规则见 `docs/guides/r3-flow.md`。

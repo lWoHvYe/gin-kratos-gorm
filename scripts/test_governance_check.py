@@ -80,7 +80,8 @@ class GovernanceCheckTest(unittest.TestCase):
                 gc.CONTEXT_BUDGET = {"A": {"files": ["AGENTS.md"], "limit": 1}}
                 gc.FAILS, gc.WARNS = [], []
                 gc.check_context_budget()
-                self.assertEqual(len(gc.FAILS), 1)
+                self.assertEqual(len(gc.FAILS), 0)
+                self.assertEqual(len(gc.WARNS), 1)
         finally:
             gc.ROOT, gc.CONTEXT_BUDGET = old_root, old_ctx
             gc.FAILS, gc.WARNS = old_fails, old_warns

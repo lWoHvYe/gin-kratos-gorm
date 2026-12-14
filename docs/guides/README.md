@@ -3,12 +3,11 @@
 除下列规范性引用外，这些文件只在对应场景读取；不默认作为验收依据。
 冲突时以 `.specify/memory/constitution.md` / `AGENTS.md` 为准。
 
-**例外（规范性引用）**：`r3-flow.md`、`r3-high-risk.md`、`delivery-contract.md`、`preflight-r3-high-risk.md`、`spec-short-path.md`；由 `AGENTS.md` §0/§2/§5/§7 引入，是 AGENTS 的执行细则。`change-flow.md` 只是拆分后的 redirect。
+**例外（规范性引用）**：`r3-flow.md`、`delivery-contract.md`、`preflight-r3-high-risk.md`、`spec-short-path.md`；由 `AGENTS.md` §0/§2/§5/§7 引入，是 AGENTS 的执行细则。`change-flow.md` 只是拆分后的 redirect。
 
 | 文件 | 何时读 |
 |---|---|
-| `r3-flow.md` | R3 流程、人类门（规范性引用） |
-| `r3-high-risk.md` | R3 高风险 Clarify/tasks/红 seam/design FAIL/“两次”（规范性引用） |
+| `r3-flow.md` | R3 流程、人类门、高风险 Clarify/tasks/红 seam/design FAIL/“两次”（规范性引用） |
 | `change-flow.md` | 已拆分；redirect 到上述两份 |
 | `delivery-contract.md` | WIP/时间盒/2-FAIL/暗发布（规范性引用） |
 | `preflight-r3-high-risk.md` | R3 高风险最小 A-Preflight（规范性引用） |

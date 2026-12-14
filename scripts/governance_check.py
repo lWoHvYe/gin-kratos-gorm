@@ -52,7 +52,7 @@ CONTEXT_BUDGET = {
         "limit": 200,
         "files": [
             "AGENTS.md", ".specify/memory/constitution.md",
-            "docs/guides/r3-flow.md", "docs/guides/r3-high-risk.md",
+            "docs/guides/r3-flow.md",
             "docs/guides/delivery-contract.md", "docs/guides/preflight-r3-high-risk.md",
             "docs/guides/spec-short-path.md",
         ],
@@ -62,7 +62,7 @@ CONTEXT_BUDGET = {
         "files": [
             "AGENTS.md", ".specify/memory/constitution.md",
             ".specify/memory/review-task.md",
-            "docs/guides/r3-flow.md", "docs/guides/r3-high-risk.md",
+            "docs/guides/r3-flow.md",
             "docs/guides/delivery-contract.md", "docs/guides/preflight-r3-high-risk.md",
         ],
     },
@@ -240,7 +240,11 @@ def check_refs(f, text):
 
 
 def check_context_budget():
-    """Effective governance lines by role; referenced guides are counted, not free."""
+    """Advisory context monitoring by role; referenced guides are counted, not free.
+
+    Overruns are warnings (monitoring), not merge blockers. Missing referenced
+    files remain failures because the manifest would be structurally wrong.
+    """
     for role, spec in CONTEXT_BUDGET.items():
         n = 0
         for rel in spec["files"]:
@@ -250,7 +254,7 @@ def check_context_budget():
                 continue
             n += sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
         if n > spec["limit"]:
-            FAILS.append(f"context {role}: {n} > 治理预算 {spec['limit']}")
+            WARNS.append(f"context {role}: {n} > 监控目标 {spec['limit']}（不阻断）")
 
 
 def check_budget():

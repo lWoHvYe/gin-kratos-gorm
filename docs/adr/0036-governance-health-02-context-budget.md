@@ -51,4 +51,5 @@ GOV-HEALTH-01 之后，AGENTS 从 70 行压到 64 行，但 R3 实际引用 `cha
 
 - GOV-SDD-01/02/03 的 ADR/Release 已补：ADR-0038（`GOV-SDD-01-R1`/`02-R1`/`03-R1`）。
 - ADR-0037 skill policy 已获人类批准（`GOV-SKILL-01-R1`）；no skill installed；grill-me 试点未批准。
-- 原 KL 中“GOV-SDD ADR/Release 未补”“skill policy 仅 ADR-0037（proposed）”已关闭；C/S 自动测量后由 GOV-HEALTH-03 的 `context-report` 报告（C 12/2626、S 12/2341/12），仍不是硬预算；S 类进入 ownership-matrix §7；R3 作者/R3 B 当前 161/211（上限不变）。
+- 原 KL 中“GOV-SDD ADR/Release 未补”“skill policy 仅 ADR-0037（proposed）”已关闭；C/S 自动测量后由 GOV-HEALTH-03 的 `context-report` 报告（C 12/2626、S 12/2341/12），仍不是硬预算；S 类进入 ownership-matrix §7；R3 作者/R3 B 当前 161/212（GOV-HEALTH-04 后；上限不变）。
+- GOV-HEALTH-04：`r3-high-risk.md` 并入 `r3-flow.md`；角色 context budget 降级为告警；ADR/Release 合入前规则见 ADR-0039。

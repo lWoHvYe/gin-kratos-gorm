@@ -23,7 +23,7 @@
 | `.specify/memory/constitution.md` | 50 | A | 全角色 | 必须 | keep；≤75（本仓） |
 | `AGENTS.md` | 64 | A | 全角色 | 必须 | keep；≤70；只留路由/硬约束 |
 | `.specify/memory/review-task.md` | 58 | B | B | 必须 | keep；≤65；任务书格式移出（见下） |
-| `docs/guides/change-flow.md` | 34 | B | R3 作者/B | 必须 | **拆** `r3-flow.md` + `r3-high-risk.md`；合计 ≤40 |
+| `docs/guides/change-flow.md` | 34 | B | R3 作者/B | 必须 | 已拆 `r3-flow.md`；GOV-HEALTH-04 将 `r3-high-risk` 并入 `r3-flow` |
 | `docs/guides/delivery-contract.md` | 13 | B | R3/交付 | 必须 | **不拆**；13 行 |
 | `docs/guides/spec-guide.md` | 32 | B/C | Spec/plan/tasks | 必要（写作指导） | **拆** `spec-short-path.md`（规范）+ `spec-writing.md`（非规范）；合计 ≤35 |
 | `docs/guides/author-verification.md` | 135 | C（最小版 B） | R3 高风险 A | 最小版必要；全文可选 | **拆** `preflight-r3-high-risk.md`（≤20，规范）+ 全文 135 可选 |
@@ -61,7 +61,7 @@
 | GOV-SDD ADR/Release | 仅 proposal + `.tmp` B 报告；ADR-0031 scope 过时 | 补 ADR-0036/Release record；或明确合并到 GOV-HEALTH-02 |
 | Skill | 12 个 speckit skill | ADR-0037 accepted；Superpowers 不整包；grill-me 仅候选，试点未批 |
 
-## 5. 预算目标（G-4 已接受）
+## 5. 监控目标（G-4 已接受；超限告警）
 
 | 角色/阶段 | 必须读 | 目标 |
 |---|---|---:|
@@ -94,11 +94,12 @@
 | guides README | 20 | 索引 |
 | change-flow | 3 | redirect（不作为活跃预算） |
 
-**实施后**：A=118（≤130）；当前 R3 作者必读=161（≤200）；R3 B=211（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=339（旧基线 412，减少 73）。
+**实施后**：A=118（≤130）；当前 R3 作者必读=161（≤200）；R3 B=212（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=339（旧基线 412，减少 73）。
 
-## 7. 收口后（GOV-HEALTH-03，2026-12-14）
+## 7. 收口后（GOV-HEALTH-03，2026-12-14；GOV-HEALTH-04 2026-12-15）
 
 - `make context-report`：C 类整文件 12 个 / 2626 行（任务触发、按节读，**不是硬预算**）；S 类 skill catalog：12 skills / body 2341 / descriptions 12（present=12）；k3s 178 行已入表。
-- checker：11 fixtures（补 missing-file）；A/R3 作者/R3 B 上限不变，当前 161/211。
+- checker：11 fixtures（补 missing-file）；A/R3 作者/R3 B 监控目标不变，当前 161/212；超限只告警，不阻断。
 - 已知限制（已决策）：锚点、SPEC-0016 `planned ref`、mode-card/copy 路径不自动校验；由 B/人类人工核对。
+- GOV-HEALTH-04：`r3-high-risk.md` 已并入 `r3-flow.md`；context 角色预算为告警；ADR/Release 合入前见 ADR-0039。
 - 无新 skill；grill-me 试点未批准；Superpowers 不引入。

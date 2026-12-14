@@ -1,11 +1,11 @@
-# 审查任务书（review-task）v3.5.4
+# 审查任务书（review-task）v3.5.5
 
-> 2026-12-14 v3.5.4（PATCH：GOV-HEALTH-02 上下文预算/任务书；B 输入包保留）。人类 2026-12-14 指示；低于宪法 v7.2.0 与 AGENTS v6.8.0。
+> 2026-12-15 v3.5.5（PATCH：GOV-HEALTH-04 治理 ADR/Release 前移检查；R3 B 输入更新）。人类 2026-12-15 指示；低于宪法 v7.2.0 与 AGENTS v6.9.0。
 ## 0. 任务书与输入
 
 - 任务书格式见 `AGENTS.md` §3。
 - B 输入包（A 提供；B 可自行读取原始文件）：change_id/risk、outcome/done_when、Spec/ADR 及版本、`clarify_decisions`、受影响 AC/INV、base/head、diff、checks（命令/退出码/范围）、uncovered、human_decisions。A 的推理链、聊天记录、自评不入包。
-- R3 高风险另读 `docs/guides/r3-high-risk.md`、`docs/guides/preflight-r3-high-risk.md`（规范性）。
+- R3 高风险另读 `docs/guides/r3-flow.md`、`docs/guides/preflight-r3-high-risk.md`（规范性）。
 ## 1. 独立性
 
 - 不审自己；不改代码/正文；不给补丁；不替作者设计。
@@ -35,7 +35,7 @@
 - 契约 B（R3）：Spec/ADR 的 AC、状态所有权、兼容/回滚、未决；**R3 高风险另查 `clarify_decisions` 无 open 且人类确认、`baseline_impact/stop_conditions/AC→check`**；普通 R3 沿用既有未决检查、不要求该记录；Spec/ADR 的 outcome 是否调用方/AC 可见且由**非作者**确认；Gate 使用处查 writer/ALLOW/BLOCK。
 - 代码 B：代码/测试/check refs 与 Spec/ADR 一致；AC→task→check 映射完整；AC 状态由审查者写；首轮在本次 diff/受影响 AC 范围内，同一失败类的所有实例一次列全（如多个 early-return/多角色），只报单点视为漏审。
 - **outcome**：diff 是否含 outcome 代码/测试/接线；只有 docs/index/format/边角测试 → `FAIL: OUTCOME_MISSING`。
-- R3：真实 seam E2E/受影响测试；高风险运行两次（定义见 `docs/guides/r3-high-risk.md`）+负例/并发/race；unit/precheck-only 不能单独作为 outcome 证据（人类 waiver 除外）；不建 evidence/逐 AC 矩阵；能复跑就复跑。
+- R3：真实 seam E2E/受影响测试；高风险运行两次（定义见 `docs/guides/r3-flow.md`）+负例/并发/race；unit/precheck-only 不能单独作为 outcome 证据（人类 waiver 除外）；不建 evidence/逐 AC 矩阵；能复跑就复跑。
 - R2：check refs + 能复跑；行为变更至少一个异常/负例。
 - R0/R1：不要求执行证据；不声称测试通过。
 - 暗发布：默认关、无用户路径、下一批切换可 PASS；半接线线上可达 FAIL。
@@ -50,6 +50,7 @@
 
 - AC 状态/检查引用按宪法/AGENTS；只有审查者写；无 check ref 不能“已验证”；check ref 失效降级。
 - Release 只能人类；Release record 写 Spec/ADR；不在 ledger 保存历史。
+- 治理语义变更：合入前检查 ADR/Release record 已存在；不接受事后补记（历史遗留另用 addendum）。
 ## 6. 输出
 
 ```text

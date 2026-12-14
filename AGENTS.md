@@ -1,6 +1,6 @@
-# AGENTS.md v6.9.0
+# AGENTS.md v6.10.0
 
-> 2026-12-15 v6.9.0（MINOR：GOV-HEALTH-04 合并 R3 guide/角色预算降级/ADR 前移）。人类 2026-12-15 指示；冲突以宪法 v7.2.0 为准。
+> 2026-12-15 v6.10.0（MINOR：GOV-HEALTH-05 核心地图/ADR 索引/规则准入与退场）。人类 2026-12-15 指示；冲突以宪法 v7.2.0 为准。
 ## 0. 读取与引用
 
 - **必读**：本文件、宪法、目标 Spec/ADR。
@@ -15,7 +15,7 @@
   - A-B 交接：[docs/guides/ai-coding-handoff.md](docs/guides/ai-coding-handoff.md)
   - 接口/契约/DTM：[docs/contracts.md](docs/contracts.md)、[docs/dtm.md](docs/dtm.md)；Makefile targets 见 `make help`
   - 审查：[.specify/memory/review-task.md](.specify/memory/review-task.md)
-- **监控**：A ≤130（当前 118）、R3 作者 ≤200（当前 161）、R3 B ≤250（当前 212）（超限仅告警）；AGENTS/宪法/review-task 硬限 70/75/65；C 按触发测量。
+- **监控**：A ≤130（当前 119）、R3 作者 ≤200（当前 162）、R3 B ≤250（当前 213）（超限仅告警）；AGENTS/宪法/review-task 硬限 70/75/65；C 按触发测量。
 ## 1. 角色
 
 | 角色 | 做 | 不做 |
@@ -47,6 +47,7 @@
 
 - R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍；无语义编辑走 R0。治理语义变更的 ADR/Release 须合入前落地，不得先合后补。
 - 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker 的冻结/重计划见 [docs/guides/r3-flow.md](docs/guides/r3-flow.md)。
+- 新增治理规则须有事故/不变量、owner、gate（CI/B/人类）、review-by，并替换或合并一条旧规则；每季度由人类/lead 清理未使用/dormant；无 gate 的只作 guidance。
 - 审查开始后升级风险层 → 停审/重送/轮次重置；不得降级。
 ## 3. 任务书
 

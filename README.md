@@ -2,6 +2,16 @@
 
 > **Start here**: [AGENTS](AGENTS.md) · [宪法](.specify/memory/constitution.md) · [Spec index](specs/README.md) · [development §1](docs/development.md#1-toolchain-and-local-go-environment) · [ops](docs/ops.md)
 
+## Governance map
+
+- **Kernel (role-dependent)**: [constitution](.specify/memory/constitution.md)、[AGENTS](AGENTS.md)、[review-task](.specify/memory/review-task.md)（B）、[r3-flow](docs/guides/r3-flow.md)/[delivery-contract](docs/guides/delivery-contract.md)（R3）。
+- **Trigger**: [preflight-r3-high-risk](docs/guides/preflight-r3-high-risk.md)（R3 高风险）、[spec-short-path](docs/guides/spec-short-path.md)（Spec Kit）。
+- **Playbook**: [spec-guide](docs/guides/spec-guide.md)、[author-verification](docs/guides/author-verification.md)、[ai-coding-handoff](docs/guides/ai-coding-handoff.md)。
+- **Records**: [ADR index](docs/adr/README.md)、[ownership matrix](docs/lead/GOV-HEALTH-02/ownership-matrix.md)、[lead proposals](docs/lead/)；B 报告是 `.tmp` evidence，不是政策。
+- **Ops**: [development](docs/development.md)、[ops](docs/ops.md)、[UAT](docs/runbooks/uat-environment.md)、[contracts](docs/contracts.md)、[DTM](docs/dtm.md)。
+
+默认只读 Kernel 中本角色需要的部分；Trigger/Playbook 按场景加载；Records 是历史与证据，不是现行政策。
+
 A production-oriented microservice mall written in Go 1.27: Kratos v3 gRPC
 services, Gin BFFs, MySQL via `database/sql` for the transactional core and a
 GORM read side for catalog, NATS JetStream

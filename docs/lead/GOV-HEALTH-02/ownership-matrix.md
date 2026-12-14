@@ -65,7 +65,7 @@
 
 | 角色/阶段 | 必须读 | 目标 |
 |---|---|---:|
-| 全角色 | A（宪法+AGENTS） | ≤130（当前 114） |
+| 全角色 | A（宪法+AGENTS） | ≤130（GOV-HEALTH-05 当前 119） |
 | B | A + review-task + R3 flow pack + preflight（R3 高风险） | ≤250 |
 | R3 作者（必读） | A + flow pack ≤40 + preflight ≤20 + spec short path ≤10 | ≤200 |
 | R3 作者（含可选全文） | 上述 + spec-writing/author-verification 全文/ai-handoff | 单独测量，不冒充必读 |
@@ -99,7 +99,7 @@
 ## 7. 收口后（GOV-HEALTH-03，2026-12-14；GOV-HEALTH-04 2026-12-15）
 
 - `make context-report`：C 类整文件 12 个 / 2626 行（任务触发、按节读，**不是硬预算**）；S 类 skill catalog：12 skills / body 2341 / descriptions 12（present=12）；k3s 178 行已入表。
-- checker：11 fixtures（补 missing-file）；A/R3 作者/R3 B 监控目标不变，当前 161/212；超限只告警，不阻断。
+- checker：11 fixtures（补 missing-file）；A/R3 作者/R3 B 监控目标不变，当前 162/213；超限只告警，不阻断。
 - 已知限制（已决策）：锚点、SPEC-0016 `planned ref`、mode-card/copy 路径不自动校验；由 B/人类人工核对。
 - GOV-HEALTH-04：`r3-high-risk.md` 已并入 `r3-flow.md`；context 角色预算为告警；ADR/Release 合入前见 ADR-0039。
 - 无新 skill；grill-me 试点未批准；Superpowers 不引入。

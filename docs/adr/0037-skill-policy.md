@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-14（待 B / 人类批准；未安装任何 skill）** |
+| Status | **PROPOSED 2026-12-14（B PASS at 6910594；待人类批准；未安装任何 skill）** |
 | Change ID | `GOV-SKILL-01` |
 | Tier | 治理 |
 | Base | `ae2039a` |
@@ -18,6 +18,8 @@
 - **grill-me**：Socratic 追问 skill（一次一问、优先查代码、给推荐答案），用于挖隐含假设/未决分支。
 
 两者与本仓现有 `speckit-*`/Clarify/r3-flow/r3-high-risk/review-task 有重叠；skill 会增加 catalog 上下文和行为分叉。本 ADR 只定政策，不安装 skill。
+
+**基线（S 类，当前未安装新 skill）**：`.dsh/skills` 12 个 `speckit-*`：analyze、bug-assess、bug-fix、bug-test、checklist、clarify、constitution、converge、implement、plan、specify、tasks；description/正文尚未逐行计数，试点前补登记。
 
 ## 决策
 
@@ -37,6 +39,7 @@
 - 当前 skill 目录保持 12 个 speckit；无新 skill、无 Superpowers、无 grill-me 安装。
 - 未来新增skill需要 ADR + 人类批准；试点失败可回滚，不改变现有治理流程。
 - S 类（skill catalog）仍未自动求和；新 skill 的 description/正文需手工登记到 context 预算，后续可扩展 checker。
+- S 类尚未进入 AGENTS §0/ownership-matrix 的 A/B/C/D 分类；policy 批准或试点时同步。
 
 ## 指标 / 停止 / 回滚
 

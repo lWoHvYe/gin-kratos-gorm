@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **ACCEPTED 2026-12-14（human approved；B PASS at 73320a7；B1–B3 closed）** |
+| Status | **ACCEPTED 2026-12-14（human approved；GOV-HEALTH-02 B PASS at 73320a7；ADR 记录经 GOV-SKILL-01 B 复核 PASS at 6910594）** |
 | Change ID | `GOV-HEALTH-02` |
 | Tier | 治理 |
 | Base | `70d5f5b` |

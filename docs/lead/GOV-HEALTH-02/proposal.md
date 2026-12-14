@@ -111,9 +111,9 @@
 
 **本 proposal 不安装任何新 skill。** 先完成账本/拆分/定义收口；skill policy 见 [ADR-0037](../../adr/0037-skill-policy.md)（proposed）：
 
-- `Superpowers` 是完整方法论（brainstorming/spec/plan/TDD/subagent review），与现有 Spec Kit/Clarify/change-flow/review-task 重叠；不建议整包引入。
+- `Superpowers` 是完整方法论（brainstorming/spec/plan/TDD/subagent review），与现有 Spec Kit/Clarify/r3-flow/r3-high-risk/review-task 重叠；不建议整包引入。
 - `grill-me` 可做窄试点（R3 高风险/治理 proposal 的只读质询），但先解决 Clarify 记录和“两次”定义，避免双通道。
-- skill 是上下文/行为配置，应纳入 C 类测量；不因为有 skills 目录就当作免费。
+- skill 是上下文/行为配置，应纳入 C/S 类测量；不因为有 skills 目录就当作免费。
 
 
 ## 8. 审查记录（2026-12-14）

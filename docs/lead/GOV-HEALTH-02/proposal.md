@@ -119,5 +119,5 @@
 ## 8. 审查记录（2026-12-14）
 
 - B 初判 `57cfc5c`：SCOPED-PASS，B1–B3 follow-up（R3-author 误含 spec-guide；AGENTS 预算入口；change-level tasks 提交边界）。
-- B 复验 `73320a7`：PASS；B1–B3 关闭；N1/N3/N6 主要关闭；C 自动测量仍 pending；ADR-0036 accepted；skill policy ADR-0037 proposed。
+- B 复验 `73320a7`：PASS；B1–B3 关闭；N1/N3/N6 主要关闭；C 自动测量见 GOV-HEALTH-03 `make context-report`；ADR-0036 accepted；skill policy ADR-0037 accepted（`GOV-SKILL-01-R1`）。
 - 证据：`python3 scripts/test_governance_check.py` 10 tests OK；`BASE_SHA=70d5f5b make governance-check` PASS（27 警告）；AGENTS 68/70、review-task 55/65、宪法 50/75。

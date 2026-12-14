@@ -216,14 +216,16 @@ pnpm test:e2e
 ```bash
 BASE_SHA=<base> make governance-check       # links / test check refs / budgets / forbidden paths
 make governance-check-test                  # checker fixtures
+make context-report                         # C task docs + S skill catalog measurement
 ```
 
 - CI runs the same check in `.github/workflows/docs.yml`; `BASE_SHA` comes from the PR base (push: `before`), with `HEAD~1` fallback.
 - Historical broken links are baselined in `scripts/governance_baseline.txt`; fix the link or delete its entry when resolved.
-- `AGENTS.md` non-empty budget: hard limit 70 (constitution permits AGENTS 100; local stricter); 60 is not implemented.
+- `AGENTS.md` non-empty budget: hard limit 70 (constitution permits AGENTS 100; local stricter); the 60 target was canceled by GOV-HEALTH-02 (not an open target).
 - Context budgets (referenced guides count): A ≤130 (current 118), R3 author ≤200 (current 160), R3 B ≤250 (current 210); C task context is measured separately. See `docs/lead/GOV-HEALTH-02/ownership-matrix.md`.
 - Check refs are only enforced for **test** rows; `未验证`/`historical` are skipped, `有引用` warns, `已验证` fails（但同名 basename 歧义只 warning，不保证绝对失败）。
 - Scanner scope: current `docs/**` + `specs/**` + AGENTS/README/Spec + `.specify/memory|templates`; it excludes `docs/implementation|collab|lead|archive`, `*/evidence/`, `*/qc-reports/`, `.tmp/`, `review-tracking*`. Check refs are parsed only in `spec.md`.
 - No `BASE_SHA`: forbidden-path check is skipped with a warning; overall checker may still print PASS. Anchors are not validated; contract/metric/oracle refs are skipped.
 - Check refs recognize only `检查引用`/`check ref`; SPEC-0016 `planned ref` and mode-card/copy paths are not covered.
+- Known limitations (decision 2026-12-14): markdown anchors are not validated; `planned ref` and mode-card/copy paths are not machine-covered. These require B/human manual review; no checker expansion in GOV-HEALTH-03. `make context-report` reports C full-file scale and S skill catalog; it is not a hard budget.
 - Baseline is an allowlist; add a new entry only after B 核对 + 人类批准. New-branch push uses `HEAD~1` fallback, so a cumulative range is left to PR; GitHub has not been run yet.

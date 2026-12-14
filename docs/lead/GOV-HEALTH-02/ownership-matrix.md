@@ -37,7 +37,8 @@
 | `docs/contracts.md` | 268 | O | 接口/契约 | 任务触发 | 按节读；C 测量 |
 | `docs/runbooks/uat-environment.md` | 209 | O | UAT | 任务触发 | 按节读；C 测量 |
 | `docs/dtm.md` | 55 | O | DTM | 任务触发 | 按节读；C 测量 |
-| `.specify/templates/spec-template.md` | 98 | C | 写 Spec | 模板 | keep；补 Clarify/decisions 段 |
+| `deploy/k8s/install/debian-k3s.md` | 178 | O | k3s §6/§7 | 任务触发 | 按节读；C 测量 |
+| `.specify/templates/spec-template.md` | 102 | C | 写 Spec | 模板 | Clarify 段已补；模板不计治理规则 |
 
 ## 3. 必要性判定
 
@@ -46,7 +47,9 @@
 - **保留但计入 C**：spec-backfill、spec-kit-upgrade、development、ops、contracts、UAT、dtm。
 - **规则零例外**：拆出最小版后必须仍由 AGENTS 指向；不能把“必须做 A-Preflight”只留在非规范全文。
 
-## 4. 需同批收口的相邻项
+## 4. 需同批收口的相邻项（历史清单；2026-12-14 已收口）
+
+**状态**：以下 7 项均已收口：任务书回 AGENTS §3；高风险/两次定义在 r3-high-risk；Clarify 模板已加；plan/tasks 路径见宪法 v7.2.0；GOV-SDD 见 ADR-0038；skill policy 见 ADR-0037（accepted）。剩余 C/S/anchors 见 §7。
 
 | 项 | 当前问题 | 建议 |
 |---|---|---|
@@ -56,9 +59,9 @@
 | Clarify 模板 | `clarify_decisions` 无 Spec 段 | spec-template/ADR template 增加 Clarify/decisions 字段 |
 | plan/tasks 路径 | AGENTS §7/spec-guide 指 `docs/implementation`，AGENTS §6/HISTORICAL 不允许新写/提交 | 定一个 canonical 路径 + 提交策略 |
 | GOV-SDD ADR/Release | 仅 proposal + `.tmp` B 报告；ADR-0031 scope 过时 | 补 ADR-0036/Release record；或明确合并到 GOV-HEALTH-02 |
-| Skill | 12 个 speckit skill；无 skill policy | 先出 policy；Superpowers 不整包；grill-me 仅窄试点 |
+| Skill | 12 个 speckit skill | ADR-0037 accepted；Superpowers 不整包；grill-me 仅候选，试点未批 |
 
-## 5. 预算目标（建议，待 G-4）
+## 5. 预算目标（G-4 已接受）
 
 | 角色/阶段 | 必须读 | 目标 |
 |---|---|---:|
@@ -71,7 +74,7 @@
 > 目标不是“再砍 10 行”，而是让 **必读/可选/操作/休眠** 四类各自可见；引用的规范行必须进预算，引用的任务行必须进 C 测量。
 
 
-## 6. 实施后计数（`gov-health-02`，待 B）
+## 6. 实施后计数（`gov-health-02`；B PASS）
 
 | 文件 | 非空 | 类/说明 |
 |---|---:|---|
@@ -92,3 +95,10 @@
 | change-flow | 3 | redirect（不作为活跃预算） |
 
 **实施后**：A=118（≤130）；R3 作者必读=160（≤200）；R3 B=210（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=338（旧基线 412，减少 74）。
+
+## 7. 收口后（GOV-HEALTH-03，2026-12-14）
+
+- `make context-report`：C 类整文件 14 个 / 2681 行（任务触发、按节读，**不是硬预算**）；S 类 skill catalog：12 skills / body 2341 / descriptions 12（present=12）；k3s 178 行已入表。
+- checker：11 fixtures（补 missing-file）；A/R3 作者/R3 B 硬预算不变。
+- 已知限制（已决策）：锚点、SPEC-0016 `planned ref`、mode-card/copy 路径不自动校验；由 B/人类人工核对。
+- 无新 skill；grill-me 试点未批准；Superpowers 不引入。

@@ -66,7 +66,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 - R0/R1 不执行/不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加负例/并发/race；`make verify` ≠ 完整 CI。
 - 不建 evidence/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 是证明不是契约，默认不提交。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
-- R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 换不同模型（不可用=无第二模型，人类全量读关键 diff）+ 人类抽查关键 diff；preflight 见 [preflight-r3-high-risk.md](docs/guides/preflight-r3-high-risk.md)；完整方法见 `author-verification.md`/[review-task.md](.specify/memory/review-task.md)。
+- R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 换不同模型（不可用=无第二模型，人类全量读关键 diff）+ 人类抽查关键 diff；preflight 见 [preflight-r3-high-risk.md](docs/guides/preflight-r3-high-risk.md)；不适用写 `N/A + 理由`；完整方法见 `author-verification.md`/[review-task.md](.specify/memory/review-task.md)。
 ## 6. 提交边界
 
 - 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体、change-level plan/tasks（仅执行记录）。

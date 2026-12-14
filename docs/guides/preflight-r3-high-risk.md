@@ -8,3 +8,4 @@
 - 授权/审批三角：operator/authorizer/reviewer 两两互异；金额取权威行；双人复核按阈值。
 - 证据底稿：`.tmp/review/<change_id>/A-VERIFY.md`，不提交。
 - 输出：实际命令/退出码、未覆盖、残留；不写 PASS/AC 状态。
+- 不适用项写 `N/A + 理由`；不得省略。

@@ -85,6 +85,21 @@ class GovernanceCheckTest(unittest.TestCase):
             gc.ROOT, gc.CONTEXT_BUDGET = old_root, old_ctx
             gc.FAILS, gc.WARNS = old_fails, old_warns
 
+    def test_context_budget_missing_file(self):
+        old_root, old_ctx = gc.ROOT, gc.CONTEXT_BUDGET
+        old_fails, old_warns = gc.FAILS, gc.WARNS
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                gc.ROOT = pathlib.Path(td)
+                gc.CONTEXT_BUDGET = {"A": {"files": ["missing.md"], "limit": 1}}
+                gc.FAILS, gc.WARNS = [], []
+                gc.check_context_budget()
+                self.assertEqual(len(gc.FAILS), 1)
+                self.assertIn("missing.md", gc.FAILS[0])
+        finally:
+            gc.ROOT, gc.CONTEXT_BUDGET = old_root, old_ctx
+            gc.FAILS, gc.WARNS = old_fails, old_warns
+
     def test_check_budget_hard_limit(self):
         old_root, old_budget, old_target = gc.ROOT, gc.HARD_BUDGET, gc.TARGET_BUDGET
         old_fails, old_warns = gc.FAILS, gc.WARNS

@@ -44,3 +44,10 @@
 | AC | 无（治理变更） |
 | known_limitation | D-9 按人类书面直接落地记录，pilot 未跑；2.9 已落；60 未做；B 同模型独立实例；GitHub CI 未实跑；不是产品 Release |
 | rollback | revert 治理 commits；ADR 不删，用新 ADR supersede；历史 ADR/ledger 不回改 |
+
+## Addendum（2026-12-14）
+
+- 60 行目标已由 GOV-HEALTH-02（ADR-0036）取消，不再是 open target。
+- D-6“§8 留 AGENTS”已由 GOV-SDD-03 改为 AGENTS §8 入口 + 规范 guide；人类 N2 两跳授权接受（ADR-0038）。
+- D-8 review-tracking：`review-tracking.md` 保留；`review-tracking-archive.md` 按 01b C 决策删除；D-8 的归档建议被 C 决策覆盖。
+- 2.7 的“不适用写 N/A + 理由”由 GOV-HEALTH-03 补入 preflight/AGENTS。

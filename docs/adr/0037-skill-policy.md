@@ -64,3 +64,7 @@
 | AC | 无（治理政策） |
 | known_limitation | 不包含 skill 安装；grill-me 试点未批准；S 类/catalog 行数未测；B 同模型；GitHub CI 未实跑；不是产品 Release |
 | rollback | 新 ADR supersede；当前无可移除 skill |
+
+## Addendum（2026-12-14）
+
+- GOV-HEALTH-03：S 类由 `make context-report` 测量（12 skills/body 2341/descriptions 12）；ownership-matrix §7 记录；仍无新 skill、无试点。S 类尚未进入 AGENTS §0（仅矩阵/报告），不作预算硬上限。

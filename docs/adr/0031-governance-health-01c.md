@@ -47,7 +47,7 @@
 
 ## Addendum（2026-12-14）
 
-- 60 行目标已由 GOV-HEALTH-02（ADR-0036）取消，不再是 open target。
+- 60 行目标未获批准/仍后置：GOV-HEALTH-01 任务书未批准 60；D-6/01b 记录 60 不采用、按 ownership/placement；GOV-HEALTH-02 的新预算目标未包含 60，也未作取消决定。当前按 70/无 60 目标执行。
 - D-6“§8 留 AGENTS”已由 GOV-SDD-03 改为 AGENTS §8 入口 + 规范 guide；人类 N2 两跳授权接受（ADR-0038）。
 - D-8 review-tracking：`review-tracking.md` 保留；`review-tracking-archive.md` 按 01b C 决策删除；D-8 的归档建议被 C 决策覆盖。
 - 2.7 的“不适用写 N/A + 理由”由 GOV-HEALTH-03 补入 preflight/AGENTS。

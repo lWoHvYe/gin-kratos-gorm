@@ -15,7 +15,7 @@
   - A-B 交接：[docs/guides/ai-coding-handoff.md](docs/guides/ai-coding-handoff.md)
   - 接口/契约/DTM：[docs/contracts.md](docs/contracts.md)、[docs/dtm.md](docs/dtm.md)；Makefile targets 见 `make help`
   - 审查：[.specify/memory/review-task.md](.specify/memory/review-task.md)
-- **预算**：A ≤130（宪法 ≤75、AGENTS ≤70；当前 118）；R3 作者 ≤200（当前 160）；R3 B ≤250（当前 210）；C 任务参考按触发测量；超预算先移细节。
+- **预算**：A ≤130（宪法 ≤75、AGENTS ≤70；当前 118）；R3 作者 ≤200（当前 161）；R3 B ≤250（当前 211）；C 任务参考按触发测量；超预算先移细节。
 ## 1. 角色
 
 | 角色 | 做 | 不做 |

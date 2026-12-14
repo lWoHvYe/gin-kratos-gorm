@@ -13,7 +13,7 @@
 把 GOV-HEALTH-01/02 与 ADR-0037 的剩余收口项落地：
 
 1. **N/A**：R3 高风险 A-Preflight 增加“不适用写 `N/A + 理由`”，AGENTS §5 同步（GOV-HEALTH-01 2.7）。
-2. **C/S 测量**：新增 `make context-report`，报告 C 类任务参考（14 文件/2681 行，整文件尺度）与 S 类 skill catalog（12 skills/body 2341/descriptions 12）；k3s 进入 ownership matrix；不把 C 类冒充预算。
+2. **C/S 测量**：新增 `make context-report`，报告 C 类任务参考（12 文件/2626 行，整文件尺度）与 S 类 skill catalog（12 skills/body 2341/descriptions 12）；k3s 进入 ownership matrix；不把 C 类冒充预算。
 3. **Checker 缺口**：补 context fixture 的 missing-file 分支；锚点、`planned ref`、mode-card/copy 路径**不实现自动校验**，明确写为已知限制 + B/人类人工核对（GOV-HEALTH-01 6a follow-up 决策）。
 4. **记录同步**：ownership matrix §4 收口状态、proposal §8、`docs/development`、ADR-0031 Addendum（60/D-6/D-8）、ADR-0038 Addendum（N7 已处理）。
 5. **不做**：GOV-SDD 试点/观察、grill-me 试点、Superpowers、skill 安装、C 类硬预算、产品 Release。

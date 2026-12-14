@@ -57,7 +57,7 @@
 | 高风险定义 | 只在 AGENTS §5 括号里出现 | 在 AGENTS/change-flow 定义一次，Clarify/A-Preflight/B 引用 |
 | “两次” | AGENTS/review-task 要求但无定义 | 在 change-flow/author-verification 写清：同一 seam、同一环境、连续两次运行？还是两个环境？ |
 | Clarify 模板 | `clarify_decisions` 无 Spec 段 | spec-template/ADR template 增加 Clarify/decisions 字段 |
-| plan/tasks 路径 | AGENTS §7/spec-guide 指 `docs/implementation`，AGENTS §6/HISTORICAL 不允许新写/提交 | 定一个 canonical 路径 + 提交策略 |
+| plan/tasks 路径 | AGENTS §7/spec-guide 指 `docs/implementation`，AGENTS §6/HISTORICAL 不允许新写/提交 | 定一个 canonical 路径 + 提交策略；路径在 AGENTS §7/spec-guide §3，宪法 §13 只定提交边界 |
 | GOV-SDD ADR/Release | 仅 proposal + `.tmp` B 报告；ADR-0031 scope 过时 | 补 ADR-0036/Release record；或明确合并到 GOV-HEALTH-02 |
 | Skill | 12 个 speckit skill | ADR-0037 accepted；Superpowers 不整包；grill-me 仅候选，试点未批 |
 
@@ -84,7 +84,7 @@
 | r3-flow | 7 | B（规范性） |
 | r3-high-risk | 9 | B（规范性；含高风险/两次定义） |
 | delivery-contract | 13 | B（规范性；未拆） |
-| preflight-r3-high-risk | 8 | B（规范性最小版） |
+| preflight-r3-high-risk | 9 | B（规范性最小版；含 N/A） |
 | spec-short-path | 5 | B（规范性） |
 | spec-guide | 30 | C（非规范写法） |
 | author-verification | 136 | C（完整方法，可选） |
@@ -94,11 +94,11 @@
 | guides README | 20 | 索引 |
 | change-flow | 3 | redirect（不作为活跃预算） |
 
-**实施后**：A=118（≤130）；R3 作者必读=160（≤200）；R3 B=210（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=338（旧基线 412，减少 74）。
+**实施后**：A=118（≤130）；当前 R3 作者必读=161（≤200）；R3 B=211（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=339（旧基线 412，减少 73）。
 
 ## 7. 收口后（GOV-HEALTH-03，2026-12-14）
 
-- `make context-report`：C 类整文件 14 个 / 2681 行（任务触发、按节读，**不是硬预算**）；S 类 skill catalog：12 skills / body 2341 / descriptions 12（present=12）；k3s 178 行已入表。
-- checker：11 fixtures（补 missing-file）；A/R3 作者/R3 B 硬预算不变。
+- `make context-report`：C 类整文件 12 个 / 2626 行（任务触发、按节读，**不是硬预算**）；S 类 skill catalog：12 skills / body 2341 / descriptions 12（present=12）；k3s 178 行已入表。
+- checker：11 fixtures（补 missing-file）；A/R3 作者/R3 B 上限不变，当前 161/211。
 - 已知限制（已决策）：锚点、SPEC-0016 `planned ref`、mode-card/copy 路径不自动校验；由 B/人类人工核对。
 - 无新 skill；grill-me 试点未批准；Superpowers 不引入。

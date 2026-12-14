@@ -13,10 +13,8 @@ C_FILES = [
     "docs/guides/spec-guide.md",
     "docs/guides/author-verification.md",
     "docs/guides/ai-coding-handoff.md",
-    "docs/guides/greenfield.md",
     "docs/guides/spec-backfill.md",
     "docs/guides/spec-kit-upgrade.md",
-    "docs/guides/README.md",
     "docs/development.md",
     "docs/ops.md",
     "docs/contracts.md",
@@ -45,8 +43,9 @@ def catalog_descriptions() -> tuple[int, int]:
                 break
             if line.startswith("description:"):
                 value = line.split(":", 1)[1].strip()
-                total += 1 if value else 1
-                present += 1 if value else 0
+                total += 1
+                if value:
+                    present += 1
                 found = True
                 break
         if not found:

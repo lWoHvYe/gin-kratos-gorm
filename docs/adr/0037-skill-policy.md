@@ -2,11 +2,11 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-14（B PASS at 6910594；待人类批准；未安装任何 skill）** |
+| Status | **ACCEPTED 2026-12-14（human approved；B PASS at 6910594；未安装任何 skill）** |
 | Change ID | `GOV-SKILL-01` |
 | Tier | 治理 |
 | Base | `ae2039a` |
-| Deciders | human（待批准）；lead（起草） |
+| Deciders | human 2026-12-14；lead（起草） |
 | Supersedes | 无 |
 | Related | 宪法 v7.2.0、AGENTS v6.8.0、ADR-0036、`docs/lead/GOV-HEALTH-02/proposal.md` |
 
@@ -39,7 +39,7 @@
 - 当前 skill 目录保持 12 个 speckit；无新 skill、无 Superpowers、无 grill-me 安装。
 - 未来新增skill需要 ADR + 人类批准；试点失败可回滚，不改变现有治理流程。
 - S 类（skill catalog）仍未自动求和；新 skill 的 description/正文需手工登记到 context 预算，后续可扩展 checker。
-- S 类尚未进入 AGENTS §0/ownership-matrix 的 A/B/C/D 分类；policy 批准或试点时同步。
+- S 类尚未进入 AGENTS §0/ownership-matrix 的 A/B/C/D 分类；试点时同步。
 
 ## 指标 / 停止 / 回滚
 
@@ -47,7 +47,20 @@
 - 停止：与 Clarify/r3-flow 双通道、增加无价值提问、B/人类负担显著上升 → 停用；不得以 skill 替代 B。
 - 回滚：移除 skill/恢复目录；已有 Spec/ADR 决策保留；不改历史 ADR/ledger；policy 自身失效用新 ADR supersede。
 
-## 待人类批准
+## 人类批准（2026-12-14）
 
-- 批准本 policy 后，才可另立 grill-me 试点 proposal；Superpowers 整包不批准。
+- 人类在 GOV-SDD-01/02/03 的 ADR/Release（ADR-0038）补完后批准本 policy。
+- 本批准**不包含安装任何 skill**；grill-me 试点需另立 proposal；Superpowers 整包不批准。
 - 若人类要求直接试点 grill-me，需先补 DSH 移植任务书、source/version pin、范围和停止条件。
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `GOV-SKILL-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-14 |
+| scope | ADR-0037 skill policy only；no skill installed |
+| AC | 无（治理政策） |
+| known_limitation | 不包含 skill 安装；grill-me 试点未批准；S 类/catalog 行数未测；B 同模型；GitHub CI 未实跑；不是产品 Release |
+| rollback | 新 ADR supersede；当前无可移除 skill |

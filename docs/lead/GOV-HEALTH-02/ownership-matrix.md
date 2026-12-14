@@ -49,7 +49,7 @@
 
 ## 4. 需同批收口的相邻项（历史清单；2026-12-14 已收口）
 
-**状态**：以下 7 项均已收口：任务书回 AGENTS §3；高风险/两次定义在 r3-high-risk；Clarify 模板已加；plan/tasks 路径见宪法 v7.2.0；GOV-SDD 见 ADR-0038；skill policy 见 ADR-0037（accepted）。剩余 C/S/anchors 见 §7。
+**状态**：以下 7 项均已收口：任务书回 AGENTS §3；高风险/两次定义在 r3-high-risk；Clarify 模板已加；plan/tasks 路径见 AGENTS §7/spec-guide §3（宪法 v7.2.0 §13 只定提交边界）；GOV-SDD 见 ADR-0038；skill policy 见 ADR-0037（accepted）。剩余 C/S/anchors 见 §7。
 
 | 项 | 当前问题 | 建议 |
 |---|---|---|
@@ -74,7 +74,7 @@
 > 目标不是“再砍 10 行”，而是让 **必读/可选/操作/休眠** 四类各自可见；引用的规范行必须进预算，引用的任务行必须进 C 测量。
 
 
-## 6. 实施后计数（`gov-health-02`；B PASS）
+## 6. 实施后计数（`gov-health-02`；B PASS；preflight 行数含 GOV-HEALTH-03）
 
 | 文件 | 非空 | 类/说明 |
 |---|---:|---|

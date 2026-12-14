@@ -1,6 +1,6 @@
 # GOV-HEALTH-02 — 引用文件治理：有效行数、拆分与必要性
 
-> **PROPOSED (2026-12-14)**：作者草案，未经独立 B、未获人类批准；不是现行规则。冲突以宪法、AGENTS.md、review-task.md 为准。
+> **IMPLEMENTED / ADR-0036 ACCEPTED (2026-12-14)**；B PASS at 73320a7；skill policy ADR-0037 仍为 proposed。冲突以宪法、AGENTS.md、review-task.md 为准。
 > 人类 2026-12-14 指示：**引用文件也属于治理行数；很多引用文件需要进一步拆分；重新评估哪些是必要的。**
 > 基线：`main` `70d5f5b`；**实施分支 `gov-health-02`**：拆分/裁剪已落，context A 118 / R3 author 160 / R3 B 210；B PASS at 73320a7（B1–B3 关闭）；ADR-0036 accepted（Release `GOV-HEALTH-02-R1`）；skill policy ADR-0037 proposed。
 

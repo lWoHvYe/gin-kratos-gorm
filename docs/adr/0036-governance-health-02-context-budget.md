@@ -25,7 +25,7 @@ GOV-HEALTH-01 之后，AGENTS 从 70 行压到 64 行，但 R3 实际引用 `cha
 ## 后果
 
 - AGENTS 68/70、review-task 55/65、宪法 50/75；A 118、R3 作者 160、R3 B 210。
-- 旧 `change-flow.md` 链接仍有效（redirect）；`delivery-contract` 保持不变；`greenfield` 不进入活跃预算。
+- 旧 `change-flow.md` 链接仍有效（redirect）；`delivery-contract` 13 行不拆（其链接已更新为 `r3-high-risk.md`）；`greenfield` 不进入活跃预算。
 - 完整 `author-verification` 仍是可选方法；R3 高风险必须做最小 preflight，不等于 PASS。
 - C 类仍未自动求和；`GOV-SDD-01/02/03` 的 ADR/Release 仍未补；skill 政策见 ADR-0037。
 
@@ -44,5 +44,5 @@ GOV-HEALTH-01 之后，AGENTS 从 70 行压到 64 行，但 R3 实际引用 `cha
 | approved_at | 2026-12-14 |
 | scope | AGENTS v6.8.0、宪法 v7.2.0、review-task v3.5.4、context budget、拆分/裁剪/dormant、任务书/Clarify/plan-tasks 路径 |
 | AC | 无（治理变更） |
-| known_limitation | C 自动测量未做；GOV-SDD-01/02/03 的 ADR/Release 未补；skill policy 仅 ADR-0037（proposed）；B 同模型独立实例；human_spot_check not_run（R2）；GitHub CI 未实跑；不是产品 Release |
+| known_limitation | C 自动测量未做；GOV-SDD-01/02/03 的 ADR/Release 未补；skill policy 仅 ADR-0037（proposed）；B 同模型独立实例；human_spot_check not_run（R2）；GitHub CI 未实跑；B 复验非阻断残余（k3s 未入 manifest、context fixture 只测硬限、checker 不校验锚点/planned ref、199 历史断链 out-of-scope）；不是产品 Release |
 | rollback | revert 治理 commits；ADR 不删；用新 ADR supersede |

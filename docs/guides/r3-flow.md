@@ -6,4 +6,4 @@
 - Clarify：先清 open/人类确认；`clarify_decisions` 写 Spec/ADR；open 不得进契约 B。
 - 契约 B：AC、状态所有权、兼容/回滚、未决、`clarify_decisions`、Spec/ADR outcome 可见性；code-only 且不改这些不重复。
 - 人类门：Spec+ADR 批准一次（可含 Clarify）；合入/Release 人类；AC 只审查者写。
-- R2：一页 plan，无契约 B；R3 普通 R3 按需 A-Preflight。
+- R2：一页 plan，无契约 B；普通 R3 A-Preflight 按需。

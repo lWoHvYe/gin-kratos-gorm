@@ -29,7 +29,7 @@
 
 ## 4. 只提交契约
 
-- 提交 Spec/ADR/AC、接口/schema/migration、runbook、Release record、代码/测试、Spec Kit 主体。
+- 提交 Spec/ADR/AC、接口/schema/migration、runbook、Release record、代码/测试、Spec Kit 主体、change-level plan/tasks（仅执行记录）。
 - evidence/review/active board 放 `.tmp/review/<change_id>/` 或 PR/CI，不提交。
 - plan/tasks 可保留；只有明确废弃/重复才删。
 

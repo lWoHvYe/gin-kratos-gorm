@@ -91,4 +91,4 @@
 | guides README | 20 | 索引 |
 | change-flow | 3 | redirect（不作为活跃预算） |
 
-**实施后**：A=118（≤130）；R3 作者必读=190（≤200）；R3 B=210（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=338（旧基线 412，减少 74）。
+**实施后**：A=118（≤130）；R3 作者必读=160（≤200）；R3 B=210（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=338（旧基线 412，减少 74）。

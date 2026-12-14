@@ -1,6 +1,6 @@
-# AGENTS.md v6.7.0
+# AGENTS.md v6.8.0
 
-> 2026-12-14 v6.7.0（MINOR：GOV-HEALTH-02 引用/拆分/上下文预算；任务书回 §3；流程规范拆分）。人类 2026-12-14 指示；冲突以宪法 v7.1.0 为准。
+> 2026-12-14 v6.8.0（MINOR：GOV-HEALTH-02 上下文预算/任务书；GOV-HEALTH-02B 提交边界）。人类 2026-12-14 指示；冲突以宪法 v7.2.0 为准。
 ## 0. 读取与引用
 
 - **必读**：本文件、宪法、目标 Spec/ADR。
@@ -15,7 +15,7 @@
   - A-B 交接：[docs/guides/ai-coding-handoff.md](docs/guides/ai-coding-handoff.md)
   - 接口/契约/DTM：[docs/contracts.md](docs/contracts.md)、[docs/dtm.md](docs/dtm.md)；Makefile targets 见 `make help`
   - 审查：[.specify/memory/review-task.md](.specify/memory/review-task.md)
-- **预算**：A=宪法 ≤75 + AGENTS ≤70；B=review-task ≤65 + 角色/阶段规范引用；C=任务参考按触发测量；超预算先移细节。
+- **预算**：A ≤130（宪法 ≤75、AGENTS ≤70；当前 118）；R3 作者 ≤200（当前 160）；R3 B ≤250（当前 210）；C 任务参考按触发测量；超预算先移细节。
 ## 1. 角色
 
 | 角色 | 做 | 不做 |
@@ -66,7 +66,7 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 - R0/R1 不执行/不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加负例/并发/race；`make verify` ≠ 完整 CI。
 - 不建 evidence/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 是证明不是契约，默认不提交。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
-- R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 换不同模型（不可用=无第二模型）+ 人类抽查关键 diff；preflight 见 [preflight-r3-high-risk.md](docs/guides/preflight-r3-high-risk.md)；完整方法见 `author-verification.md`/[review-task.md](.specify/memory/review-task.md)。
+- R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 换不同模型（不可用=无第二模型，人类全量读关键 diff）+ 人类抽查关键 diff；preflight 见 [preflight-r3-high-risk.md](docs/guides/preflight-r3-high-risk.md)；完整方法见 `author-verification.md`/[review-task.md](.specify/memory/review-task.md)。
 ## 6. 提交边界
 
 - 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体、change-level plan/tasks（仅执行记录）。

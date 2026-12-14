@@ -54,7 +54,7 @@ CONTEXT_BUDGET = {
             "AGENTS.md", ".specify/memory/constitution.md",
             "docs/guides/r3-flow.md", "docs/guides/r3-high-risk.md",
             "docs/guides/delivery-contract.md", "docs/guides/preflight-r3-high-risk.md",
-            "docs/guides/spec-short-path.md", "docs/guides/spec-guide.md",
+            "docs/guides/spec-short-path.md",
         ],
     },
     "R3-B": {

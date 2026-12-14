@@ -42,6 +42,7 @@
 | [`0037-skill-policy.md`](0037-skill-policy.md) | 0037 — Agent skill policy：先治理、再试点；不整包引入 Superpowers | **ACCEPTED 2026-12-14（human approved；B PASS at 6910594；未安装任何 skill）** |
 | [`0038-gov-sdd-01-02-03.md`](0038-gov-sdd-01-02-03.md) | 0038 — GOV-SDD-01/02/03：R3 tasks / Clarify / AGENTS router（补记 ADR + Release） | **ACCEPTED 2026-12-12（human direct landing；B SCOPED-PASS/PASS，见 §4；late ADR/Release 记录 2026-12-14）** |
 | [`0039-governance-health-04.md`](0039-governance-health-04.md) | 0039 — GOV-HEALTH-04：合并 R3 文件、角色预算降级、ADR/Release 前移 | **ACCEPTED 2026-12-15（human approved 2/3/4；B PASS at 986c72f）** |
+| [`0040-governance-health-05.md`](0040-governance-health-05.md) | 0040 — GOV-HEALTH-05：核心地图、记录索引、规则准入与退场 | **ACCEPTED 2026-12-15（human approved；B PASS at 0090502）** |
 
 ## Historical / superseded / withdrawn / rejected
 
@@ -74,7 +75,6 @@
 | [`0007-amd1-legacy-release-impact.md`](0007-amd1-legacy-release-impact.md) | PAY-SETTLE-01 T2.4 legacy release — 影响分析（DRAFT 0.1） | **DRAFT 0.1 — pending QC / human**；不构成实现依据 |
 | [`0015-refund-ops-tool.md`](0015-refund-ops-tool.md) | ADR-0015 — 退款复核/释放的受控运维工具（refund-ops，v0.4） | **Proposed 0.4（第三轮；R3 reset 2/2 FAIL 后重写）** |
 | [`0028-refund-case-api-allocation.md`](0028-refund-case-api-allocation.md) | ADR-0028 — RefundCase gRPC API 与 Order allocation planner | **Proposed（R3 契约 amendment）** |
-| [`0040-governance-health-05.md`](0040-governance-health-05.md) | 0040 — GOV-HEALTH-05：核心地图、记录索引、规则准入与退场 | **PROPOSED 2026-12-15（human approved；B pending）** |
 
 ## Unclassified / other records（非决策状态或未识别）
 
@@ -87,6 +87,6 @@
 ## 当前治理决策（人工提示）
 
 - 治理 v7 基础：ADR-0016、ADR-0030
-- GOV-HEALTH 系列：ADR-0031、ADR-0036、ADR-0039；ADR-0040（GOV-HEALTH-05，B 通过后更新）
+- GOV-HEALTH 系列：ADR-0031、ADR-0036、ADR-0039、ADR-0040
 - GOV-SDD 补记：ADR-0038
 - skill policy：ADR-0037

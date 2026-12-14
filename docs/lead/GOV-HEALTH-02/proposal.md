@@ -2,7 +2,7 @@
 
 > **PROPOSED (2026-12-14)**：作者草案，未经独立 B、未获人类批准；不是现行规则。冲突以宪法、AGENTS.md、review-task.md 为准。
 > 人类 2026-12-14 指示：**引用文件也属于治理行数；很多引用文件需要进一步拆分；重新评估哪些是必要的。**
-> 基线：`main` `70d5f5b`；**实施分支 `gov-health-02`（待 B）**：拆分/裁剪已落，context A 118 / R3 author 160 / R3 B 210；checker 已加角色预算；待 B/人类批准。
+> 基线：`main` `70d5f5b`；**实施分支 `gov-health-02`**：拆分/裁剪已落，context A 118 / R3 author 160 / R3 B 210；B PASS at 73320a7（B1–B3 关闭）；ADR-0036/Release pending。
 
 ## 0. 事实基线
 
@@ -114,3 +114,10 @@
 - `Superpowers` 是完整方法论（brainstorming/spec/plan/TDD/subagent review），与现有 Spec Kit/Clarify/change-flow/review-task 重叠；不建议整包引入。
 - `grill-me` 可做窄试点（R3 高风险/治理 proposal 的只读质询），但先解决 Clarify 记录和“两次”定义，避免双通道。
 - skill 是上下文/行为配置，应纳入 C 类测量；不因为有 skills 目录就当作免费。
+
+
+## 8. 审查记录（2026-12-14）
+
+- B 初判 `57cfc5c`：SCOPED-PASS，B1–B3 follow-up（R3-author 误含 spec-guide；AGENTS 预算入口；change-level tasks 提交边界）。
+- B 复验 `73320a7`：PASS；B1–B3 关闭；N1/N3/N6 主要关闭；C 自动测量、GOV-HEALTH-02 ADR-0036/Release 仍 pending。
+- 证据：`python3 scripts/test_governance_check.py` 10 tests OK；`BASE_SHA=70d5f5b make governance-check` PASS（27 警告）；AGENTS 68/70、review-task 55/65、宪法 50/75。

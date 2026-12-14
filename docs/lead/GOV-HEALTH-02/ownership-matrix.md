@@ -96,7 +96,7 @@
 
 **实施后**：A=118（≤130）；当前 R3 作者必读=161（≤200）；R3 B=212（≤250）；R3 作者含完整 author-verification/ai-handoff 的可选阅读=339（旧基线 412，减少 73）。
 
-## 7. 收口后（GOV-HEALTH-03，2026-12-14；GOV-HEALTH-04 2026-12-15）
+## 7. 收口后（GOV-HEALTH-03/04/05，2026-12-14/15）
 
 - `make context-report`：C 类整文件 12 个 / 2626 行（任务触发、按节读，**不是硬预算**）；S 类 skill catalog：12 skills / body 2341 / descriptions 12（present=12）；k3s 178 行已入表。
 - checker：11 fixtures（补 missing-file）；A/R3 作者/R3 B 监控目标不变，当前 162/213；超限只告警，不阻断。

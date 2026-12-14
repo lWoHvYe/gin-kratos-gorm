@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v3.5.5
+# 审查任务书（review-task）v3.5.6
 
-> 2026-12-15 v3.5.5（PATCH：GOV-HEALTH-04 治理 ADR/Release 前移检查；R3 B 输入更新）。人类 2026-12-15 指示；低于宪法 v7.2.0 与 AGENTS v6.9.0。
+> 2026-12-15 v3.5.6（PATCH：GOV-HEALTH-05 版本同步；ADR/Release 前移保留）。人类 2026-12-15 指示；低于宪法 v7.2.0 与 AGENTS v6.10.0。
 ## 0. 任务书与输入
 
 - 任务书格式见 `AGENTS.md` §3。

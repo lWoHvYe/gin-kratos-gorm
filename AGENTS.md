@@ -47,7 +47,7 @@
 
 - R0–R2 最多 1 B；R3 最多 2 B（契约/代码）；治理语义变更 1 B 做一致性、人类做取舍；无语义编辑走 R0。治理语义变更的 ADR/Release 须合入前落地，不得先合后补。
 - 2 次 FAIL 人类一次裁决；重开最多 1 次；不自动 reset。代码 B 首个 `design` blocker 的冻结/重计划见 [docs/guides/r3-flow.md](docs/guides/r3-flow.md)。
-- 新增治理规则须有事故/不变量、owner、gate（CI/B/人类）、review-by，并替换或合并一条旧规则；每季度由人类/lead 清理未使用/dormant；无 gate 的只作 guidance。
+- 未来新增治理规则（不回溯既有；本规则由 ADR-0040 记录）须有事故/不变量、owner、gate（CI/B/人类）、review-by，并替换或合并一条旧规则；每季度由人类（lead 协助）清理未使用/dormant；无 gate 的只作 guidance。
 - 审查开始后升级风险层 → 停审/重送/轮次重置；不得降级。
 ## 3. 任务书
 

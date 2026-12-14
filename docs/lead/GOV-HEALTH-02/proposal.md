@@ -1,8 +1,8 @@
 # GOV-HEALTH-02 — 引用文件治理：有效行数、拆分与必要性
 
-> **IMPLEMENTED / ADR-0036 ACCEPTED (2026-12-14)**；B PASS at 73320a7；skill policy ADR-0037 仍为 proposed。冲突以宪法、AGENTS.md、review-task.md 为准。
+> **IMPLEMENTED / ADR-0036 ACCEPTED (2026-12-14)**；B PASS at 73320a7；GOV-SDD ADR-0038；skill policy ADR-0037 accepted。冲突以宪法、AGENTS.md、review-task.md 为准。
 > 人类 2026-12-14 指示：**引用文件也属于治理行数；很多引用文件需要进一步拆分；重新评估哪些是必要的。**
-> 基线：`main` `70d5f5b`；**实施分支 `gov-health-02`**：拆分/裁剪已落，context A 118 / R3 author 160 / R3 B 210；B PASS at 73320a7（B1–B3 关闭）；ADR-0036 accepted（Release `GOV-HEALTH-02-R1`）；skill policy ADR-0037 proposed。
+> 基线：`main` `70d5f5b`；**实施分支 `gov-health-02`**：拆分/裁剪已落，context A 118 / R3 author 160 / R3 B 210；B PASS at 73320a7（B1–B3 关闭）；ADR-0036 accepted（Release `GOV-HEALTH-02-R1`）；GOV-SDD ADR-0038；skill policy ADR-0037 accepted（`GOV-SKILL-01-R1`）。
 
 ## 0. 事实基线
 
@@ -109,10 +109,10 @@
 
 ## 7. 与 skills 的关系
 
-**本 proposal 不安装任何新 skill。** 先完成账本/拆分/定义收口；skill policy 见 [ADR-0037](../../adr/0037-skill-policy.md)（proposed）：
+**本 proposal 不安装任何新 skill。** 先完成账本/拆分/定义收口；skill policy 见 [ADR-0037](../../adr/0037-skill-policy.md)（accepted；`GOV-SKILL-01-R1`）：
 
 - `Superpowers` 是完整方法论（brainstorming/spec/plan/TDD/subagent review），与现有 Spec Kit/Clarify/r3-flow/r3-high-risk/review-task 重叠；不建议整包引入。
-- `grill-me` 可做窄试点（R3 高风险/治理 proposal 的只读质询），但先解决 Clarify 记录和“两次”定义，避免双通道。
+- `grill-me` 可做窄试点（R3 高风险/治理 proposal 的只读质询），但须另立试点 proposal；Clarify 记录和“两次”定义已由 GOV-HEALTH-02 收口。
 - skill 是上下文/行为配置，应纳入 C/S 类测量；不因为有 skills 目录就当作免费。
 
 

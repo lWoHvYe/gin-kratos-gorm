@@ -46,3 +46,9 @@ GOV-HEALTH-01 之后，AGENTS 从 70 行压到 64 行，但 R3 实际引用 `cha
 | AC | 无（治理变更） |
 | known_limitation | C 自动测量未做；GOV-SDD-01/02/03 的 ADR/Release 未补；skill policy 仅 ADR-0037（proposed）；B 同模型独立实例；human_spot_check not_run（R2）；GitHub CI 未实跑；B 复验非阻断残余（k3s 未入 manifest、context fixture 只测硬限、checker 不校验锚点/planned ref、199 历史断链 out-of-scope）；不是产品 Release |
 | rollback | revert 治理 commits；ADR 不删；用新 ADR supersede |
+
+## Addendum（2026-12-14）
+
+- GOV-SDD-01/02/03 的 ADR/Release 已补：ADR-0038（`GOV-SDD-01-R1`/`02-R1`/`03-R1`）。
+- ADR-0037 skill policy 已获人类批准（`GOV-SKILL-01-R1`）；no skill installed；grill-me 试点未批准。
+- 原 KL 中“GOV-SDD ADR/Release 未补”“skill policy 仅 ADR-0037（proposed）”已关闭；C 自动测量、S 类行数仍未做。

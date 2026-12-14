@@ -39,7 +39,7 @@
 - 当前 skill 目录保持 12 个 speckit；无新 skill、无 Superpowers、无 grill-me 安装。
 - 未来新增skill需要 ADR + 人类批准；试点失败可回滚，不改变现有治理流程。
 - S 类（skill catalog）仍未自动求和；新 skill 的 description/正文需手工登记到 context 预算，后续可扩展 checker。
-- S 类尚未进入 AGENTS §0/ownership-matrix 的 A/B/C/D 分类；试点时同步。
+- S 类尚未进入 AGENTS §0/ownership-matrix 的 A/B/C/D 分类；批准或试点时同步。
 
 ## 指标 / 停止 / 回滚
 

@@ -1,6 +1,6 @@
 # R3 flow（规范性引用）
 
-> 由 AGENTS §2/§2.1/§5 引入；冲突以宪法/AGENTS 为准。最小 A-Preflight 见 `preflight-r3-high-risk.md`。
+> 由 AGENTS §2/§2.1/§8 引入；最小 A-Preflight 见 §5/`preflight-r3-high-risk.md`；冲突以宪法/AGENTS 为准。
 
 ## 流程
 

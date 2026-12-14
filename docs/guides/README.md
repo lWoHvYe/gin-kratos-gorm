@@ -8,7 +8,7 @@
 | 文件 | 何时读 |
 |---|---|
 | `r3-flow.md` | R3 流程、人类门、高风险 Clarify/tasks/红 seam/design FAIL/“两次”（规范性引用） |
-| `change-flow.md` | 已拆分；redirect 到上述两份 |
+| `change-flow.md` | 已合并；redirect 到 `r3-flow.md` |
 | `delivery-contract.md` | WIP/时间盒/2-FAIL/暗发布（规范性引用） |
 | `preflight-r3-high-risk.md` | R3 高风险最小 A-Preflight（规范性引用） |
 | `spec-short-path.md` | Spec Kit short path（规范性引用） |

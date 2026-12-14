@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-15（human approved 2/3/4；B pending）** |
+| Status | **ACCEPTED 2026-12-15（human approved 2/3/4；B PASS at 986c72f）** |
 | Change ID | `GOV-HEALTH-04` |
 | Tier | 治理 |
 | Base | `04598d9` |

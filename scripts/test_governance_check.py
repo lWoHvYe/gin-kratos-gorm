@@ -69,7 +69,7 @@ class GovernanceCheckTest(unittest.TestCase):
         finally:
             gc.BASELINE, gc.FAILS, gc.WARNS = old_base, old_fails, old_warns
 
-    def test_context_budget_hard_limit(self):
+    def test_context_budget_alert(self):
         old_root, old_ctx = gc.ROOT, gc.CONTEXT_BUDGET
         old_fails, old_warns = gc.FAILS, gc.WARNS
         try:

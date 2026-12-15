@@ -9,7 +9,7 @@
 - Normative: **§18、§20、§21 是增量契约；§19.2 已全部 closed，无未决项。与前文冲突时以 §18/§20/§21 为准。**
 - Spec: [SPEC-0001 v1.6（已批准 2026-11-28）](../../specs/0001-fulfillment-quantity-split/spec.md)（决策时为 v1.3；Amendment 3 依据 v1.5）
 - Amends: [ADR 0002](0002-cross-warehouse-split-orders.md) 的 v1「行级拆分」范围；**废止基线 INV-10**
-- Related: [architecture-baseline.md](../architecture-baseline.md)、[ADR 0003](0003-c-production-rollout.md)、[ADR 0004](0004-p3-0-contract-and-production-scope.md)
+- Related: [ADR 0003](0003-c-production-rollout.md)、[ADR 0004](0004-p3-0-contract-and-production-scope.md)
 - Owners: Order / Pricing / Inventory / Fulfillment / AfterSales / Payment / Gateway+Admin BFF
 
 ---

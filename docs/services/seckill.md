@@ -84,7 +84,7 @@ limit is `429`, and Redis/NATS unavailability is `503`.
 - Payment intent creation and the C-end seckill page.
 - Report-only reconciler, DLQ publish/replay and sold-out short cache.
 
-Remaining gaps are tracked in [../architecture-review.md](../architecture-review.md).
+Remaining gaps are tracked in active Spec/ADR and [roadmap-status](../roadmap-status.md).
 
 ## Observability
 

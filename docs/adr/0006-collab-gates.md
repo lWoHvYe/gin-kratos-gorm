@@ -4,7 +4,7 @@
 - Date: 2026-11-22
 - Revision: **1.1 / Amendment 1**（2026-11-23；T-003 闸门有效性补强）
 - Thread: [T-002](../collab/po-architect/threads/T-002.md)；Amendment: [T-003](../collab/po-architect/threads/T-003.md)
-- Related: [`docs/collab/CONVENTIONS.md`](../collab/CONVENTIONS.md) §3/§4/§6、[ADR 0004](0004-p3-0-contract-and-production-scope.md)
+- Related: [ADR 0004](0004-p3-0-contract-and-production-scope.md)
 
 ## Retirement（2026-11-25）
 

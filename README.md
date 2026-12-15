@@ -227,10 +227,6 @@ See [docs/access.md](docs/access.md) for the live `mall.local` route and port-fo
 
 ## New session
 
-For current state and gaps start from [docs/review-tracking.md](docs/review-tracking.md)
-(the canonical running ledger); [docs/roadmap-status.md](docs/roadmap-status.md) is a
-2026-11-22 roadmap snapshot. Run `make status` for the repo snapshot.
-Environment and test commands live in
-[docs/development.md](docs/development.md). `docs/handoff.md` was retired on
-2026-11-27; the only running-status source is
-[docs/review-tracking.md](docs/review-tracking.md).
+For current state and gaps start from active Spec acceptance tables and Release records;
+[docs/roadmap-status.md](docs/roadmap-status.md) is a snapshot. Run `make status` for the repo snapshot.
+Environment and test commands live in [docs/development.md](docs/development.md).

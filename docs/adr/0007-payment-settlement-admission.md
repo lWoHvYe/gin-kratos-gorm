@@ -20,7 +20,7 @@
   - [0007-payment-settlement-admission-amd1-c04-c05-handoff.md](0007-payment-settlement-admission-amd1-c04-c05-handoff.md)——**handoff（契约输入清单，非批准）**；其引用的 D-27/D-28/D-29 输入已在正文实现，文件本身不构成契约。
 - Spec: [SPEC-0002 v1.11（当前）](../../specs/0002-payment-settlement-admission/spec.md)（决策时为 v1.10；SPEC 的 `依据` 行已指向本 ADR **Rev 2.3**（PO 2026-11-25 修复））。
 - Integration owner: **Director**（人类）；设计 owner/秘书：System Architect；deputy：待指派
-- Related: [architecture-baseline.md](../architecture-baseline.md)（INV-01…16）、[ADR 0005](0005-fulfillment-quantity-split.md)（履约/售后基线）、[ADR 0006](0006-collab-gates.md)（retired）、[ext-review-1123-triage.md](../ext-review-1123-triage.md)
+- Related: [ADR 0005](0005-fulfillment-quantity-split.md)（履约/售后基线）、[ADR 0006](0006-collab-gates.md)（retired）
 - Change ID: `PAY-SETTLE-01`
 - Baseline impact: `INV-01/04/05/06/07/14/21/24/26/30…50`；`AC-39…68`
 - 阅读约定：正文中的 `〔来源〕` 标记指出该条款合并自哪个已批准文件/章节；**裁决 ID 原样保留**（`D-01…D-14`、`A-01…A-14`、`AZ-01…AZ-06`、`D-22…D-29`、`T1.2/R-1…R-3`、`T1.4a/R-A…R-C`、`T1.6/CB-1…CB-5`、`C-04/R-1…R-6`）。命名空间前缀仅用于消除跨文件同名 ID 的歧义（例如 Rev 1.0 §13 的 `R-2/R-3/R-4` 记为 `QC08/R-2…`）。

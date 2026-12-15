@@ -4,7 +4,7 @@ This is the durable entry point for developers running code and tests locally.
 It is **not only a code-stage document**: read §1 before any command that uses
 Go caches/proxies or writes evidence, including review and governance work.
 It is not a session snapshot. Current state is in each Spec §15 (AC) and
-ADR Release record; `review-tracking.md` is a **retired historical ledger**
+ADR Release record
 (2026-12-02, GOV-THIN-CORE-01), not current authority. `roadmap-status.md` is a
 2026-11-22 roadmap snapshot.
 
@@ -206,10 +206,9 @@ pnpm test:e2e
 | Current state / gaps | 各 active Spec 验收表（0002 §15/§15.2；0013/0015/0016 各自）+ ADR Release record |
 | Roadmap / deferred work | [`roadmap-status.md`](roadmap-status.md) |
 | Contracts | [`specs/`](specs/), [`adr/`](adr/) |
-| Architecture baseline | [`architecture-baseline.md`](architecture-baseline.md) |
 | Operations / compose / Helm | [`ops.md`](ops.md) |
 | UAT | [`runbooks/uat-environment.md`](runbooks/uat-environment.md) |
-| Session boundary | Spec §15 + ADR Release record；旧 ledger 为 historical |
+| Session boundary | Spec §15 + ADR Release record |
 
 ## 9. Governance docs check
 

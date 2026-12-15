@@ -2,8 +2,7 @@
 
 - Status: accepted; migration-runner hardening implemented
 - Date: 2026-11-22
-- Related: [ADR 0002](0002-cross-warehouse-split-orders.md),
-  [C review](../c-warehouse-review.md)
+- Related: [ADR 0002](0002-cross-warehouse-split-orders.md)
 
 ## Context
 

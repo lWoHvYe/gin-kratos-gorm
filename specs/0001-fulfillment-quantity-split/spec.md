@@ -23,7 +23,7 @@ adr: [0005]               # Architect 出稿后回填
 | 作者 | Product Owner |
 | 下游 | System Architect（只接收本文件，不接收口头补充） |
 | 冻结规则 | v1.7 后任何业务口径变更必须升版为 v1.8 并注明影响的不变量与 AC；禁止在本文件上静默改写 |
-| 依据 | `AGENTS.md`、ADR [0005](../../docs/adr/0005-fulfillment-quantity-split.md)（Revision 1.3 / Amendment 3）、[architecture-baseline.md](../../docs/architecture-baseline.md)（INV-01…INV-16）、[SPEC-0002](../0002-payment-settlement-admission/spec.md) v1.13（AC-50/AC-62/AC-69…72/INV-45/INV-51；v1.7 同批）、[QC-PAY-SETTLE-01-R0.3-AC27](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-R0.3-AC27.md)、[QC-PAY-SETTLE-01-SPEC-0001-V15](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-SPEC-0001-V15.md)、[QC-PAY-SETTLE-01-SPEC-0001-V15-R2](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-SPEC-0001-V15-R2.md) |
+| 依据 | `AGENTS.md`、ADR [0005](../../docs/adr/0005-fulfillment-quantity-split.md)（Revision 1.3 / Amendment 3）、[SPEC-0002](../0002-payment-settlement-admission/spec.md) v1.13（AC-50/AC-62/AC-69…72/INV-45/INV-51；v1.7 同批）、[QC-PAY-SETTLE-01-R0.3-AC27](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-R0.3-AC27.md)、[QC-PAY-SETTLE-01-SPEC-0001-V15](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-SPEC-0001-V15.md)、[QC-PAY-SETTLE-01-SPEC-0001-V15-R2](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-SPEC-0001-V15-R2.md) |
 
 > 本文件只定义业务边界、状态所有权、业务不变量与验收标准。任何实现方式、数据结构、接口形态、算法选择均不在本文件范围内，Architect 需要自行设计并接受本文件的验收。
 

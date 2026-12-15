@@ -22,10 +22,13 @@
 新工作不要写入历史目录；change-level plan/tasks 按 AGENTS §7 放 `docs/implementation/<change_id>/`（仅执行记录，按 AGENTS §6 提交）；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI。
 契约（Spec/ADR/AC/接口/schema/migration/runbook/代码/测试）不在本清单。
 
-当前剩余 process 文件：implementation 38、lead 36、collab 14、archive 2、specs evidence 1、docs 根 20 个 md；无 RETIRED stub；`docs/architect`/`docs/po`/`docs/spec-backfill`/`docs/convert` 0。
+当前剩余 process 文件：implementation 38、lead 36、collab 14、archive 2、specs evidence 1、docs 根 20 个 md；ADR 35（全部 current；ADR-0007 保留 4 个 current set）；无 RETIRED stub；`docs/architect`/`docs/po`/`docs/spec-backfill`/`docs/convert` 0。
 
 
 **2026-12-15 `GOV-HYGIENE-04`**：把根历史来源降为 RETIRED stub（`architecture-baseline`、`architecture-review`、`ext-review`、`ext-review-1123-triage`、`c-warehouse-review`）；删除 `docs/collab/{ac-baseline.txt,ac-coverage.tsv}`（`CONVENTIONS.md` 留 stub）；删除 42 个 `docs/implementation` 历史 plan/task（保留 evidence 与仍被引用的文件）；删除 14 个 `docs/lead/PAY-*` 历史 plan（保留 GOV-*/UAT/被引用文件）；恢复 5 个仍被 active SPEC-0002/ADR-0007 引用的 QC 证据。历史正文统一 `git show 565c8ec:<path>`。
 
 
 **2026-12-15 `GOV-HYGIENE-05`**：删除全部 RETIRED stub（`architecture-baseline`、`architecture-review`、`ext-review`、`ext-review-1123-triage`、`c-warehouse-review`、`review-tracking`、`handoff`、`CONVENTIONS`）；并清理了 README、development、SPEC-0001/0002、ADR-0002/0003/0005/0006/0007、services/open-work 中的历史链接（ADR 仅做 link maintenance，不改决策）。历史正文统一 `git show 565c8ec:<path>`；当前树不再保留历史 entry/stub。
+
+
+**2026-12-15 `GOV-HYGIENE-06`**：删除 25 个 non-current ADR/addendum（16 historical/superseded/withdrawn + 6 draft + 3 unclassified）；ADR 从 60 收缩为 **35 个 current**，其中 ADR-0007 保留 4 个 current set；更新 ADR 索引、ADR-0007 历史 supersede 链接、SPEC-0003 链接（link maintenance，不改决策）；历史正文在 `git show 565c8ec:<path>`。

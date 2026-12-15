@@ -23,7 +23,7 @@ adr: [0013]
 |---|---|
 | 版本 | v0.2-draft（round 1 FAIL 后修订；未批准，不得实现/声称 AC-VERIFIED） |
 | change_id | `ERRCODE-01`；父决定 `SPEC0002-CUT-01`（SPEC-0002 v1.13 冻结，新范围进新 spec） |
-| 依据 | **SPEC-0002 v1.13 §5.6（22 个错误码，唯一语义）**；SPEC-0002 §5.1/§5.6 映射行；[ADR-0013](../../docs/adr/0013-business-error-codes.md)；`internal/platform/apperr/apperr.go:107-144`；`internal/platform/grpcx/grpcx.go:83-93`；`internal/platform/httpx/httpx.go:67-91`；`internal/platform/bff/bff.go:30-88` |
+| 依据 | **SPEC-0002 v1.13 §5.6（22 个错误码，唯一语义）**；SPEC-0002 §5.1/§5.6 映射行；ADR-0013（已撤回历史）；`internal/platform/apperr/apperr.go:107-144`；`internal/platform/grpcx/grpcx.go:83-93`；`internal/platform/httpx/httpx.go:67-91`；`internal/platform/bff/bff.go:30-88` |
 | 范围 | 只定义**错误呈现契约**：§5.6 的业务码如何以 `reason` 出现在 gRPC 与 BFF 响应；不改任何业务判定/状态机/拒绝条件 |
 | 非范围 | 不重写 SPEC-0001/0002 正文；不新增业务拒绝；前端可后续消费 `reason`（本版不要求前端改动） |
 
@@ -118,7 +118,7 @@ adr: [0013]
 - **传播**：BFF 从 gRPC status 的 `ErrorInfo.Metadata["reason"]` 复制；`remoteDetails` 当前忽略 `ErrorInfo.Reason` 且 metadata 为空返回 nil，实现须保证 reason 在 metadata 非空/为空两种情况下都能读到（reason 写入独立于 `Details`）。
 - **手写错误体**：`internal/services/gateway/checkout_handlers.go:152-157` 绕过 `httpx.Error`；迁移清单必须包含该出口，否则 `reason` 缺失（AC-01）。
 - **崩溃窗口**：纯呈现变更，无持久状态；5 个窗口（本地提交后、RPC 成功后、重复/乱序、取消/确认竞态、外部重放缺失）均**不适用**，恢复所有者=既有业务路径。
-- **ADR**：[ADR-0013](../../docs/adr/0013-business-error-codes.md)。
+- **ADR**：ADR-0013（已撤回历史）。
 
 ## 6. 可达性（当前代码，HEAD `5880d1e`）
 

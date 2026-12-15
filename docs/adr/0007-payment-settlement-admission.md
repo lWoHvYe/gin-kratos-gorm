@@ -4,23 +4,10 @@
 - Approved: **2026-11-23**（Rev 1.0，Director）；**2026-11-24**（Amendment 1、Addendum 1 零元售后、Addendum 2 T1.2 rulings、Addendum 3 T1.4a rulings、C-04 RefundBatch 契约）；**2026-11-25**（T1.6 payment-level cancel Addendum；T1.4b2 Addendum 撤回；Rev 2.0 合并版；Rev 2.1；Rev 2.2 启动校验 BLOCKER 修复；Rev 2.3 N5 修复）。逐条批准事实见 §17.1。
 - Revision: **2.3**（增量：Rev 2.2 + N5 approval-id/mode 配对失败 + SPEC v1.10 指针；Rev 2.0/2.1/2.2 历史见 §17.3）
 - Date: **2026-11-25**
-- Supersedes（作为规范文本）：
-  - 本文 Rev 1.0 正文（历史版本，条款已并入本版）；
-  - [0007-payment-settlement-admission-amd1.md](0007-payment-settlement-admission-amd1.md)（Amendment 1，accepted 2026-11-24）；
-  - [0007-amd1-addendum-zero-after-sale.md](0007-amd1-addendum-zero-after-sale.md)（Addendum 1，accepted 2026-11-24）；
-  - [0007-amd1-addendum-t12-contract-rulings.md](0007-amd1-addendum-t12-contract-rulings.md)（Addendum 2，accepted 2026-11-24）；
-  - [0007-amd1-addendum-t14a-contract-rulings.md](0007-amd1-addendum-t14a-contract-rulings.md)（Addendum 3，accepted 2026-11-24）；
-  - [0007-amd1-addendum-t16-payment-cancel.md](0007-amd1-addendum-t16-payment-cancel.md)（T1.6，accepted 2026-11-25）。
-  - [0007-amd1-refundbatch-c04-rulings.md](0007-amd1-refundbatch-c04-rulings.md)（C-04 语义裁决 R-1…R-6；内容随 C-04 accepted 2026-11-24 并入）；
-  - [0007-amd1-refundbatch-c04-draft.md](0007-amd1-refundbatch-c04-draft.md)（C-04 契约，accepted 2026-11-24）。
-  - 上列文件按 **superseded by ADR-0007 Rev 2.0/2.1/2.2/2.3 (2026-11-25)** 标记，仅保留为历史与审计证据。
-- 未并入（历史保留；**不是** Rev 2.3 的规范来源）：
-  - [0007-amd1-addendum-t14b1-payment-sigma.md](0007-amd1-addendum-t14b1-payment-sigma.md)——**DRAFT（未批准、未生效）**，其 R-1…R-5 未被任何批准记录接受；不得作为实现/验收依据（C-04 的原子性以本文 §5.9 为准，不由该文件授权）。
-  - [0007-amd1-addendum-t14b2-inv44-group.md](0007-amd1-addendum-t14b2-inv44-group.md)——**superseded / withdrawn（2026-11-25）**，已由 `docs/lead/PAY-SETTLE-01/t1.4b2-design.md` Rev 1.3 取代；其 B1/B2/B3 不并入本 ADR。
-  - [0007-payment-settlement-admission-amd1-c04-c05-handoff.md](0007-payment-settlement-admission-amd1-c04-c05-handoff.md)——**handoff（契约输入清单，非批准）**；其引用的 D-27/D-28/D-29 输入已在正文实现，文件本身不构成契约。
+- Supersedes：历史版本与旧 addenda 已并入 Rev 2.3 或撤回；历史正文见 git（当前树不再保留旧 addendum 文件）。
 - Spec: [SPEC-0002 v1.11（当前）](../../specs/0002-payment-settlement-admission/spec.md)（决策时为 v1.10；SPEC 的 `依据` 行已指向本 ADR **Rev 2.3**（PO 2026-11-25 修复））。
 - Integration owner: **Director**（人类）；设计 owner/秘书：System Architect；deputy：待指派
-- Related: [ADR 0005](0005-fulfillment-quantity-split.md)（履约/售后基线）、[ADR 0006](0006-collab-gates.md)（retired）
+- Related: [ADR 0005](0005-fulfillment-quantity-split.md)（履约/售后基线）
 - Change ID: `PAY-SETTLE-01`
 - Baseline impact: `INV-01/04/05/06/07/14/21/24/26/30…50`；`AC-39…68`
 - 阅读约定：正文中的 `〔来源〕` 标记指出该条款合并自哪个已批准文件/章节；**裁决 ID 原样保留**（`D-01…D-14`、`A-01…A-14`、`AZ-01…AZ-06`、`D-22…D-29`、`T1.2/R-1…R-3`、`T1.4a/R-A…R-C`、`T1.6/CB-1…CB-5`、`C-04/R-1…R-6`）。命名空间前缀仅用于消除跨文件同名 ID 的歧义（例如 Rev 1.0 §13 的 `R-2/R-3/R-4` 记为 `QC08/R-2…`）。

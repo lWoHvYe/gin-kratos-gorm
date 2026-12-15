@@ -33,12 +33,12 @@
 
 | # | 事项 | 来源 | 状态 | 下一步 |
 |---|---|---|---|---|
-| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15；[T5 plan](implementation/PAY-T5-01/plan.md) | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；**AC-58 跨服务边界** `PAY-AC58-CHAIN-01` SCOPED-PASS（receipt 半段；因果边未覆盖）；**AC-62/69/71 已于 2026-12-10 升 `已验证`** | F/B 12 条与 AC-58 因果边按 owner/expiry 跟踪；AC-61 已 waiver verified |
+| P1-1 | **T5 + AC-62/69/71** | SPEC-0002 §15 | **T5 E/T 已收口**（`PAY-T5-01`：B1–B4，18 条 AC 有证据；B4 6/6 SCOPED-PASS）；**AC-58 跨服务边界** `PAY-AC58-CHAIN-01` SCOPED-PASS（receipt 半段；因果边未覆盖）；**AC-62/69/71 已于 2026-12-10 升 `已验证`** | F/B 12 条与 AC-58 因果边按 owner/expiry 跟踪；AC-61 已 waiver verified |
 | P1-2 | **AC-27A IF 告警** | SPEC-0001 AC-27A IF | **done 2026-12-13**：`observeAC27AAdmissionAlerts` + `TestAC27AAlertFromGetOrder`；AC-27A-STATE-01 closed | 无 |
 | P1-3 | **explicit `Refund` RPC 重开 `FAILED_PERMANENT`** | ADR-0007 §8；`AC27-TASK-GUARD-01` | **已关闭**（`3885969`；R3 PASS `975d18f`；`ensureRefundTaskTx` 拒绝重开，要求新 refund_id；ADR 注记 2026-12-07） | 无（`0007-amd1-addendum-ops-manual.md` §4.1/§8 原文已按 guard 事实更新；`0007-amd1-addendum-ops-replay.md` 2026-12-07 实现注） |
 | P1-7 | **生产 refund cutover** | SPEC-0016 §9/Release record | UAT only；flag 默认关 | 生产 flag on/drain + split TRUNCATE + E2E + 生产 Release record |
 | P1-8 | **Payment refund AC 补证** | SPEC-0013/0015 | **C1/C2 已关闭**（`PAY-IDEM-EVIDENCE-01`：幂等/并发/异 payment 冲突；AC 仍 `有引用`）；C7/C8、S3/S4 仍 known gap；S5 有引用 | 下一片：C7 outbox 全字段 + C8 只读行为；再 S3/S4；owner lead/2026-12-31 |
-| P1-9 | **OPS-TOOL-01 S5（AC-62/69/71 人工入口）** | ADR-0015 §12；[OPS-TOOL-01](implementation/OPS-TOOL-01/plan.md) | **S1–S5 已落**；S4-2/S5-1/S5-2/S5-3 独立审查 PASS；旧 worker fencing、N-2、Payment 事实收敛、非人工入口 gate 已补；**AC-62/69/71 已于 2026-12-10 升 `已验证`**（AC-71:491 人类 waiver） | 真实 Payment/Fulfillment 联调、生产 secret/deploy、OPS-TOOL Release record；owner lead/2026-12-31 |
+| P1-9 | **OPS-TOOL-01 S5（AC-62/69/71 人工入口）** | ADR-0015 §12 | **S1–S5 已落**；S4-2/S5-1/S5-2/S5-3 独立审查 PASS；旧 worker fencing、N-2、Payment 事实收敛、非人工入口 gate 已补；**AC-62/69/71 已于 2026-12-10 升 `已验证`**（AC-71:491 人类 waiver） | 真实 Payment/Fulfillment 联调、生产 secret/deploy、OPS-TOOL Release record；owner lead/2026-12-31 |
 | P1-4 | **AI hardening #1：RAG Job/CronJob UAT crash/restart drill** | [ai-hardening-review](ai-hardening-review.md) | **done**：`AI-RAG-LIVE-01` R3 PASS（crash/restart + build + rollback） | 人类合入；失败 build/并发 build 仍为观察项 |
 | P1-5 | **AI hardening #2：浏览器 E2E** | 同上 | 观察项；UAT 已有 handler/Redis 测试 | 补 Playwright E2E（可选） |
 | P1-6 | **AI Phase 6 剩余：指标 + 质量 + rollback** | [ai-roadmap](ai-roadmap.md) Phase 6 | rollback drill 已做（`AI-RAG-LIVE-01`）；指标/质量仍 UAT 观察 | 指标按 UAT 适度；`ai-rag-live-check` 硬化 backlog |

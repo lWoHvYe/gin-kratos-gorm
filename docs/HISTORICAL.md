@@ -22,4 +22,7 @@
 新工作不要写入历史目录；change-level plan/tasks 按 AGENTS §7 放 `docs/implementation/<change_id>/`（仅执行记录，按 AGENTS §6 提交）；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI。
 契约（Spec/ADR/AC/接口/schema/migration/runbook/代码/测试）不在本清单。
 
-当前剩余 process 文件：implementation 80、lead 50、collab 12、archive 2、specs evidence 1、docs 根 27 个 md（含 review-tracking stub）；`docs/architect`/`docs/po` 0。
+当前剩余 process 文件：implementation 38、lead 36、collab 15、archive 2、specs evidence 1、docs 根 27 个 md（含 review-tracking/architecture-baseline/ext-review 等 RETIRED stub）；`docs/architect`/`docs/po`/`docs/spec-backfill`/`docs/convert` 0。
+
+
+**2026-12-15 `GOV-HYGIENE-04`**：把根历史来源降为 RETIRED stub（`architecture-baseline`、`architecture-review`、`ext-review`、`ext-review-1123-triage`、`c-warehouse-review`）；删除 `docs/collab/{ac-baseline.txt,ac-coverage.tsv}`（`CONVENTIONS.md` 留 stub）；删除 42 个 `docs/implementation` 历史 plan/task（保留 evidence 与仍被引用的文件）；删除 14 个 `docs/lead/PAY-*` 历史 plan（保留 GOV-*/UAT/被引用文件）；恢复 5 个仍被 active SPEC-0002/ADR-0007 引用的 QC 证据。历史正文统一 `git show 565c8ec:<path>`。

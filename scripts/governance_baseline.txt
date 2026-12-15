@@ -7,5 +7,3 @@ docs/adr/0006-collab-gates.md -> ../collab/po-architect/threads/T-002.md
 docs/adr/0006-collab-gates.md -> ../collab/po-architect/threads/T-003.md
 docs/adr/0005-fulfillment-quantity-split.md -> ../collab/po-architect/threads/T-001.md
 docs/adr/0013-business-error-codes.md -> ../specs/0003-business-error-codes/spec.md
-docs/spec-backfill/SPEC-BACKFILL-01/tasks.md -> ../../specs/0004-seckill/DISCOVERY.md
-docs/spec-backfill/SPEC-BACKFILL-01/tasks.md -> ../../specs/0005-catalog/DISCOVERY.md

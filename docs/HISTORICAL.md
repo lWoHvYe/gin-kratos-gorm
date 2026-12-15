@@ -4,12 +4,14 @@
 
 **2026-12-11 `GOV-HEALTH-01` 01b（人类裁决 C）**：再删除 199 个历史过程文件：60 archive + 58 历史 plan/tasks + 36 implementation 其他 + 6 threads + 21 lead 历史 + 3 docs 根历史 + 14 旧 evidence + 1 旧 ledger archive。**历史只保留在 git history（`git show 6839f2b:<path>`）**；不再按“目录 historical”默认保留。明细见 `docs/lead/GOV-HEALTH-01/01b-delete-manifest.tsv`。
 
+**2026-12-15 `GOV-HYGIENE-02`**：删除 17 个历史/过程文件：`docs/ai-eval.md`、`docs/demo-data.md`、`docs/convert/{README.md,proposal_20261130_gov.md}`、`docs/collab/qc-reports/{README.md,QC-PAY-OPS-REPLAY-01-DESIGN.md,REV-PAY-SETTLE-01-T5-P3B.md,REV-PAY-SETTLE-01-T5-AC60.md,REV-PAY-SETTLE-01-T3.2.md,REV-PAY-SETTLE-01-R0.2-R2.md}`、`docs/spec-backfill/{SPEC-BACKFILL-01,AI-BACKFILL-01}`（6 文件）、根 `Spec.md`。历史正文在 `git show 565c8ec:<path>`。`docs/review-tracking.md` 保留路径但正文替换为 RETIRED stub（历史正文 `git show 565c8ec:docs/review-tracking.md`）；保留 `docs/ai-roadmap.md`/`docs/ai-hardening-review.md`（仍被 `docs/open-work.md` 链接）。
+
 保留的 process/active 例外：
 
 - `docs/implementation/`：6 个 active/in-flight（`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02`、`PAY-T5-01`、`OPS-TOOL-S5`、`REFUND-IMPLEMENT-01`）+ 6 个被 Spec/ADR 引用的文件（45 + 6 = 51 文件）。
 - `docs/lead/`：现行治理记录（`GOV-AUTHOR-QUALITY-03`、`GOV-DELIVERY-01`、`GOV-DEV-READ-01`、`GOV-EXEC-BINDING-01`、`GOV-HEALTH-01`）+ 4 个被引用的 `PAY-*`/`OPS-TOOL-S5` + `GOV-AB-BALANCE-01` 的 2 个被 active evidence 引用的文件。
 - `docs/collab/`：`CONVENTIONS.md`、`ac-baseline.txt`、`ac-coverage.tsv`、`qc-reports/`（被引用）；threads 已删。
-- `docs/review-tracking.md`（旧 ledger，横幅已标 RETIRED）与 `docs/handoff.md`（retired stub）保留；`docs/review-tracking-archive.md` 已删。
+- `docs/review-tracking.md`（仅 RETIRED stub；历史正文在 `git show 565c8ec:docs/review-tracking.md`）与 `docs/handoff.md`（retired stub）保留；`docs/review-tracking-archive.md` 已删。
 - `specs/0003-business-error-codes/evidence/errcode-01/review.md`（被 SPEC-0003 引用）；其余 specs evidence 已删。
 - `docs/architect/**`、`docs/po/**`（历史角色材料；本轮未动）。
 - 被 ADR/active evidence 引用的 4 个历史文件保留：`docs/c-warehouse-review.md`、`docs/ext-review-1123-triage.md`、`docs/lead/GOV-AB-BALANCE-01/{C5-LINT-PLAN,HUMAN-DECISION}.md`。
@@ -18,4 +20,4 @@
 新工作不要写入历史目录；change-level plan/tasks 按 AGENTS §7 放 `docs/implementation/<change_id>/`（仅执行记录，按 AGENTS §6 提交）；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI。
 契约（Spec/ADR/AC/接口/schema/migration/runbook/代码/测试）不在本清单。
 
-当前剩余 process 文件：implementation 51、lead 40、collab 18、archive 2、specs evidence 1、docs 根 29 个 md（其中 4 个历史文件 held）。
+当前剩余 process 文件：implementation 80、lead 50、collab 12、archive 2、specs evidence 1、docs 根 27 个 md（含 review-tracking stub）。

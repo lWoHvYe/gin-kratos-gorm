@@ -4,6 +4,19 @@
 > 共 60 个 `docs/adr/0*.md` 文件；状态从各文件首部 `Status`/`状态`/`release_status` 行推导；混合状态以 ADR 原文为准。
 > `current` 仅表示源状态以 accepted 开头且未标 superseded/withdrawn；历史/draft/withdrawn 不作为当前依据。非决策记录（如 plan review/handoff/review）列在 unclassified，即使有状态行也不自动视为 ADR 决策。
 
+## ADR-0007 current set（人工索引）
+
+> ADR-0007 共 21 个文件；**当前有效集只有以下 4 个**。其余 17 个是已并入/已撤回/DRAFT/历史影响分析，不作为当前依据。
+
+| File | 当前作用 |
+|---|---|
+| [`0007-payment-settlement-admission.md`](0007-payment-settlement-admission.md) | 主文件 Rev 2.3（已合并 Rev 1.0/Amendment 1/旧 addenda） |
+| [`0007-amd1-addendum-ac50-nowaybill.md`](0007-amd1-addendum-ac50-nowaybill.md) | AC-50 `REVIEW_REQUIRED` 复核裁决（accepted 2026-11-26） |
+| [`0007-amd1-addendum-ops-manual.md`](0007-amd1-addendum-ops-manual.md) | NOWB 人工处置 / AC-62 释放两步模型（accepted 2026-11-29） |
+| [`0007-amd1-addendum-r0.4-c04-release.md`](0007-amd1-addendum-r0.4-c04-release.md) | R0.4 C-04 Release / Schema Ruling（accepted 2026-11-26） |
+
+> 这 4 个是决策记录，不是当前实现手册；当前行为/AC/INV 以 active SPEC-0002/0015/0016 与当前代码/测试为准。其余 `0007*` 文件的历史正文保留在 git 与下方索引分组中。
+
 ## Current（源状态以 accepted 开头，未标 superseded/withdrawn）
 
 | File | Title | Status (source) |

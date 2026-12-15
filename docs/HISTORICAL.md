@@ -6,6 +6,8 @@
 
 **2026-12-15 `GOV-HYGIENE-02`**：删除 17 个历史/过程文件：`docs/ai-eval.md`、`docs/demo-data.md`、`docs/convert/{README.md,proposal_20261130_gov.md}`、`docs/collab/qc-reports/{README.md,QC-PAY-OPS-REPLAY-01-DESIGN.md,REV-PAY-SETTLE-01-T5-P3B.md,REV-PAY-SETTLE-01-T5-AC60.md,REV-PAY-SETTLE-01-T3.2.md,REV-PAY-SETTLE-01-R0.2-R2.md}`、`docs/spec-backfill/{SPEC-BACKFILL-01,AI-BACKFILL-01}`（6 文件）、根 `Spec.md`。历史正文在 `git show 565c8ec:<path>`。`docs/review-tracking.md` 保留路径但正文替换为 RETIRED stub（历史正文 `git show 565c8ec:docs/review-tracking.md`）；保留 `docs/ai-roadmap.md`/`docs/ai-hardening-review.md`（仍被 `docs/open-work.md` 链接）。
 
+**2026-12-15 `GOV-HYGIENE-03`**：删除 `docs/architect/README.md` 与 `docs/po/{backlog.md,drafts/*.md}`（6 文件，历史角色材料）；历史正文在 `git show 565c8ec:<path>`。`docs/collab/`、`docs/ext-review*.md` 仍被 Active Spec/ADR/基线引用，保留。
+
 保留的 process/active 例外：
 
 - `docs/implementation/`：6 个 active/in-flight（`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02`、`PAY-T5-01`、`OPS-TOOL-S5`、`REFUND-IMPLEMENT-01`）+ 6 个被 Spec/ADR 引用的文件（45 + 6 = 51 文件）。
@@ -13,11 +15,11 @@
 - `docs/collab/`：`CONVENTIONS.md`、`ac-baseline.txt`、`ac-coverage.tsv`、`qc-reports/`（被引用）；threads 已删。
 - `docs/review-tracking.md`（仅 RETIRED stub；历史正文在 `git show 565c8ec:docs/review-tracking.md`）与 `docs/handoff.md`（retired stub）保留；`docs/review-tracking-archive.md` 已删。
 - `specs/0003-business-error-codes/evidence/errcode-01/review.md`（被 SPEC-0003 引用）；其余 specs evidence 已删。
-- `docs/architect/**`、`docs/po/**`（历史角色材料；本轮未动）。
+- `docs/architect/**`、`docs/po/**`：历史角色材料；2026-12-15 GOV-HYGIENE-03 已删除（6 文件）。
 - 被 ADR/active evidence 引用的 4 个历史文件保留：`docs/c-warehouse-review.md`、`docs/ext-review-1123-triage.md`、`docs/lead/GOV-AB-BALANCE-01/{C5-LINT-PLAN,HUMAN-DECISION}.md`。
 
 访问历史内容：`git show 6839f2b:<path>`（删除前 HEAD；更早的在父提交）。
 新工作不要写入历史目录；change-level plan/tasks 按 AGENTS §7 放 `docs/implementation/<change_id>/`（仅执行记录，按 AGENTS §6 提交）；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI。
 契约（Spec/ADR/AC/接口/schema/migration/runbook/代码/测试）不在本清单。
 
-当前剩余 process 文件：implementation 80、lead 50、collab 12、archive 2、specs evidence 1、docs 根 27 个 md（含 review-tracking stub）。
+当前剩余 process 文件：implementation 80、lead 50、collab 12、archive 2、specs evidence 1、docs 根 27 个 md（含 review-tracking stub）；`docs/architect`/`docs/po` 0。

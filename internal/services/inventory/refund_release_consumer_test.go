@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	"gin-kratos-gorm/internal/platform/consumer"
 	"gin-kratos-gorm/internal/platform/events"
 )
 
@@ -95,6 +97,16 @@ func groupReleasePayload(t *testing.T, orderNo, releaseID, refundID, groupNo str
 		t.Fatal(err)
 	}
 	return raw
+}
+
+func requirePermanentRefundReleaseError(t *testing.T, err error) {
+	t.Helper()
+	if err == nil {
+		t.Fatal("expected a permanent refund release error, got nil")
+	}
+	if reflect.TypeOf(err) != reflect.TypeOf(consumer.Permanent(errors.New("sentinel"))) {
+		t.Fatalf("error type %T is not consumer.permanentError: %v", err, err)
+	}
 }
 
 func TestRefundReleaseHandlerDispatchesHeldAndConfirmed(t *testing.T) {
@@ -339,9 +351,8 @@ func TestRefundReleaseHandlerGroupScopeRejectsMissingAndQuantityMismatch(t *test
 		fake := newFakeRefundRelease()
 		data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
 			events.RefundReleaseItem{SkuID: 1, Quantity: 2, WarehouseID: 1})
-		if err := handleRefundRelease(context.Background(), fake, data); err == nil {
-			t.Fatal("missing group reservation was accepted")
-		}
+		err := handleRefundRelease(context.Background(), fake, data)
+		requirePermanentRefundReleaseError(t, err)
 		if len(fake.releaseCalls) != 0 || len(fake.cancelCalls) != 0 {
 			t.Fatal("missing group reservation reached the executor")
 		}
@@ -352,9 +363,8 @@ func TestRefundReleaseHandlerGroupScopeRejectsMissingAndQuantityMismatch(t *test
 		fake.quantities[[2]int64{1, 1}] = 9
 		data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
 			events.RefundReleaseItem{SkuID: 1, Quantity: 2, WarehouseID: 1})
-		if err := handleRefundRelease(context.Background(), fake, data); err == nil {
-			t.Fatal("group quantity mismatch was accepted")
-		}
+		err := handleRefundRelease(context.Background(), fake, data)
+		requirePermanentRefundReleaseError(t, err)
 		if len(fake.releaseCalls) != 0 || len(fake.cancelCalls) != 0 {
 			t.Fatal("group quantity mismatch reached the executor")
 		}
@@ -364,13 +374,49 @@ func TestRefundReleaseHandlerGroupScopeRejectsMissingAndQuantityMismatch(t *test
 		data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
 			events.RefundReleaseItem{SkuID: 1, Quantity: 1, WarehouseID: 1},
 			events.RefundReleaseItem{SkuID: 2, Quantity: 1, WarehouseID: 2})
-		if err := handleRefundRelease(context.Background(), fake, data); err == nil {
-			t.Fatal("multi-warehouse group event was accepted")
-		}
+		err := handleRefundRelease(context.Background(), fake, data)
+		requirePermanentRefundReleaseError(t, err)
 		if len(fake.releaseCalls) != 0 || len(fake.cancelCalls) != 0 {
 			t.Fatal("multi-warehouse group event reached the executor")
 		}
 	})
+}
+
+// B1: a legal-shape multi-item group event with a bad later item must reject
+// the whole event before the earlier item can produce any side effect.
+func TestRefundReleaseHandlerGroupScopeValidatesAllItemsBeforeAnyMutation(t *testing.T) {
+	baseItems := []events.RefundReleaseItem{
+		{SkuID: 1, Quantity: 2, WarehouseID: 1},
+		{SkuID: 2, Quantity: 3, WarehouseID: 1},
+	}
+	cases := []struct {
+		name   string
+		mutate func(*fakeRefundRelease)
+	}{
+		{"later reservation missing", func(f *fakeRefundRelease) {}},
+		{"later quantity mismatch", func(f *fakeRefundRelease) {
+			f.statuses[[2]int64{2, 1}] = statusHeld
+			f.quantities[[2]int64{2, 1}] = 9
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := newFakeRefundRelease()
+			fake.statuses[[2]int64{1, 1}] = statusHeld
+			fake.quantities[[2]int64{1, 1}] = 2
+			tc.mutate(fake)
+			data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1", baseItems...)
+			err := handleRefundRelease(context.Background(), fake, data)
+			requirePermanentRefundReleaseError(t, err)
+			if len(fake.releaseCalls) != 0 || len(fake.cancelCalls) != 0 {
+				t.Fatalf("invalid multi-item group event called executor: release=%d cancel=%d",
+					len(fake.releaseCalls), len(fake.cancelCalls))
+			}
+			if fake.statuses[[2]int64{1, 1}] != statusHeld {
+				t.Fatal("earlier item was mutated although the event was rejected")
+			}
+		})
+	}
 }
 
 func TestRefundReleaseHandlerGroupScopeReleasedIsNoOp(t *testing.T) {

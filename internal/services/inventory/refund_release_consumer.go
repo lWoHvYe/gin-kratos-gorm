@@ -137,40 +137,35 @@ func handleRefundRelease(ctx context.Context, svc refundReleaseExecutor, data []
 			}
 		}
 	}
+	if groupScope {
+		// Validate every item read-only before any executor call. A later
+		// item's missing reservation / quantity mismatch must not leave an
+		// earlier item released when the event is rejected as permanent.
+		return handleGroupRefundRelease(ctx, svc, event)
+	}
 	for _, item := range event.Items {
 		status, quantity, err := svc.refundReleaseReservation(ctx, event.OrderNo, item.SkuID, item.WarehouseID)
 		if err != nil {
 			return err
-		}
-		if groupScope && status == "" {
-			return consumer.Permanent(fmt.Errorf(
-				"refund release %s: group scope reservation missing for order %s sku %d warehouse %d",
-				event.ReleaseID, event.OrderNo, item.SkuID, item.WarehouseID))
-		}
-		if groupScope && status != "" && quantity != item.Quantity {
-			return consumer.Permanent(fmt.Errorf(
-				"refund release %s: group scope quantity mismatch for order %s sku %d warehouse %d: reservation %d, event %d",
-				event.ReleaseID, event.OrderNo, item.SkuID, item.WarehouseID, quantity, item.Quantity))
 		}
 		switch status {
 		case "":
 			// No reservation row: there is nothing to release. The admission
 			// and the reservation are created before this event can exist. For
 			// the legacy order scope this is an idempotent no-op (the old
-			// missing-reservation metric gap remains deferred). Group scope
-			// handled the missing row above as permanent.
+			// missing-reservation metric gap remains deferred).
 			continue
 		case statusReleased:
 			continue
 		case statusHeld:
-			// Legacy order scope keeps full-release semantics: the event quantity
-			// is audit input only. Group scope already required exact equality.
+			// Legacy order scope keeps full-release semantics: the event
+			// quantity is audit input only.
 			_, err = svc.Release(ctx, &pb.ReserveRequest{
 				OrderNo: event.OrderNo, SkuId: item.SkuID, WarehouseId: item.WarehouseID,
 			})
 		case statusConfirmed:
 			// TccCancelConfirm requires a positive quantity; use the
-			// authoritative reservation quantity (which group scope matches).
+			// authoritative reservation quantity.
 			if quantity <= 0 {
 				return consumer.Permanent(fmt.Errorf(
 					"refund release %s: confirmed reservation %s sku %d warehouse %d has no quantity",
@@ -186,6 +181,65 @@ func handleRefundRelease(ctx context.Context, svc refundReleaseExecutor, data []
 			return consumer.Permanent(fmt.Errorf(
 				"refund release %s: reservation %s sku %d warehouse %d has unknown status %q",
 				event.ReleaseID, event.OrderNo, item.SkuID, item.WarehouseID, status))
+		}
+		if err != nil {
+			return classifyRefundReleaseError(err)
+		}
+	}
+	return nil
+}
+
+type groupReleasePlanItem struct {
+	item     events.RefundReleaseItem
+	status   string
+	quantity int64
+}
+
+// handleGroupRefundRelease first reads and validates every reservation, then
+// performs Release/TccCancelConfirm for the valid plan. This keeps invalid
+// group-scope inputs side-effect free even when a later item is bad.
+func handleGroupRefundRelease(ctx context.Context, svc refundReleaseExecutor, event events.RefundReleaseRequested) error {
+	plans := make([]groupReleasePlanItem, 0, len(event.Items))
+	for _, item := range event.Items {
+		status, quantity, err := svc.refundReleaseReservation(ctx, event.OrderNo, item.SkuID, item.WarehouseID)
+		if err != nil {
+			return err
+		}
+		if status == "" {
+			return consumer.Permanent(fmt.Errorf(
+				"refund release %s: group scope reservation missing for order %s sku %d warehouse %d",
+				event.ReleaseID, event.OrderNo, item.SkuID, item.WarehouseID))
+		}
+		if quantity != item.Quantity {
+			return consumer.Permanent(fmt.Errorf(
+				"refund release %s: group scope quantity mismatch for order %s sku %d warehouse %d: reservation %d, event %d",
+				event.ReleaseID, event.OrderNo, item.SkuID, item.WarehouseID, quantity, item.Quantity))
+		}
+		switch status {
+		case statusReleased, statusHeld, statusConfirmed:
+			plans = append(plans, groupReleasePlanItem{item: item, status: status, quantity: quantity})
+		default:
+			return consumer.Permanent(fmt.Errorf(
+				"refund release %s: reservation %s sku %d warehouse %d has unknown status %q",
+				event.ReleaseID, event.OrderNo, item.SkuID, item.WarehouseID, status))
+		}
+	}
+	for _, plan := range plans {
+		if plan.status == statusReleased {
+			continue
+		}
+		var err error
+		if plan.status == statusHeld {
+			_, err = svc.Release(ctx, &pb.ReserveRequest{
+				OrderNo: event.OrderNo, SkuId: plan.item.SkuID, WarehouseId: plan.item.WarehouseID,
+			})
+		} else {
+			_, err = svc.TccCancelConfirm(ctx, &pb.TccPaymentRequest{
+				OrderNo: event.OrderNo,
+				Items: []*pb.OrderItem{{
+					SkuId: plan.item.SkuID, Quantity: int32(plan.quantity), WarehouseId: plan.item.WarehouseID,
+				}},
+			})
 		}
 		if err != nil {
 			return classifyRefundReleaseError(err)

@@ -719,3 +719,110 @@ func TestMultiGroupRefundReplayAfterOutboxCleanupDoesNotAppend(t *testing.T) {
 		t.Fatalf("terminal replay appended %d release event(s) after outbox cleanup", got)
 	}
 }
+
+func TestMultiGroupReleaseFailsClosedOnInvalidGroupShape(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(*testing.T, *sql.DB, string)
+	}{
+		{
+			name: "missing group row",
+			setup: func(t *testing.T, db *sql.DB, orderNo string) {
+				seedReleaseGroup(t, db, orderNo, "G2", 2, "ALLOCATED", refundStateNone, 2)
+			},
+		},
+		{
+			name: "group warehouse mismatches item",
+			setup: func(t *testing.T, db *sql.DB, orderNo string) {
+				seedReleaseGroup(t, db, orderNo, "G1", 1, "ALLOCATED", refundStateNone, 2)
+				seedReleaseGroup(t, db, orderNo, "G2", 2, "ALLOCATED", refundStateNone, 2)
+			},
+		},
+		{
+			name: "group warehouse missing",
+			setup: func(t *testing.T, db *sql.DB, orderNo string) {
+				seedReleaseGroup(t, db, orderNo, "G1", 1, "ALLOCATED", refundStateNone, 0)
+				seedReleaseGroup(t, db, orderNo, "G2", 2, "ALLOCATED", refundStateNone, 2)
+			},
+		},
+		{
+			name: "group has no items",
+			setup: func(t *testing.T, db *sql.DB, orderNo string) {
+				seedReleaseGroup(t, db, orderNo, "G1", 1, "ALLOCATED", refundStateNone, 1)
+				seedReleaseGroup(t, db, orderNo, "G2", 2, "ALLOCATED", refundStateNone, 2)
+				if _, err := db.Exec(`DELETE FROM order_items WHERE order_no = ? AND fulfillment_group_no = 'G1'`, orderNo); err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			db := orderTestDB(t)
+			svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+			svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "CANCELLED"})
+			ctx := context.Background()
+			orderNo := "ORD-MULTI-BAD"
+			refundID := "R-MULTI-BAD"
+			seedReleaseOrder(t, db, orderNo, 10000, 10000, "PAY-BAD", []releaseTestItem{
+				{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 6000, groupNo: "G1"},
+				{lineNo: 2, skuID: 2, quantity: 1, warehouseID: 2, paidCent: 4000, groupNo: "G2"},
+			}, "")
+			tc.setup(t, db, orderNo)
+			if _, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
+				RefundId: refundID, OrderNo: orderNo, GroupNo: "G1", AmountCent: 6000, Source: "aftersale",
+			}); err == nil {
+				t.Fatal("admission succeeded on invalid group shape")
+			}
+			if got := releaseAdmissionCount(t, db, refundID); got != 0 {
+				t.Fatalf("invalid group shape leaked %d admission row(s)", got)
+			}
+			if got := len(loadRefundReleaseEvents(t, db, orderNo)); got != 0 {
+				t.Fatalf("invalid group shape wrote %d release event(s)", got)
+			}
+		})
+	}
+}
+
+func TestMultiGroupPostDoesNotWriteReleaseOutbox(t *testing.T) {
+	db := orderTestDB(t)
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "ALREADY_SHIPPED"})
+	ctx := context.Background()
+	seedReleaseOrder(t, db, "ORD-MULTI-POST", 10000, 10000, "PAY-MULTI-POST", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 6000, groupNo: "G1"},
+		{lineNo: 2, skuID: 2, quantity: 1, warehouseID: 2, paidCent: 4000, groupNo: "G2"},
+	}, permitConsumed)
+	reply, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
+		RefundId: "R-MULTI-POST", OrderNo: "ORD-MULTI-POST", GroupNo: "G1", AmountCent: 6000, Source: "aftersale",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.GetResult() != refundResultPost {
+		t.Fatalf("result=%q, want POST", reply.GetResult())
+	}
+	if got := len(loadRefundReleaseEvents(t, db, "ORD-MULTI-POST")); got != 0 {
+		t.Fatalf("multi-group POST wrote %d release event(s)", got)
+	}
+}
+
+func TestMultiGroupReviewRequiredDoesNotWriteReleaseOutbox(t *testing.T) {
+	db := orderTestDB(t)
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: probeStatusNoWaybill})
+	ctx := context.Background()
+	seedReleaseOrder(t, db, "ORD-MULTI-REVIEW", 10000, 10000, "PAY-MULTI-REVIEW", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 6000, groupNo: "G1"},
+		{lineNo: 2, skuID: 2, quantity: 1, warehouseID: 2, paidCent: 4000, groupNo: "G2"},
+	}, permitConsumed)
+	_, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
+		RefundId: "R-MULTI-REVIEW", OrderNo: "ORD-MULTI-REVIEW", GroupNo: "G1", AmountCent: 6000, Source: "aftersale",
+	})
+	if err == nil || !strings.Contains(err.Error(), "REFUND_ADMISSION_CONFLICT") {
+		t.Fatalf("review admission error=%v, want REFUND_ADMISSION_CONFLICT", err)
+	}
+	if got := len(loadRefundReleaseEvents(t, db, "ORD-MULTI-REVIEW")); got != 0 {
+		t.Fatalf("multi-group REVIEW wrote %d release event(s)", got)
+	}
+}

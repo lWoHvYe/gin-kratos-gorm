@@ -172,6 +172,56 @@ func TestRefundReleaseConsumerConcurrentWorkers(t *testing.T) {
 	}
 }
 
+// Two group-scoped events for distinct groups must both release exactly once
+// even when consumed concurrently; neither may touch the sibling warehouse.
+func TestRefundReleaseConsumerGroupScopeConcurrentGroups(t *testing.T) {
+	db := seckillTestDB(t)
+	seedReleaseStock(t, db, 1, 1, 10, 2)
+	seedReleaseStock(t, db, 2, 2, 20, 1)
+	seedReleaseReservation(t, db, "ORD-GCONC", 1, 1, 2, statusHeld)
+	seedReleaseReservation(t, db, "ORD-GCONC", 2, 2, 1, statusHeld)
+	svc := &Service{db: db}
+	g1 := groupReleasePayload(t, "ORD-GCONC", "rr:R-GCONC-G1", "R-GCONC-G1", "G1",
+		events.RefundReleaseItem{SkuID: 1, Quantity: 2, WarehouseID: 1})
+	g2 := groupReleasePayload(t, "ORD-GCONC", "rr:R-GCONC-G2", "R-GCONC-G2", "G2",
+		events.RefundReleaseItem{SkuID: 2, Quantity: 1, WarehouseID: 2})
+	var wg sync.WaitGroup
+	errs := make([]error, 8)
+	for i := range errs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			data := g1
+			if i%2 == 1 {
+				data = g2
+			}
+			errs[i] = handleRefundRelease(context.Background(), svc, data)
+		}(i)
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("worker %d: %v", i, err)
+		}
+	}
+	if got := releaseReservationStatus(t, db, "ORD-GCONC", 1, 1); got != statusReleased {
+		t.Fatalf("G1 reservation=%s, want RELEASED", got)
+	}
+	if got := releaseReservationStatus(t, db, "ORD-GCONC", 2, 2); got != statusReleased {
+		t.Fatalf("G2 reservation=%s, want RELEASED", got)
+	}
+	for _, tc := range []struct{ sku, wh int64 }{{1, 1}, {2, 2}} {
+		if got := releaseLedgerCount(t, db, "ORD-GCONC", tc.sku, tc.wh, entryRelease); got != 1 {
+			t.Fatalf("RELEASE ledger rows for sku %d wh %d=%d, want 1", tc.sku, tc.wh, got)
+		}
+	}
+	for _, tc := range []struct{ sku, wh int64 }{{1, 1}, {2, 2}} {
+		if _, reserved := releaseStockCounters(t, db, tc.sku, tc.wh); reserved != 0 {
+			t.Fatalf("reserved for sku %d wh %d=%d, want 0", tc.sku, tc.wh, reserved)
+		}
+	}
+}
+
 // A later item failing must not ACK the event; the first release is durable,
 // the retry skips it and the second item is not released twice.
 func TestRefundReleasePartialFailureDoesNotAck(t *testing.T) {

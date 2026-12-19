@@ -69,6 +69,10 @@ class GovernanceCheckTest(unittest.TestCase):
         finally:
             gc.BASELINE, gc.FAILS, gc.WARNS = old_base, old_fails, old_warns
 
+    def test_checklists_are_committable_not_forbidden(self):
+        self.assertIsNone(gc.FORBIDDEN.search("specs/x/checklists/requirements.md"))
+        self.assertIsNotNone(gc.FORBIDDEN.search("specs/x/evidence/notes.md"))
+
     def test_context_budget_alert(self):
         old_root, old_ctx = gc.ROOT, gc.CONTEXT_BUDGET
         old_fails, old_warns = gc.FAILS, gc.WARNS

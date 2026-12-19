@@ -19,8 +19,8 @@
     },
     "gov-speckit": {
       "name": "Gov Spec Kit R3 Flow",
-      "version": "0.1.0",
-      "description": "R3 author flow with independent contract/code B prompt nodes and separate human gates.",
+      "version": "0.2.0",
+      "description": "R3 flow from an existing specs/<id>/ Spec: independent contract/code B prompts, verdict checks, human gates.",
       "source": "project-local",
       "installed_at": "2026-12-19T11:37:39.186811+00:00",
       "updated_at": "2026-12-19T11:37:39.187697+00:00"

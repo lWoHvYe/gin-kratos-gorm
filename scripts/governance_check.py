@@ -7,7 +7,8 @@
   拆分多引用；优先仓库根路径，裸文件名只接受唯一 basename；歧义只告警。
 - 硬限：70/75/65（AGENTS 70 是更严格的本仓限；60 未实现）；角色引用监控 A≤130、R3 作者≤200、R3 B≤250，超限仅告警。
 - 禁用路径：用 --base 或 BASE_SHA，diff-filter=AMR（允许删除/重命名）；检查 evidence/
-  qc-reports/review/checklists/threads/MEMORY/ACTIVE.md；git 失败不再静默通过。
+  qc-reports/review/threads/MEMORY/ACTIVE.md；checklists 是 Spec Kit 主体可提交；
+  git 失败不再静默通过。
 - 默认跳过 docs/implementation|collab|lead、*/evidence/、*/qc-reports/、archive、tmp。
 """
 import argparse
@@ -34,7 +35,7 @@ EXCLUDE = re.compile(
     r"/evidence/|/qc-reports/|\.tmp/|review-tracking[^/]*\.md$)"
 )
 FORBIDDEN = re.compile(
-    r"(^|/)(evidence|qc-reports|review|checklists|threads|MEMORY)/|"
+    r"(^|/)(evidence|qc-reports|review|threads|MEMORY)/|"
     r"(^|/)ACTIVE\.md$"
 )
 HARD_BUDGET = {

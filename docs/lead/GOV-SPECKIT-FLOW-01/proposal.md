@@ -116,27 +116,26 @@ Workflow 中必须区分三类节点：
 - 历史 evidence/review 不属于可提交的 Spec Kit 契约组件：按“历史归档或删除”处理；迁移不能把当前“不提交 evidence/review”边界重新打开。
 - 迁移需要更新跨文档引用（Spec/ADR/README/guides）；不得通过复制保留双份来源（一份搬走、一份留旧）。
 
-## 4. 建议的目标 workflow（实施时再按升级版 schema 落 YAML）
+## 4. gov-speckit R3 workflow（已实现 v0.2.0）
 
-入口输入（由人类/流程前置确认）：`change_id`、`risk`（R2/R3）、`high_risk`、`contract_b_required`、`spec_dir`、`base`、`head`。R3 高风险/普通 R3 的差异由条件步骤表达；R2 只走其必要节点。
+入口输入：`spec_dir`（**必填**，已存在的 `specs/<id>` 相对路径；workflow 不调用 `/speckit-specify`，作者必须先准备好 Spec+ADR）、`change_id`、`high_risk`、`contract_b_required`、`base`、`head`。本 workflow 只用于 R3；不再有任意 `risk`/integration 输入。新 feature 的 `specify` 和已有 Spec 的 delta 更新都是**作者前置步骤**：前者用 `SPECIFY_FEATURE_DIRECTORY` 显式指定新目录，后者人工更新 Spec/ADR 并留 diff，**不得用 specify 覆盖旧 Spec**。
+
+`plan`/`tasks`/`implement` 由 shell step 显式设置 `SPECIFY_FEATURE_DIRECTORY="$SPEC_DIR" SPECIFY_FEATURE_NO_PERSIST=1 dsh --profile headless '/speckit-...'`；B prompt 也直接收到 `spec_dir`，不读取 `.specify/feature.json`。入口先 `validate-spec-dir` 校验 `specs/<id>/spec.md` 存在。
 
 | 顺序 | 节点 | 条件 | 类型 | 输出/要求 |
 |---|---|---|---|---|
-| 0 | 风险层/契约变更标记确认 | 全部 | human input | 不在作者自评里悄悄降级 |
-| 1 | specify/更新 Spec+ADR | R3；新 feature 用 `speckit-specify`，已批准 Spec 的变更由作者人工更新/更新 delta，**不得用 specify 覆盖旧 Spec** | author | `specs/<id>/spec.md`、ADR/无 ADR 理由 |
-| 2 | Clarify | 仅 R3 高风险 | author command + human gate | `clarify_decisions` 写入 Spec/ADR；open 不进契约 B |
-| 3 | 人类确认 Clarify | 仅 R3 高风险 | human gate | 独立于 B 与 Spec 批准 |
-| 4 | `contract-b` | `contract_b_required=yes` | reviewer prompt（新上下文） | `.tmp/review/<change_id>/B-contract.md`；verdict 可解析 |
-| 5 | 人类批准 Spec+ADR | R3 | human gate | 非作者人类；不是 B 的替代 |
-| 6 | plan → tasks | R3；R2 可只一页 plan | author command | 标准 `specs/<id>/plan.md`、`tasks.md`；R3 高风险有 tasks/AC→check |
-| 7 | 红 seam 测试 → implement | R3/R2 相应范围 | author | 行为先红后绿；不越 allowed_paths |
-| 8 | A-Preflight | 仅 R3 高风险 | author/check | preflight 输出到 `.tmp/review/<change_id>/A-VERIFY.md`；不写 PASS/AC |
-| 9 | `code-b` | R2/R3 | reviewer prompt（新上下文） | `.tmp/review/<change_id>/B-code.md`；verdict；审查者写 AC 状态 |
-| 10 | 人类合入/Release | 全部 | human gate | Release record 写 Spec/ADR；B 与人类分别留痕 |
+| 0 | validate-spec-dir | 全部 | shell | 必须是相对 `specs/<id>` 且 `spec.md` 存在；不依赖旧 feature.json |
+| 1 | author-clarify → human-clarify-confirm → clarify-check | `high_risk=true` | author prompt + human gate + shell | author 生成 `.tmp/review/<change_id>/CLARIFY.md` 与 Clarifications；human 回答/确认；脚本拒绝任何 open/缺 approved_by |
+| 2 | contract-b-taskbook-check → contract-b → contract-b-verdict | `contract_b_required=true` | shell + reviewer prompt（新上下文）+ shell | taskbook 是 `.tmp/review/<change_id>/B-CONTRACT-TASK.md`；报告 `B-contract.md`；verdict 由 helper 判 |
+| 3 | human-approve-spec | 全部 | human gate | 若 contract_b_required=true 必须在契约 B 之后；非作者人类 |
+| 4 | plan → tasks → implement | 全部 | shell（dsh headless，显式 spec_dir） | 标准 `specs/<id>/plan.md`、`tasks.md`；不依赖 feature.json |
+| 5 | a-preflight | `high_risk=true` | author prompt | 写 `.tmp/review/<change_id>/A-VERIFY.md`；不写 PASS/AC |
+| 6 | code-b-taskbook-check → code-b → code-b-verdict | 全部 | shell + reviewer prompt（新上下文）+ shell | taskbook 是 `.tmp/review/<change_id>/B-CODE-TASK.md`；报告 `B-code.md`；verdict 可判 |
+| 7 | human-release | 全部 | human gate | Release record 写 Spec/ADR；B 与人类分别留痕 |
 
 ### 4.1 B step 的输入、输出与独立性
 
-- 输入只用任务书/原始材料：`change_id/risk/stage/base/head/Spec/ADR/AC/INV/clarify_decisions`、diff、checks/退出码、uncovered、human_decisions。**不得传作者聊天记录、推理链、自评**（见 review-task §0）。
+- 输入只用任务书/原始材料：`change_id/risk/stage/base/head/Spec/ADR/AC/INV/clarify_decisions`、diff、checks/退出码、uncovered、human_decisions。B prompt 明确指向 `.tmp/review/<change_id>/B-CONTRACT-TASK.md` / `B-CODE-TASK.md`；taskbook 缺失/缺 review-task §0 字段 → B 必须 FAIL（B_INPUT_MISSING），不得猜测。**不得传作者聊天记录、推理链、自评**（见 review-task §0）。
 - 输出遵循 review-task §6：`PASS|SCOPED-PASS|FAIL`、轮次、review_scope、outcome、blocker、未覆盖、`reviewer_model/human_spot_check`。
 - 契约 B 在人类批准 Spec+ADR 之前；代码 B 在实现之后、A-Preflight（仅高风险）之后；两者不合并。
 - `prompt` step 正常退出只代表“B 已运行”，**不等于 PASS**：后接 shell/if 校验 verdict；FAIL 停止；2-FAIL 由人类裁决；不得无限重试。

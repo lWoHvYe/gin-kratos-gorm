@@ -9,4 +9,6 @@
 - `speckit-implement` 只在 plan 允许的路径和 outcome 内执行；不创建/扩展 ignore、不整理目录、不做无关重构；结束停在作者交接，不自标 PASS/AC/Release。
 - Clarify 可使用上游 `## Clarifications`；决定写 `clarify_decisions`（question/decision/owner/status/approved_by/date），author 清、human 确认；open 不进契约 B；正式 Clarify 只对 R3 高风险，非正式追问不限。
 - 每次用 `SPECIFY_FEATURE_DIRECTORY` 指定目标；不得沿用旧 `feature.json` 把 plan 写进旧 Spec。
+- `gov-speckit` 起点是已存在的 `specs/<id>/spec.md`，入口 `spec_dir` 必填；它不调用 specify、不读 feature.json。新 feature 由作者先用 `/speckit-specify` 在显式目录创建；已批准 Spec 只人工更新 delta。plan/tasks/implement 用同一个 `spec_dir`。
+- 走 `gov-speckit` 时，契约/代码 B 前分别准备 `.tmp/review/<change_id>/B-CONTRACT-TASK.md` 与 `B-CODE-TASK.md`（review-task §0）；缺 taskbook 或缺必需输入时 B 应 FAIL（B_INPUT_MISSING），不得猜测。R3 高风险 author-clarify 写 `CLARIFY.md`/Spec Clarifications，人类确认后 `check_clarify_closed.py` 必须无 open。
 - `analyze` 只作 lint；`converge` 可选且不得自动扩范围；B 为独立上下文（同模型可），不改代码/正文、不给补丁，记 `reviewer_model/human_spot_check`。

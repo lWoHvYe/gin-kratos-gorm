@@ -17,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-VERDICT_RE = re.compile(r"^\s*B_VERDICT:\s*(PASS|SCOPED-PASS|FAIL)\s*$", re.MULTILINE)
+VERDICT_RE = re.compile(r"^B_VERDICT:\s*(PASS|SCOPED-PASS|FAIL)\s*$")
 ALLOWED = {"PASS", "SCOPED-PASS"}
 
 
@@ -27,10 +27,25 @@ def read_verdict(path: Path) -> tuple[str | None, str]:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
         return None, f"B report not readable: {path}: {exc}"
-    matches = VERDICT_RE.findall(text)
-    if not matches:
+    lines = text.splitlines()
+    in_fence = False
+    verdicts: list[tuple[int, str]] = []
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        match = VERDICT_RE.match(stripped)
+        if match:
+            verdicts.append((i, match.group(1)))
+    if not verdicts:
         return None, f"B report has no final B_VERDICT line: {path}"
-    return matches[-1], ""
+    verdict_line, verdict = verdicts[-1]
+    if any(line.strip() for line in lines[verdict_line + 1:]):
+        return None, f"B_VERDICT must be the last non-empty unfenced line: {path}"
+    return verdict, ""
 
 
 def main(argv: list[str]) -> int:

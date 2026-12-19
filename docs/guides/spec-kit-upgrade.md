@@ -1,7 +1,7 @@
 # Spec Kit / DSH 集成升级与模板维护
 
 > 按需读，非规范。适用于升级 `specify` CLI、DSH 集成、bundle，或重新生成模板时。
-> 当前基线：`specify 1.5.1`；DSH integration `1.5.1`；preset `gin-kratos-spec 0.4.0`；bugfix bundle `1.0.3`。
+> 当前基线：`specify 1.5.1`；DSH integration `1.5.1`；preset `gin-kratos-spec 0.4.0`；bugfix bundle `1.0.3`（workflow `1.0.1` / extension `1.0.2`）。
 
 ## 1. 先理解三层，不要混
 

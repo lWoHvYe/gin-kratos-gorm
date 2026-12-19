@@ -40,7 +40,7 @@
 - `governance_check.py --base 761b284` → PASS（22 WARN）；`test_governance_check.py` → 12 tests OK。
 - `specify integration status` → OK，modified 0；4 个模板 resolve 成功；`specify workflow info gov-speckit` → v0.2.1，12 top-level steps；`WorkflowEngine.load_workflow('gov-speckit')` 的 `default_integration == "dsh"`、`validate_workflow()==[]`；PromptStep mock dispatch 得 COMPLETED。
 - 未覆盖：`gov-speckit` 没有真实 headless 运行（所以不知道 prompt 实际输出/是否运行中能停）；R2 独立 workflow 未做；`human_spot_check` 未做。
-- 宪法 v7.2.0 §13 仍含 “change-level plan/tasks（仅执行记录）” 字样；本 ADR 不改宪法，新工作不双写，遗留文本另待人类确认。
+- 宪法 v7.2.0 §13 原含 “change-level plan/tasks（仅执行记录）” 字样；2026-12-19 人类指示后已同步为 v7.3.0（见 Addendum），新工作不双写。
 
 ## 后果
 
@@ -60,12 +60,17 @@
 | release_id | `GOV-SPECKIT-FLOW-01-R1` |
 | approved_by | human |
 | approved_at | 2026-12-19 |
-| scope | AGENTS v6.11.0、review-task v3.5.7、spec-short-path/spec-guide/r3-flow/handoff/spec-kit-upgrade、preset 0.4.0、`gov-speckit` v0.2.1、B verdict/clarify helpers、D6 首轮迁移；仅治理变更 |
+| scope | AGENTS v6.11.0、review-task v3.5.7、宪法 v7.3.0（Addendum 同步）、spec-short-path/spec-guide/r3-flow/handoff/spec-kit-upgrade、preset 0.4.0、`gov-speckit` v0.2.1、B verdict/clarify helpers、D6 首轮迁移；仅治理变更 |
 | AC | 无（治理变更，不涉及产品 AC）；独立 B PASS at `d0fae77`（R2 复审） |
-| known_limitation | `gov-speckit` 未经真实 headless 试跑（只有配置/源码/mock 校验）；`human_spot_check` 仍 `not_run`；R2 独立 workflow 未做；`scope-cut.md`、`docs/implementation/**/evidence` 迁移未完成；宪法 v7.2.0 §13 仍提 change-level plan/tasks（未修改，按历史迁移解释）；同模型 B 是已接受的风险选择 |
+| known_limitation | `gov-speckit` 未经真实 headless 试跑（只有配置/源码/mock 校验）；`human_spot_check` 仍 `not_run`；R2 独立 workflow 未做；`scope-cut.md`、`docs/implementation/**/evidence` 迁移未完成；同模型 B 是已接受的风险选择 |
 | rollback | 回退 GOV-SPECKIT-FLOW-01 的治理文档/preset/workflow/helper commits；ADR 不删，必要时用新 ADR supersede；D6 迁移按 commit 回退；不涉及数据/迁移/产品 Release |
 
 ## 人类批准
 
 - 2026-12-19 人类回复“批准”：批准 ADR-0041 / GOV-SPECKIT-FLOW-01；包括同模型独立 B 与仅 supersede ADR-0031 决策 4 的模型要求。
 - `human_spot_check` 未执行（`not_run`）；此批准不等于声称做过逐行人工抽查。
+
+## Addendum（2026-12-19）
+
+- 人类随后指示“宪法也同步修正一下，还有其他尾巴”。宪法同步为 **v7.3.0**：§13 提交边界把 Spec Kit 主体（spec/plan/tasks/research/data-model/contracts/quickstart/checklists）列为可提交，历史 change-level plan/tasks 只留迁移/归档；不再与 AGENTS v6.11.0 的唯一 `specs/<id>/` 布局冲突。
+- 本 Addendum 关闭上文“宪法未修改”的遗留；ADR-0041 其余决策不变。Release record scope 同步包含宪法 v7.3.0。

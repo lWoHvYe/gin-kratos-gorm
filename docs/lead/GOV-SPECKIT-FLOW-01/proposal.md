@@ -3,15 +3,15 @@
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-SPECKIT-FLOW-01` |
-| 状态 | human 2026-12-19 批准；ADR-0041 ACCEPTED；B PASS at `d0fae77`（R2）；Release `GOV-SPECKIT-FLOW-01-R1` |
+| 状态 | human 2026-12-19 批准；ADR-0041 ACCEPTED；B PASS at `d0fae77`（R2）；Release `GOV-SPECKIT-FLOW-01-R1`；后续宪法同步 v7.3.0（ADR-0041 Addendum） |
 | 级别 | 治理语义变更 |
 | 日期 | 2026-12-19 |
 | 基线 | `62e17ab`（含 `761b284` Spec Kit 1.5.1 升级/模板重置）；D6 迁移提交后重新 pin |
 | 人类方向 | 2026-12-19：结构可改 Spec Kit 格式；组件可生成、可提交；接受同模型 B；之后升级 Spec Kit 并重置模板 |
 | 范围 | Spec Kit 标准布局、可提交产物、workflow 中 B 节点、同模型独立性、历史/进行中产物迁移、配套规则/模板重置后的重放 |
-| 非范围 | 不新增或手改 `.dsh/skills/**`；不新增 skill/安装插件；不要求不同模型；不改宪法；不改产品 AC/Release；不改高风险业务不变量 |
+| 非范围 | 不新增或手改 `.dsh/skills/**`；不新增 skill/安装插件；不要求不同模型；不改产品 AC/Release；不改高风险业务不变量；初版不改宪法（2026-12-19 后续人类指示同步 v7.3.0，见 ADR-0041 Addendum） |
 
-> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；B 初审 `d915048` FAIL（B1–B6），修复后 R2 复审 `682b63f` FAIL（prompt default integration），`d8f8aa8` 修复；R2 复审 **`d0fae77` PASS**。human 2026-12-19 批准 ADR-0041 / GOV-SPECKIT-FLOW-01；Release record `GOV-SPECKIT-FLOW-01-R1` 已写入 ADR-0041。`human_spot_check` 仍 `not_run`。
+> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；B 初审 `d915048` FAIL（B1–B6），修复后 R2 复审 `682b63f` FAIL（prompt default integration），`d8f8aa8` 修复；R2 复审 **`d0fae77` PASS**。human 2026-12-19 批准 ADR-0041 / GOV-SPECKIT-FLOW-01；Release record `GOV-SPECKIT-FLOW-01-R1` 已写入 ADR-0041；随后人类要求同步宪法，宪法 v7.3.0 已修（ADR-0041 Addendum）。`human_spot_check` 仍 `not_run`。
 
 ## 0. 已经由人类确定的方向
 
@@ -168,7 +168,7 @@ Workflow 中必须区分三类节点：
 | 项目 preset / `templates/overrides` | 重置后重挂必要项目字段（Spec 元数据、AC 状态表、Clarify 表、plan 交付合同、tasks AC→check 等）；**不改上游 managed core** |
 | `docs/implementation/**`、`specs/*/DISCOVERY.md`、`scope-cut.md` 等 | 按 D6 做一次迁移：plan/tasks 归入所属 Spec（历史用归档位），research 类改名，sidecar 归档/并入；更新引用，不留双份 |
 
-不修改 `.dsh/skills/**`；不新增 skill；不修改宪法（如实施中发现需要，另案/重新核对）。
+不修改 `.dsh/skills/**`；不新增 skill；初版不修改宪法；2026-12-19 人类后续指示后宪法已同步 v7.3.0（ADR-0041 Addendum）。
 
 ## 6. 验证草案（实施后的 AC，待落入正式 Spec/ADR）
 
@@ -210,10 +210,10 @@ Workflow 中必须区分三类节点：
 - 新增 `.specify/workflows/gov-speckit/workflow.yml` v0.2.1（显式 `spec_dir`、prompt B 节点、author Clarify 步骤、human gates）；旧 `speckit` overlay 禁用；`scripts/check_b_verdict.py`、`scripts/check_clarify_closed.py`。
 - 已做：`specify workflow info gov-speckit` 可读、preset 解析通过、`governance-check` PASS（22 WARN）、governance_check tests 12 OK；`default_integration == "dsh"`、prompt dispatch mock COMPLETED（未启动真实 agent）。
 
-- D6 首轮迁移（`720f84f`）：`specs/0004–0010/DISCOVERY.md` → `research.md`；`docs/implementation/PAY-AC58-CHAIN-02/plan.md` → `specs/0002.../history/PAY-AC58-CHAIN-02/plan.md`；相关链接更新。`scope-cut.md` 暂不移动：改引用会触碰 `docs/implementation/*/evidence` 禁止路径（governance-check FAIL），需先做历史 evidence 归档或人类豁免。
+- D6 首轮迁移（`720f84f`）：`specs/0004–0010/DISCOVERY.md` → `research.md`；`docs/implementation/PAY-AC58-CHAIN-02/plan.md` → `specs/0002.../history/PAY-AC58-CHAIN-02/plan.md`；相关链接更新。后续已把 `scope-cut.md` 移入 `specs/0002.../history/scope-cut.md`（历史引用保留旧路径，待 evidence 归档时处理）。
 
 未做：
 
 - ADR-0041 已 ACCEPTED（human 2026-12-19）；Release record `GOV-SPECKIT-FLOW-01-R1` 已写入；B 已 PASS at `d0fae77`（R2；同模型独立实例）；`human_spot_check` 仍 not_run，未做人类抽查。
 - 未实际运行过 `gov-speckit`（会触发真实 headless 作者/审阅会话），需要人类先用一个小变更试跑。
-- D6 剩余：`specs/0002.../scope-cut.md`、`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。
+- D6 剩余：`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。

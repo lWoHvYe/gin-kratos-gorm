@@ -1,6 +1,6 @@
 # 审查任务书（review-task）v3.5.7
 
-> 2026-12-19 v3.5.7（PATCH：同模型独立 B accepted；布局/checklists 同步）。低于宪法 v7.2.0 与 AGENTS v6.11.0。
+> 2026-12-19 v3.5.7（PATCH：同模型独立 B accepted；布局/checklists 同步）。低于宪法 v7.3.0 与 AGENTS v6.11.0。
 ## 0. 任务书与输入
 
 - 任务书格式见 `AGENTS.md` §3。

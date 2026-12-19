@@ -19,7 +19,7 @@
 - 被 ADR/active evidence 引用的 4 个历史文件保留：`docs/c-warehouse-review.md`、`docs/ext-review-1123-triage.md`、`docs/lead/GOV-AB-BALANCE-01/{C5-LINT-PLAN,HUMAN-DECISION}.md`。
 
 访问历史内容：`git show 6839f2b:<path>`（删除前 HEAD；更早的在父提交）。
-新工作不要写入历史目录；change-level plan/tasks 按 AGENTS §7 放 `docs/implementation/<change_id>/`（仅执行记录，按 AGENTS §6 提交）；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI。
+新工作不要写入历史目录；Spec Kit 工作统一用 `specs/<id>/`（plan/tasks/research/data-model/contracts/quickstart/checklists 可提交，见 AGENTS §7）；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI；`docs/implementation/` 只作迁移/归档来源。
 契约（Spec/ADR/AC/接口/schema/migration/runbook/代码/测试）不在本清单。
 
 当前剩余 process 文件：implementation 38、lead 36、collab 14、archive 2、specs evidence 1、docs 根 20 个 md；ADR 35（全部 current；ADR-0007 保留 4 个 current set）；无 RETIRED stub；`docs/architect`/`docs/po`/`docs/spec-backfill`/`docs/convert` 0。

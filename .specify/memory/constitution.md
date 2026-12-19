@@ -1,6 +1,6 @@
-# 项目宪法 v7.2.0
+# 项目宪法 v7.3.0
 
-> 2026-12-14 v7.2.0（MINOR：GOV-HEALTH-02 change-level plan/tasks 仅执行记录可提交；v7.1.0 2026-12-11 人类批准）。人类 2026-12-14 指示；B 审查中。只写原则与不变量；操作细节在 AGENTS.md。
+> 2026-12-19 v7.3.0（MINOR：GOV-SPECKIT-FLOW-01 同步——Spec Kit 主体统一 `specs/<id>/`，不再单列 change-level plan/tasks；v7.2.0 2026-12-14）。人类 2026-12-19 批准；只写原则与不变量；操作细节在 AGENTS.md。
 ## I. 契约
 
 1. **行为变更先有 Spec。** 新/改行为或 AC：Spec 经独立审查、人类批准后实现；一个 change 一个 outcome。
@@ -19,7 +19,7 @@
 
 11. **人类批准。** Spec+ADR（同批一次）、合入、Release；KL/豁免必须人类书面，写 owner/expiry/范围/INV，放 Spec/ADR；实际缺陷不得转 KL，到期裁决。
 12. **作者不得自行决定。** 业务取舍、契约/状态所有权、架构缺陷交人类/Spec/ADR；不得用删除/新 change_id/缩范围/KL 绕过 FAIL。
-13. **提交边界。** 只提交 Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体、change-level plan/tasks（仅执行记录）；evidence/review/active board 放 `.tmp/review` 或 PR/CI，不提交。
+13. **提交边界。** 只提交 Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体（spec/plan/tasks/research/data-model/contracts/quickstart/checklists）；历史 change-level plan/tasks 仅迁移/归档保留；evidence/review/active board 放 `.tmp/review` 或 PR/CI，不提交。
 14. **运行契约。** 生产功能有 SLO/告警/人工队列/owner/runbook；放 `docs/ops.md`/runbook。
 ## IV. 流程
 
@@ -63,4 +63,4 @@ C5. **技术栈。** 不引入未批准技术栈；无测量不做极值优化�
 
 - 宪法 > AGENTS；冲突以宪法为准。
 - 修订：作者起草、审查者审查、人类批准；删除/重定义为 MAJOR，新增为 MINOR，澄清为 PATCH。
-- 版本 v7.2.0（2026-12-14 MINOR：change-level plan/tasks 执行记录；v7.1.0 2026-12-11 人类批准）。
+- 版本 v7.3.0（2026-12-19 MINOR：GOV-SPECKIT-FLOW-01/ADR-0041 同步 Spec Kit 标准布局；v7.2.0 2026-12-14）。

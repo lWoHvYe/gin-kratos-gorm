@@ -88,7 +88,7 @@ backfill: <confidence/unknown decisions>
 
 ### Pilot 1 — seckill（高风险）
 
-- 状态：**已完成**。`specs/0004-seckill/spec.md` approved 1.0.0（backfill）；discovery 见同目录 `DISCOVERY.md`。
+- 状态：**已完成**。`specs/0004-seckill/spec.md` approved 1.0.0（backfill）；research 见同目录 `research.md`。
 - 范围：秒杀库存预留/发布/过期/DLQ/对账；不含 order/payment 全链路。
 - 输入：`internal/services/seckill/**`、3 个测试、相关 ADR/ops。
 - 输出：`specs/0004-seckill/spec.md`（as-is + AC + 状态所有权 + 未知项）；必要时 ADR。
@@ -97,7 +97,7 @@ backfill: <confidence/unknown decisions>
 
 ### Pilot 2 — catalog（中）
 
-- 状态：**已完成**。`specs/0005-catalog/spec.md` approved 1.0.0（backfill）；discovery 见同目录 `DISCOVERY.md`。
+- 状态：**已完成**。`specs/0005-catalog/spec.md` approved 1.0.0（backfill）；research 见同目录 `research.md`。
 - 范围：商品/SKU 读模型、游标、库存投影消费；不含 inventory 写入。
 - 输入：`internal/services/catalog/**`、4 个测试、`stock_consumer.go`/`stock_projection`。
 - 输出：`specs/0005-catalog/spec.md`；如涉及跨服务投影，补 ADR 或明确“无 ADR + 理由”。

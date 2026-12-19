@@ -3,10 +3,10 @@
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-SPECKIT-FLOW-01` |
-| 状态 | IMPLEMENTING 2026-12-19；作者侧工作区改动（未提交、未送 B、未批准）；D6 实际迁移未执行 |
+| 状态 | IMPLEMENTING 2026-12-19；作者实现已提交 `62e17ab`（升级 `761b284`）；D6 首轮迁移在工作区；未送 B、未批准 |
 | 级别 | 治理语义变更 |
 | 日期 | 2026-12-19 |
-| 基线 | `d21dbc8` + Spec Kit 1.5.1 升级/模板重置工作区；commit 后重新 pin |
+| 基线 | `62e17ab`（含 `761b284` Spec Kit 1.5.1 升级/模板重置）；D6 迁移提交后重新 pin |
 | 人类方向 | 2026-12-19：结构可改 Spec Kit 格式；组件可生成、可提交；接受同模型 B；之后升级 Spec Kit 并重置模板 |
 | 范围 | Spec Kit 标准布局、可提交产物、workflow 中 B 节点、同模型独立性、历史/进行中产物迁移、配套规则/模板重置后的重放 |
 | 非范围 | 不新增或手改 `.dsh/skills/**`；不新增 skill/安装插件；不要求不同模型；不改宪法；不改产品 AC/Release；不改高风险业务不变量 |
@@ -204,16 +204,17 @@ Workflow 中必须区分三类节点：
 
 ## 9. 当前实现状态（2026-12-19）
 
-已做（工作区，未提交）：
+已做（提交 `62e17ab`，加 Spec Kit 升级 `761b284`）：
 
 - 规则/文档：`AGENTS.md` v6.11.0、`review-task.md` v3.5.7、`r3-flow.md`、`spec-short-path.md`、`spec-guide.md`、`specs/README.md`、`ai-coding-handoff.md`、`author-verification.md`、`spec-kit-upgrade.md`。
 - preset `gin-kratos-spec` 0.4.0：spec 补验收状态/Clarifications；plan 补交付合同 + R2 profile；tasks/ checklist 规则对齐；模板 core 重置为 1.5.1、integration status OK。
 - 新增 `.specify/workflows/gov-speckit/workflow.yml`（prompt B 节点 + human gates）；旧 `speckit` overlay 禁用；`scripts/check_b_verdict.py`。
 - 已做：`specify workflow info gov-speckit` 可读、preset 解析通过、`governance-check` PASS（22 WARN）、governance_check tests 11 OK。
 
+- D6 首轮迁移（工作区，未提交）：`specs/0004–0010/DISCOVERY.md` → `research.md`；`docs/implementation/PAY-AC58-CHAIN-02/plan.md` → `specs/0002.../history/PAY-AC58-CHAIN-02/plan.md`；`specs/0002.../scope-cut.md` → `specs/0002.../history/scope-cut.md`；相关链接更新。
+
 未做：
 
-- D6 历史/进行中迁移（`docs/implementation/**`、`DISCOVERY.md`、`scope-cut.md` 等）未实际移动；只留提案。
 - ADR/Release record、独立 B 审查、人类批准未做；不得宣称 PASS。
 - 未实际运行过 `gov-speckit`（会触发真实 headless 作者/审阅会话），需要人类先用一个小变更试跑。
-- R2 独立 workflow、CI/自动检查治理无断言。
+- D6 剩余：`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。

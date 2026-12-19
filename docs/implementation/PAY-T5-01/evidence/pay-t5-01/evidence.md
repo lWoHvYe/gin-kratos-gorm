@@ -4,7 +4,7 @@
 |---|---|
 | change_id | `PAY-T5-01` |
 | 级别 | 实现变更（test-only；无生产代码/迁移/proto） |
-| 关联 | `specs/0002-payment-settlement-admission/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
+| 关联 | `specs/0002-payment-settlement-admission/history/scope-cut.md`（`SPEC0002-CUT-01`）；[audit](../audit.md)（HEAD `6896ced`）；SPEC-0002 v1.13 §9/§15 |
 | base | `7cae2c5` |
 | head | `68c95c2`（B1 `d9f546d`；B2a `9df4224`；B2b-1 `398fba2`；B2b-2 `2360ef6`；B3 `68c95c2`；B4 为证据绑定，随 docs 提交） |
 | 阶段 | 代码 |

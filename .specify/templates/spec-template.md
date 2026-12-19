@@ -1,19 +1,10 @@
----
-id: SPEC-<NNNN>
-title: [FEATURE NAME]
-status: draft              # draft | in-review | approved | historical | superseded
-version: 0.1.0
-owner: [OWNER]
-supersedes: []
-superseded_by: null
-adr: []
----
-
 # Feature Specification: [FEATURE NAME]
 
 **Feature Branch**: `[###-feature-name]`
 
 **Created**: [DATE]
+
+**Status**: Draft
 
 **Input**: User description: "$ARGUMENTS"
 
@@ -138,17 +129,3 @@ adr: []
 - [Assumption about scope boundaries, e.g., "Mobile support is out of scope for v1"]
 - [Assumption about data/environment, e.g., "Existing authentication system will be reused"]
 - [Dependency on existing system/service, e.g., "Requires access to the existing user profile API"]
-
-## 验收状态表（Acceptance Status）
-
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| [AC-...] | 未验证 / 有引用 / 已验证 / historical | test / contract / metric / oracle | [path:line] | [reviewer/date] |
-
-- 状态由审查者写；check ref 指向 test/contract/metric/oracle；Release record 单独写。
-
-## Clarify decisions
-
-| question | decision | owner | status(open/closed) | approved_by | date |
-|---|---|---|---|---|---|
-| [Q-...] | [decision] | [owner] | open/closed | [human] | [date] |

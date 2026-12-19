@@ -606,3 +606,32 @@ func TestLegacy24hPaymentFailureKeepsCompensating(t *testing.T) {
 		t.Fatalf("payment calls = %d, want 2 (failed + retry)", len(payments.refundCalls))
 	}
 }
+
+func TestLegacy24hMultiGroupStaysBlockedWithoutRelease(t *testing.T) {
+	db := legacyTestDB(t)
+	svc := legacyService(db)
+	svc.payments = &fakePaymentPort{intents: []*pb.Intent{
+		legacyIntent("PAY-LR-MULTI", "ORD-LR-MULTI", "SUCCEEDED", 10000, 0),
+	}}
+	svc.fulfillment = &fakeFulfillmentPort{status: probeStatusNoWaybill}
+	ctx := context.Background()
+	seedTccOrder(t, db, "ORD-LR-MULTI", 10000, 10000, 0, 0, "")
+	seedTccGroup(t, db, "ORD-LR-MULTI", "G1", 1, 0)
+	seedTccGroup(t, db, "ORD-LR-MULTI", "G2", 2, 0)
+	seedTccPermit(t, db, "ORD-LR-MULTI", "G1", permitNone, "")
+	seedTccPermit(t, db, "ORD-LR-MULTI", "G2", permitNone, "")
+	seedLegacyItem(t, db, "ORD-LR-MULTI", 10000)
+	if _, err := db.Exec(`INSERT INTO order_items
+		(order_no,line_no,sku_id,name,quantity,warehouse_id,fulfillment_group_no,line_paid_cent,unit_paid_cent)
+		VALUES ('ORD-LR-MULTI',2,2,'x',1,2,'G2',0,0)`); err != nil {
+		t.Fatal(err)
+	}
+	seedLegacyQueue(t, db, "ORD-LR-MULTI", legacyResolutionStateOpen)
+	if err := svc.processExpiredLegacyResolution(ctx, "ORD-LR-MULTI"); !errors.Is(err, errLegacyCompensationBlocked) {
+		t.Fatalf("legacy multi-group error=%v, want blocked", err)
+	}
+	if got := countRows(t, db, `SELECT COUNT(*) FROM outbox_events
+		WHERE event_type = ? AND aggregate_id = 'ORD-LR-MULTI'`, events.RefundReleaseEventType); got != 0 {
+		t.Fatalf("legacy multi-group wrote %d release event(s)", got)
+	}
+}

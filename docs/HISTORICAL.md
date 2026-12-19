@@ -10,7 +10,7 @@
 
 保留的 process/active 例外：
 
-- `docs/implementation/`：6 个 active/in-flight（`LINT-BASELINE-01`、`OPS-TOOL-01`、`PAY-AC58-LEDGER-02`、`PAY-T5-01`、`OPS-TOOL-S5`、`REFUND-IMPLEMENT-01`）+ 6 个被 Spec/ADR 引用的文件（45 + 6 = 51 文件）。
+- `docs/implementation/`：2026-12-19 已按 GOV-SPECKIT-FLOW-01 迁空；剩余 37 个历史 evidence/selfcheck 文件归档在 `docs/archive/implementation-2026/`（去掉 `evidence` 路径段），不再有 active/in-flight。
 - `docs/lead/`：现行治理记录（`GOV-AUTHOR-QUALITY-03`、`GOV-DELIVERY-01`、`GOV-DEV-READ-01`、`GOV-EXEC-BINDING-01`、`GOV-HEALTH-01`）+ 4 个被引用的 `PAY-*`/`OPS-TOOL-S5` + `GOV-AB-BALANCE-01` 的 2 个被 active evidence 引用的文件。
 - `docs/collab/`：`CONVENTIONS.md`、`ac-baseline.txt`、`ac-coverage.tsv`、`qc-reports/`（被引用）；threads 已删。
 - `docs/review-tracking.md`（仅 RETIRED stub；历史正文在 `git show 565c8ec:docs/review-tracking.md`）与 `docs/handoff.md`（retired stub）保留；`docs/review-tracking-archive.md` 已删。
@@ -22,7 +22,7 @@
 新工作不要写入历史目录；Spec Kit 工作统一用 `specs/<id>/`（plan/tasks/research/data-model/contracts/quickstart/checklists 可提交，见 AGENTS §7）；evidence/review 放 `.tmp/review/<change_id>/` 或 PR/CI；`docs/implementation/` 只作迁移/归档来源。
 契约（Spec/ADR/AC/接口/schema/migration/runbook/代码/测试）不在本清单。
 
-当前剩余 process 文件：implementation 38、lead 36、collab 14、archive 2、specs evidence 1、docs 根 20 个 md；ADR 35（全部 current；ADR-0007 保留 4 个 current set）；无 RETIRED stub；`docs/architect`/`docs/po`/`docs/spec-backfill`/`docs/convert` 0。
+2026-12-15 快照：implementation 38、lead 36、collab 14、archive 2、specs evidence 1、docs 根 20 个 md；ADR 35；无 RETIRED stub；`docs/architect`/`docs/po`/`docs/spec-backfill`/`docs/convert` 0。2026-12-19 GOV-SPECKIT-FLOW-01 后 implementation 迁空，archive implementation 37，ADR 36。
 
 
 **2026-12-15 `GOV-HYGIENE-04`**：把根历史来源降为 RETIRED stub（`architecture-baseline`、`architecture-review`、`ext-review`、`ext-review-1123-triage`、`c-warehouse-review`）；删除 `docs/collab/{ac-baseline.txt,ac-coverage.tsv}`（`CONVENTIONS.md` 留 stub）；删除 42 个 `docs/implementation` 历史 plan/task（保留 evidence 与仍被引用的文件）；删除 14 个 `docs/lead/PAY-*` 历史 plan（保留 GOV-*/UAT/被引用文件）；恢复 5 个仍被 active SPEC-0002/ADR-0007 引用的 QC 证据。历史正文统一 `git show 565c8ec:<path>`。

@@ -78,7 +78,7 @@
 | P3-12 | **`M-9`/`T-3` 等 §16.1 DEFERRED** | SPEC-0001 §16.1 | 历史/文档债 |
 | P3-13 | **AC-27A 迟到 shipment 告警/端到端** | 收口 open | 读模型用例已有；告警/链路未覆盖 |
 | P3-14 | **存量 `result=PRE,state≠result` 审计** | SPEC-0001 §16.2 | 未做（AC-27-NOWB-01） |
-| P3-15 | **`adr-0005-deviation-register` 残余项** | [implementation](implementation/adr-0005-deviation-register.md) | 每项有 owner/expiry |
+| P3-15 | **`adr-0005-deviation-register` 残余项** | [implementation](archive/implementation-2026/adr-0005-deviation-register.md) | 每项有 owner/expiry |
 
 ## 5. “做了一半”清单（按可收口性）
 
@@ -111,7 +111,7 @@
 | AI 进度 | [ai-roadmap](ai-roadmap.md) 表；[ai-hardening-review](ai-hardening-review.md) §Remaining |
 | P0–P3 | [roadmap-status](roadmap-status.md) |
 | 前端/秒杀/HA/Ambient | [frontend-plan](frontend-plan.md) §Implementation status；[seckill-design](seckill-design.md) 状态行；[production-ha](production-ha.md)；[istio-ambient](istio-ambient.md) |
-| 半成品/方案 | [implementation](implementation/) |
+| 半成品/方案 | [implementation-archive](archive/implementation-2026/) |
 | 治理草案 | v5 draft（已删除，见 git history） |
 
 再核对命令（不重复细节）：

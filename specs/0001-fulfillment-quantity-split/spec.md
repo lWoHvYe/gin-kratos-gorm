@@ -789,7 +789,7 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 | 人类（Director） | **批准 SPEC-0001 v1.6 与 ADR-0005 Amendment 3（同批，2026-11-28）**：QC delta 复审 B-1/B-2/B-3 关闭（第 3 轮 SCOPED-PASS）；按授权批准后标回 `historical` | 2026-11-28 |
 | 人类（Director） | **2026-11-29 批准 SPEC-0001 v1.7**（historical MINOR，`PAY-OPS-MANUAL-02`）：只改 §16.2 AC-27-NOWB-01 终态② 为两步；不改 AC 正文/§17/其他 §16.2 行；AC-27/27A 仍 AC-REF | 2026-11-29 |
 | System Architect | 已接收，产出 ADR-0005（accepted） | 2026-11-22 |
-| Developer | 实施中；偏差与待回写项见 [adr-0005-deviation-register.md](../../docs/implementation/adr-0005-deviation-register.md) | 2026-11-22 |
+| Developer | 实施中；偏差与待回写项见 [adr-0005-deviation-register.md](../../docs/archive/implementation-2026/adr-0005-deviation-register.md) | 2026-11-22 |
 
 交接顺序不可颠倒：`Spec.md`（本文件，v1.7 approved 2026-11-29；v1.6 已批准）→ `ADR.md`（Architect）→ 代码与测试（Developer）→ 对照本文件第 4/5/8/9 节审查（Reviewer）。
 
@@ -828,7 +828,7 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 
 | ID | 问题 | 裁决 | 依据 / 影响 |
 |---|---|---|---|
-| V15-1 | AC-27 EARS-1 的“订单投影”是持久化 `orders.status` 还是读模型？ | **S2 读模型 `shipment_status`**。持久化 `orders.status` 不因“组退款完成/组关闭”写入，仍只由运单创建（发货授权）/发货/收货/取消事实迁移；AC-27 的“推进/不得停留”限定为读模型；§6.6.1/AC-25/INV-01 不变。 | §6.6.1、§6.7、AC-25；[PAY-SETTLE-01-R0.3-selfcheck](../../docs/implementation/PAY-SETTLE-01-R0.3-selfcheck.md) §2.2；[QC-PAY-SETTLE-01-R0.3-AC27](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-R0.3-AC27.md) B-1。**未采纳**“允许持久化推进”：那将修改 §6.6.1/AC-25，属契约变更，不在 2026-11-26“澄清”授权内。 |
+| V15-1 | AC-27 EARS-1 的“订单投影”是持久化 `orders.status` 还是读模型？ | **S2 读模型 `shipment_status`**。持久化 `orders.status` 不因“组退款完成/组关闭”写入，仍只由运单创建（发货授权）/发货/收货/取消事实迁移；AC-27 的“推进/不得停留”限定为读模型；§6.6.1/AC-25/INV-01 不变。 | §6.6.1、§6.7、AC-25；[PAY-SETTLE-01-R0.3-selfcheck](../../docs/archive/implementation-2026/PAY-SETTLE-01-R0.3-selfcheck.md) §2.2；[QC-PAY-SETTLE-01-R0.3-AC27](../../docs/collab/qc-reports/QC-PAY-SETTLE-01-R0.3-AC27.md) B-1。**未采纳**“允许持久化推进”：那将修改 §6.6.1/AC-25，属契约变更，不在 2026-11-26“澄清”授权内。 |
 | V15-2 | 未离仓组的关闭谓词是什么？ | 按 AC-27A 固定顺序：持久化 `CANCELLED`（仅整单取消）→ 已关闭；`SHIPPED/RECEIVED` → 未关闭（优先）；`permit=REVOKED` → 已关闭；`permit=CONSUMED` 且组退款准入结果 `PRE_SHIP_REVOKED` → 已关闭；其他 → 未关闭。`refund_state`（S4；SPEC-0002 S9）不参与；pre-ship `REFUNDING` 可关闭但≠退款完成；`reservation_state` 不参与；运单事实只通过组退款准入结果代理。唯一证据载体是 Order 自有的 `order_refund_admissions.result`；`result` 仅 `PRE_SHIP_REVOKED`/`POST_SHIP_ALLOWED`，`state=PENDING_REMOTE` 是中间态、不等同于 PRE。AC-27A 不包含 `CONSUMED+无运单` 的写路径错误码/告警字段。 | SPEC-0002 §4.5 AC-50、AC-48；INV-45；AC-62；QC B-2/M-5/M-7；ADR-0007 Rev 2.3 §5.2.3/§5.7。 |
 | V15-3 | AC-50 `CONSUMED` 且无运单：CONFLICT 还是 PRE？ | **保持 `REFUND_ADMISSION_CONFLICT` + 告警**（AC-50 现行口径），且仅在“未离仓、本次金额 = 整组退款金额”分支；部分金额先按 AC-50 返回 `PARTIAL_REFUND_REQUIRES_FULL_GROUP`。该分支是异常状态，不得写 `PRE_SHIP_REVOKED`、不得据此关闭组。写路径修复必须覆盖正金额/TCC/`system_zero`/legacy 全部来源；当前实现把“无运单行”映射为 PRE 属偏差。修复前需 Architect 对 ADR Rev 2.3 §5.3 `CancelIfCreatedReply` 做 additive amendment（新增可区分的“无运单”结果或等价字段），再由 Developer 修复；登记 `AC-50-FIX-01`（owner Developer，expiry 2026-12-31；未修前 AC-27 不得 AC-VERIFIED）。AC-27A 读模型不输出该错误码、不要求 Order 观测运单。 | SPEC-0002 AC-50/AC-48；ADR Rev 2.3 §5.3；`cancel_if_created.go:51-55`；`refund_admission.go:370-390,576-597`；QC B-1/B-2/B-3/M-4。 |
 | V15-4 | §7.5:405/:409（v1.4 行号）与 AC-27 冲突；与 AC-26 谁优先？ | §7.5 示例按 AC-27/AC-27A 修正：G2 已关闭且 G1 已发 → 生命周期 `ALLOCATED`（持久化，不因退款推进）、履约投影 `SHIPPED`、G2 `CANCELLED`/`REFUNDED`（或 `REFUNDING`）；未创建运单的“未发”行为 `PAID`，已创建运单为 `ALLOCATED`；本表以 2 组为例，3 组按剩余组聚合。AC-26 适用于 G2 未发且未关闭（仍计划履约）；AC-27 适用于 G2 已关闭；两者不冲突，按组是否关闭选择。 | AC-26、AC-27、§7.5；QC M-3/M-6/R-5。 |

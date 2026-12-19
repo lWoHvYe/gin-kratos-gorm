@@ -210,10 +210,10 @@ Workflow 中必须区分三类节点：
 - 新增 `.specify/workflows/gov-speckit/workflow.yml` v0.2.1（显式 `spec_dir`、prompt B 节点、author Clarify 步骤、human gates）；旧 `speckit` overlay 禁用；`scripts/check_b_verdict.py`、`scripts/check_clarify_closed.py`。
 - 已做：`specify workflow info gov-speckit` 可读、preset 解析通过、`governance-check` PASS（22 WARN）、governance_check tests 12 OK；`default_integration == "dsh"`、prompt dispatch mock COMPLETED（未启动真实 agent）。
 
-- D6 首轮迁移（`720f84f`）：`specs/0004–0010/DISCOVERY.md` → `research.md`；`docs/implementation/PAY-AC58-CHAIN-02/plan.md` → `specs/0002.../history/PAY-AC58-CHAIN-02/plan.md`；相关链接更新。后续已把 `scope-cut.md` 移入 `specs/0002.../history/scope-cut.md`（历史引用保留旧路径，待 evidence 归档时处理）。
+- D6 迁移：`720f84f` 把 `specs/0004–0010/DISCOVERY.md` → `research.md`、`docs/implementation/PAY-AC58-CHAIN-02/plan.md` → `specs/0002.../history/PAY-AC58-CHAIN-02/plan.md`；后续把 `scope-cut.md` 移入 `specs/0002.../history/scope-cut.md`；`docs/implementation` 剩余 37 个历史 evidence/selfcheck 文件迁入 `docs/archive/implementation-2026/`（去掉 `evidence` 路径段），活动链接已更新，`docs/implementation` 不再有当前入口。
 
 未做：
 
 - ADR-0041 已 ACCEPTED（human 2026-12-19）；Release record `GOV-SPECKIT-FLOW-01-R1` 已写入；B 已 PASS at `d0fae77`（R2；同模型独立实例）；`human_spot_check` 仍 not_run，未做人类抽查。
 - 未实际运行过 `gov-speckit`（会触发真实 headless 作者/审阅会话），需要人类先用一个小变更试跑。
-- D6 剩余：`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。
+- R2 独立 workflow、CI 自动断言未做；`gov-speckit` 真实试跑与 human_spot_check 仍未做。

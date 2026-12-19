@@ -4,7 +4,7 @@
 - Date: 2026-11-22
 - Approved: 2026-11-22（甲方/人类指挥官批准 ADR 0005；后续 Amendment 1/2 见 Revision；Amendment 3 于 2026-11-28 批准）
 - Revision: **1.3 / Amendment 3**（2026-11-28 批准；追认 SPEC-0001 v1.5 的 S1/S2/S3 口径）；Previous **1.2 / Amendment 2**（2026-11-22；回写 T-001 / SPEC-0001 v1.2，P-01…P-18 全部 closed）
-- Previous: **1.1 / Amendment 1**（吸收 SPEC-0001 v1.1，回应[偏差登记](../implementation/adr-0005-deviation-register.md) A/B/C）
+- Previous: **1.1 / Amendment 1**（吸收 SPEC-0001 v1.1，回应[偏差登记](../archive/implementation-2026/adr-0005-deviation-register.md) A/B/C）
 - Review: **二次审计 2026-11-22（§19）**；19.1 的硬伤已入正文，19.2 的 P-01…P-18 已按 SPEC v1.2 全部 closed；Amendment 3 经独立复审 SCOPED-PASS（2026-11-28）
 - Normative: **§18、§20、§21 是增量契约；§19.2 已全部 closed，无未决项。与前文冲突时以 §18/§20/§21 为准。**
 - Spec: [SPEC-0001 v1.6（已批准 2026-11-28）](../../specs/0001-fulfillment-quantity-split/spec.md)（决策时为 v1.3；Amendment 3 依据 v1.5）
@@ -1091,7 +1091,7 @@ ALTER TABLE after_sales
 
 ## 18. Amendment 1 — 实施回写（2026-11-22）
 
-> 触发：SPEC-0001 v1.1（AC-02 修正、6.5.2 责任判定）+ [偏差登记](../implementation/adr-0005-deviation-register.md)。
+> 触发：SPEC-0001 v1.1（AC-02 修正、6.5.2 责任判定）+ [偏差登记](../archive/implementation-2026/adr-0005-deviation-register.md)。
 > 效力：本节是增量契约；与前文冲突以本节为准；未提及处继续有效。
 > 结论：**B-01、B-05 成立且未完成**。在 §18.2 / §18.6 落地并通过测试前，**INV-28、AC-30 不得判 done**。
 

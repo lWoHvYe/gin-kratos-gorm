@@ -38,7 +38,7 @@
 
 ## 4. 验证 / 边界
 
-- 单测：clarify digest 7、author precheck 4、allowed paths 4；workflow validate_workflow()==[]，v0.3.0，16 top-level steps。
+- 单测：clarify digest 9、author precheck 4、allowed paths 8；`WorkflowEngine().validate(wf)==[]`，v0.3.0，17 top-level steps。
 - **不**把 `gov-speckit` 真实 headless 跑动算作已完成；仍需下一次 pilot 验证。
 - 不改 INV-44 产品代码/AC/Release 记录；不改已有 AC 结论。
 - 风险层：治理语义变更，1 B 一致性 + human 取舍；不升级为产品副作用。

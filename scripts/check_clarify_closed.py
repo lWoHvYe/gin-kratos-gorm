@@ -59,7 +59,7 @@ def find_section(text: str) -> list[str] | None:
     return None
 
 
-def read_rows(spec_path: Path) -> tuple[list[list[str]], str]:
+def read_section(spec_path: Path) -> tuple[list[str], str]:
     try:
         text = spec_path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -67,6 +67,13 @@ def read_rows(spec_path: Path) -> tuple[list[list[str]], str]:
     section = find_section(text)
     if section is None:
         return [], f"no Clarifications section in {spec_path}"
+    return section, ""
+
+
+def read_rows(spec_path: Path) -> tuple[list[list[str]], str]:
+    section, error = read_section(spec_path)
+    if error:
+        return [], error
     return table_rows(section), ""
 
 
@@ -94,16 +101,15 @@ def check(spec_path: Path) -> tuple[list[str], str]:
     return validate_rows(rows), ""
 
 
-def decision_digest(rows: list[list[str]]) -> str:
-    """Stable digest of the human-confirmed question/decision table.
+def decision_digest(section_lines: list[str]) -> str:
+    """Stable digest of the whole human-confirmed Clarifications section.
 
-    Whitespace is collapsed so formatting-only edits do not break the record.
-    Every substantive change to a row (or adding/removing a row) changes it.
+    This covers the decision table (all columns) and any prose in the section,
+    not only the six displayed columns. Whitespace is collapsed per line so
+    formatting-only edits do not break the record; every substantive edit,
+    added line, or removed line changes it.
     """
-    normalized = []
-    for cells in rows:
-        parts = [" ".join(cell.strip().split()) for cell in cells[:6]]
-        normalized.append("\x1f".join(parts))
+    normalized = [" ".join(line.strip().split()) for line in section_lines if line.strip()]
     return hashlib.sha256("\n".join(normalized).encode("utf-8")).hexdigest()
 
 
@@ -111,12 +117,12 @@ def write_approval(spec_path: Path, approval_path: Path, change_id: str = "") ->
     errors, error = check(spec_path)
     if error or errors:
         return errors, error
-    rows, _ = read_rows(spec_path)
+    section, _ = read_section(spec_path)
     data = {
         "schema_version": 1,
         "algorithm": "sha256",
-        "digest": decision_digest(rows),
-        "row_count": len(rows),
+        "digest": decision_digest(section),
+        "row_count": len(table_rows(section)),
     }
     if change_id:
         data["change_id"] = change_id
@@ -138,9 +144,9 @@ def verify_approval(spec_path: Path, approval_path: Path) -> tuple[list[str], st
         return [], f"clarify approval record unreadable: {approval_path}: {exc}"
     if not isinstance(data, dict) or data.get("schema_version") != 1 or data.get("algorithm") != "sha256":
         return [], f"unsupported clarify approval record: {approval_path}"
-    rows, _ = read_rows(spec_path)
-    digest = decision_digest(rows)
-    if data.get("row_count") != len(rows) or data.get("digest") != digest:
+    section, _ = read_section(spec_path)
+    digest = decision_digest(section)
+    if data.get("row_count") != len(table_rows(section)) or data.get("digest") != digest:
         return ["clarify_decisions changed since human confirmation; re-confirm the changed text and record a new approval"], ""
     return [], ""
 

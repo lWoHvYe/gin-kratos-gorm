@@ -108,6 +108,24 @@ class ClarifyClosedTest(unittest.TestCase):
             self.assertEqual(errors, [])
             self.assertIn("approval record unreadable", error)
 
+    def test_changed_clarification_prose_also_requires_reconfirmation(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td) / "spec.md"
+            approval = pathlib.Path(td) / "CLARIFY-APPROVED.json"
+            body = (
+                "## Clarifications\n\n"
+                "| question | decision | owner | status(open/closed) | approved_by | date |\n"
+                "|---|---|---|---|---|---|\n"
+                "| Q1 | D1 | human | closed | human | 2026-12-19 |\n\n"
+                "{prose}"
+            )
+            path.write_text(body.format(prose="Reason: because A."), encoding="utf-8")
+            self.assertEqual(cc.write_approval(path, approval), ([], ""))
+            path.write_text(body.format(prose="Reason: because B."), encoding="utf-8")
+            errors, error = cc.verify_approval(path, approval)
+            self.assertEqual(error, "")
+            self.assertTrue(any("changed since human confirmation" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

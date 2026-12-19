@@ -9,6 +9,12 @@
 | Deciders | human（待定） |
 | Related | [ADR-0041](0041-speckit-author-workbench.md)、[GOV-SPECKIT-FLOW-02 proposal](../lead/GOV-SPECKIT-FLOW-02/proposal.md) |
 
+## 目标 / 指标 / 停止
+
+- 目标：把 INV-44 pilot 的可预防失分（已确认 Clarify 文本被改写、contract B 前缺少作者自查、错误分类和假绿测试、越 scope 修改）变成可机械检查或规范约束。
+- 指标（下一次 R3 高风险 pilot）：0 次因为已确认 Clarify 文本悄改而造成的 contract B 记录不一致；contract B 前 author precheck 与 Clarify 摘要检查均有真实运行记录；code B 不再发现可预防的测试假绿/边界越界（真实设计缺陷例外）；allowed_paths 检查不出现“0 changed files 即通过”。
+- 停止：若新 gate 在下一轮导致误停或明显延迟，先停扩展、回看流程设计；若连续两个 pilot 没有减少 `author_preventable` blocker，按 GOV-AUTHOR-QUALITY-03 停止扩容。
+
 ## 背景
 
 `INV-44-MULTI-01` pilot 走通到 code-level Release，但两次契约 B FAIL、一次 code B FAIL 暴露了四类可预防问题：Clarify 文本改写后沿用旧 human 确认；contract B 前没有强制性的作者自查；多 item 负例只测首项、部分负例是前置 quota 造成的假绿；实现中改了 `allowed_paths` 之外的看板。详见 proposal 与 `docs/open-work.md` 当前的 INV-44 记录。
@@ -30,7 +36,7 @@
 ## 验证
 
 - `python3 scripts/test_check_clarify_closed.py`、`test_check_author_precheck.py`、`test_check_allowed_paths.py`（本变更新增的负例/摘要 roundtrip）。
-- `specify workflow info gov-speckit` → v0.3.0、16 top-level steps；python `WorkflowEngine.load_workflow('gov-speckit')` + `validate_workflow()==[]`。
+- `specify workflow info gov-speckit` → v0.3.0、17 top-level steps；python `WorkflowEngine().load_workflow('gov-speckit')` 后 `WorkflowEngine().validate(wf)==[]`。
 - 尚未真实 headless 运行 v0.3.0（需下一次 pilot；本变更不声称 workflow 自动化通过）。
 
 ## 后果 / 回滚

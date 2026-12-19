@@ -31,11 +31,11 @@ inputs:
   base:
     type: string
     default: "HEAD"
-    prompt: "Base SHA/ref for B review"
+    prompt: "Base SHA/ref for B review only (allowed_paths uses the implementation-base snapshot captured before implement)"
   head:
     type: string
     default: "WORKTREE"
-    prompt: "Head SHA/ref for B review (WORKTREE means inspect current worktree)"
+    prompt: "Head SHA/ref for B review only (WORKTREE means inspect current worktree; allowed_paths uses the captured snapshot)"
 steps:
   - id: validate-spec-dir
     type: shell
@@ -127,7 +127,7 @@ steps:
 
   - id: author-precheck-if-high-risk
     type: if
-    condition: "{{ inputs.high_risk }}"
+    condition: "{{ inputs.high_risk and inputs.contract_b_required }}"
     then:
       - id: author-precheck-check
         type: shell
@@ -211,6 +211,17 @@ steps:
       SPECIFY_FEATURE_DIRECTORY="$SPEC_DIR" SPECIFY_FEATURE_NO_PERSIST=1 dsh --profile headless '/speckit-tasks'
     timeout: 3600
 
+  - id: capture-implementation-base
+    type: shell
+    env:
+      CHANGE_ID: "{{ inputs.change_id }}"
+    run: |
+      set -eu
+      mkdir -p ".tmp/review/$CHANGE_ID"
+      git rev-parse HEAD > ".tmp/review/$CHANGE_ID/IMPLEMENTATION-BASE"
+      test -s ".tmp/review/$CHANGE_ID/IMPLEMENTATION-BASE"
+    timeout: 30
+
   - id: implement
     type: shell
     env:
@@ -224,15 +235,12 @@ steps:
     type: shell
     env:
       PLAN: "{{ inputs.spec_dir }}/plan.md"
-      BASE: "{{ inputs.base }}"
-      HEAD: "{{ inputs.head }}"
+      CHANGE_ID: "{{ inputs.change_id }}"
     run: |
       set -eu
-      if [ "$HEAD" = "WORKTREE" ]; then
-        python3 scripts/check_allowed_paths.py "$PLAN" --base "$BASE"
-      else
-        python3 scripts/check_allowed_paths.py "$PLAN" --base "$BASE" --head "$HEAD"
-      fi
+      BASE_FILE=".tmp/review/$CHANGE_ID/IMPLEMENTATION-BASE"
+      test -s "$BASE_FILE" || { echo "missing implementation base snapshot: $BASE_FILE" >&2; exit 2; }
+      python3 scripts/check_allowed_paths.py "$PLAN" --base "$(cat "$BASE_FILE")" --require-changes
     timeout: 30
 
   - id: apreflight-if-high-risk

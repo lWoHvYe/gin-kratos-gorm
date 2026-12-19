@@ -5,7 +5,7 @@
 ## 流程
 
 - 顺序：Spec+ADR → Clarify（仅 R3 高风险）→ 人类确认 → 最终文本确认/摘要 → Author Pre-Contract Check → 契约 B → 人类批准 Spec+ADR → plan/tasks → 核心 seam 红测试 → 实现 → allowed_paths 检查 → A-Preflight（仅高风险）→ 代码 B → AC/Release。
-- Clarify：仅 R3 高风险；`clarify_decisions` 写 Spec/ADR，open 不得进契约 B；author 清、human 确认（字段见下）。workflow 在 human 最终文本 gate 后把表摘要记到 `.tmp/review/<change_id>/CLARIFY-APPROVED.json`；之后任何实质改动必须重新 human 确认并重新 record；`check_clarify_closed.py --approval` 在 contract B 前/plan 前重验，摘要不符即停。
+- Clarify：仅 R3 高风险；`clarify_decisions` 写 Spec/ADR，open 不得进契约 B；author 清、human 确认（字段见下）。workflow 在 human 最终文本 gate 后把**整个 Clarifications 节**（表全部列+节内文字）的摘要记到 `.tmp/review/<change_id>/CLARIFY-APPROVED.json`；节内文本之后若实质改动必须重新 human 确认并重新 record（摘要不覆盖 Spec 其他章节）；`check_clarify_closed.py --approval` 在 contract B 前/plan 前重验，摘要不符即停。记录由 workflow 顺序生成，不是密码学身份凭证。
 - Author Pre-Contract Check：R3 高风险在 contract B 前必须有 `.tmp/review/<change_id>/AUTHOR-PRECHECK.md`（模板 `docs/guides/author-precheck-template.md`），覆盖 scope matrix、幂等权威、validation/error、compatibility/rollback、baseline impact、stop conditions、AC→check、red seam；它是作者自检输入，不是 B。缺文件/缺章时 workflow 停。
 - 契约 B：AC、状态所有权、兼容/回滚、未决、`clarify_decisions`、Spec/ADR outcome 可见性；code-only 且不改这些不重复。
 - 人类门：Spec+ADR 批准一次（可含 Clarify）；合入/Release 人类；AC 只审查者写。

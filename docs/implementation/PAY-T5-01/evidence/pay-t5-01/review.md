@@ -5,7 +5,7 @@
 | change_id | `PAY-T5-01` |
 | 级别 / 阶段 / 风险层 | 实现变更（test-only）/ 代码 / R2（作者声明；审查者未升级） |
 | 审查绑定 | 测试提交 `8327849`；文档提交 `21b79e6`；base `7cae2c5`。审查期间工作区 HEAD 前移到 `5880d1e`（`ERRCODE-01` 的 SPEC-0003/ADR-0012 docs，独立 change；`git diff 21b79e6..5880d1e -- internal/` 为空，不触碰本 change 测试或 evidence） |
-| Spec/ADR | SPEC-0002 **v1.13** §4.2/§4.7/§15、INV-37/INV-43/INV-44；`specs/0002-payment-settlement-admission/history/scope-cut.md`；ADR-0007 Amd1 §4.5/§4.8；ADR-0011（背景） |
+| Spec/ADR | SPEC-0002 **v1.13** §4.2/§4.7/§15、INV-37/INV-43/INV-44；`specs/0002-payment-settlement-admission/scope-cut.md`；ADR-0007 Amd1 §4.5/§4.8；ADR-0011（背景） |
 | 审查者 | `reviewer-pay-t5-01`（独立实例，未参与写作；只读 + disposable MySQL/NATS 复跑） |
 | 裁决 | **FAIL** |
 | 轮次 | **1/2** |

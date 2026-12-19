@@ -3,7 +3,7 @@
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-SPECKIT-FLOW-01` |
-| 状态 | IMPLEMENTING 2026-12-19；作者实现已提交 `62e17ab`（升级 `761b284`）；D6 首轮迁移在工作区；未送 B、未批准 |
+| 状态 | IMPLEMENTING 2026-12-19；作者实现已提交 `62e17ab`（升级 `761b284`）；D6 首轮迁移 `720f84f` + 修正；未送 B、未批准 |
 | 级别 | 治理语义变更 |
 | 日期 | 2026-12-19 |
 | 基线 | `62e17ab`（含 `761b284` Spec Kit 1.5.1 升级/模板重置）；D6 迁移提交后重新 pin |
@@ -11,7 +11,7 @@
 | 范围 | Spec Kit 标准布局、可提交产物、workflow 中 B 节点、同模型独立性、历史/进行中产物迁移、配套规则/模板重置后的重放 |
 | 非范围 | 不新增或手改 `.dsh/skills/**`；不新增 skill/安装插件；不要求不同模型；不改宪法；不改产品 AC/Release；不改高风险业务不变量 |
 
-> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已写入工作区（`AGENTS`/guides/preset/workflow/helper 等，未提交）；尚未送 B，也未经人类批准。D6 的历史/进行中迁移尚未实际执行。本文件保留为变更记录。
+> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；尚未送 B，也未经人类批准。本文件保留为变更记录。
 
 ## 0. 已经由人类确定的方向
 
@@ -211,10 +211,10 @@ Workflow 中必须区分三类节点：
 - 新增 `.specify/workflows/gov-speckit/workflow.yml`（prompt B 节点 + human gates）；旧 `speckit` overlay 禁用；`scripts/check_b_verdict.py`。
 - 已做：`specify workflow info gov-speckit` 可读、preset 解析通过、`governance-check` PASS（22 WARN）、governance_check tests 11 OK。
 
-- D6 首轮迁移（工作区，未提交）：`specs/0004–0010/DISCOVERY.md` → `research.md`；`docs/implementation/PAY-AC58-CHAIN-02/plan.md` → `specs/0002.../history/PAY-AC58-CHAIN-02/plan.md`；`specs/0002.../scope-cut.md` → `specs/0002.../history/scope-cut.md`；相关链接更新。
+- D6 首轮迁移（`720f84f`）：`specs/0004–0010/DISCOVERY.md` → `research.md`；`docs/implementation/PAY-AC58-CHAIN-02/plan.md` → `specs/0002.../history/PAY-AC58-CHAIN-02/plan.md`；相关链接更新。`scope-cut.md` 暂不移动：改引用会触碰 `docs/implementation/*/evidence` 禁止路径（governance-check FAIL），需先做历史 evidence 归档或人类豁免。
 
 未做：
 
 - ADR/Release record、独立 B 审查、人类批准未做；不得宣称 PASS。
 - 未实际运行过 `gov-speckit`（会触发真实 headless 作者/审阅会话），需要人类先用一个小变更试跑。
-- D6 剩余：`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。
+- D6 剩余：`specs/0002.../scope-cut.md`、`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。

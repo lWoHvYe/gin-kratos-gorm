@@ -3,7 +3,7 @@
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-SPECKIT-FLOW-01` |
-| 状态 | IMPLEMENTING 2026-12-19；作者实现 `62e17ab`、D6 `720f84f`/`d915048`；B 初审 FAIL（B1–B6）已由 `e052504` 修复，待复审；未批准 |
+| 状态 | IMPLEMENTING 2026-12-19；作者实现 `62e17ab`、D6 `720f84f`/`d915048`；B 初审（R1→R2）FAIL B1–B6，经 `e052504` 修复；R2 复审 `682b63f` FAIL（新 B1 default integration），经 `d8f8aa8` 修复，待复审；未批准 |
 | 级别 | 治理语义变更 |
 | 日期 | 2026-12-19 |
 | 基线 | `62e17ab`（含 `761b284` Spec Kit 1.5.1 升级/模板重置）；D6 迁移提交后重新 pin |
@@ -11,7 +11,7 @@
 | 范围 | Spec Kit 标准布局、可提交产物、workflow 中 B 节点、同模型独立性、历史/进行中产物迁移、配套规则/模板重置后的重放 |
 | 非范围 | 不新增或手改 `.dsh/skills/**`；不新增 skill/安装插件；不要求不同模型；不改宪法；不改产品 AC/Release；不改高风险业务不变量 |
 
-> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；B 初审 `d915048` 为 FAIL，B1–B6 已按 `e052504` 修复并 R2 重送，尚未复审/批准。本文件保留为变更记录。
+> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；B 初审 `d915048` 为 FAIL（B1–B6），`e052504` 修复后 R2 复审 `682b63f` 仍 FAIL（prompt default integration 遗漏），`d8f8aa8` 已修复，等待复审。尚未批准。本文件保留为变更记录。
 
 ## 0. 已经由人类确定的方向
 
@@ -207,13 +207,13 @@ Workflow 中必须区分三类节点：
 
 - 规则/文档：`AGENTS.md` v6.11.0、`review-task.md` v3.5.7、`r3-flow.md`、`spec-short-path.md`、`spec-guide.md`、`specs/README.md`、`ai-coding-handoff.md`、`author-verification.md`、`spec-kit-upgrade.md`。
 - preset `gin-kratos-spec` 0.4.0：spec 补验收状态/Clarifications；plan 补交付合同 + R2 profile；tasks/ checklist 规则对齐；模板 core 重置为 1.5.1、integration status OK。
-- 新增 `.specify/workflows/gov-speckit/workflow.yml`（prompt B 节点 + human gates）；旧 `speckit` overlay 禁用；`scripts/check_b_verdict.py`。
-- 已做：`specify workflow info gov-speckit` 可读、preset 解析通过、`governance-check` PASS（22 WARN）、governance_check tests 11 OK。
+- 新增 `.specify/workflows/gov-speckit/workflow.yml` v0.2.1（显式 `spec_dir`、prompt B 节点、author Clarify 步骤、human gates）；旧 `speckit` overlay 禁用；`scripts/check_b_verdict.py`、`scripts/check_clarify_closed.py`。
+- 已做：`specify workflow info gov-speckit` 可读、preset 解析通过、`governance-check` PASS（22 WARN）、governance_check tests 12 OK；`default_integration == "dsh"`、prompt dispatch mock COMPLETED（未启动真实 agent）。
 
 - D6 首轮迁移（`720f84f`）：`specs/0004–0010/DISCOVERY.md` → `research.md`；`docs/implementation/PAY-AC58-CHAIN-02/plan.md` → `specs/0002.../history/PAY-AC58-CHAIN-02/plan.md`；相关链接更新。`scope-cut.md` 暂不移动：改引用会触碰 `docs/implementation/*/evidence` 禁止路径（governance-check FAIL），需先做历史 evidence 归档或人类豁免。
 
 未做：
 
-- ADR/Release record、独立 B 审查、人类批准未做；不得宣称 PASS。
+- ADR/Release record、人类批准未做；独立 B 已完成两轮并 FAIL（R1：B1–B6；R2：default integration），待本轮复审；不得宣称 PASS。
 - 未实际运行过 `gov-speckit`（会触发真实 headless 作者/审阅会话），需要人类先用一个小变更试跑。
 - D6 剩余：`specs/0002.../scope-cut.md`、`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。

@@ -79,12 +79,12 @@ approved_at: 2026-12-19
 
 | AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
 |---|---|---|---|---|
-| INV44-AC-1 多组 PRE：Order 为触发组产生唯一 `group_reservation_full`，仅含该组 items；不产生 order-scope 请求 | 未验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope` | — |
-| INV44-AC-2 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为，不回归 | 未验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestAdmitRefundSingleGroupEmitsImmediately`、`TestAdmitRefundSystemZeroWritesOrderLevelRelease`、`TestAdmitRefundRemoteAdmissionPreWritesOrderLevelRelease` | — |
-| INV44-AC-3 Inventory 只释放触发组的预留；同订单其他组的预留/状态不变，G2 后续可独立释放 | 未验证 | test | `internal/services/inventory/refund_release_consumer_test.go`：`TestRefundReleaseHandlerGroupScopeReleasesOnlyTriggeringWarehouse`、`TestRefundReleaseHandlerGroupScopeConfirmedUsesMatchingQuantity`；`internal/integration/inv44_multi_group_release_test.go`：`TestINV44MultiGroupRefundReleaseSeam` | — |
-| INV44-AC-4 同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发释放各一次，无跨组影响 | 未验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupConcurrentRefundsWriteGroupScopedReleases`、`TestMultiGroupRefundReplayAfterOutboxCleanupDoesNotAppend`；`internal/services/inventory/refund_release_integration_test.go`：`TestRefundReleaseConsumerGroupScopeConcurrentGroups` | — |
-| INV44-AC-5 POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up | 未验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupZeroRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope`、`TestMultiGroupPostDoesNotWriteReleaseOutbox`、`TestMultiGroupReviewRequiredDoesNotWriteReleaseOutbox`；`internal/services/order/legacy_resolution_worker_test.go`：`TestLegacy24hMultiGroupStaysBlockedWithoutRelease` | — |
-| INV44-AC-6 group-scope 的非法/缺失/数量不符/多 warehouse/组不匹配按 §5 矩阵 permanent→DLQ，不静默成功 | 未验证 | test | `internal/services/inventory/refund_release_consumer_test.go`：`TestRefundReleaseHandlerGroupScopeRejectsMissingAndQuantityMismatch`、`TestRefundReleaseHandlerGroupScopeValidatesAllItemsBeforeAnyMutation`、`TestRefundReleaseHandlerGroupScopeReleasedIsNoOp`；`internal/platform/events/refund_release_test.go`：`TestRefundReleaseContractRejectsInvalidGroupScope` | — |
+| INV44-AC-1 多组 PRE：Order 为触发组产生唯一 `group_reservation_full`，仅含该组 items；不产生 order-scope 请求 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-2 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为，不回归 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestAdmitRefundSingleGroupEmitsImmediately`、`TestAdmitRefundSystemZeroWritesOrderLevelRelease`、`TestAdmitRefundRemoteAdmissionPreWritesOrderLevelRelease` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-3 Inventory 只释放触发组的预留；同订单其他组的预留/状态不变，G2 后续可独立释放 | 已验证 | test | `internal/services/inventory/refund_release_consumer_test.go`：`TestRefundReleaseHandlerGroupScopeReleasesOnlyTriggeringWarehouse`、`TestRefundReleaseHandlerGroupScopeConfirmedUsesMatchingQuantity`；`internal/integration/inv44_multi_group_release_test.go`：`TestINV44MultiGroupRefundReleaseSeam` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-4 同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发释放各一次，无跨组影响 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupConcurrentRefundsWriteGroupScopedReleases`、`TestMultiGroupRefundReplayAfterOutboxCleanupDoesNotAppend`；`internal/services/inventory/refund_release_integration_test.go`：`TestRefundReleaseConsumerGroupScopeConcurrentGroups` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-5 POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupZeroRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope`、`TestMultiGroupPostDoesNotWriteReleaseOutbox`、`TestMultiGroupReviewRequiredDoesNotWriteReleaseOutbox`；`internal/services/order/legacy_resolution_worker_test.go`：`TestLegacy24hMultiGroupStaysBlockedWithoutRelease` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-6 group-scope 的非法/缺失/数量不符/多 warehouse/组不匹配按 §5 矩阵 permanent→DLQ，不静默成功 | 已验证 | test | `internal/services/inventory/refund_release_consumer_test.go`：`TestRefundReleaseHandlerGroupScopeRejectsMissingAndQuantityMismatch`、`TestRefundReleaseHandlerGroupScopeValidatesAllItemsBeforeAnyMutation`、`TestRefundReleaseHandlerGroupScopeReleasedIsNoOp`；`internal/platform/events/refund_release_test.go`：`TestRefundReleaseContractRejectsInvalidGroupScope` | reviewer-inv44-code-01 2026-12-19 |
 
 ## 4. 状态所有权与边界
 
@@ -169,7 +169,7 @@ approved_at: 2026-12-19
 
 ## 9. 未决、follow-up 与声明
 
-- 本 Spec 是 in-review；未修改 SPEC-0002 的 AC/INV 状态，未新增 ADR 批准，未声称 AC 已验证。
+- 本 Spec 已由 human 批准（v1.0.0）；未修改 SPEC-0002 的 AC/INV 状态；AC 状态按 reviewer 的 code B 报告写入 §3。尚未完成 human Release。
 - `SPEC-0002` 是现行 active 契约；本 change 只承接其 INV-44 的多组缺口并引用它，不重写 0002。
 - Follow-up `LEGACY-24H-MULTI-01`：legacy_24h 的多组释放仍不处理，owner lead，expiry 2026-12-31（`docs/open-work.md`）；不得把本 change 当作已解决。
 - Old `order_reservation_full` missing-reservation metric gap（owner Developer，expiry 2026-12-31）不在本 change 关闭；不得在报告中声称已解决。
@@ -182,3 +182,9 @@ approved_at: 2026-12-19
 ## 11. Human approval
 
 - 2026-12-19：human 批准 SPEC-0024 v1.0.0 + ADR-0042 作为 `INV-44-MULTI-01` 的实现基线，进入 plan/tasks（human 会话确认）。
+
+## 12. Code B / AC record
+
+- 2026-12-19：code B 第 2 轮 **PASS**（`reviewer-inv44-code-01`，head `ce8d9e1`；R1 B1 与 N1–N5 复核）。按 reviewer 报告，§3 的 INV44-AC-1..6 写为「已验证」并由 `reviewer-inv44-code-01 2026-12-19` 记录。
+- Reviewer 非阻断 N1（`group has no items` fail-closed 子例实际先在 quota 检查被拒，未命中 `loadGroupReleaseItems` 空 items 分支）保留为 follow-up；不改变 AC 判定。
+- **Release 未执行**：等待 human 合入/Release 裁决；全仓不是 production Release。

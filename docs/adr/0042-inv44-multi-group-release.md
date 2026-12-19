@@ -4,6 +4,7 @@
 |---|---|
 | Status | **ACCEPTED 2026-12-19（contract B 重开轮 PASS at 8d75879；human 已批准）** |
 | Contract B | **PASS 2026-12-19（重开轮，reviewer-inv44-contract-01，head 8d75879）** |
+| Code B | **PASS 2026-12-19（2/2，reviewer-inv44-code-01，head ce8d9e1；AC-1..6 已验证；Release pending human）** |
 | Change ID | `INV-44-MULTI-01` |
 | Tier | 契约 / 实现（R3 高风险：退款、库存、跨服务） |
 | Base | `88cb34a` |

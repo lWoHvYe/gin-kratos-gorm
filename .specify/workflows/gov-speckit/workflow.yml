@@ -2,9 +2,10 @@ schema_version: "1.0"
 workflow:
   id: "gov-speckit"
   name: "Gov Spec Kit R3 Flow"
-  version: "0.2.0"
+  version: "0.2.1"
   author: "gin-kratos-gorm"
   description: "R3 flow starting from an author-prepared specs/<id>/ Spec: independent contract/code B prompt nodes, verdict checks, and separate human gates."
+  integration: "dsh"
 requires:
   speckit_version: ">=1.5.1"
   integrations:
@@ -61,7 +62,7 @@ steps:
           目标 Spec 目录固定为 {{ inputs.spec_dir }}（不得读取或使用 .specify/feature.json）。
           先读 AGENTS.md、docs/guides/r3-flow.md、review-task 的输入规则。
           对目标 Spec 的歧义执行 Clarify：按 speckit-clarify 的提问方法，把高影响未决问题、选项和建议写入 .tmp/review/{{ inputs.change_id }}/CLARIFY.md（自行创建目录）。
-          把已由人类书面确认的答案写入 {{ inputs.spec_dir }}/spec.md 的 Clarifications 表（question/decision/owner/status=closed/approved_by/date）；尚未经人类确认的问题写 status=open，approved_by 留空，不得自填 human 决定或 approved_by。
+          记录在 Spec 的 Clarifications 表中的问题：尚未经人类确认的写 status=open，approved_by 留空，不得自填 human 决定或 approved_by；若已有既有人类确认，保留证据并在表中写清。
           只允许改 Spec 的 Clarifications/Clarify decisions 表，不改代码或 Spec 其他正文；open 项不得进入契约 B。若没有问题，在 CLARIFY.md 写明“无未决”，并清掉模板占位行。
         timeout: 1800
       - id: human-clarify-confirm
@@ -69,11 +70,20 @@ steps:
         message: |
           R3 高风险 Clarify 人工确认门（不是 B）。
           作者侧 author-clarify 已生成 .tmp/review/{{ inputs.change_id }}/CLARIFY.md，并在 Spec 的 clarify_decisions 中留下 open 问题。
-          请人类回答这些问题并把决定/approved_by/date 写入 Spec；完成后选择 approve，继续前脚本还会验证 open 无法通过。
+          请人类在 CLARIFY.md 中写出对每个问题的决定（可写“确认”/答案），然后选择 approve。作者会负责将 human 确认的答案写入 Spec 的 clarify_decisions（author 清、human 确认，不要求 human 手改正文）。
         options:
           - approve
           - reject
         on_reject: abort
+      - id: author-apply-clarify
+        type: prompt
+        prompt: |
+          你是作者侧 Clarify 记录整理者（不是 B，不能批准）。
+          目标 Spec 目录={{ inputs.spec_dir }}（不得读 .specify/feature.json）；change_id={{ inputs.change_id }}。
+          读取 .tmp/review/{{ inputs.change_id }}/CLARIFY.md 中人类刚给出的决定，以及 Spec 的 Clarifications 表。
+          仅把 human 明确确认的答案写入 Spec 的 clarify_decisions 表：question/decision/owner/status=closed/approved_by（写 human）/date；仍未经 human 明确确认的保持 open，approved_by 留空。不得自填 human 决定。
+          只允许改 Spec 的 Clarifications/Clarify decisions 表，不改代码或 Spec 其他正文。完成后输出仍 open 的项数。
+        timeout: 1800
       - id: clarify-check
         type: shell
         env:

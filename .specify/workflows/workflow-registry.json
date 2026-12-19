@@ -19,7 +19,7 @@
     },
     "gov-speckit": {
       "name": "Gov Spec Kit R3 Flow",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "description": "R3 flow from an existing specs/<id>/ Spec: independent contract/code B prompts, verdict checks, human gates.",
       "source": "project-local",
       "installed_at": "2026-12-19T11:37:39.186811+00:00",

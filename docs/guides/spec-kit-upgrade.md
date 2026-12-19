@@ -1,7 +1,7 @@
 # Spec Kit / DSH 集成升级与模板维护
 
 > 按需读，非规范。适用于升级 `specify` CLI、DSH 集成、bundle，或重新生成模板时。
-> 当前基线：`specify 1.5.1`；DSH integration `1.5.1`；preset `gin-kratos-spec 0.4.0`；bugfix bundle `1.0.3`（workflow `1.0.1` / extension `1.0.2`）。
+> 当前基线：`specify 1.5.1`；DSH integration `1.5.1`；preset `gin-kratos-spec 0.4.1`；项目 workflow `gov-speckit 0.3.0`；bugfix bundle `1.0.3`（workflow `1.0.1` / extension `1.0.2`）。
 
 ## 1. 先理解三层，不要混
 
@@ -70,7 +70,7 @@ specify integration upgrade dsh --force
 ## 5. 本地定制（1.5.1 升级/模板重置后）
 
 - `.specify/templates/*.md` 是上游 1.5.1，managed delta 为 0；不要恢复旧的 4 个模板本地修改。
-- 项目规则放 `.specify/presets/gin-kratos-spec/**`（preset 0.4.0：spec 附录 A/AC/Clarifications；plan 标准模板 + 交付合同与 R2 profile；tasks 测试/ADR traceability；checklist author self-check 覆盖）与 `.specify/workflows/overlays/**`。
+- 项目规则放 `.specify/presets/gin-kratos-spec/**`（preset 0.4.1：spec 附录 A/AC/Clarifications + Author Pre-Contract Check；plan 标准模板 + 交付合同与 R2 profile；tasks 测试/ADR traceability；checklist author self-check 覆盖）与 `.specify/workflows/overlays/**`。
 - 旧 delta（spec YAML frontmatter、plan 的“不走 Phase 0/1”、tasks 垂直切片改写、checklist 的 reviewer-owned 措辞）按 GOV-SPECKIT-FLOW-01 拆除；不要重放。
 - 后续规则变更优先写在 preset append / workflow overlay / docs；只有确需整文件替换才用 `.specify/templates/overrides/`，不手改 managed core。
 - 若升级后 preset 丢失，从 git 历史恢复 `.specify/presets/gin-kratos-spec`；不要改 `.dsh/skills/**` 或 `.specify/integrations/*.manifest.json`。

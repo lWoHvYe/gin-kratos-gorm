@@ -28,3 +28,8 @@
 | [Q-...] | [decision] | [owner] | open/closed | [human] | [date] |
 
 - 正式 Clarify 只对 R3 高风险要求；非正式追问不受限制；open 不进契约 B。
+
+## Author Pre-Contract Check（R3 高风险，contract B 前）
+
+- 在 `.tmp/review/<change_id>/AUTHOR-PRECHECK.md` 按 `docs/guides/author-precheck-template.md` 填写；它是作者自检输入，不是 B、不写 AC 状态、不提交。
+- 必须覆盖：scope matrix、idempotency/durability authority、validation/error、compatibility/rollback、baseline impact、stop conditions、AC→check、red seam/test authenticity。workflow 在 contract B 前检查这些章存在；缺章即停。

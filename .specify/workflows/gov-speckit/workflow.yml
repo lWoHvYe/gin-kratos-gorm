@@ -2,7 +2,7 @@ schema_version: "1.0"
 workflow:
   id: "gov-speckit"
   name: "Gov Spec Kit R3 Flow"
-  version: "0.2.1"
+  version: "0.3.0"
   author: "gin-kratos-gorm"
   description: "R3 flow starting from an author-prepared specs/<id>/ Spec: independent contract/code B prompt nodes, verdict checks, and separate human gates."
   integration: "dsh"
@@ -84,11 +84,56 @@ steps:
           仅把 human 明确确认的答案写入 Spec 的 clarify_decisions 表：question/decision/owner/status=closed/approved_by（写 human）/date；仍未经 human 明确确认的保持 open，approved_by 留空。不得自填 human 决定。
           只允许改 Spec 的 Clarifications/Clarify decisions 表，不改代码或 Spec 其他正文。完成后输出仍 open 的项数。
         timeout: 1800
+      - id: human-clarify-text-confirm
+        type: gate
+        message: |
+          R3 高风险 Clarify 最终文本确认门（不是 B）。
+          作者已把 human 前面的答复写入 Spec 的 clarify_decisions 表。请人类查看该表的 question/decision/approved_by/date，
+          确认这就是你接受并批准的确切文本，再选择 approve。
+          若文本不符，选择 reject，让作者改正并重新确认；任何已确认文本的后续实质性修改都必须重新过此门，不得沿用旧确认。
+        options:
+          - approve
+          - reject
+        on_reject: abort
+      - id: clarify-approval-record
+        type: shell
+        env:
+          SPEC_FILE: "{{ inputs.spec_dir }}/spec.md"
+          APPROVAL_FILE: ".tmp/review/{{ inputs.change_id }}/CLARIFY-APPROVED.json"
+          CHANGE_ID: "{{ inputs.change_id }}"
+        run: 'python3 scripts/check_clarify_closed.py "$SPEC_FILE" --record-approval "$APPROVAL_FILE" --change-id "$CHANGE_ID"'
+        timeout: 30
       - id: clarify-check
         type: shell
         env:
           SPEC_FILE: "{{ inputs.spec_dir }}/spec.md"
-        run: 'python3 scripts/check_clarify_closed.py "$SPEC_FILE"'
+          APPROVAL_FILE: ".tmp/review/{{ inputs.change_id }}/CLARIFY-APPROVED.json"
+        run: 'python3 scripts/check_clarify_closed.py "$SPEC_FILE" --approval "$APPROVAL_FILE"'
+        timeout: 30
+    else: []
+
+  - id: clarify-approval-recheck-before-contract
+    type: if
+    condition: "{{ inputs.high_risk }}"
+    then:
+      - id: clarify-approval-recheck-contract
+        type: shell
+        env:
+          SPEC_FILE: "{{ inputs.spec_dir }}/spec.md"
+          APPROVAL_FILE: ".tmp/review/{{ inputs.change_id }}/CLARIFY-APPROVED.json"
+        run: 'python3 scripts/check_clarify_closed.py "$SPEC_FILE" --approval "$APPROVAL_FILE"'
+        timeout: 30
+    else: []
+
+  - id: author-precheck-if-high-risk
+    type: if
+    condition: "{{ inputs.high_risk }}"
+    then:
+      - id: author-precheck-check
+        type: shell
+        env:
+          PRECHECK: ".tmp/review/{{ inputs.change_id }}/AUTHOR-PRECHECK.md"
+        run: 'python3 scripts/check_author_precheck.py "$PRECHECK"'
         timeout: 30
     else: []
 
@@ -108,6 +153,7 @@ steps:
         prompt: |
           你是变更 {{ inputs.change_id }} 的独立契约审查者 B（不是作者）；风险层=R3，目标 Spec 目录={{ inputs.spec_dir }}（不得用 .specify/feature.json）。
           输入任务书：.tmp/review/{{ inputs.change_id }}/B-CONTRACT-TASK.md；先读它，再读 AGENTS.md、.specify/memory/review-task.md §0/§3/§6、docs/guides/r3-flow.md 和任务书指向的原始 Spec/ADR/diff/checks。
+          R3 高风险还必须读 .tmp/review/{{ inputs.change_id }}/AUTHOR-PRECHECK.md（由 docs/guides/author-precheck-template.md 填写）；它只是作者自检输入，不是证据，不得把作者自评当事实；缺项按契约评审。
           只以原始 Spec/ADR、AC/INV、clarify_decisions、diff 和仓库事实为准；不得读取或使用作者的聊天、推理链、自评作为依据。任务书缺失 review-task §0 必需字段时判 FAIL：B_INPUT_MISSING，不得猜测。
           审查范围：AC、状态所有权、兼容/回滚、未决、clarify_decisions、Spec/ADR outcome 是否调用方可见；高风险另查 clarify 无 open 且人类已确认、baseline_impact/stop_conditions/AC→check。
           不得改代码或 Spec/ADR 正文，不给补丁；可以运行只读检查。
@@ -133,6 +179,19 @@ steps:
       - approve
       - reject
     on_reject: abort
+
+  - id: clarify-approval-recheck-before-plan
+    type: if
+    condition: "{{ inputs.high_risk }}"
+    then:
+      - id: clarify-approval-recheck-plan
+        type: shell
+        env:
+          SPEC_FILE: "{{ inputs.spec_dir }}/spec.md"
+          APPROVAL_FILE: ".tmp/review/{{ inputs.change_id }}/CLARIFY-APPROVED.json"
+        run: 'python3 scripts/check_clarify_closed.py "$SPEC_FILE" --approval "$APPROVAL_FILE"'
+        timeout: 30
+    else: []
 
   - id: plan
     type: shell
@@ -160,6 +219,21 @@ steps:
       set -eu
       SPECIFY_FEATURE_DIRECTORY="$SPEC_DIR" SPECIFY_FEATURE_NO_PERSIST=1 dsh --profile headless '/speckit-implement'
     timeout: 3600
+
+  - id: allowed-paths-check
+    type: shell
+    env:
+      PLAN: "{{ inputs.spec_dir }}/plan.md"
+      BASE: "{{ inputs.base }}"
+      HEAD: "{{ inputs.head }}"
+    run: |
+      set -eu
+      if [ "$HEAD" = "WORKTREE" ]; then
+        python3 scripts/check_allowed_paths.py "$PLAN" --base "$BASE"
+      else
+        python3 scripts/check_allowed_paths.py "$PLAN" --base "$BASE" --head "$HEAD"
+      fi
+    timeout: 30
 
   - id: apreflight-if-high-risk
     type: if

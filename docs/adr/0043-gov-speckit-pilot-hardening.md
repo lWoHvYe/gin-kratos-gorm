@@ -1,0 +1,39 @@
+# 0043 — GOV-SPECKIT-FLOW-02：pilot 后的 Clarify 确认、前置自查与范围检查
+
+| 项 | 值 |
+|---|---|
+| Status | **PROPOSED 2026-12-19（待独立 B / human）** |
+| Change ID | `GOV-SPECKIT-FLOW-02` |
+| Tier | 治理语义变更（流程/模板/脚本；不改产品行为） |
+| Base | `8a7652b` |
+| Deciders | human（待定） |
+| Related | [ADR-0041](0041-speckit-author-workbench.md)、[GOV-SPECKIT-FLOW-02 proposal](../lead/GOV-SPECKIT-FLOW-02/proposal.md) |
+
+## 背景
+
+`INV-44-MULTI-01` pilot 走通到 code-level Release，但两次契约 B FAIL、一次 code B FAIL 暴露了四类可预防问题：Clarify 文本改写后沿用旧 human 确认；contract B 前没有强制性的作者自查；多 item 负例只测首项、部分负例是前置 quota 造成的假绿；实现中改了 `allowed_paths` 之外的看板。详见 proposal 与 `docs/open-work.md` 当前的 INV-44 记录。
+
+## 决策
+
+1. **Clarify 最终文本要被确认，而不是只确认原问题答复。** `gov-speckit` 在 `author-apply-clarify` 后新增 `human-clarify-text-confirm` gate；gate 后 `check_clarify_closed.py --record-approval` 将 clarify 表摘要写 `.tmp/review/<change_id>/CLARIFY-APPROVED.json`。在 contract B 前与 plan 前重验 `--approval`，不匹配则停。后续若实质改文本，必须重新过 gate/新记录，不得沿用旧 `approved_by/date`。
+2. **R3 高风险 contract B 前必须有 Author Pre-Contract Check。** `.tmp/review/<change_id>/AUTHOR-PRECHECK.md` 按 `docs/guides/author-precheck-template.md` 填写；`scripts/check_author_precheck.py` 检查必需章节存在，workflow 作为 contract B 前硬检查。它是作者自检输入，不是 B，不能写 AC。
+3. **测试真实性规则上移为规范。** 负例必须断言错误分类（如 permanent/DLQ）、状态不变、执行器/副作用调用数为 0；多 item/batch 必须覆盖非首项；测试必须命中目标分支，不能只靠 `err != nil` 或更早 quota/guard 的拒绝。核心 seam 先红；反向变异只能补充，不能冒充红先行。
+4. **实现范围由 plan 机械检查。** `scripts/check_allowed_paths.py` 解析 plan 的 `scope.allowed_paths/forbidden_paths`；workflow 在 implement 之后、A-Preflight 之前检查。看板/索引若在允许路径外，不得顺手改。
+
+## 不变项
+
+- 不改 `INV-44-MULTI-01` 的 Spec/AC/ADR/Release，不否定已完成的 code-level Release。
+- 不改三owner/AC 状态权限；不改人工门与 B 分离；不把 checklist 当 gate；不新增角色/状态。
+- `gov-speckit` 仍要求已有 `specs/<id>/spec.md`，仍不调用 specify、不读 feature.json。
+- 不改变产品行为、无 migration/proto。
+
+## 验证
+
+- `python3 scripts/test_check_clarify_closed.py`、`test_check_author_precheck.py`、`test_check_allowed_paths.py`（本变更新增的负例/摘要 roundtrip）。
+- `specify workflow info gov-speckit` → v0.3.0、16 top-level steps；python `WorkflowEngine.load_workflow('gov-speckit')` + `validate_workflow()==[]`。
+- 尚未真实 headless 运行 v0.3.0（需下一次 pilot；本变更不声称 workflow 自动化通过）。
+
+## 后果 / 回滚
+
+- 高风险流程多一个 human 文本确认 gate 与两个摘要 recheck；作者需在 contract B 前维护 `AUTHOR-PRECHECK.md`。
+- 回滚方式：撤回本 change 的 workflow/preset/scripts/docs commit；已生成的历史 `.tmp` 记录不属于产品证据。

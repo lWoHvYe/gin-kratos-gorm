@@ -155,7 +155,13 @@
 - 修复与复测：
 - 未修复的残留：
 
-## 6. Residual Risks
+## 6. Test Authenticity
+- 红 seam 证据（红先行命令/提交/失败；若事后才补，明确记 deviation）：
+- 负例断言（错误分类/permanent、执行器 0 调用、状态未变）：
+- 多 item/batch 非首项负例 / 命中目标分支的证据：
+- 反向变异（删/改核心分支 → 测试 FAIL）：
+
+## 7. Residual Risks
 - 未覆盖：
 - 原因：
 - 是否需要人类/ B 判断：

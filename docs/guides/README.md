@@ -14,6 +14,7 @@
 | `spec-short-path.md` | Spec Kit short path（规范性引用） |
 | `spec-guide.md` | 写 Spec/AC、plan/tasks 写法（非规范） |
 | `author-verification.md` | 完整 A 交付前验证（非规范；最小版见 preflight） |
+| `author-precheck-template.md` | R3 高风险 contract B 前的作者自检模板（复制到 `.tmp/review/<change_id>/AUTHOR-PRECHECK.md`） |
 | `ai-coding-handoff.md` | A-B 交接（非规范） |
 | `greenfield.md` | 仅人类书面宣布 greenfield 时（dormant） |
 | `spec-backfill.md` | brownfield 模块化回填、AI 模块回填 |

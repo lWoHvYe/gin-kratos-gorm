@@ -51,6 +51,63 @@ class ClarifyClosedTest(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertIn("no Clarifications section", error)
 
+    def test_numbered_clarify_decisions_heading_is_found(self):
+        errors, error = self.run_text(
+            "## 7. Clarify decisions（R1 修订后确认）\n\n"
+            "| question | decision | owner | status(open/closed) | approved_by | date |\n"
+            "|---|---|---|---|---|---|\n"
+            "| Q1 | D1 | human | closed | human | 2026-12-19 |\n"
+        )
+        self.assertEqual((errors, error), ([], ""))
+
+    def test_approval_digest_roundtrip(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td) / "spec.md"
+            approval = pathlib.Path(td) / "CLARIFY-APPROVED.json"
+            path.write_text(
+                "## Clarifications\n\n"
+                "| question | decision | owner | status(open/closed) | approved_by | date |\n"
+                "|---|---|---|---|---|---|\n"
+                "| Q1 | Use warehouse = group | human | closed | human | 2026-12-19 |\n",
+                encoding="utf-8",
+            )
+            errors, error = cc.write_approval(path, approval, "GOV-TEST-01")
+            self.assertEqual((errors, error), ([], ""))
+            self.assertIn("GOV-TEST-01", approval.read_text(encoding="utf-8"))
+            errors, error = cc.verify_approval(path, approval)
+            self.assertEqual((errors, error), ([], ""))
+
+    def test_changed_decision_after_confirmation_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td) / "spec.md"
+            approval = pathlib.Path(td) / "CLARIFY-APPROVED.json"
+            body = (
+                "## Clarifications\n\n"
+                "| question | decision | owner | status(open/closed) | approved_by | date |\n"
+                "|---|---|---|---|---|---|\n"
+                "| Q1 | {decision} | human | closed | human | 2026-12-19 |\n"
+            )
+            path.write_text(body.format(decision="D1"), encoding="utf-8")
+            self.assertEqual(cc.write_approval(path, approval), ([], ""))
+            path.write_text(body.format(decision="D1 changed"), encoding="utf-8")
+            errors, error = cc.verify_approval(path, approval)
+            self.assertEqual(error, "")
+            self.assertTrue(any("changed since human confirmation" in e for e in errors))
+
+    def test_missing_approval_record_is_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td) / "spec.md"
+            path.write_text(
+                "## Clarifications\n\n"
+                "| question | decision | owner | status(open/closed) | approved_by | date |\n"
+                "|---|---|---|---|---|---|\n"
+                "| Q1 | D1 | human | closed | human | 2026-12-19 |\n",
+                encoding="utf-8",
+            )
+            errors, error = cc.verify_approval(path, pathlib.Path(td) / "missing.json")
+            self.assertEqual(errors, [])
+            self.assertIn("approval record unreadable", error)
+
 
 if __name__ == "__main__":
     unittest.main()

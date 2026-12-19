@@ -13,11 +13,14 @@ there were no open questions.
 
 from __future__ import annotations
 
+import argparse
+import hashlib
+import json
 import re
 import sys
 from pathlib import Path
 
-HEADING = re.compile(r"^##\s+(clarifications|clarify decisions)\s*$", re.IGNORECASE)
+HEADING = re.compile(r"^##\s+(?:[0-9]+[.)]\s*)?(clarifications|clarify decisions)(?:\b|（|\().*$", re.IGNORECASE)
 NEXT_HEADING = re.compile(r"^##\s+")
 SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}")
 
@@ -56,7 +59,7 @@ def find_section(text: str) -> list[str] | None:
     return None
 
 
-def check(spec_path: Path) -> tuple[list[str], str]:
+def read_rows(spec_path: Path) -> tuple[list[list[str]], str]:
     try:
         text = spec_path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -64,7 +67,10 @@ def check(spec_path: Path) -> tuple[list[str], str]:
     section = find_section(text)
     if section is None:
         return [], f"no Clarifications section in {spec_path}"
-    rows = table_rows(section)
+    return table_rows(section), ""
+
+
+def validate_rows(rows: list[list[str]]) -> list[str]:
     errors: list[str] = []
     for cells in rows:
         if len(cells) < 6:
@@ -78,14 +84,76 @@ def check(spec_path: Path) -> tuple[list[str], str]:
             errors.append(f"clarify item lacks human approver: {question}")
         if not date or date.startswith("["):
             errors.append(f"clarify item lacks approval date: {question}")
-    return errors, ""
+    return errors
+
+
+def check(spec_path: Path) -> tuple[list[str], str]:
+    rows, error = read_rows(spec_path)
+    if error:
+        return [], error
+    return validate_rows(rows), ""
+
+
+def decision_digest(rows: list[list[str]]) -> str:
+    """Stable digest of the human-confirmed question/decision table.
+
+    Whitespace is collapsed so formatting-only edits do not break the record.
+    Every substantive change to a row (or adding/removing a row) changes it.
+    """
+    normalized = []
+    for cells in rows:
+        parts = [" ".join(cell.strip().split()) for cell in cells[:6]]
+        normalized.append("\x1f".join(parts))
+    return hashlib.sha256("\n".join(normalized).encode("utf-8")).hexdigest()
+
+
+def write_approval(spec_path: Path, approval_path: Path, change_id: str = "") -> tuple[list[str], str]:
+    errors, error = check(spec_path)
+    if error or errors:
+        return errors, error
+    rows, _ = read_rows(spec_path)
+    data = {
+        "schema_version": 1,
+        "algorithm": "sha256",
+        "digest": decision_digest(rows),
+        "row_count": len(rows),
+    }
+    if change_id:
+        data["change_id"] = change_id
+    try:
+        approval_path.parent.mkdir(parents=True, exist_ok=True)
+        approval_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except OSError as exc:
+        return [], f"clarify approval record unreadable: {approval_path}: {exc}"
+    return [], ""
+
+
+def verify_approval(spec_path: Path, approval_path: Path) -> tuple[list[str], str]:
+    errors, error = check(spec_path)
+    if error or errors:
+        return errors, error
+    try:
+        data = json.loads(approval_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [], f"clarify approval record unreadable: {approval_path}: {exc}"
+    if not isinstance(data, dict) or data.get("schema_version") != 1 or data.get("algorithm") != "sha256":
+        return [], f"unsupported clarify approval record: {approval_path}"
+    rows, _ = read_rows(spec_path)
+    digest = decision_digest(rows)
+    if data.get("row_count") != len(rows) or data.get("digest") != digest:
+        return ["clarify_decisions changed since human confirmation; re-confirm the changed text and record a new approval"], ""
+    return [], ""
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
-        print(f"usage: {argv[0]} <spec.md>", file=sys.stderr)
-        return 2
-    errors, error = check(Path(argv[1]))
+    parser = argparse.ArgumentParser(description="Check closed clarify decisions and their human-confirmed digest")
+    parser.add_argument("spec", help="path to spec.md")
+    parser.add_argument("--approval", help="verify against a prior approval JSON record")
+    parser.add_argument("--record-approval", help="write an approval JSON record for the current table")
+    parser.add_argument("--change-id", default="", help="optional change id to include in the approval record")
+    args = parser.parse_args(argv[1:])
+    spec_path = Path(args.spec)
+    errors, error = check(spec_path)
     if error:
         print(error, file=sys.stderr)
         return 2
@@ -93,6 +161,24 @@ def main(argv: list[str]) -> int:
         for item in errors:
             print(item, file=sys.stderr)
         return 1
+    if args.record_approval:
+        errors, error = write_approval(spec_path, Path(args.record_approval), args.change_id)
+        if error:
+            print(error, file=sys.stderr)
+            return 2
+        if errors:
+            for item in errors:
+                print(item, file=sys.stderr)
+            return 1
+    if args.approval:
+        errors, error = verify_approval(spec_path, Path(args.approval))
+        if error:
+            print(error, file=sys.stderr)
+            return 2
+        if errors:
+            for item in errors:
+                print(item, file=sys.stderr)
+            return 1
     print("clarify_decisions: no open items")
     return 0
 

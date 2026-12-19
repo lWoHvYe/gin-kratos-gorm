@@ -15,7 +15,7 @@ change_id: INV-44-MULTI-01
 
 **Feature Branch**: `0024-inv44-multi-group-release`  
 **Created**: 2026-12-19  
-**Status**: In Review（Clarify 已由 human 确认；已按 contract B R1 FAIL 修订）
+**Status**: In Review（Clarify 已由 human 确认；contract B 重开轮 PASS at 8d75879；待 human approve）
 **Input**: open-work P2-10 / SPEC-0001 §16.2 `INV-44-MULTI-01`；继承 [SPEC-0002 INV-44](../0002-payment-settlement-admission/spec.md) 与 [ADR-0007 §5.7](../../docs/adr/0007-payment-settlement-admission.md)，不修改 SPEC-0002 的既有 AC/INV。
 
 ## 0. 目标 / 非目标
@@ -172,3 +172,7 @@ change_id: INV-44-MULTI-01
 - Follow-up `LEGACY-24H-MULTI-01`：legacy_24h 的多组释放仍不处理，owner lead，expiry 2026-12-31（`docs/open-work.md`）；不得把本 change 当作已解决。
 - Old `order_reservation_full` missing-reservation metric gap（owner Developer，expiry 2026-12-31）不在本 change 关闭；不得在报告中声称已解决。
 - 任何实现改动前必须先完成契约 B、human 批准 Spec+ADR、plan/tasks（含 AC→check/红 seam/负例/退出）与红测试。
+
+## 10. Contract B record
+
+- 2026-12-19：contract B 重开轮 **PASS**（`reviewer-inv44-contract-01`，head `8d75879`；前两轮 B1–B5 已关闭、B1R 经 human 重开/重确认关闭）。本记录不代替 human 对 Spec+ADR 的批准。

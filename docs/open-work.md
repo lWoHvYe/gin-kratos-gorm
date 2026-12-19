@@ -48,7 +48,7 @@
 | P2-5 | **AI hardening #5：真 GitHub CI 跑一次** | ai-hardening-review | 未跑 | 真实 CI run |
 | P2-6 | **Seckill S4** | [seckill-design](seckill-design.md) | S3 实现；S4 in progress | HA/load/WAF/自动对账；k6/chaos/runbook |
 | P2-7 | **Frontend C-end** | [frontend-plan](frontend-plan.md) | 缺货选择/退款进度已收口（`D01-SHORTAGE-C-END`）；支付状态同步/售后创建 UI 仍有缺口 | 支付状态同步；其余按 frontend-plan follow-ups |
-| P2-10 | **`INV-44-MULTI-01`** | [SPEC-0024](../specs/0024-inv44-multi-group-release/spec.md) | pilot in flight：SPEC-0024 in-review 0.3.1 / ADR-0042 proposed；contract B R2 FAIL 2/2，human 2026-12-19 重开一次契约 B，待重开轮 B | 2 组订单组级释放；验收/状态见 SPEC-0024 |
+| P2-10 | **`INV-44-MULTI-01`** | [SPEC-0024](../specs/0024-inv44-multi-group-release/spec.md) | pilot in flight：SPEC-0024 0.3.1 / ADR-0042 proposed；contract B 重开轮 PASS at 8d75879，待 human approve | 2 组订单组级释放；验收/状态见 SPEC-0024 |
 | P2-12 | **HA/Ambient 落地** | [production-ha](production-ha.md)、[istio-ambient](istio-ambient.md) | 目标/opt-in runbook | 确认当前部署状态；按需启用 |
 
 ### 3.1 来源已删除，需重新立案确认

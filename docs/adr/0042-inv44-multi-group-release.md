@@ -3,6 +3,7 @@
 | 项 | 值 |
 |---|---|
 | Status | **PROPOSED 2026-12-19（contract B R2 FAIL 2/2；human 已裁决“重开一次契约 B”并重确认 Q1/Q3/Q4/Q5 的 v0.3.1 文本；待重开轮 B）** |
+| Contract B | **PASS 2026-12-19（重开轮，reviewer-inv44-contract-01，head 8d75879）；待 human approve** |
 | Change ID | `INV-44-MULTI-01` |
 | Tier | 契约 / 实现（R3 高风险：退款、库存、跨服务） |
 | Base | `88cb34a` |

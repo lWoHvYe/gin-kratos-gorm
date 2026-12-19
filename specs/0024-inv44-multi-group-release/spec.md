@@ -79,12 +79,12 @@ approved_at: 2026-12-19
 
 | AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
 |---|---|---|---|---|
-| INV44-AC-1 多组 PRE：Order 为触发组产生唯一 `group_reservation_full`，仅含该组 items；不产生 order-scope 请求 | 未验证 | test | 待新增（见 §8 AC→check） | — |
-| INV44-AC-2 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为，不回归 | 未验证 | test | 待现有测试保持 + 见 §8 | — |
-| INV44-AC-3 Inventory 只释放触发组的预留；同订单其他组的预留/状态不变，G2 后续可独立释放 | 未验证 | test | 待新增（见 §8 AC→check） | — |
-| INV44-AC-4 同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发释放各一次，无跨组影响 | 未验证 | test | 待新增（见 §8 AC→check） | — |
-| INV44-AC-5 POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up | 未验证 | test | 待现有测试 + 新增 | — |
-| INV44-AC-6 group-scope 的非法/缺失/数量不符/多 warehouse/组不匹配按 §5 矩阵 permanent→DLQ，不静默成功 | 未验证 | test | 待新增（见 §8 AC→check） | — |
+| INV44-AC-1 多组 PRE：Order 为触发组产生唯一 `group_reservation_full`，仅含该组 items；不产生 order-scope 请求 | 未验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope` | — |
+| INV44-AC-2 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为，不回归 | 未验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestAdmitRefundSingleGroupEmitsImmediately`、`TestAdmitRefundSystemZeroWritesOrderLevelRelease`、`TestAdmitRefundRemoteAdmissionPreWritesOrderLevelRelease` | — |
+| INV44-AC-3 Inventory 只释放触发组的预留；同订单其他组的预留/状态不变，G2 后续可独立释放 | 未验证 | test | `internal/services/inventory/refund_release_consumer_test.go`：`TestRefundReleaseHandlerGroupScopeReleasesOnlyTriggeringWarehouse`、`TestRefundReleaseHandlerGroupScopeConfirmedUsesMatchingQuantity`；`internal/integration/inv44_multi_group_release_test.go`：`TestINV44MultiGroupRefundReleaseSeam` | — |
+| INV44-AC-4 同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发释放各一次，无跨组影响 | 未验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupConcurrentRefundsWriteGroupScopedReleases`、`TestMultiGroupRefundReplayAfterOutboxCleanupDoesNotAppend` | — |
+| INV44-AC-5 POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up | 未验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupZeroRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope`、`TestAdmitRefundPostDoesNotWriteReleaseOutbox`；`internal/services/order/legacy_resolution_worker_test.go`：`TestLegacy24hMultiGroupStaysBlockedWithoutRelease` | — |
+| INV44-AC-6 group-scope 的非法/缺失/数量不符/多 warehouse/组不匹配按 §5 矩阵 permanent→DLQ，不静默成功 | 未验证 | test | `internal/services/inventory/refund_release_consumer_test.go`：`TestRefundReleaseHandlerGroupScopeRejectsMissingAndQuantityMismatch`、`TestRefundReleaseHandlerGroupScopeReleasedIsNoOp`；`internal/platform/events/refund_release_test.go`：`TestRefundReleaseContractRejectsInvalidGroupScope` | — |
 
 ## 4. 状态所有权与边界
 

@@ -60,10 +60,23 @@ func seedTccGroup(t *testing.T, db *sql.DB, orderNo, groupNo string, seq int, fr
 
 func seedTccLine(t *testing.T, db *sql.DB, orderNo string, lineNo int, groupNo string, linePaid int64) {
 	t.Helper()
+	// Keep the fixture consistent with the created-order invariant: an item
+	// must use its group's warehouse. The old helper hardcoded 1 for every
+	// group, which hid multi-group warehouse mismatches until group-scoped
+	// release validation was introduced (INV-44-MULTI-01).
+	var warehouseID int64
+	if err := db.QueryRow(`SELECT warehouse_id FROM order_fulfillment_groups
+		WHERE order_no = ? AND group_no = ?`, orderNo, groupNo).Scan(&warehouseID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			warehouseID = 1
+		} else {
+			t.Fatal(err)
+		}
+	}
 	if _, err := db.Exec(`INSERT INTO order_items
 		(order_no,line_no,sku_id,name,quantity,warehouse_id,fulfillment_group_no,line_paid_cent,unit_paid_cent)
-		VALUES (?, ?, ?, 'x', 1, 1, ?, ?, ?)`,
-		orderNo, lineNo, lineNo, groupNo, linePaid, linePaid); err != nil {
+		VALUES (?, ?, ?, 'x', 1, ?, ?, ?, ?)`,
+		orderNo, lineNo, lineNo, warehouseID, groupNo, linePaid, linePaid); err != nil {
 		t.Fatal(err)
 	}
 }

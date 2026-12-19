@@ -75,6 +75,28 @@ func releasePayload(t *testing.T, orderNo, releaseID, refundID string, items ...
 	return raw
 }
 
+func groupReleasePayload(t *testing.T, orderNo, releaseID, refundID, groupNo string, items ...events.RefundReleaseItem) []byte {
+	t.Helper()
+	raw, err := json.Marshal(events.RefundReleaseRequested{
+		SchemaVersion:   1,
+		ReleaseScope:    events.RefundReleaseScopeGroupReservationFull,
+		GroupCount:      1,
+		ReleaseID:       releaseID,
+		RefundID:        refundID,
+		OrderNo:         orderNo,
+		GroupNo:         groupNo,
+		CoveredGroupNos: []string{groupNo},
+		Source:          events.RefundReleaseSourceAfterSale,
+		Reason:          events.RefundReleaseReasonAfterSaleRefund,
+		Items:           items,
+		RequestedAt:     time.Now().UTC().Format(time.RFC3339),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
 func TestRefundReleaseHandlerDispatchesHeldAndConfirmed(t *testing.T) {
 	fake := newFakeRefundRelease()
 	fake.statuses[[2]int64{1, 1}] = statusHeld
@@ -265,6 +287,105 @@ func TestRefundReleaseHandlerAcceptsSingleGroupCoveredAudit(t *testing.T) {
 	}
 	if len(fake.releaseCalls) != 1 {
 		t.Fatalf("release calls=%d, want 1", len(fake.releaseCalls))
+	}
+}
+
+func TestRefundReleaseHandlerGroupScopeReleasesOnlyTriggeringWarehouse(t *testing.T) {
+	fake := newFakeRefundRelease()
+	fake.statuses[[2]int64{1, 1}] = statusHeld
+	fake.quantities[[2]int64{1, 1}] = 2
+	fake.statuses[[2]int64{1, 2}] = statusHeld
+	fake.quantities[[2]int64{1, 2}] = 3
+	data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
+		events.RefundReleaseItem{SkuID: 1, Quantity: 2, WarehouseID: 1})
+	if err := handleRefundRelease(context.Background(), fake, data); err != nil {
+		t.Fatal(err)
+	}
+	if len(fake.releaseCalls) != 1 {
+		t.Fatalf("release calls=%d, want 1", len(fake.releaseCalls))
+	}
+	if got := fake.releaseCalls[0]; got.GetOrderNo() != "ORD-GROUP" || got.GetSkuId() != 1 ||
+		got.GetWarehouseId() != 1 || got.GetQuantity() != 0 {
+		t.Fatalf("group release request = %+v", got)
+	}
+	if fake.statuses[[2]int64{1, 1}] != statusReleased {
+		t.Fatal("triggering warehouse was not released")
+	}
+	if fake.statuses[[2]int64{1, 2}] != statusHeld {
+		t.Fatal("sibling warehouse reservation was touched")
+	}
+}
+
+func TestRefundReleaseHandlerGroupScopeConfirmedUsesMatchingQuantity(t *testing.T) {
+	fake := newFakeRefundRelease()
+	fake.statuses[[2]int64{1, 1}] = statusConfirmed
+	fake.quantities[[2]int64{1, 1}] = 3
+	data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
+		events.RefundReleaseItem{SkuID: 1, Quantity: 3, WarehouseID: 1})
+	if err := handleRefundRelease(context.Background(), fake, data); err != nil {
+		t.Fatal(err)
+	}
+	if len(fake.cancelCalls) != 1 {
+		t.Fatalf("cancel calls=%d, want 1", len(fake.cancelCalls))
+	}
+	item := fake.cancelCalls[0].GetItems()[0]
+	if item.GetSkuId() != 1 || item.GetWarehouseId() != 1 || item.GetQuantity() != 3 {
+		t.Fatalf("group cancel item = %+v", item)
+	}
+}
+
+func TestRefundReleaseHandlerGroupScopeRejectsMissingAndQuantityMismatch(t *testing.T) {
+	t.Run("missing reservation", func(t *testing.T) {
+		fake := newFakeRefundRelease()
+		data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
+			events.RefundReleaseItem{SkuID: 1, Quantity: 2, WarehouseID: 1})
+		if err := handleRefundRelease(context.Background(), fake, data); err == nil {
+			t.Fatal("missing group reservation was accepted")
+		}
+		if len(fake.releaseCalls) != 0 || len(fake.cancelCalls) != 0 {
+			t.Fatal("missing group reservation reached the executor")
+		}
+	})
+	t.Run("quantity mismatch", func(t *testing.T) {
+		fake := newFakeRefundRelease()
+		fake.statuses[[2]int64{1, 1}] = statusHeld
+		fake.quantities[[2]int64{1, 1}] = 9
+		data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
+			events.RefundReleaseItem{SkuID: 1, Quantity: 2, WarehouseID: 1})
+		if err := handleRefundRelease(context.Background(), fake, data); err == nil {
+			t.Fatal("group quantity mismatch was accepted")
+		}
+		if len(fake.releaseCalls) != 0 || len(fake.cancelCalls) != 0 {
+			t.Fatal("group quantity mismatch reached the executor")
+		}
+	})
+	t.Run("multi warehouse", func(t *testing.T) {
+		fake := newFakeRefundRelease()
+		data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
+			events.RefundReleaseItem{SkuID: 1, Quantity: 1, WarehouseID: 1},
+			events.RefundReleaseItem{SkuID: 2, Quantity: 1, WarehouseID: 2})
+		if err := handleRefundRelease(context.Background(), fake, data); err == nil {
+			t.Fatal("multi-warehouse group event was accepted")
+		}
+		if len(fake.releaseCalls) != 0 || len(fake.cancelCalls) != 0 {
+			t.Fatal("multi-warehouse group event reached the executor")
+		}
+	})
+}
+
+func TestRefundReleaseHandlerGroupScopeReleasedIsNoOp(t *testing.T) {
+	fake := newFakeRefundRelease()
+	fake.statuses[[2]int64{1, 1}] = statusReleased
+	fake.quantities[[2]int64{1, 1}] = 2
+	data := groupReleasePayload(t, "ORD-GROUP", "rr:R-G1", "R-G1", "G1",
+		events.RefundReleaseItem{SkuID: 1, Quantity: 2, WarehouseID: 1})
+	for i := 0; i < 2; i++ {
+		if err := handleRefundRelease(context.Background(), fake, data); err != nil {
+			t.Fatalf("attempt %d: %v", i+1, err)
+		}
+	}
+	if len(fake.releaseCalls) != 0 || len(fake.cancelCalls) != 0 {
+		t.Fatal("released group reservation was touched")
 	}
 }
 

@@ -225,7 +225,9 @@ var validators = map[string]validateSample{
 // validateRefundRelease enforces INV-44/AGENTS: group identity and per-item
 // warehouse identity are mandatory (never defaulted), release_id is derived
 // from refund_id, schema_version is exactly 1, and items are unique per
-// (sku, warehouse) so one reservation cannot be represented twice.
+// (sku, warehouse) so one reservation cannot be represented twice. The legacy
+// order scope keeps its single-group/multi-warehouse payload shape; group scope
+// is stricter (one covered group, one warehouse, no legacy_24h expansion).
 func validateRefundRelease(sample any) error {
 	ev, ok := sample.(RefundReleaseRequested)
 	if !ok {
@@ -234,11 +236,19 @@ func validateRefundRelease(sample any) error {
 	if ev.SchemaVersion != 1 {
 		return fmt.Errorf("schema_version must be 1, got %d", ev.SchemaVersion)
 	}
-	if ev.ReleaseScope != RefundReleaseScopeOrderReservationFull {
-		return fmt.Errorf("release_scope must be %q, got %q", RefundReleaseScopeOrderReservationFull, ev.ReleaseScope)
+	groupScope := ev.ReleaseScope == RefundReleaseScopeGroupReservationFull
+	if ev.ReleaseScope != RefundReleaseScopeOrderReservationFull && !groupScope {
+		return fmt.Errorf("release_scope must be %q or %q, got %q",
+			RefundReleaseScopeOrderReservationFull, RefundReleaseScopeGroupReservationFull, ev.ReleaseScope)
 	}
 	if ev.GroupCount <= 0 {
 		return fmt.Errorf("group_count must be positive, got %d", ev.GroupCount)
+	}
+	if groupScope && ev.GroupCount != 1 {
+		return fmt.Errorf("group_reservation_full group_count must be 1, got %d", ev.GroupCount)
+	}
+	if groupScope && ev.Source == RefundReleaseSourceLegacy24h {
+		return fmt.Errorf("group_reservation_full does not support source %q", ev.Source)
 	}
 	refundID := strings.TrimSpace(ev.RefundID)
 	if refundID == "" {
@@ -272,6 +282,11 @@ func validateRefundRelease(sample any) error {
 			return fmt.Errorf("covered_group_nos must contain group_no %q", ev.GroupNo)
 		}
 	}
+	if groupScope {
+		if len(covered) != 1 {
+			return fmt.Errorf("group_reservation_full requires covered_group_nos exactly [group_no]")
+		}
+	}
 	wantReason, ok := refundReleaseReasons[ev.Source]
 	if !ok {
 		return fmt.Errorf("source %q is not a release source", ev.Source)
@@ -286,6 +301,7 @@ func validateRefundRelease(sample any) error {
 		return fmt.Errorf("items must not be empty")
 	}
 	seen := make(map[[2]int64]struct{}, len(ev.Items))
+	var groupWarehouse int64
 	for i, item := range ev.Items {
 		if item.SkuID <= 0 {
 			return fmt.Errorf("items[%d].sku_id is required", i)
@@ -301,6 +317,14 @@ func validateRefundRelease(sample any) error {
 			return fmt.Errorf("items[%d] duplicates sku %d warehouse %d", i, item.SkuID, item.WarehouseID)
 		}
 		seen[key] = struct{}{}
+		if groupScope {
+			if groupWarehouse == 0 {
+				groupWarehouse = item.WarehouseID
+			} else if item.WarehouseID != groupWarehouse {
+				return fmt.Errorf("group_reservation_full items must share one warehouse, got %d and %d",
+					groupWarehouse, item.WarehouseID)
+			}
+		}
 	}
 	return nil
 }

@@ -50,9 +50,16 @@ const (
 	RefundReleaseStatusReleased     = "RELEASED"
 	RefundReleaseStatusFailed       = "FAILED"
 
-	// RefundReleaseScopeOrderReservationFull is the only T1.4b2 release
-	// scope: Inventory releases every reservation of the order, not one group.
+	// RefundReleaseScopeOrderReservationFull is the legacy single-group scope:
+	// Inventory releases every reservation of that order. Single-group orders
+	// may legitimately cover more than one warehouse; multi-group orders must
+	// use group scope instead.
 	RefundReleaseScopeOrderReservationFull = "order_reservation_full"
+
+	// RefundReleaseScopeGroupReservationFull scopes a multi-group release to
+	// the triggering group (one group = one warehouse under the created-order
+	// invariant). The old order scope stays untouched for single-group orders.
+	RefundReleaseScopeGroupReservationFull = "group_reservation_full"
 
 	RefundReleaseSourceTCC            = "tcc"
 	RefundReleaseSourceSystemZero     = "system_zero"
@@ -69,10 +76,10 @@ const (
 	RefundReleaseReasonLegacy24hExpiry = "LEGACY_24H_EXPIRY"
 )
 
-// RefundReleaseID is the deterministic idempotency key of one order-level full
-// release: the refund identity of the admission that triggered it, prefixed
-// once. Replaying the same refund must converge on the same release instead of
-// creating a second one.
+// RefundReleaseID is the deterministic correlation id of one release request:
+// the refund identity of the admission that triggered it, prefixed once.
+// Durable replay authority lives in order_refund_admissions (refund_id PK),
+// not in this value or in the prunable outbox.
 func RefundReleaseID(refundID string) string { return "rr:" + refundID }
 
 // RefundReleaseItem is one (sku, warehouse) quantity released by Inventory.
@@ -91,16 +98,18 @@ type RefundReleaseItem struct {
 type RefundReleaseRequested struct {
 	SchemaVersion int32  `json:"schema_version"`
 	ReleaseScope  string `json:"release_scope"`
-	// GroupCount is the mandatory safety fact for full-reservation release.
-	// P0 producers write 1; Inventory refuses anything else.
+	// GroupCount is the number of groups covered by this release. Both scopes
+	// accept 1; Inventory refuses anything else. Group scope counts the covered
+	// group (not the order's total group count).
 	GroupCount int32  `json:"group_count"`
 	ReleaseID  string `json:"release_id"`
 	RefundID   string `json:"refund_id"`
 	OrderNo    string `json:"order_no"`
-	// GroupNo is the triggering group and is audit-only. It does not identify
-	// the Inventory reservation (the full order reservation does).
+	// GroupNo is the triggering group. For group scope it is the covered group
+	// and must match covered_group_nos; for order scope it is audit-only.
 	GroupNo string `json:"group_no"`
-	// CoveredGroupNos records the groups covered by the order-level release.
+	// CoveredGroupNos is optional audit data for order scope. For group scope
+	// it must be exactly [GroupNo].
 	CoveredGroupNos []string            `json:"covered_group_nos,omitempty"`
 	Source          string              `json:"source"`
 	Reason          string              `json:"reason"`

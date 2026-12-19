@@ -203,6 +203,33 @@ Payload:
 `event_id` is deterministic (`inv-<event_type>-<reservation_no>`, capped at 64
 chars) so a replayed branch cannot double-publish.
 
+### Refund release request scopes (SPEC-0024)
+
+The durable `shop.inventory.refund_release_requested.v1` consumer accepts two
+`release_scope` values:
+
+- `order_reservation_full` — the legacy single-group scope. It keeps the old
+  behavior: single-group orders (including a group with legacy multi-warehouse
+  items) may release the order's items; missing reservation rows are a no-op and
+  event quantity is audit-only. The missing-reservation metric gap remains
+  deferred.
+- `group_reservation_full` — multi-group PRE refunds only. It covers one
+  triggering group/warehouse: `group_count=1`, covered groups exactly
+  `[group_no]`, items non-empty, unique by `(sku_id, warehouse_id)`, and all in
+  the same warehouse. Inventory cannot read Order's group tables, so Order
+  validates `group→warehouse`; Inventory validates event self-consistency.
+  Missing reservation, quantity mismatch, multi-warehouse items, or
+  covered/group/count mismatch are permanent failures sent to DLQ (never a
+  silent success). A `RELEASED` reservation is an idempotent no-op; `HELD` uses
+  `Release`, `CONFIRMED` uses `TccCancelConfirm` with the reservation quantity.
+
+The legacy path is intentionally unchanged; group scope is stricter. Durable
+idempotency for group scope is the Order `order_refund_admissions.refund_id`
+primary key plus its lock/terminal replay, not the prunable outbox. Rollout:
+deploy an Inventory consumer that accepts both scopes first, then the Order
+producer; rollback the producer first and never roll the consumer behind a
+producer that may still emit group scope.
+
 ## DTM integration
 
 Create-order saga: `Reserve` is an action branch, `Release` is its compensation.

@@ -24,6 +24,17 @@ func refundReleasePayload() map[string]any {
 	}
 }
 
+func refundReleaseGroupPayload() map[string]any {
+	payload := refundReleasePayload()
+	payload["release_scope"] = RefundReleaseScopeGroupReservationFull
+	payload["covered_group_nos"] = []any{"G1"}
+	payload["items"] = []any{
+		map[string]any{"sku_id": 1, "quantity": 2, "warehouse_id": 1},
+		map[string]any{"sku_id": 2, "quantity": 1, "warehouse_id": 1},
+	}
+	return payload
+}
+
 func marshalPayload(t *testing.T, payload map[string]any) []byte {
 	t.Helper()
 	raw, err := json.Marshal(payload)
@@ -36,6 +47,42 @@ func marshalPayload(t *testing.T, payload map[string]any) []byte {
 func TestRefundReleaseContractAcceptsValidEvent(t *testing.T) {
 	if err := ValidateJSON(RefundReleaseEventType, marshalPayload(t, refundReleasePayload())); err != nil {
 		t.Fatalf("valid refund release event rejected: %v", err)
+	}
+}
+
+func TestRefundReleaseContractAcceptsValidGroupScope(t *testing.T) {
+	if err := ValidateJSON(RefundReleaseEventType, marshalPayload(t, refundReleaseGroupPayload())); err != nil {
+		t.Fatalf("valid group-scoped refund release rejected: %v", err)
+	}
+}
+
+func TestRefundReleaseContractRejectsInvalidGroupScope(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(map[string]any)
+	}{
+		{"missing covered_group_nos", func(p map[string]any) { delete(p, "covered_group_nos") }},
+		{"covered other group", func(p map[string]any) { p["covered_group_nos"] = []any{"G2"} }},
+		{"group_count two", func(p map[string]any) { p["group_count"] = 2 }},
+		{"items span warehouses", func(p map[string]any) {
+			p["items"] = []any{
+				map[string]any{"sku_id": 1, "quantity": 1, "warehouse_id": 1},
+				map[string]any{"sku_id": 2, "quantity": 1, "warehouse_id": 2},
+			}
+		}},
+		{"legacy source", func(p map[string]any) {
+			p["source"] = RefundReleaseSourceLegacy24h
+			p["reason"] = RefundReleaseReasonLegacy24hExpiry
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			payload := refundReleaseGroupPayload()
+			tc.mutate(payload)
+			if err := ValidateJSON(RefundReleaseEventType, marshalPayload(t, payload)); err == nil {
+				t.Fatalf("invalid group-scoped refund release accepted: %s", marshalPayload(t, payload))
+			}
+		})
 	}
 }
 

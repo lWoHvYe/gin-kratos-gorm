@@ -63,13 +63,17 @@ func seedReleaseOrder(t *testing.T, db *sql.DB, orderNo string, totalCent, payCe
 	}
 }
 
-func seedReleaseGroup(t *testing.T, db *sql.DB, orderNo, groupNo string, seq int, status, refundState string) {
+func seedReleaseGroup(t *testing.T, db *sql.DB, orderNo, groupNo string, seq int, status, refundState string, warehouseIDs ...int64) {
 	t.Helper()
+	warehouseID := int64(1)
+	if len(warehouseIDs) > 0 {
+		warehouseID = warehouseIDs[0]
+	}
 	if _, err := db.Exec(`INSERT INTO order_fulfillment_groups
 		(group_no,order_no,seq,warehouse_id,status,refund_state,reservation_state,
 		 freight_cent,freight_share_cent,version,created_at,updated_at)
-		VALUES (?,?,?,1,?,?, 'HELD',0,0,1,NOW(3),NOW(3))`,
-		groupNo, orderNo, seq, status, refundState); err != nil {
+		VALUES (?,?,?,?,?,?, 'HELD',0,0,1,NOW(3),NOW(3))`,
+		groupNo, orderNo, seq, warehouseID, status, refundState); err != nil {
 		t.Fatalf("seed group %s/%s: %v", orderNo, groupNo, err)
 	}
 }
@@ -168,19 +172,19 @@ func TestRefundReleaseSourceMapping(t *testing.T) {
 	}
 }
 
-// Multi-group orders never emit a release: a full reservation release would
-// touch other groups' stock. The admission succeeds and reservations stay.
-func TestMultiGroupRefundDoesNotWriteRelease(t *testing.T) {
+// A multi-group PRE refund emits exactly one group-scoped request for the
+// triggering group and must not include the sibling group's items.
+func TestMultiGroupRefundWritesGroupScopedRelease(t *testing.T) {
 	db := orderTestDB(t)
 	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
 	svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "CANCELLED"})
 	ctx := context.Background()
 	seedReleaseOrder(t, db, "ORD-MULTI", 10000, 10000, "PAY-1", []releaseTestItem{
 		{lineNo: 1, skuID: 1, quantity: 2, warehouseID: 1, paidCent: 6000, groupNo: "G1"},
-		{lineNo: 2, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 4000, groupNo: "G2"},
+		{lineNo: 2, skuID: 1, quantity: 1, warehouseID: 2, paidCent: 4000, groupNo: "G2"},
 	}, "")
-	seedReleaseGroup(t, db, "ORD-MULTI", "G1", 1, "ALLOCATED", refundStateNone)
-	seedReleaseGroup(t, db, "ORD-MULTI", "G2", 2, "ALLOCATED", refundStateNone)
+	seedReleaseGroup(t, db, "ORD-MULTI", "G1", 1, "ALLOCATED", refundStateNone, 1)
+	seedReleaseGroup(t, db, "ORD-MULTI", "G2", 2, "ALLOCATED", refundStateNone, 2)
 	reply, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
 		RefundId: "R-MULTI-G1", OrderNo: "ORD-MULTI", GroupNo: "G1", AmountCent: 6000, Source: "aftersale",
 	})
@@ -190,21 +194,43 @@ func TestMultiGroupRefundDoesNotWriteRelease(t *testing.T) {
 	if reply.GetResult() != refundResultPre {
 		t.Fatalf("result=%q, want PRE", reply.GetResult())
 	}
-	if _, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
+	reply2, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
 		RefundId: "R-MULTI-G2", OrderNo: "ORD-MULTI", GroupNo: "G2", AmountCent: 4000, Source: "aftersale",
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(loadRefundReleaseEvents(t, db, "ORD-MULTI")); got != 0 {
-		t.Fatalf("multi-group refund wrote %d release event(s)", got)
+	if reply2.GetResult() != refundResultPre {
+		t.Fatalf("G2 result=%q, want PRE", reply2.GetResult())
+	}
+	releases := loadRefundReleaseEvents(t, db, "ORD-MULTI")
+	if len(releases) != 2 {
+		t.Fatalf("multi-group refund wrote %d release event(s), want 2", len(releases))
+	}
+	byGroup := make(map[string]events.RefundReleaseRequested, len(releases))
+	for _, release := range releases {
+		if release.ReleaseScope != events.RefundReleaseScopeGroupReservationFull ||
+			release.GroupCount != 1 || len(release.CoveredGroupNos) != 1 ||
+			release.CoveredGroupNos[0] != release.GroupNo {
+			t.Fatalf("release = %+v, want group_reservation_full covering only GroupNo", release)
+		}
+		byGroup[release.GroupNo] = release
+	}
+	g1, ok := byGroup["G1"]
+	if !ok || len(g1.Items) != 1 || g1.Items[0] != (events.RefundReleaseItem{SkuID: 1, Quantity: 2, WarehouseID: 1}) {
+		t.Fatalf("G1 release = %+v", g1)
+	}
+	g2, ok := byGroup["G2"]
+	if !ok || len(g2.Items) != 1 || g2.Items[0] != (events.RefundReleaseItem{SkuID: 1, Quantity: 1, WarehouseID: 2}) {
+		t.Fatalf("G2 release = %+v", g2)
 	}
 	if refundAdmittedCount(t, db, "ORD-MULTI") != 2 {
 		t.Fatalf("refund_admitted=%d, want 2", refundAdmittedCount(t, db, "ORD-MULTI"))
 	}
 }
 
-// Concurrent refunds of two groups stay reserved and never race into a release.
-func TestMultiGroupConcurrentRefundsDoNotWriteRelease(t *testing.T) {
+// Concurrent refunds of two groups emit two independent scoped requests.
+func TestMultiGroupConcurrentRefundsWriteGroupScopedReleases(t *testing.T) {
 	db := orderTestDB(t)
 	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
 	svc.EnableSettlementClients(&serialPaymentPort{fakePaymentPort: &fakePaymentPort{captured: 10000}}, &fakeFulfillmentPort{status: "CANCELLED"})
@@ -213,8 +239,8 @@ func TestMultiGroupConcurrentRefundsDoNotWriteRelease(t *testing.T) {
 		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 5000, groupNo: "G1"},
 		{lineNo: 2, skuID: 2, quantity: 1, warehouseID: 2, paidCent: 5000, groupNo: "G2"},
 	}, "")
-	seedReleaseGroup(t, db, "ORD-MULTI-CONC", "G1", 1, "ALLOCATED", refundStateNone)
-	seedReleaseGroup(t, db, "ORD-MULTI-CONC", "G2", 2, "ALLOCATED", refundStateNone)
+	seedReleaseGroup(t, db, "ORD-MULTI-CONC", "G1", 1, "ALLOCATED", refundStateNone, 1)
+	seedReleaseGroup(t, db, "ORD-MULTI-CONC", "G2", 2, "ALLOCATED", refundStateNone, 2)
 	reqs := []*pb.AdmitRefundRequest{
 		{RefundId: "R-MC-G1", OrderNo: "ORD-MULTI-CONC", GroupNo: "G1", AmountCent: 5000, Source: "aftersale"},
 		{RefundId: "R-MC-G2", OrderNo: "ORD-MULTI-CONC", GroupNo: "G2", AmountCent: 5000, Source: "aftersale"},
@@ -234,8 +260,23 @@ func TestMultiGroupConcurrentRefundsDoNotWriteRelease(t *testing.T) {
 			t.Fatalf("admission %d: %v", i, err)
 		}
 	}
-	if got := len(loadRefundReleaseEvents(t, db, "ORD-MULTI-CONC")); got != 0 {
-		t.Fatalf("concurrent multi-group refund wrote %d release event(s)", got)
+	releases := loadRefundReleaseEvents(t, db, "ORD-MULTI-CONC")
+	if len(releases) != 2 {
+		t.Fatalf("concurrent multi-group refund wrote %d release event(s), want 2", len(releases))
+	}
+	seen := map[string]bool{}
+	for _, release := range releases {
+		if release.ReleaseScope != events.RefundReleaseScopeGroupReservationFull ||
+			release.GroupCount != 1 || len(release.CoveredGroupNos) != 1 {
+			t.Fatalf("concurrent release = %+v", release)
+		}
+		if seen[release.GroupNo] {
+			t.Fatalf("duplicate concurrent release for %s", release.GroupNo)
+		}
+		seen[release.GroupNo] = true
+	}
+	if !seen["G1"] || !seen["G2"] {
+		t.Fatalf("concurrent releases = %+v", seen)
 	}
 }
 
@@ -548,9 +589,9 @@ func TestAdmitRefundNoOrderItemsFailsClosed(t *testing.T) {
 	}
 }
 
-// Zero-amount multi-group refunds follow the same P0 rule: admission/S19
-// succeeds but no physical release is requested.
-func TestMultiGroupZeroRefundDoesNotWriteRelease(t *testing.T) {
+// Zero-amount multi-group refunds use the same group-scoped physical-release
+// path (only the triggering group; zero only skips Payment).
+func TestMultiGroupZeroRefundWritesGroupScopedRelease(t *testing.T) {
 	db := orderTestDB(t)
 	payments := &fakePaymentPort{captured: 0}
 	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
@@ -562,8 +603,8 @@ func TestMultiGroupZeroRefundDoesNotWriteRelease(t *testing.T) {
 		VALUES ('ORD-ZMULTI',2,2,'x',1,2,'G2',0,0)`); err != nil {
 		t.Fatal(err)
 	}
-	seedReleaseGroup(t, db, "ORD-ZMULTI", "G1", 1, "ALLOCATED", refundStateNone)
-	seedReleaseGroup(t, db, "ORD-ZMULTI", "G2", 2, "ALLOCATED", refundStateNone)
+	seedReleaseGroup(t, db, "ORD-ZMULTI", "G1", 1, "ALLOCATED", refundStateNone, 1)
+	seedReleaseGroup(t, db, "ORD-ZMULTI", "G2", 2, "ALLOCATED", refundStateNone, 2)
 	reply, err := svc.AdmitRefund(ctx, &pb.AdmitRefundRequest{
 		RefundId: "AS-ZMULTI", OrderNo: "ORD-ZMULTI", GroupNo: "G1", AmountCent: 0, Source: refundSourceSystemZero,
 	})
@@ -573,10 +614,108 @@ func TestMultiGroupZeroRefundDoesNotWriteRelease(t *testing.T) {
 	if reply.GetState() != refundApplicationDone || reply.GetResult() != refundResultPre {
 		t.Fatalf("zero multi admission=%s/%s, want DONE/PRE", reply.GetState(), reply.GetResult())
 	}
-	if got := len(loadRefundReleaseEvents(t, db, "ORD-ZMULTI")); got != 0 {
-		t.Fatalf("multi-group zero refund wrote %d release event(s)", got)
+	releases := loadRefundReleaseEvents(t, db, "ORD-ZMULTI")
+	if len(releases) != 1 {
+		t.Fatalf("multi-group zero refund wrote %d release event(s), want 1", len(releases))
+	}
+	release := releases[0]
+	if release.ReleaseScope != events.RefundReleaseScopeGroupReservationFull ||
+		release.GroupNo != "G1" || release.Source != events.RefundReleaseSourceSystemZero ||
+		len(release.CoveredGroupNos) != 1 || release.CoveredGroupNos[0] != "G1" ||
+		len(release.Items) != 1 || release.Items[0] != (events.RefundReleaseItem{SkuID: 1, Quantity: 1, WarehouseID: 1}) {
+		t.Fatalf("multi-group zero release = %+v", release)
 	}
 	if payments.getCalls != 0 || payments.listCalls != 0 {
 		t.Fatalf("zero refund consulted Payment (get=%d list=%d)", payments.getCalls, payments.listCalls)
+	}
+}
+
+func TestMultiGroupOtherPRESourcesEmitGroupScope(t *testing.T) {
+	cases := []struct {
+		source string
+		reason string
+	}{
+		{source: refundApplicationSourceTCC, reason: events.RefundReleaseReasonTCCCompensation},
+		{source: "system_shortage", reason: events.RefundReleaseReasonShortageRefund},
+	}
+	for _, tc := range cases {
+		t.Run(tc.source, func(t *testing.T) {
+			db := orderTestDB(t)
+			svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+			svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "CANCELLED"})
+			ctx := context.Background()
+			orderNo := "ORD-MULTI-SRC-" + strings.ToUpper(tc.source)
+			seedReleaseOrder(t, db, orderNo, 10000, 10000, "PAY-1", []releaseTestItem{
+				{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 6000, groupNo: "G1"},
+				{lineNo: 2, skuID: 2, quantity: 1, warehouseID: 2, paidCent: 4000, groupNo: "G2"},
+			}, "")
+			seedReleaseGroup(t, db, orderNo, "G1", 1, "ALLOCATED", refundStateNone, 1)
+			seedReleaseGroup(t, db, orderNo, "G2", 2, "ALLOCATED", refundStateNone, 2)
+			req := &pb.AdmitRefundRequest{
+				RefundId: "R-" + tc.source, OrderNo: orderNo, GroupNo: "G1", AmountCent: 6000, Source: tc.source,
+			}
+			if tc.source == refundApplicationSourceTCC {
+				req.BatchId = "B-" + tc.source
+			}
+			reply, err := svc.AdmitRefund(ctx, req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if reply.GetResult() != refundResultPre {
+				t.Fatalf("result=%q, want PRE", reply.GetResult())
+			}
+			releases := loadRefundReleaseEvents(t, db, orderNo)
+			if len(releases) != 1 {
+				t.Fatalf("release events=%d, want 1", len(releases))
+			}
+			release := releases[0]
+			if release.ReleaseScope != events.RefundReleaseScopeGroupReservationFull ||
+				release.GroupNo != "G1" || release.Source != tc.source || release.Reason != tc.reason ||
+				len(release.CoveredGroupNos) != 1 || release.CoveredGroupNos[0] != "G1" {
+				t.Fatalf("source release = %+v", release)
+			}
+		})
+	}
+}
+
+func TestMultiGroupRefundReplayAfterOutboxCleanupDoesNotAppend(t *testing.T) {
+	db := orderTestDB(t)
+	svc := New(db, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, nil, nil)
+	svc.EnableSettlementClients(&fakePaymentPort{captured: 10000}, &fakeFulfillmentPort{status: "CANCELLED"})
+	ctx := context.Background()
+	seedReleaseOrder(t, db, "ORD-MULTI-REPLAY", 10000, 10000, "PAY-1", []releaseTestItem{
+		{lineNo: 1, skuID: 1, quantity: 1, warehouseID: 1, paidCent: 6000, groupNo: "G1"},
+		{lineNo: 2, skuID: 2, quantity: 1, warehouseID: 2, paidCent: 4000, groupNo: "G2"},
+	}, "")
+	seedReleaseGroup(t, db, "ORD-MULTI-REPLAY", "G1", 1, "ALLOCATED", refundStateNone, 1)
+	seedReleaseGroup(t, db, "ORD-MULTI-REPLAY", "G2", 2, "ALLOCATED", refundStateNone, 2)
+	req := &pb.AdmitRefundRequest{
+		RefundId: "R-MULTI-REPLAY", OrderNo: "ORD-MULTI-REPLAY", GroupNo: "G1", AmountCent: 6000, Source: "aftersale",
+	}
+	first, err := svc.AdmitRefund(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.GetResult() != refundResultPre || len(loadRefundReleaseEvents(t, db, "ORD-MULTI-REPLAY")) != 1 {
+		t.Fatalf("first admission/release = %+v / %d", first.GetResult(), len(loadRefundReleaseEvents(t, db, "ORD-MULTI-REPLAY")))
+	}
+	// Simulate the outbox cleanup: the outbox is delivery state, not the
+	// idempotency ledger. A terminal admission replay must still not append.
+	if _, err := db.Exec(`DELETE FROM outbox_events WHERE event_type = ? AND aggregate_id = ?`,
+		events.RefundReleaseEventType, "ORD-MULTI-REPLAY"); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(loadRefundReleaseEvents(t, db, "ORD-MULTI-REPLAY")); got != 0 {
+		t.Fatalf("release rows after cleanup=%d, want 0", got)
+	}
+	replay, err := svc.AdmitRefund(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replay.GetResult() != refundResultPre {
+		t.Fatalf("replay result=%q, want PRE terminal", replay.GetResult())
+	}
+	if got := len(loadRefundReleaseEvents(t, db, "ORD-MULTI-REPLAY")); got != 0 {
+		t.Fatalf("terminal replay appended %d release event(s) after outbox cleanup", got)
 	}
 }

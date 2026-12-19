@@ -50,6 +50,13 @@ func RunRefundReleaseConsumer(ctx context.Context, client *mq.Client, svc *Servi
 	}
 }
 
+// HandleRefundReleaseEvent applies one raw release event through the same
+// consumer path as RunRefundReleaseConsumer. It is exposed for the
+// cross-service seam test; it is not a public RPC or a second production entry.
+func HandleRefundReleaseEvent(ctx context.Context, svc *Service, data []byte) error {
+	return handleRefundReleaseEvent(ctx, svc, data)
+}
+
 // handleRefundRelease applies one event item by item. It never ACKs a partial
 // success: the first retryable failure aborts the message, leaving already
 // released items as RELEASED so the redelivery skips them. A malformed event
@@ -85,9 +92,9 @@ func handleRefundRelease(ctx context.Context, svc refundReleaseExecutor, data []
 		return consumer.Permanent(err)
 	}
 	event := *eventp
-	// group_count is the safety fact for a full-reservation release. P0 only
-	// supports single-group orders; missing/0/!=1 is a contract error and must
-	// never release stock.
+	groupScope := event.ReleaseScope == events.RefundReleaseScopeGroupReservationFull
+	// group_count is the safety fact for the covered release scope. Both scopes
+	// require exactly one covered group; missing/0/!=1 must never release stock.
 	if event.GroupCount != 1 {
 		return consumer.Permanent(fmt.Errorf(
 			"refund release %s: group_count must be 1, got %d", event.ReleaseID, event.GroupCount))
@@ -107,28 +114,63 @@ func handleRefundRelease(ctx context.Context, svc refundReleaseExecutor, data []
 				event.ReleaseID, event.CoveredGroupNos, event.GroupNo))
 		}
 	}
+	if groupScope {
+		// Group scope is intentionally stricter than the legacy order scope.
+		// Validation already enforces these invariants; keep the checks here so
+		// a caller that bypasses the registry still cannot release a foreign
+		// group/warehouse.
+		if len(event.CoveredGroupNos) != 1 {
+			return consumer.Permanent(fmt.Errorf(
+				"refund release %s: group scope requires covered_group_nos exactly [group_no]",
+				event.ReleaseID))
+		}
+		if len(event.Items) == 0 {
+			return consumer.Permanent(fmt.Errorf(
+				"refund release %s: group scope requires items", event.ReleaseID))
+		}
+		warehouseID := event.Items[0].WarehouseID
+		for _, item := range event.Items {
+			if item.WarehouseID != warehouseID {
+				return consumer.Permanent(fmt.Errorf(
+					"refund release %s: group scope items must share one warehouse, got %d and %d",
+					event.ReleaseID, warehouseID, item.WarehouseID))
+			}
+		}
+	}
 	for _, item := range event.Items {
 		status, quantity, err := svc.refundReleaseReservation(ctx, event.OrderNo, item.SkuID, item.WarehouseID)
 		if err != nil {
 			return err
 		}
+		if groupScope && status == "" {
+			return consumer.Permanent(fmt.Errorf(
+				"refund release %s: group scope reservation missing for order %s sku %d warehouse %d",
+				event.ReleaseID, event.OrderNo, item.SkuID, item.WarehouseID))
+		}
+		if groupScope && status != "" && quantity != item.Quantity {
+			return consumer.Permanent(fmt.Errorf(
+				"refund release %s: group scope quantity mismatch for order %s sku %d warehouse %d: reservation %d, event %d",
+				event.ReleaseID, event.OrderNo, item.SkuID, item.WarehouseID, quantity, item.Quantity))
+		}
 		switch status {
 		case "":
 			// No reservation row: there is nothing to release. The admission
-			// and the reservation are created before this event can exist, so a
-			// missing row is an idempotent no-op, not a data guess.
+			// and the reservation are created before this event can exist. For
+			// the legacy order scope this is an idempotent no-op (the old
+			// missing-reservation metric gap remains deferred). Group scope
+			// handled the missing row above as permanent.
 			continue
 		case statusReleased:
 			continue
 		case statusHeld:
-			// Full-release semantics: the event quantity is audit input only
-			// and is deliberately not compared to the reservation quantity.
+			// Legacy order scope keeps full-release semantics: the event quantity
+			// is audit input only. Group scope already required exact equality.
 			_, err = svc.Release(ctx, &pb.ReserveRequest{
 				OrderNo: event.OrderNo, SkuId: item.SkuID, WarehouseId: item.WarehouseID,
 			})
 		case statusConfirmed:
-			// TccCancelConfirm requires a positive quantity, so use the
-			// authoritative reservation quantity, never the event quantity.
+			// TccCancelConfirm requires a positive quantity; use the
+			// authoritative reservation quantity (which group scope matches).
 			if quantity <= 0 {
 				return consumer.Permanent(fmt.Errorf(
 					"refund release %s: confirmed reservation %s sku %d warehouse %d has no quantity",

@@ -1,7 +1,7 @@
 # ADR / addendum index
 
 > **记录索引，非现行政策。** 现行政策以 [宪法](../../.specify/memory/constitution.md) 和 [AGENTS](../../AGENTS.md) 为准。
-> 当前树保留 35 个 ADR（全部为 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
+> 当前树保留 36 个 ADR（全部为 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
 
 ## ADR-0007 current set（人工索引）
 
@@ -55,6 +55,7 @@
 | [`0038-gov-sdd-01-02-03.md`](0038-gov-sdd-01-02-03.md) | 0038 — GOV-SDD-01/02/03：R3 tasks / Clarify / AGENTS router（补记 ADR + Release） | **ACCEPTED 2026-12-12（human direct landing；B SCOPED-PASS/PASS，见 §4；late ADR/Release 记录 2026-12-14）** |
 | [`0039-governance-health-04.md`](0039-governance-health-04.md) | 0039 — GOV-HEALTH-04：合并 R3 文件、角色预算降级、ADR/Release 前移 | **ACCEPTED 2026-12-15（human approved 2/3/4；B PASS at 986c72f）** |
 | [`0040-governance-health-05.md`](0040-governance-health-05.md) | 0040 — GOV-HEALTH-05：核心地图、记录索引、规则准入与退场 | **ACCEPTED 2026-12-15（human approved；B PASS at 0090502）** |
+| [`0041-speckit-author-workbench.md`](0041-speckit-author-workbench.md) | 0041 — Spec Kit 作者工作台：标准布局、可提交产物、workflow 内同模型独立 B | **PROPOSED 2026-12-19（B PASS at d0fae77；待 human approved）** |
 
 ## 当前治理决策（人工提示）
 

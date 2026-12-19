@@ -3,7 +3,7 @@
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-SPECKIT-FLOW-01` |
-| 状态 | IMPLEMENTING 2026-12-19；作者实现 `62e17ab`、D6 `720f84f`/`d915048`；B 初审（R1→R2）FAIL B1–B6，经 `e052504` 修复；R2 复审 `682b63f` FAIL（新 B1 default integration），经 `d8f8aa8` 修复，待复审；未批准 |
+| 状态 | B PASS at `d0fae77`（R2 复审，无 blocker）；待 human 批准；ADR-0041 PROPOSED；未 Release |
 | 级别 | 治理语义变更 |
 | 日期 | 2026-12-19 |
 | 基线 | `62e17ab`（含 `761b284` Spec Kit 1.5.1 升级/模板重置）；D6 迁移提交后重新 pin |
@@ -11,7 +11,7 @@
 | 范围 | Spec Kit 标准布局、可提交产物、workflow 中 B 节点、同模型独立性、历史/进行中产物迁移、配套规则/模板重置后的重放 |
 | 非范围 | 不新增或手改 `.dsh/skills/**`；不新增 skill/安装插件；不要求不同模型；不改宪法；不改产品 AC/Release；不改高风险业务不变量 |
 
-> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；B 初审 `d915048` 为 FAIL（B1–B6），`e052504` 修复后 R2 复审 `682b63f` 仍 FAIL（prompt default integration 遗漏），`d8f8aa8` 已修复，等待复审。尚未批准。本文件保留为变更记录。
+> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；B 初审 `d915048` FAIL（B1–B6），修复后 R2 复审 `682b63f` FAIL（prompt default integration），`d8f8aa8` 修复；R2 复审 **`d0fae77` PASS**。ADR-0041 已 PROPOSED，仍待 human 批准/Release record。
 
 ## 0. 已经由人类确定的方向
 
@@ -125,7 +125,7 @@ Workflow 中必须区分三类节点：
 | 顺序 | 节点 | 条件 | 类型 | 输出/要求 |
 |---|---|---|---|---|
 | 0 | validate-spec-dir | 全部 | shell | 必须是相对 `specs/<id>` 且 `spec.md` 存在；不依赖旧 feature.json |
-| 1 | author-clarify → human-clarify-confirm → clarify-check | `high_risk=true` | author prompt + human gate + shell | author 生成 `.tmp/review/<change_id>/CLARIFY.md` 与 Clarifications；human 回答/确认；脚本拒绝任何 open/缺 approved_by |
+| 1 | author-clarify → human-clarify-confirm → author-apply-clarify → clarify-check | `high_risk=true` | author prompt + human gate + shell | author 生成 `.tmp/review/<change_id>/CLARIFY.md` 与 Clarifications；human 回答/确认；author 将确认写入 Spec；脚本拒绝任何 open/缺 approved_by |
 | 2 | contract-b-taskbook-check → contract-b → contract-b-verdict | `contract_b_required=true` | shell + reviewer prompt（新上下文）+ shell | taskbook 是 `.tmp/review/<change_id>/B-CONTRACT-TASK.md`；报告 `B-contract.md`；verdict 由 helper 判 |
 | 3 | human-approve-spec | 全部 | human gate | 若 contract_b_required=true 必须在契约 B 之后；非作者人类 |
 | 4 | plan → tasks → implement | 全部 | shell（dsh headless，显式 spec_dir） | 标准 `specs/<id>/plan.md`、`tasks.md`；不依赖 feature.json |
@@ -214,6 +214,6 @@ Workflow 中必须区分三类节点：
 
 未做：
 
-- ADR/Release record、人类批准未做；独立 B 已完成两轮并 FAIL（R1：B1–B6；R2：default integration），待本轮复审；不得宣称 PASS。
+- ADR-0041 已 PROPOSED；人类批准与 Release record 未完成（仍待 human）；B 已 PASS at `d0fae77`（R2；同模型独立实例）；`human_spot_check` 仍 not_run，未做人类抽查。
 - 未实际运行过 `gov-speckit`（会触发真实 headless 作者/审阅会话），需要人类先用一个小变更试跑。
 - D6 剩余：`specs/0002.../scope-cut.md`、`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。

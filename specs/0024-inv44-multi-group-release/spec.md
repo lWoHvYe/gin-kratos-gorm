@@ -2,7 +2,7 @@
 id: SPEC-0024
 title: INV-44 多组订单组级库存释放
 status: in-review
-version: 0.3.0
+version: 0.3.1
 updated_at: 2026-12-19
 owner: lead
 supersedes: []
@@ -81,7 +81,7 @@ change_id: INV-44-MULTI-01
 | INV44-AC-2 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为，不回归 | 未验证 | test | 待现有测试保持 + 见 §8 | — |
 | INV44-AC-3 Inventory 只释放触发组的预留；同订单其他组的预留/状态不变，G2 后续可独立释放 | 未验证 | test | 待新增（见 §8 AC→check） | — |
 | INV44-AC-4 同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发释放各一次，无跨组影响 | 未验证 | test | 待新增（见 §8 AC→check） | — |
-| INV44-AC-5 POST/REVIEW 组不发 release；四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up | 未验证 | test | 待现有测试 + 新增 | — |
+| INV44-AC-5 POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up | 未验证 | test | 待现有测试 + 新增 | — |
 | INV44-AC-6 group-scope 的非法/缺失/数量不符/多 warehouse/组不匹配按 §5 矩阵 permanent→DLQ，不静默成功 | 未验证 | test | 待新增（见 §8 AC→check） | — |
 
 ## 4. 状态所有权与边界
@@ -93,7 +93,7 @@ change_id: INV-44-MULTI-01
 | refund admission / 组退款状态 | Order | 不因释放请求改变 |
 | Payment / 许可 / 运单 | 各自原所有者 | 本 change 不改语义 |
 
-**组/仓身份（Clarify Q1 的精确化）**：多组订单的每组只有一个 warehouse，`group.warehouse_id` 是组边界；Order producer 读取并校验该不变量。Inventory 数据库看不到 `order_fulfillment_groups`/`order_items`，所以 Inventory 只能验证事件自身一致（同一 group scope 的 items 同 warehouse、covered=group_no、数量等），**不能**独立验证 group↔warehouse 映射；该项依赖 Order 的事务内校验与测试。若历史数据不满足该不变量，按 §7 stop condition 停并另案，不猜测释放。
+**组/仓身份（Clarify Q1 的精确化）**：多组订单的每组只有一个 warehouse，`group.warehouse_id` 是组边界；Order producer 读取并校验该不变量。Inventory 数据库看不到 `order_fulfillment_groups`/`order_items`，所以 Inventory 只能验证事件自身一致（同一 group scope 的 items 同 warehouse、covered=group_no、数量等），**不能**独立验证 group↔warehouse 映射；该项依赖 Order 的事务内校验与测试。若历史数据不满足该不变量，按 §8 stop condition 停并另案，不猜测释放。
 
 ## 5. 校验 / 错误矩阵（按 scope）
 
@@ -109,7 +109,7 @@ change_id: INV-44-MULTI-01
 | `group_reservation_full` | `CONFIRMED`（校验通过） | 调用既有 TccCancelConfirm（使用该组 reservation 的权威 quantity） |
 | 任意 scope | 无法识别的 scope、schema、永久数据不一致 | permanent → DLQ，不猜测 |
 
-`group_reservation_full` 的 Producer 侧必须验证组存在、组 items 非空、同一 warehouse、warehouse = group.warehouse_id、refund admission 为 PRE。Inventory 不跨库查询；Producer 验证与事件 validator/consumer 校验共同构成边界。旧 `order_reservation_full` 的 missing-reservation no-op 是显式保留的旧语义，不与 group scope 的 fail-closed 混淆。
+`group_reservation_full` 的 Producer 侧必须验证组存在、组 items **完整**（覆盖该组全部 items、不得只取部分）且非空、同一 warehouse、warehouse = group.warehouse_id、refund admission 为 PRE。Inventory 不跨库查询；Producer 验证与事件 validator/consumer 校验共同构成边界。旧 `order_reservation_full` 的 missing-reservation no-op 是显式保留的旧语义，不与 group scope 的 fail-closed 混淆。
 
 ## 6. 发布 / 回滚 / 兼容
 
@@ -118,15 +118,17 @@ change_id: INV-44-MULTI-01
 3. **已发/在途/DLQ**：group-scope 事件是已提交 admission 的 durable 请求，不得 purge；若旧 consumer 已误拒，恢复新 consumer 后按 DLQ/重放流程处理。停止条件：consumer 未全量升级、存在旧 consumer 实例、任何 group-scope 事件无消费者、或需要回滚 consumer 但 producer 仍可能写入 → 停（不得继续/不得回滚）。
 4. 兼容：旧 `order_reservation_full` 事件、单组/legacy 单组路径保持；group scope 只由新 producer 对新多组路径产生。未修改 SPEC-0002 的 AC/INV。
 
-## 7. Clarify decisions（2026-12-19 human 已确认；B R1 后按原文精确化）
+## 7. Clarify decisions（2026-12-19 human 已确认；R1 修订后于 2026-12-19 经 human 重确认）
+
+**Human re-confirmation（可追溯记录）**：contract B R2 的 B1R 指出 v0.3.0 改写了已确认的 Q1/Q3/Q4/Q5 文本后沿用了旧 human 确认。2026-12-19，human 在本会话明确选择「重开一次契约 B，并确认以上四点」；确认的新文本就是本表 Q1/Q3/Q4/Q5 的 `decision`（以及 §2.1/§2.2/§5/§6 的对应规则）。这条重确认发生在 B R1 修订之后，不与 v0.2.0 的初次确认混同；同一会话中 human 也作出 2-FAIL 的「重开一次契约 B」裁决。本节为这次 human 确认/裁决的记录，B 不代批。
 
 | question | decision (proposal) | owner | status(open/closed) | approved_by | date |
 |---|---|---|---|---|---|
-| Q1 组与库存预留如何对上：沿用“同订单 warehouse 唯一=组” invariant，还是给 reservation 加 group_no/迁移？ | 多组按组边界使用 warehouse 唯一不变量；不给 reservations 加 group_no、不做迁移；**单组保留 order scope，即使单组含多 warehouse**；读取时校验，历史数据违反则 fail-closed 并另案 | human | closed | human | 2026-12-19 |
+| Q1 组与库存预留如何对上：沿用“同订单 warehouse 唯一=组” invariant，还是给 reservation 加 group_no/迁移？ | 多组按组边界使用 warehouse 唯一不变量；不给 reservations 加 group_no、不做迁移；**单组保留 order scope，即使单组含多 warehouse**；读取时校验，历史数据违反则 fail-closed 并另案 | human | closed | human（R1 修订后重确认） | 2026-12-19 |
 | Q2 新事件语义：新增 `release_scope=group_reservation_full`，还是复用 `order_reservation_full` 并仅缩小 items？ | 新增 `group_reservation_full`；旧 `order_reservation_full` 的整单语义（单组）不变 | human | closed | human | 2026-12-19 |
-| Q3 幂等去重：`hasOrderReleaseEventTx(order)` 改为按 `release_id`（`rr:<refund_id>`）检查；是否每个 group 退款一个 release_id？ | `release_id=rr:<refund_id>` 作 correlation；**group scope 的 durable 幂等权威是 `order_refund_admissions` PK(refund_id)+订单锁+terminal replay，不是可 prune 的 outbox**；单组 order scope 保留 `hasOrderReleaseEventTx(order)` guard，同订单不同组各一条 | human | closed | human | 2026-12-19 |
-| Q4 覆盖范围：TCC/system_zero/system_shortage/aftersale 都走多组 group scope；legacy_24h 是否也扩展到多组？ | 多组四个 PRE 来源走 group scope；单组四来源保持 order scope；legacy_24h 多组暂不释放并登记 `LEGACY-24H-MULTI-01` | human | closed | human | 2026-12-19 |
-| Q5 上线顺序/回滚：是否先上可接受新 scope 的 Inventory consumer，再上 Order producer；要不要 flag？ | Inventory consumer 先行；不加 feature flag；回滚必须 producer 先行（§6） | human | closed | human | 2026-12-19 |
+| Q3 幂等去重：`hasOrderReleaseEventTx(order)` 改为按 `release_id`（`rr:<refund_id>`）检查；是否每个 group 退款一个 release_id？ | `release_id=rr:<refund_id>` 作 correlation；**group scope 的 durable 幂等权威是 `order_refund_admissions` PK(refund_id)+订单锁+terminal replay，不是可 prune 的 outbox**；单组 order scope 保留 `hasOrderReleaseEventTx(order)` guard，同订单不同组各一条 | human | closed | human（R1 修订后重确认） | 2026-12-19 |
+| Q4 覆盖范围：TCC/system_zero/system_shortage/aftersale 都走多组 group scope；legacy_24h 是否也扩展到多组？ | 多组四个 PRE 来源走 group scope；单组四来源保持 order scope；legacy_24h 多组暂不释放并登记 `LEGACY-24H-MULTI-01` | human | closed | human（R1 修订后重确认） | 2026-12-19 |
+| Q5 上线顺序/回滚：是否先上可接受新 scope 的 Inventory consumer，再上 Order producer；要不要 flag？ | Inventory consumer 先行；不加 feature flag；回滚必须 producer 先行（§6） | human | closed | human（R1 修订后重确认） | 2026-12-19 |
 
 ## 8. baseline_impact / stop_conditions / AC→check（B R1 B5 要求）
 

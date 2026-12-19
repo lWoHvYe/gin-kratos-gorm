@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-19（Clarify human confirmed；contract B R1 FAIL 已修，待复审）** |
+| Status | **PROPOSED 2026-12-19（contract B R2 FAIL 2/2；human 已裁决“重开一次契约 B”并重确认 Q1/Q3/Q4/Q5 的 v0.3.1 文本；待重开轮 B）** |
 | Change ID | `INV-44-MULTI-01` |
 | Tier | 契约 / 实现（R3 高风险：退款、库存、跨服务） |
 | Base | `88cb34a` |
@@ -92,7 +92,9 @@ Inventory 只能验证事件自身一致；无法跨库查看 `order_items`/`ord
 - 变更 `internal/platform/events` scope/validator、Order producer、Inventory consumer 与测试；不改退款/许可/运单/支付状态所有权；不做 schema 迁移（若 group↔warehouse 不变量不成立则停止另案）。
 - 不把 outbox 作为幂等权威、不用 order-level guard 卡多组、不让旧 consumer 回滚误伤已提交请求。
 
-## Clarify 结论（2026-12-19 human 已确认）
+## Clarify 结论（2026-12-19 human 已确认；R1 修订后于 2026-12-19 经 human 重确认）
+
+**Human re-confirmation（可追溯记录）**：contract B R2 的 B1R 指出 v0.3.0 改写了 Q1/Q3/Q4/Q5 的已确认文本却沿用旧确认。2026-12-19 human 在本会话选择「重开一次契约 B，并确认以上四点」；确认的新文本即本 ADR 和 SPEC-0024 §7 的 Q1/Q3/Q4/Q5 文本。该重确认发生在 B R1 修订之后，不与 v0.2.0 初次确认混同；同一会话 human 还作出 2-FAIL 的「重开一次契约 B」裁决（AGENTS §2.2/§8）。B 不代批；新的确认/裁决记录保留在 SPEC-0024 §7。
 
 1. 组↔仓库：多组沿用现有 warehouse 唯一不变量；不加 group 列/迁移。单组可含多 warehouse，保持 order scope。
 2. 新 scope：`group_reservation_full`；旧 `order_reservation_full` 保持单组整单语义。

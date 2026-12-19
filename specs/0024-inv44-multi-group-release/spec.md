@@ -1,8 +1,8 @@
 ---
 id: SPEC-0024
 title: INV-44 多组订单组级库存释放
-status: draft
-version: 0.1.0
+status: in-review
+version: 0.2.0
 updated_at: 2026-12-19
 owner: lead
 supersedes: []
@@ -71,7 +71,7 @@ change_id: INV-44-MULTI-01
 | refund admission / 组退款状态 | Order | 不因释放请求改变 |
 | Payment / 许可 / 运单 | 各自原所有者 | 本 change 不改语义 |
 
-**待确认的组/仓身份假设**：现有订单组插入拒绝同一订单重复 `warehouse_id`，而 reservation key 已含 `order_no + sku + warehouse`；如该不变量对所有多组订单成立，则 warehouse 可作为库存侧 group 的天然边界，不需要给 reservations 增加 group 列。若历史数据或未来允许两组同仓，必须改设计并加迁移（尚未决定，见 Clarify）。
+**已确认（Clarify Q1）的组/仓身份假设**：现有订单组插入拒绝同一订单重复 `warehouse_id`，而 reservation key 已含 `order_no + sku + warehouse`；因此 warehouse 作为库存侧 group 的天然边界，不给 reservations 增加 group 列、不做迁移。读取时仍校验该不变量；若历史数据违反，fail-closed 并另案，不猜测释放。
 
 ## 5. 异常 / 恢复 / 兼容
 
@@ -80,15 +80,15 @@ change_id: INV-44-MULTI-01
 - 新 group-scoped 事件与旧单组 `order_reservation_full` 并存需要有顺序的发布/回滚策略（Clarify Q5）；不得让旧消费者把新 scope 误当整单释放。
 - 无 schema 迁移仅在“warehouse 唯一标识 group”的假设成立且人类确认时成立；否则走新 ADR 的 schema 方案。
 
-## 6. Clarify decisions（open，待 human 确认）
+## 6. Clarify decisions（2026-12-19 human 已确认）
 
 | question | decision (proposal) | owner | status(open/closed) | approved_by | date |
 |---|---|---|---|---|---|
-| Q1 组与库存预留如何对上：沿用“同订单 warehouse 唯一=组” invariant，还是给 reservation 加 group_no/迁移？ | 推荐沿用现有 invariant（`insertFulfillmentGroups` 拒绝重复 warehouse）；读取时仍校验并 fail-closed | human | open |  |  |
-| Q2 新事件语义：新增 `release_scope=group_reservation_full`，还是复用 `order_reservation_full` 并仅缩小 items？ | 推荐新增 group-scoped scope，保留旧 scope 的整单语义 | human | open |  |  |
-| Q3 幂等去重：`hasOrderReleaseEventTx(order)` 改为按 `release_id`（`rr:<refund_id>`）检查；是否每个 group 退款一个 release_id？ | 推荐按 release_id 去重，允许同订单多组各一条 | human | open |  |  |
-| Q4 覆盖范围：TCC/system_zero/system_shortage/aftersale 都走多组 group scope；legacy_24h 是否也扩展到多组？ | 推荐前四类覆盖；legacy_24h 暂保持单组并显式记录缺口 | human | open |  |  |
-| Q5 上线顺序/回滚：是否先上可接受新 scope 的 Inventory consumer，再上 Order producer；要不要 flag？ | 推荐 consumer 先行；是否加 flag 待 human | human | open |  |  |
+| Q1 组与库存预留如何对上：沿用“同订单 warehouse 唯一=组” invariant，还是给 reservation 加 group_no/迁移？ | 沿用 warehouse 唯一不变量；不新增 group_no、不做迁移；读取时校验，历史数据违反则 fail-closed | human | closed | human | 2026-12-19 |
+| Q2 新事件语义：新增 `release_scope=group_reservation_full`，还是复用 `order_reservation_full` 并仅缩小 items？ | 新增 `group_reservation_full`；旧 `order_reservation_full` 的整单语义不变 | human | closed | human | 2026-12-19 |
+| Q3 幂等去重：`hasOrderReleaseEventTx(order)` 改为按 `release_id`（`rr:<refund_id>`）检查；是否每个 group 退款一个 release_id？ | 按 `release_id` 去重，允许同订单不同组各一条 | human | closed | human | 2026-12-19 |
+| Q4 覆盖范围：TCC/system_zero/system_shortage/aftersale 都走多组 group scope；legacy_24h 是否也扩展到多组？ | TCC/system_zero/system_shortage/aftersale 走 group scope；legacy_24h 暂保持单组并登记剩余缺口 | human | closed | human | 2026-12-19 |
+| Q5 上线顺序/回滚：是否先上可接受新 scope 的 Inventory consumer，再上 Order producer；要不要 flag？ | Inventory consumer 先行；不加 feature flag | human | closed | human | 2026-12-19 |
 
 ## 7. 未决与非目标提醒
 

@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-19（draft；Clarify 待 human 确认）** |
+| Status | **PROPOSED 2026-12-19（Clarify 已由 human 确认；待 contract B/人类批准）** |
 | Change ID | `INV-44-MULTI-01` |
 | Tier | 契约 / 实现（R3 高风险：退款、库存、跨服务） |
 | Base | `88cb34a` |
@@ -13,7 +13,7 @@
 
 `appendRefundReleaseTx` 对多组订单直接 `return nil`（只 `log.Warn("multi-group refund keeps inventory reservations (P1/manual)")`），因此 INV-44 在多组订单上不成立：组退款后预留永久保留，无 outbox、重试或告警路径。SPEC-0002 INV-44 和 ADR-0007 §5.7 已确定 owner：**Order 负责持久 release request，Inventory 执行 Release/TccCancelConfirm**；本 ADR 只补多组场景的契约和设计。
 
-## 拟议决策（PROPOSED；由 Clarify/human 确认）
+## 决策（2026-12-19 Clarify 已由 human 确认；待 contract B/人类批准）
 
 1. **组边界沿用现有 warehouse 唯一性**：`insertFulfillmentGroups` 拒绝同一订单重复 warehouse，因此仓库可作为 Inventory 侧 group 的天然边界：
    - `loadOrderReleaseItems` 读取 `order_items WHERE order_no=? AND fulfillment_group_no=?` 的该组 items（聚合/校验同现有）；
@@ -25,7 +25,7 @@
    旧的 `order_reservation_full` 继续用于既有的单组/legacy 路径，不改变其语义。消费者/validator 对两种 scope 分别校验并 fail-closed 拒绝非法组合。
 3. **Order producer**：`appendRefundReleaseTx` 不再因 `group_count>1` 直接 no-op；PRE 准入（含 after-sale/system-zero/system-shortage/TCC）为触发组写一条 group-scoped 请求。POST/已离仓组仍不写。`hasOrderReleaseEventTx(order)` 改为按 `release_id` 的去重检查，允许同订单不同组多条 release。
 4. **Inventory consumer**：接受 `group_reservation_full`，只释放该 group's warehouse 的 reservation；对 HELD 走 Release，对 CONFIRMED 走 TccCancelConfirm；对缺失/不一致保持现有 no-op 或 permanent/DLQ 语义。重放幂等由 release_id + reservation 状态机保证。
-5. **发布兼容**：必须先部署能接受新 scope 的 Inventory consumer，再部署 Order producer；旧的 `order_reservation_full` 仍工作。是否加 feature flag / 如何回滚见 Clarify Q5。
+5. **发布兼容**：必须先部署能接受新 scope 的 Inventory consumer，再部署 Order producer；旧的 `order_reservation_full` 仍工作。Clarify Q5 已确认不加 feature flag。
 
 ## 状态所有权（不变）
 
@@ -52,12 +52,12 @@
 
 - 多组订单的 PRE 退款不再 silent no-op；每个符合条件组的库存被精确释放，且可重试、可审计。
 - 需改 `internal/platform/events` 的 scope/validator、Order producer、Inventory consumer 及测试；不改退款/许可/运单/支付的状态所有权。
-- 若 Clarify 决定“warehouse 唯一不变量不足”或 Q4 扩大 legacy_24h 范围，需要更新本 ADR / 迁移方案后才能进入实现。
+- Clarify 已确认沿用 warehouse 唯一不变量；若实现前发现历史数据违反，则停并另案，不得自行加迁移方案。
 
-## 未决（见 SPEC-0024 §6）
+## Clarify 结论（2026-12-19 human 已确认）
 
-1. 组↔仓库唯一不变量 vs reservation 加 group 列/迁移。
-2. 新 scope `group_reservation_full` vs 复用旧 scope。
-3. `release_id` 粒度与 per-release 去重（同组/同订单多组）。
-4. 各 PRE 来源覆盖（TCC/zero/shortage/aftersale），legacy_24h 是否扩展。
-5. Consumer-first 发布顺序/flag/回滚策略。
+1. 组↔仓库：沿用“同一订单 warehouse 唯一”的现有 invariant；不加 group 列/迁移。
+2. 新 scope：`group_reservation_full`；旧 `order_reservation_full` 保持整单语义。
+3. 幂等：按 `release_id`（`rr:<refund_id>`）去重，同订单不同组可各一条。
+4. 来源：TCC/system_zero/system_shortage/aftersale 都走 group scope；legacy_24h 暂保持单组并登记缺口。
+5. 发布：Inventory consumer 先行，不加 feature flag。

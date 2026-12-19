@@ -1,7 +1,7 @@
 # ADR / addendum index
 
 > **记录索引，非现行政策。** 现行政策以 [宪法](../../.specify/memory/constitution.md) 和 [AGENTS](../../AGENTS.md) 为准。
-> 当前树保留 37 个 ADR；其中 36 current、1 proposed（0042）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
+> 当前树保留 37 个 ADR（全部 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
 
 ## ADR-0007 current set（人工索引）
 
@@ -56,7 +56,7 @@
 | [`0039-governance-health-04.md`](0039-governance-health-04.md) | 0039 — GOV-HEALTH-04：合并 R3 文件、角色预算降级、ADR/Release 前移 | **ACCEPTED 2026-12-15（human approved 2/3/4；B PASS at 986c72f）** |
 | [`0040-governance-health-05.md`](0040-governance-health-05.md) | 0040 — GOV-HEALTH-05：核心地图、记录索引、规则准入与退场 | **ACCEPTED 2026-12-15（human approved；B PASS at 0090502）** |
 | [`0041-speckit-author-workbench.md`](0041-speckit-author-workbench.md) | 0041 — Spec Kit 作者工作台：标准布局、可提交产物、workflow 内同模型独立 B | **ACCEPTED 2026-12-19（human approved；B PASS at d0fae77）** |
-| [`0042-inv44-multi-group-release.md`](0042-inv44-multi-group-release.md) | 0042 — INV-44 多组订单组级库存释放（PROPOSED） | **PROPOSED 2026-12-19（contract B 重开轮 PASS at 8d75879；待 human approve）** |
+| [`0042-inv44-multi-group-release.md`](0042-inv44-multi-group-release.md) | 0042 — INV-44 多组订单组级库存释放（ACCEPTED） | **ACCEPTED 2026-12-19（human 批准；contract B 重开轮 PASS at 8d75879）** |
 
 ## 当前治理决策（人工提示）
 

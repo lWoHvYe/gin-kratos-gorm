@@ -1,21 +1,23 @@
 ---
 id: SPEC-0024
 title: INV-44 多组订单组级库存释放
-status: in-review
-version: 0.3.1
+status: approved
+version: 1.0.0
 updated_at: 2026-12-19
 owner: lead
 supersedes: []
 superseded_by: null
 adr: [0042]
 change_id: INV-44-MULTI-01
+approved_by: human
+approved_at: 2026-12-19
 ---
 
 # Feature Specification: INV-44 多组订单组级库存释放
 
 **Feature Branch**: `0024-inv44-multi-group-release`  
 **Created**: 2026-12-19  
-**Status**: In Review（Clarify 已由 human 确认；contract B 重开轮 PASS at 8d75879；待 human approve）
+**Status**: Approved v1.0.0（human 2026-12-19 批准；contract B 重开轮 PASS at 8d75879）
 **Input**: open-work P2-10 / SPEC-0001 §16.2 `INV-44-MULTI-01`；继承 [SPEC-0002 INV-44](../0002-payment-settlement-admission/spec.md) 与 [ADR-0007 §5.7](../../docs/adr/0007-payment-settlement-admission.md)，不修改 SPEC-0002 的既有 AC/INV。
 
 ## 0. 目标 / 非目标
@@ -176,3 +178,7 @@ change_id: INV-44-MULTI-01
 ## 10. Contract B record
 
 - 2026-12-19：contract B 重开轮 **PASS**（`reviewer-inv44-contract-01`，head `8d75879`；前两轮 B1–B5 已关闭、B1R 经 human 重开/重确认关闭）。本记录不代替 human 对 Spec+ADR 的批准。
+
+## 11. Human approval
+
+- 2026-12-19：human 批准 SPEC-0024 v1.0.0 + ADR-0042 作为 `INV-44-MULTI-01` 的实现基线，进入 plan/tasks（human 会话确认）。

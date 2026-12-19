@@ -1,13 +1,13 @@
-# 0042 — INV-44 多组订单组级库存释放（PROPOSED）
+# 0042 — INV-44 多组订单组级库存释放（ACCEPTED）
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-19（contract B R2 FAIL 2/2；human 已裁决“重开一次契约 B”并重确认 Q1/Q3/Q4/Q5 的 v0.3.1 文本；待重开轮 B）** |
-| Contract B | **PASS 2026-12-19（重开轮，reviewer-inv44-contract-01，head 8d75879）；待 human approve** |
+| Status | **ACCEPTED 2026-12-19（contract B 重开轮 PASS at 8d75879；human 已批准）** |
+| Contract B | **PASS 2026-12-19（重开轮，reviewer-inv44-contract-01，head 8d75879）** |
 | Change ID | `INV-44-MULTI-01` |
 | Tier | 契约 / 实现（R3 高风险：退款、库存、跨服务） |
 | Base | `88cb34a` |
-| Deciders | human（待定） |
+| Deciders | human（2026-12-19 已批准） |
 | Related | [SPEC-0024](../../specs/0024-inv44-multi-group-release/spec.md)、SPEC-0002 INV-44、ADR-0007 §5.7、ADR-0007 Amendment 1 addendum `INV-44-MULTI-01` |
 
 ## 背景

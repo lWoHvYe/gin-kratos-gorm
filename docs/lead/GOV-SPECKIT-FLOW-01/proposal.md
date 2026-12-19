@@ -3,7 +3,7 @@
 | 项 | 值 |
 |---|---|
 | change_id | `GOV-SPECKIT-FLOW-01` |
-| 状态 | B PASS at `d0fae77`（R2 复审，无 blocker）；待 human 批准；ADR-0041 PROPOSED；未 Release |
+| 状态 | human 2026-12-19 批准；ADR-0041 ACCEPTED；B PASS at `d0fae77`（R2）；Release `GOV-SPECKIT-FLOW-01-R1` |
 | 级别 | 治理语义变更 |
 | 日期 | 2026-12-19 |
 | 基线 | `62e17ab`（含 `761b284` Spec Kit 1.5.1 升级/模板重置）；D6 迁移提交后重新 pin |
@@ -11,7 +11,7 @@
 | 范围 | Spec Kit 标准布局、可提交产物、workflow 中 B 节点、同模型独立性、历史/进行中产物迁移、配套规则/模板重置后的重放 |
 | 非范围 | 不新增或手改 `.dsh/skills/**`；不新增 skill/安装插件；不要求不同模型；不改宪法；不改产品 AC/Release；不改高风险业务不变量 |
 
-> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；B 初审 `d915048` FAIL（B1–B6），修复后 R2 复审 `682b63f` FAIL（prompt default integration），`d8f8aa8` 修复；R2 复审 **`d0fae77` PASS**。ADR-0041 已 PROPOSED，仍待 human 批准/Release record。
+> 2026-12-19：Spec Kit 1.5.1 升级与模板重置已由人类完成。作者侧实现已提交（`761b284`、`62e17ab`），D6 首轮迁移已开始（`720f84f`）；B 初审 `d915048` FAIL（B1–B6），修复后 R2 复审 `682b63f` FAIL（prompt default integration），`d8f8aa8` 修复；R2 复审 **`d0fae77` PASS**。human 2026-12-19 批准 ADR-0041 / GOV-SPECKIT-FLOW-01；Release record `GOV-SPECKIT-FLOW-01-R1` 已写入 ADR-0041。`human_spot_check` 仍 `not_run`。
 
 ## 0. 已经由人类确定的方向
 
@@ -214,6 +214,6 @@ Workflow 中必须区分三类节点：
 
 未做：
 
-- ADR-0041 已 PROPOSED；人类批准与 Release record 未完成（仍待 human）；B 已 PASS at `d0fae77`（R2；同模型独立实例）；`human_spot_check` 仍 not_run，未做人类抽查。
+- ADR-0041 已 ACCEPTED（human 2026-12-19）；Release record `GOV-SPECKIT-FLOW-01-R1` 已写入；B 已 PASS at `d0fae77`（R2；同模型独立实例）；`human_spot_check` 仍 not_run，未做人类抽查。
 - 未实际运行过 `gov-speckit`（会触发真实 headless 作者/审阅会话），需要人类先用一个小变更试跑。
 - D6 剩余：`specs/0002.../scope-cut.md`、`docs/implementation/*/evidence`、selfcheck 等历史过程材料尚未归档/清理；R2 独立 workflow、CI 自动断言未做。

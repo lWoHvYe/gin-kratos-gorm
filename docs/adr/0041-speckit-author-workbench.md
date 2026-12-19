@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-19（B PASS at d0fae77；待 human approved）** |
+| Status | **ACCEPTED 2026-12-19（human approved；B PASS at d0fae77）** |
 | Change ID | `GOV-SPECKIT-FLOW-01` |
 | Tier | 治理 |
 | Base | `761b284`（Spec Kit 1.5.1 升级/模板重置基线） |
@@ -55,4 +55,17 @@
 
 ## Release record
 
-> 待人类批准 Spec/ADR 后按流程填 release_id/批准人/日期/scope/AC 状态/KL；本文件当前不是 Release，也不是对产品的发布。
+| 项 | 值 |
+|---|---|
+| release_id | `GOV-SPECKIT-FLOW-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-19 |
+| scope | AGENTS v6.11.0、review-task v3.5.7、spec-short-path/spec-guide/r3-flow/handoff/spec-kit-upgrade、preset 0.4.0、`gov-speckit` v0.2.1、B verdict/clarify helpers、D6 首轮迁移；仅治理变更 |
+| AC | 无（治理变更，不涉及产品 AC）；独立 B PASS at `d0fae77`（R2 复审） |
+| known_limitation | `gov-speckit` 未经真实 headless 试跑（只有配置/源码/mock 校验）；`human_spot_check` 仍 `not_run`；R2 独立 workflow 未做；`scope-cut.md`、`docs/implementation/**/evidence` 迁移未完成；宪法 v7.2.0 §13 仍提 change-level plan/tasks（未修改，按历史迁移解释）；同模型 B 是已接受的风险选择 |
+| rollback | 回退 GOV-SPECKIT-FLOW-01 的治理文档/preset/workflow/helper commits；ADR 不删，必要时用新 ADR supersede；D6 迁移按 commit 回退；不涉及数据/迁移/产品 Release |
+
+## 人类批准
+
+- 2026-12-19 人类回复“批准”：批准 ADR-0041 / GOV-SPECKIT-FLOW-01；包括同模型独立 B 与仅 supersede ADR-0031 决策 4 的模型要求。
+- `human_spot_check` 未执行（`not_run`）；此批准不等于声称做过逐行人工抽查。

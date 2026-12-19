@@ -20,6 +20,7 @@
 - 核心 seam 测试先写红再实现；research/data-model/contracts/quickstart 按 R3 需要生成，可提交。
 - 测试真实性：负例必须断言错误分类（如 permanent/DLQ）、状态不变和 0 次副作用/执行器调用，不能只写 `err != nil`；多 item/batch 负例覆盖非首项；必须证明命中目标分支（更早 quota/guard 拒绝的“err != nil”是假绿）。事后反向变异只能补充证明，不能冒充红先行。
 - 改动范围：实现 diff 必须在 plan 的 `allowed_paths` 内且不在 `forbidden_paths`；`allowed_paths` 之外的看板/索引状态改动应另按 gate/批准处理，不得顺手改。
+- allowed_paths 的基线是 implement 前自动捕获的 `IMPLEMENTATION-BASE`（当时的 `git rev-parse HEAD`）。`/speckit-plan`、`/speckit-tasks` 生成但未提交的 `specs/<id>/` 文件也在 base..worktree diff 中：要么在 capture 前提交它们，要么把 `specs/<id>/` 列入 `allowed_paths`；否则 gate 会把 workflow 自身产物判越界。
 - 高风险验证：真实 seam E2E 同一环境、同一 head 连续运行两次均 PASS（不改代码），加负例/并发/race；unit/precheck-only 不作为 outcome 证据，除非人类 waiver；B 可同模型但需独立上下文，保留人类抽查关键 diff。
 - design FAIL 冻结：代码 B 首个 `design` blocker → 停代码；tasks/plan-only 同轮修正；改 ADR/AC/状态所有权回契约 B + 人类；拆 change 需非作者批准；不逐条补丁。
 - A-Preflight：见 `preflight-r3-high-risk.md`（最小）；完整方法见 `author-verification.md` §4.1。

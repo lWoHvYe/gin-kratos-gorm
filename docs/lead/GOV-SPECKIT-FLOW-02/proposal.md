@@ -2,6 +2,8 @@
 
 > 来源：`INV-44-MULTI-01` pilot 复盘（2026-12-19）。仅治理流程/模板/脚本，不改产品行为。
 
+> 状态：B 重开轮 **SCOPED-PASS**（`reviewer-gov-flow02-01`，head `a37861e`）；human 2026-12-20 接受并批准 Release `GOV-SPECKIT-FLOW-02-R1`（见 ADR-0043）。
+
 ## 1. 触发
 
 `INV-44-MULTI-01` 最终 code-level Release；过程中暴露的流程问题：

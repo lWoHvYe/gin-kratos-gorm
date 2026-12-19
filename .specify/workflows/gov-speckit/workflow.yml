@@ -88,8 +88,8 @@ steps:
         type: gate
         message: |
           R3 高风险 Clarify 最终文本确认门（不是 B）。
-          作者已把 human 前面的答复写入 Spec 的 clarify_decisions 表。请人类查看该表的 question/decision/approved_by/date，
-          确认这就是你接受并批准的确切文本，再选择 approve。
+          作者已把 human 前面的答复写入 Spec 的 Clarify decisions 表及整个 Clarifications 节。请人类查看该节（表全部列和节内文字），
+          确认 table 的 question/decision/approved_by/date 与节内文字就是你接受并批准的确切文本，再选择 approve。
           若文本不符，选择 reject，让作者改正并重新确认；任何已确认文本的后续实质性修改都必须重新过此门，不得沿用旧确认。
         options:
           - approve

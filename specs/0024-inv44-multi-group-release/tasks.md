@@ -69,7 +69,7 @@
 
 - [X] T021 做 A-Preflight（`docs/guides/preflight-r3-high-risk.md`）：同一环境/同一 head 真实 seam E2E 连续两次 PASS；补一个负例（missing/qty mismatch）、并发与 race；把复跑命令/结果放 `.tmp/review/INV-44-MULTI-01/`（不提交），标注 `human_spot_check` 状态（ADR: 0042 D3/D4；AC: INV44-AC-1..6；depends: T020；exit: 2/2 E2E 与负例/并发/race 记录；不把未跑写 PASS）。
 - [X] T022 按 review-task §0 写 `.tmp/review/INV-44-MULTI-01/B-CODE-TASK.md`（outcome/done_when、Spec/ADR 版本、AC、base/head、diff、checks、uncovered、human_decisions），送独立 code B；修复 blocker 后按规则复审；不得自标 AC/Release（ADR: 0042 D1–D4；depends: T021；exit: B input 完整且已送审）。
-- [ ] T023 核对 quickstart.md 场景 1–10 与 plan baseline_impact/stop_conditions/AC→check；只记录实际已跑结果与未覆盖；等待 human 合入/Release（ADR: 0042 D4；depends: T021,T022；exit: 交付状态由 human/gate 记录，不自行声明生产 Release）。
+- [X] T023 核对 quickstart.md 场景 1–10 与 plan baseline_impact/stop_conditions/AC→check；只记录实际已跑结果与未覆盖；等待 human 合入/Release（ADR: 0042 D4；depends: T021,T022；exit: 交付状态由 human/gate 记录，不自行声明生产 Release）。
 
 ## Dependencies & Execution Order
 

@@ -4,7 +4,8 @@
 |---|---|
 | Status | **ACCEPTED 2026-12-19（contract B 重开轮 PASS at 8d75879；human 已批准）** |
 | Contract B | **PASS 2026-12-19（重开轮，reviewer-inv44-contract-01，head 8d75879）** |
-| Code B | **PASS 2026-12-19（2/2，reviewer-inv44-code-01，head ce8d9e1；AC-1..6 已验证；Release pending human）** |
+| Code B | **PASS 2026-12-19（2/2，reviewer-inv44-code-01，head ce8d9e1；AC-1..6 已验证）** |
+| Release | **INV-44-MULTI-01-R1 — human approved 2026-12-19（code-level only；not production/UAT）** |
 | Change ID | `INV-44-MULTI-01` |
 | Tier | 契约 / 实现（R3 高风险：退款、库存、跨服务） |
 | Base | `88cb34a` |
@@ -103,3 +104,15 @@ Inventory 只能验证事件自身一致；无法跨库查看 `order_items`/`ord
 3. 幂等：release_id 作 correlation；durable authority 为 `order_refund_admissions` PK(refund_id)+订单锁+terminal replay；单组保留 order-level guard，多组按 refund 独立。
 4. 来源：多组四类 PRE 走 group scope；单组四类保持 order scope；legacy_24h 多组暂不释放并登记 `LEGACY-24H-MULTI-01`（lead/2026-12-31）。
 5. 发布：Inventory consumer 先行、不加 flag；回滚必须 producer 先行，consumer 不得在 producer 可能仍写时回滚。
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `INV-44-MULTI-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-19 |
+| scope | INV-44 多组 group-scoped release 实现（events/Order/Inventory/tests/seam）；仅 code-level，不含生产部署/cutover/UAT |
+| AC | INV44-AC-1..6 已验证（reviewer-inv44-code-01，2026-12-19）；code B 2 轮 PASS at ce8d9e1 |
+| known_limitation | N1 empty-group-items 子例先被 quota 检查拒绝，未命中目标 helper 分支；生产历史数据审计未做；无 NATS/网络/DLQ broker seam；完整 CI/lint 未在 final head 重跑；legacy_24h multi 与 old order-scope missing metric 仍 follow-up；human_spot_check not_run；不是 production Release |
+| rollback | 回退 code/test/docs commits；无 migration；ADR 不删，必要时 supersede |

@@ -188,3 +188,15 @@ approved_at: 2026-12-19
 - 2026-12-19：code B 第 2 轮 **PASS**（`reviewer-inv44-code-01`，head `ce8d9e1`；R1 B1 与 N1–N5 复核）。按 reviewer 报告，§3 的 INV44-AC-1..6 写为「已验证」并由 `reviewer-inv44-code-01 2026-12-19` 记录。
 - Reviewer 非阻断 N1（`group has no items` fail-closed 子例实际先在 quota 检查被拒，未命中 `loadGroupReleaseItems` 空 items 分支）保留为 follow-up；不改变 AC 判定。
 - **Release 未执行**：等待 human 合入/Release 裁决；全仓不是 production Release。
+
+## 13. Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `INV-44-MULTI-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-19 |
+| scope | SPEC-0024 v1.0.0 / ADR-0042 的 code-level 实现：event contract、Order producer、Inventory consumer、tests/seam；**不包含**生产部署、生产 cutover 或 UAT |
+| AC | INV44-AC-1..6 **已验证**（reviewer-inv44-code-01，2026-12-19）；code B 第 2 轮 PASS at `ce8d9e1` |
+| known_limitation | N1：`group has no items` fail-closed 子例先在 quota 检查被拒，未命中 `loadGroupReleaseItems` 空 items 分支；生产历史 group↔warehouse 审计未做；seam 不是 NATS/网络/DLQ broker；完整 CI/lint 未在 ce8d9e1 重跑；`LEGACY-24H-MULTI-01` 与 old order-scope missing-reservation metric 仍 follow-up；`human_spot_check` not_run；**不是 production Release** |
+| rollback | 回退 `90a77b8..ce8d9e1` 的 code/tests 与相关 docs 提交；无 schema migration，SPEC-0002 AC/INV 未改；ADR/Release record 不删，必要时新 ADR supersede |

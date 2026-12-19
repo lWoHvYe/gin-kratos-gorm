@@ -1,6 +1,6 @@
-# 审查任务书（review-task）v3.5.6
+# 审查任务书（review-task）v3.5.7
 
-> 2026-12-15 v3.5.6（PATCH：GOV-HEALTH-05 版本同步；ADR/Release 前移保留）。人类 2026-12-15 指示；低于宪法 v7.2.0 与 AGENTS v6.10.0。
+> 2026-12-19 v3.5.7（PATCH：同模型独立 B accepted；布局/checklists 同步）。低于宪法 v7.2.0 与 AGENTS v6.11.0。
 ## 0. 任务书与输入
 
 - 任务书格式见 `AGENTS.md` §3。
@@ -39,7 +39,7 @@
 - R2：check refs + 能复跑；行为变更至少一个异常/负例。
 - R0/R1：不要求执行证据；不声称测试通过。
 - 暗发布：默认关、无用户路径、下一批切换可 PASS；半接线线上可达 FAIL。
-- R3 高风险：B 换不同模型（不可用=无第二模型可用；人类全量读关键 diff）+ 人类抽查关键 diff；输出记 `reviewer_model`（模型名或 `not_run`）/`human_spot_check`。
+- R3 高风险：B 可为同模型独立实例（必须独立上下文、只读原始材料）；保留人类抽查关键 diff；输出记 `reviewer_model`（模型名或 `not_run`）/`human_spot_check`。
 ## 4. 失败
 
 - 1 B=初次+一次修复验证；R0–R2 最多 1 次；R3 最多 2 次（契约/代码）。

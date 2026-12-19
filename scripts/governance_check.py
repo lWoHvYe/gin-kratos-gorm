@@ -97,6 +97,10 @@ def md_lines(text):
 
 def check_links(f, text):
     rel = str(f.relative_to(ROOT)).replace("\\", "/")
+    # Upstream template scaffolds use placeholder links such as ./spec.md;
+    # they are not repository documentation links until instantiated.
+    if rel.startswith(".specify/templates/"):
+        return
     for lineno, line in md_lines(text):
         for m in LINK.finditer(line):
             target = m.group(2).strip()

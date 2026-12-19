@@ -1,6 +1,11 @@
 id: gov-exec-binding-speckit
 extends: speckit
 priority: 10
+# GOV-SPECKIT-FLOW-01: governed R3 changes use the project-owned
+# `gov-speckit` workflow (prompt B nodes + separate human gates).  This
+# overlay only edited gate wording and is disabled instead of pretending
+# those gates call the independent reviewer.
+enabled: false
 edits:
 - replace: review-spec
   step:

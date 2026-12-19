@@ -2,10 +2,10 @@ schema_version: "1.0"
 preset:
   id: gin-kratos-spec
   name: Gin Kratos Spec Standards
-  version: "0.3.0"
-  description: Append the constitution Appendix A checklist to the Spec template; bind plan/tasks to the delivery contract, Spec Kit short path, ADR constraints/traceability, and mandatory tests.
+  version: "0.4.0"
+  description: Append the constitution Appendix A and Clarifications/AC tables to the Spec template; bind plan/tasks to the delivery contract, author workbench rules, ADR constraints/traceability, and mandatory tests.
 requires:
-  speckit_version: ">=1.4.0"
+  speckit_version: ">=1.5.1"
 provides:
   templates:
     - type: template
@@ -19,4 +19,8 @@ provides:
     - type: template
       name: tasks-template
       file: tasks-template.append.md
+      strategy: append
+    - type: template
+      name: checklist-template
+      file: checklist-template.append.md
       strategy: append

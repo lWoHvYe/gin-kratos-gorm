@@ -5,6 +5,8 @@
 - **只做本 outcome**：每个任务映射 AC/check；`follow_ups` 不生成任务；不做无关重构、目录整理、ignore 扩展；发现即记 follow-up。
 - **[P] 不是并行义务**：单作者按依赖和文件冲突决定；不为填 [P] 强行并行。
 - **实现守卫**：`/speckit-implement` 不得创建/扩展 ignore 文件、整理目录、做无关重构；这些不是本 outcome。
+- **Checklist 不是 gate**：`checklists/` 是 author self-check（可提交）；未勾选项不能代替 B 或阻止/放行 AC。
+- **B**：独立上下文（同模型可），只读原始材料；作者不得自标 PASS/AC/Release。
 
 ## ADR Traceability（本仓必填，preset append）
 

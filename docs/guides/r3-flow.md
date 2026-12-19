@@ -8,14 +8,15 @@
 - Clarify：仅 R3 高风险；`clarify_decisions` 写 Spec/ADR，open 不得进契约 B；author 清、human 确认（字段见下）。
 - 契约 B：AC、状态所有权、兼容/回滚、未决、`clarify_decisions`、Spec/ADR outcome 可见性；code-only 且不改这些不重复。
 - 人类门：Spec+ADR 批准一次（可含 Clarify）；合入/Release 人类；AC 只审查者写。
-- R2：一页 plan，无契约 B；普通 R3 A-Preflight 按需。
+- R2：一页 plan profile，无契约 B；普通 R3 A-Preflight 按需。
+- B 节点：`contract-b` 在人类批准 Spec+ADR 前、`code-b` 在实现+A-Preflight 后；由 workflow 的独立 prompt step 执行（新上下文，同模型可）；human gate 不得代替 B。
 
 ## R3 高风险
 
 - 定义（canonical）：资金、库存、权限、跨服务状态机、迁移，以及相关安全/审批入口；普通 R3 不含这些风险。
 - Clarify 记录：`question/decision/owner/status(open|closed)/approved_by/date`；author 清、human 确认；open 不进契约 B。
 - plan/tasks：R3 高风险必须有 tasks；每条 `AC→check/依赖/红 seam/负例/退出`；`baseline_impact/stop_conditions/AC→check`。
-- 核心 seam 测试先写红再实现；不生成 Phase 0/1 研究/数据模型/契约/quickstart（R3 按需）。
-- 高风险验证：真实 seam E2E 同一环境、同一 head 连续运行两次均 PASS（不改代码），加负例/并发/race；unit/precheck-only 不作为 outcome 证据，除非人类 waiver。
+- 核心 seam 测试先写红再实现；research/data-model/contracts/quickstart 按 R3 需要生成，可提交。
+- 高风险验证：真实 seam E2E 同一环境、同一 head 连续运行两次均 PASS（不改代码），加负例/并发/race；unit/precheck-only 不作为 outcome 证据，除非人类 waiver；B 可同模型但需独立上下文，保留人类抽查关键 diff。
 - design FAIL 冻结：代码 B 首个 `design` blocker → 停代码；tasks/plan-only 同轮修正；改 ADR/AC/状态所有权回契约 B + 人类；拆 change 需非作者批准；不逐条补丁。
 - A-Preflight：见 `preflight-r3-high-risk.md`（最小）；完整方法见 `author-verification.md` §4.1。

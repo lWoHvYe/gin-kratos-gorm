@@ -12,7 +12,7 @@
 - `specs/sdd-struct-align-01` 为 historical，不进入本 index，不再作为当前证据。
 - 新工作 `specs/<feature>/`：`spec.md`、`plan.md`、`tasks.md` 及 `research/data-model/contracts/quickstart/checklists` 是 Spec Kit 主体，提交并保留结构；AC 检查引用写 Spec §15；evidence/review 放 `.tmp/review/<change_id>/`（不提交）。
 - legacy `docs/specs/` 仅保留重定向；无 active Spec。
-- 0001/0002 目前没有 `plan.md`：`--paths-only` 只读取路径；`--require-spec` 只用于有 plan 的 Spec；不伪造 legacy plan。
+- 0001/0002 等历史 Spec 没有 `plan.md` 是既有事实，不是布局例外；不为了跑脚本补造 legacy plan。进行中/历史的 change-level plan/tasks 按 [GOV-SPECKIT-FLOW-01](../docs/lead/GOV-SPECKIT-FLOW-01/proposal.md) 迁入所属 Spec 或归档；`--paths-only` 只读取路径，`--require-spec` 只用于有 plan 的 Spec。
 
 ## Backfill pilot（approved v1.0.0）
 

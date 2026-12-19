@@ -1,6 +1,6 @@
-# AGENTS.md v6.10.0
+# AGENTS.md v6.11.0
 
-> 2026-12-15 v6.10.0（MINOR：GOV-HEALTH-05 核心地图/ADR 索引/规则准入与退场）。人类 2026-12-15 指示；冲突以宪法 v7.2.0 为准。
+> 2026-12-19 v6.11.0（MINOR：GOV-SPECKIT-FLOW-01 Spec Kit 标准布局/产物、同模型独立 B、作者工作台）。人类 2026-12-19 指示；冲突以宪法 v7.2.0 为准。
 ## 0. 读取与引用
 
 - **必读**：本文件、宪法、目标 Spec/ADR。
@@ -32,7 +32,7 @@
 |---|---|---|
 | R0 文档/索引 | 直接改（无语义编辑=错字/纯链接/纯归档且不改权威：diff + 6a 客观项 + 人类抽查，不送 B；Spec/ADR/代码/迁移/脚本不得 R0/R1） | 0 |
 | R1 非行为引用/版本 | diff + 核对 | 1 |
-| R2 已批 Spec 的实现 | 现有 Spec + 一页 plan → 代码/测试/check refs | 1 |
+| R2 已批 Spec 的实现 | 现有 Spec + R2 一页 plan profile → 代码/测试/check refs | 1 |
 | R3 行为/AC/ADR/迁移/状态机/跨服务/资金/库存/权限 | Spec+ADR → Clarify（仅 R3 高风险）→ 人类确认 → 契约 B → 人类批 → plan/tasks → 代码/测试 → 代码 B | 2（契约/代码；code-only 可 1 代码） |
 | G0/G1/G2 | dormant；按宪法 §V，不在此展开 | 按层 |
 
@@ -67,16 +67,16 @@ change_id: <编号>; 级别: 契约|实现|治理; Spec/ADR: <路径，治理写
 - R0/R1 不执行/不声称测试；R2 一行命令/结果，行为变更至少一个异常/负例；R3 普通一行 E2E，高风险加负例/并发/race；`make verify` ≠ 完整 CI。
 - 不建 evidence/逐 AC 矩阵；B 能复跑就复跑，不能复跑写原因/未覆盖 + 人类书面豁免；Evidence 是证明不是契约，默认不提交。
 - 不得静默吞异常/用 fallback 掩盖缺陷；不得为完成砍复杂逻辑；不为小问题加第二套分支。
-- R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 换不同模型（不可用=无第二模型，人类全量读关键 diff）+ 人类抽查关键 diff；preflight 见 [preflight-r3-high-risk.md](docs/guides/preflight-r3-high-risk.md)；不适用写 `N/A + 理由`；完整方法见 `author-verification.md`/[review-task.md](.specify/memory/review-task.md)。
+- R3 高风险：核心 seam 红测试先于实现；A-Preflight + 两次/负例/race；B 可为同模型独立实例（独立上下文/只读原始材料，保留人类抽查关键 diff）、记 `reviewer_model/human_spot_check`；preflight 见 [preflight-r3-high-risk.md](docs/guides/preflight-r3-high-risk.md)；不适用写 `N/A + 理由`；完整方法见 `author-verification.md`/[review-task.md](.specify/memory/review-task.md)。
 ## 6. 提交边界
 
-- 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体、change-level plan/tasks（仅执行记录）。
-- 不提交：evidence/review/active board/QC/MEMORY/threads/checklists/mode cards；放 `.tmp/review/<change_id>/` 或 PR/CI。
+- 只提交：Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试、Spec Kit 主体（spec/plan/tasks/research/data-model/contracts/quickstart/checklists；checklist 为 author self-check、非 gate）。
+- 不提交：evidence/review/active board/QC/MEMORY/threads/mode cards；放 `.tmp/review/<change_id>/` 或 PR/CI。
 - 删除前把 release_id/批准/日期/scope/AC 状态/KL 写进 Spec/ADR；check ref 仍存在。
 ## 7. 工具
 
-- Spec Kit 可选；R2 一页 plan，R3 按需；`analyze` 只作 lint；short path 见 [docs/guides/spec-short-path.md](docs/guides/spec-short-path.md)。
-- canonical：feature-level plan/tasks 在 `specs/<id>/`，change-level 在 `docs/implementation/<change_id>/`；同层只放一处；运行命令前读 [docs/development.md](docs/development.md) §1。
+- Spec Kit 为作者工作台（可选）；R2 用一页 plan profile，R3 按需；`analyze` 只作 lint；short path 见 [docs/guides/spec-short-path.md](docs/guides/spec-short-path.md)。
+- canonical：所有 plan/tasks 归 `specs/<id>/`；`docs/implementation/` 只作迁移/归档来源，不再承载当前 plan/tasks；同层只放一处；运行命令前读 [docs/development.md](docs/development.md) §1。
 ## 8. 交付合同
 
 - **WIP=1/outcome**：一个作者一个 active change；只做 outcome/blocker；follow-up 记录不做；拆 change 需非作者批准。

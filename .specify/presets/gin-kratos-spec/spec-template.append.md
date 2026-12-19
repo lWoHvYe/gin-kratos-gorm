@@ -10,3 +10,21 @@
 - **业务裁决题**：需要人类决定的业务取舍，每题带编号选项；没有写“无”。
 - **验收状态表**：AC 编号、状态（未验证/有引用/已验证/historical）、检查类型（测试/契约检查/可观测指标）、检查引用（test/contract/metric/oracle）、审查者；新 Spec 可用 `<change_id>-AC-<n>`，长期 Spec 沿用原 `AC-<n>`，退役编号不复用，AC 编号不要求等于 change_id。
 - **延期清单**：AC/工作项、owner、expiry、reason；到期未关闭阻断对应范围；不得删行、批量续期或用新 change_id 规避；延期≠豁免，豁免按宪法 17 另行登记。
+
+## 验收状态表（Acceptance Status）
+
+| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
+|---|---|---|---|---|
+| [AC-...] | 未验证 / 有引用 / 已验证 / historical | test / contract / metric / oracle | [path:line] | [reviewer/date] |
+
+- 状态由审查者写；check ref 指向 test/contract/metric/oracle；Release record 单独写。
+
+## Clarifications
+
+> 上游 `/speckit-clarify` 的 Session 记录是作者提问输入；作者须把已接受的答案归并到下表，human 确认后 status 才可 closed。
+
+| question | decision | owner | status(open/closed) | approved_by | date |
+|---|---|---|---|---|---|
+| [Q-...] | [decision] | [owner] | open/closed | [human] | [date] |
+
+- 正式 Clarify 只对 R3 高风险要求；非正式追问不受限制；open 不进契约 B。

@@ -10,15 +10,15 @@
 **Goal**: 固定实现前 baseline，不改文件内容。  
 **Independent Test**: `.tmp/review/ALERT-COVERAGE-01/BASELINE.md` 记录 23 条规则、17 条正向 firing、15 条 registry，以及 `REQUIRE_PROMTOOL=1 make alerts-check` 的 PASS。
 
-- [ ] T001 记录 2026-12-20 基线：在 `deploy/compose/observability/alerts.yml` 数 23 条规则，`alerts_test.yml` 数 17 条有非空 `exp_alerts` 的 alertname，`scripts/check-alerts.sh` registry 数 15；运行 `REQUIRE_PROMTOOL=1 make alerts-check`（期望 PASS）并把命令、exit、head 与计数写入 `.tmp/review/ALERT-COVERAGE-01/BASELINE.md`（不提交；ADR: 无；FR: FR-001/FR-003；SC: SC-001/SC-002；AC: 无；depends: 无；exit: baseline 文件包含计数与命令结果）。
+- [x] T001 记录 2026-12-20 基线：在 `deploy/compose/observability/alerts.yml` 数 23 条规则，`alerts_test.yml` 数 17 条有非空 `exp_alerts` 的 alertname，`scripts/check-alerts.sh` registry 数 15；运行 `REQUIRE_PROMTOOL=1 make alerts-check`（期望 PASS）并把命令、exit、head 与计数写入 `.tmp/review/ALERT-COVERAGE-01/BASELINE.md`（不提交；ADR: 无；FR: FR-001/FR-003；SC: SC-001/SC-002；AC: 无；depends: 无；exit: baseline 文件包含计数与命令结果）。
 
 ## Phase 2: Foundational
 
 **Goal**: 先把结构/覆盖守卫做出来，使缺失覆盖成为可见的红色基线。  
 **Independent Test**: T003 后同一 `make alerts-check` 在未补 6 条测试时失败并列出缺失规则。
 
-- [ ] T002 在 `scripts/check-alerts.sh` 的 Ruby registry 中补齐 8 条缺失登记（`MallOutboxBacklog`、`MallOutboxStalled`、`MallOutboxDeadLettered`、`MallAIErrorRate`、`MallAIBudgetExceeded`、`MallBFF5xx`、`MallRefundReviewDisposition7d`、`MallRefundReviewUnclaimed24h`），保持 23 条规则各自的 expr/for/severity 精确值；运行 `REQUIRE_PROMTOOL=1 make alerts-check` 并确认仍 PASS（ADR: 无；FR: FR-003；SC: SC-002；AC: AC-ALERT-3；depends: T001；exit: registry 23 条，当前检查通过）。
-- [ ] T003 在 `scripts/check-alerts.sh` 的 Ruby YAML 检查中加入 firing coverage guard：只把 `exp_alerts` 非空的 alertname 计入正向覆盖，要求 `alerts.yml` 的每条规则都在 `alerts_test.yml` 有正向前向断言；对未知 alertname 或缺失规则 fail-closed 并打印名称。在补 T004/T005 之前运行 `REQUIRE_PROMTOOL=1 make alerts-check`，确认它因 6 条缺失规则而失败；把命令、exit、精确缺失名单、head 写入 `.tmp/review/ALERT-COVERAGE-01/RED-SEAM.md`（不提交；ADR: 无；FR: FR-003/FR-004；SC: SC-002/SC-003；AC: AC-ALERT-1/4；depends: T002；exit: guard 先红且失败原因确为 6 条缺失，而非 promtool 不可用）。
+- [x] T002 在 `scripts/check-alerts.sh` 的 Ruby registry 中补齐 8 条缺失登记（`MallOutboxBacklog`、`MallOutboxStalled`、`MallOutboxDeadLettered`、`MallAIErrorRate`、`MallAIBudgetExceeded`、`MallBFF5xx`、`MallRefundReviewDisposition7d`、`MallRefundReviewUnclaimed24h`），保持 23 条规则各自的 expr/for/severity 精确值；运行 `REQUIRE_PROMTOOL=1 make alerts-check` 并确认仍 PASS（ADR: 无；FR: FR-003；SC: SC-002；AC: AC-ALERT-3；depends: T001；exit: registry 23 条，当前检查通过）。
+- [x] T003 在 `scripts/check-alerts.sh` 的 Ruby YAML 检查中加入 firing coverage guard：只把 `exp_alerts` 非空的 alertname 计入正向覆盖，要求 `alerts.yml` 的每条规则都在 `alerts_test.yml` 有正向前向断言；对未知 alertname 或缺失规则 fail-closed 并打印名称。在补 T004/T005 之前运行 `REQUIRE_PROMTOOL=1 make alerts-check`，确认它因 6 条缺失规则而失败；把命令、exit、精确缺失名单、head 写入 `.tmp/review/ALERT-COVERAGE-01/RED-SEAM.md`（不提交；ADR: 无；FR: FR-003/FR-004；SC: SC-002/SC-003；AC: AC-ALERT-1/4；depends: T002；exit: guard 先红且失败原因确为 6 条缺失，而非 promtool 不可用）。
 
 ## Phase 3: User Story 1 - 每条告警规则都证明会真正触发 (P1)
 

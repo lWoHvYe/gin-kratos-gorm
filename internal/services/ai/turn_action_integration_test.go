@@ -171,6 +171,7 @@ func TestAdminCampaignActionStartRequiresSameTurnAndConsumesOnce(t *testing.T) {
 	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: "missing-action"}); !apperr.IsCode(err, apperr.CodeNotFound) {
 		t.Fatalf("wrong-action Start err = %v, want NotFound", err)
 	}
+	cpBefore, _ := cache.Keys(ctx, "ai:hitl:cp:*").Result()
 	doneRaw, err := cache.Get(ctx, turnDoneKey(uid, turnID)).Bytes()
 	if err != nil {
 		t.Fatalf("capture turn done: %v", err)
@@ -209,6 +210,9 @@ func TestAdminCampaignActionStartRequiresSameTurnAndConsumesOnce(t *testing.T) {
 	_ = svc.turns.Release(ctx, uid, "other-session", otherTurn)
 	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: otherTurn, ActionId: actionID}); !apperr.IsCode(err, apperr.CodeConflict) {
 		t.Fatalf("turn-mismatch Start err = %v, want Conflict", err)
+	}
+	if after, _ := cache.Keys(ctx, "ai:hitl:cp:*").Result(); len(after) != len(cpBefore) {
+		t.Fatalf("negative Start calls created a checkpoint: before=%d after=%d", len(cpBefore), len(after))
 	}
 
 	// Two concurrent Starts must create at most one checkpoint.
@@ -279,7 +283,10 @@ func TestAdminCampaignOldUnboundCheckpointCanNotConfirm(t *testing.T) {
 	_ = cache.Set(ctx, "ai:hitl:meta:"+cp, meta, hitlTTL).Err()
 	_ = cache.Set(ctx, "ai:hitl:cp:"+cp, "checkpoint", hitlTTL).Err()
 	if _, err := svc.CheckCampaignDraft(ctx, req); !apperr.IsCode(err, apperr.CodeConflict) {
-		t.Fatalf("old unbound checkpoint err = %v, want Conflict", err)
+		t.Fatalf("old unbound checkpoint Check err = %v, want Conflict", err)
+	}
+	if _, err := svc.ResumeCampaignDraft(ctx, req); !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("old unbound checkpoint Resume err = %v, want Conflict", err)
 	}
 }
 
@@ -479,7 +486,7 @@ func TestTurnActionSaveFailureFailsClosedBeforeHistory(t *testing.T) {
 }
 
 func TestStartActionLoadClaimAndDoneFailuresFailClosed(t *testing.T) {
-	svc, _ := newRedisTurnTestService(t)
+	svc, cache := newRedisTurnTestService(t)
 	ctx := context.Background()
 	uid := int64(922007)
 	store := svc.actions
@@ -496,6 +503,7 @@ func TestStartActionLoadClaimAndDoneFailuresFailClosed(t *testing.T) {
 	}
 	action := findDraftEvent(t, stream.events)
 	turnID, actionID := action.GetTurnId(), action.GetActionId()
+	cpBefore, _ := cache.Keys(ctx, "ai:hitl:cp:*").Result()
 	svc.actions = actionLoadFailStore{store}
 	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); !apperr.IsCode(err, apperr.CodeUnavailable) {
 		t.Fatalf("action load failure err = %v, want Unavailable", err)
@@ -509,6 +517,9 @@ func TestStartActionLoadClaimAndDoneFailuresFailClosed(t *testing.T) {
 	svc.turns = doneFailTurnStore{realTurns}
 	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); !apperr.IsCode(err, apperr.CodeUnavailable) {
 		t.Fatalf("start done read failure err = %v, want Unavailable", err)
+	}
+	if after, _ := cache.Keys(ctx, "ai:hitl:cp:*").Result(); len(after) != len(cpBefore) {
+		t.Fatalf("failed Start storage branches created a checkpoint: before=%d after=%d", len(cpBefore), len(after))
 	}
 	svc.turns = realTurns
 	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); err != nil {

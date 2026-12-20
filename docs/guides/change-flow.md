@@ -1,3 +1,3 @@
 # Change flow（已合并）
 
-- R3 流程/高风险：[`r3-flow.md`](r3-flow.md)
+> 见 [spec-guide.md](spec-guide.md)；高风险见 [high-risk-review.md](high-risk-review.md)。

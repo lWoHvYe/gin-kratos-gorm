@@ -1,15 +1,7 @@
 #!/usr/bin/env python3
-"""治理文档客观项检查（GOV-HEALTH-01 01b；checkpoint 0650e37；R2 复审中）。
+"""治理文档客观项检查：链接、AC check ref、禁用提交路径。
 
-相对初版脚本的改动：
-- 链接：同时按“文件相对”和“仓库根相对”解析；剥 <...>/title/反引号；报行号。
-- check ref：只看“测试”类型；跳过 historical；剥反引号、:TestName、:line、::；
-  拆分多引用；优先仓库根路径，裸文件名只接受唯一 basename；歧义只告警。
-- 硬限：70/75/65（AGENTS 70 是更严格的本仓限；60 未实现）；角色引用监控 A≤130、R3 作者≤200、R3 B≤250，超限仅告警。
-- 禁用路径：用 --base 或 BASE_SHA，diff-filter=AMR（允许删除/重命名）；检查 evidence/
-  qc-reports/review/threads/MEMORY/ACTIVE.md；checklists 是 Spec Kit 主体可提交；
-  git 失败不再静默通过。
-- 默认跳过 docs/implementation|collab|lead、*/evidence/、*/qc-reports/、archive、tmp。
+只做机械可判定的事实检查；不衡量语义质量，不替代 analyze、测试或独立审查。
 """
 import argparse
 import os
@@ -38,37 +30,6 @@ FORBIDDEN = re.compile(
     r"(^|/)(evidence|qc-reports|review|threads|MEMORY)/|"
     r"(^|/)ACTIVE\.md$"
 )
-HARD_BUDGET = {
-    "AGENTS.md": 70,
-    ".specify/memory/constitution.md": 75,
-    ".specify/memory/review-task.md": 65,
-}
-TARGET_BUDGET = {}
-CONTEXT_BUDGET = {
-    "A": {
-        "limit": 130,
-        "files": ["AGENTS.md", ".specify/memory/constitution.md"],
-    },
-    "R3-author": {
-        "limit": 200,
-        "files": [
-            "AGENTS.md", ".specify/memory/constitution.md",
-            "docs/guides/r3-flow.md",
-            "docs/guides/delivery-contract.md", "docs/guides/preflight-r3-high-risk.md",
-            "docs/guides/spec-short-path.md",
-        ],
-    },
-    "R3-B": {
-        "limit": 250,
-        "files": [
-            "AGENTS.md", ".specify/memory/constitution.md",
-            ".specify/memory/review-task.md",
-            "docs/guides/r3-flow.md",
-            "docs/guides/delivery-contract.md", "docs/guides/preflight-r3-high-risk.md",
-        ],
-    },
-}
-
 LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)]+)\)")
 
 
@@ -244,35 +205,6 @@ def check_refs(f, text):
             i += 1
 
 
-def check_context_budget():
-    """Advisory context monitoring by role; referenced guides are counted, not free.
-
-    Overruns are warnings (monitoring), not merge blockers. Missing referenced
-    files remain failures because the manifest would be structurally wrong.
-    """
-    for role, spec in CONTEXT_BUDGET.items():
-        n = 0
-        for rel in spec["files"]:
-            path = ROOT / rel
-            if not path.exists():
-                FAILS.append(f"context {role}: missing {rel}")
-                continue
-            n += sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
-        if n > spec["limit"]:
-            WARNS.append(f"context {role}: {n} > 监控目标 {spec['limit']}（不阻断）")
-
-
-def check_budget():
-    for rel, limit in HARD_BUDGET.items():
-        path = ROOT / rel
-        n = sum(1 for l in path.read_text(encoding="utf-8").splitlines() if l.strip())
-        if n > limit:
-            FAILS.append(f"{rel}: 非空行 ({n}) > 硬限 ({limit})")
-        target = TARGET_BUDGET.get(rel)
-        if target and n > target:
-            WARNS.append(f"{rel}: 非空行 ({n}) > 观察目标 ({target})")
-
-
 def check_forbidden(base):
     if not base:
         WARNS.append("未提供 --base/BASE_SHA，跳过禁用路径检查")
@@ -315,8 +247,6 @@ def main():
         check_links(f, text)
         if f.name == "spec.md":
             check_refs(f, text)
-    check_context_budget()
-    check_budget()
     check_forbidden(args.base)
     for key in sorted(BASELINE - BASELINE_SEEN):
         WARNS.append(f"baseline 未再失败（可删）-> {key}")

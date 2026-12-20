@@ -11,8 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 C_FILES = [
     "docs/guides/spec-guide.md",
-    "docs/guides/author-verification.md",
-    "docs/guides/ai-coding-handoff.md",
+    "docs/guides/high-risk-review.md",
     "docs/guides/spec-backfill.md",
     "docs/guides/spec-kit-upgrade.md",
     "docs/development.md",

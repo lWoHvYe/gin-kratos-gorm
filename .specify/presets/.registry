@@ -1,1 +1,14 @@
-{"presets":{"gin-kratos-spec":{"enabled":true,"priority":10}}}
+{
+  "presets": {
+    "gin-kratos-spec": {
+      "version": "0.5.0",
+      "source": "local",
+      "manifest_hash": "sha256:e85d415865abcde9f6dbbf33ec6110b00307e5c24d2ecc45c3e9232bd81b5715",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2026-12-20T00:39:55.961723+00:00"
+    }
+  }
+}

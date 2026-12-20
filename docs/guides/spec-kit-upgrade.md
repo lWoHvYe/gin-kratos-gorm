@@ -1,7 +1,7 @@
 # Spec Kit / DSH 集成升级与模板维护
 
 > 按需读，非规范。适用于升级 `specify` CLI、DSH 集成、bundle，或重新生成模板时。
-> 当前基线：`specify 1.5.1`；DSH integration `1.5.1`；preset `gin-kratos-spec 0.4.1`；项目 workflow `gov-speckit 0.3.0`；bugfix bundle `1.0.3`（workflow `1.0.1` / extension `1.0.2`）。
+> 当前基线：`specify 1.5.1`；DSH integration `1.5.1`；preset `gin-kratos-spec 0.5.0`；只保留官方 `speckit`/`bugfix` workflow；bugfix bundle `1.0.3`（workflow `1.0.1` / extension `1.0.2`）。
 
 ## 1. 先理解三层，不要混
 
@@ -70,12 +70,12 @@ specify integration upgrade dsh --force
 ## 5. 本地定制（1.5.1 升级/模板重置后）
 
 - `.specify/templates/*.md` 是上游 1.5.1，managed delta 为 0；不要恢复旧的 4 个模板本地修改。
-- 项目规则放 `.specify/presets/gin-kratos-spec/**`（preset 0.4.1：spec 附录 A/AC/Clarifications + Author Pre-Contract Check；plan 标准模板 + 交付合同与 R2 profile；tasks 测试/ADR traceability；checklist author self-check 覆盖）与 `.specify/workflows/overlays/**`。
-- 旧 delta（spec YAML frontmatter、plan 的“不走 Phase 0/1”、tasks 垂直切片改写、checklist 的 reviewer-owned 措辞）按 GOV-SPECKIT-FLOW-01 拆除；不要重放。
+- 项目规则只放在 `.specify/presets/gin-kratos-spec/**`（preset 0.5.0：spec 只追加 AC/状态所有权/ADR 约定；plan 只追加 ADR/状态/测试约束；tasks 追加测试与 ADR traceability）。项目不覆盖上游 checklist，也不维护自有 workflow/overlay。
+- GOV-SPECKIT-REALIGN-01 已收敛本地覆盖：不要重放旧 spec YAML frontmatter/Appendix A、plan 的交付合同或“不走 Phase 0/1”、tasks 垂直切片、checklist 的 author self-check 改写；保留上游 checklist 的 reviewer-owned 语义。
 - 后续规则变更优先写在 preset append / workflow overlay / docs；只有确需整文件替换才用 `.specify/templates/overrides/`，不手改 managed core。
 - 若升级后 preset 丢失，从 git 历史恢复 `.specify/presets/gin-kratos-spec`；不要改 `.dsh/skills/**` 或 `.specify/integrations/*.manifest.json`。
 
-> Workflow 定制走 `.specify/workflows/overlays/<workflow>/`，不直接改上游 workflow；overlay 随项目提交，bundle/CLI 升级不会覆盖。GOV-SPECKIT-FLOW-01 已新增项目自有 `gov-speckit`（`.specify/workflows/gov-speckit/workflow.yml`：`contract-b`/`code-b` prompt 节点 + 独立 human gates）；旧 `speckit` overlay 已禁用。受治理 R3 用 `specify workflow info gov-speckit`，不要把上游 `speckit` 当合规闭环。
+> 项目不维护自有 workflow。GOV-SPECKIT-REALIGN-01 已移除 `gov-speckit` 及两个项目 overlay；默认使用原生命令逐步执行（见 [spec-guide.md](spec-guide.md)）。需要自动化时使用官方 `speckit`/`bugfix` workflow；高风险独立审查按 [high-risk-review.md](high-risk-review.md) 另行执行，不再由自定义 workflow 强制。若未来确需 overlay，先走治理审批并保持小增量。
 
 原则：**能放 preset/overlay 的放那里，核心模板不写本地 delta**；每次升级后重跑 `specify integration status` 与模板解析。
 
@@ -83,7 +83,10 @@ specify integration upgrade dsh --force
 
 ```sh
 specify preset list
-specify preset update gin-kratos-spec --dev .specify/presets/gin-kratos-spec
+# 注意：update 会先删除已安装目录；不要把安装目录本身作为 --dev 来源
+tmp=$(mktemp -d) && cp -R .specify/presets/gin-kratos-spec/. "$tmp"/
+specify preset update gin-kratos-spec --dev "$tmp"
+rm -rf "$tmp"
 # 或从发布包：
 # specify preset update gin-kratos-spec --from <url>
 
@@ -112,8 +115,9 @@ git diff --check
 - `specify integration status` 应为 OK（modified 0）；如出现 modified，先查是否误改 managed core；
 - `.dsh/skills/speckit-*` 是否齐全；
 - `specs/README.md` 仍是唯一 active index；`docs/specs/` 仍只有重定向；
-- 新 Spec 模板渲染含附录 A、验收状态表、Clarifications；
-- `specify workflow info gov-speckit` 可读、能看到 `contract-b`/`code-b` 与 human gates；旧 `speckit` overlay 不生效；
+- 新 Spec 模板渲染含项目验收状态表/状态所有权/ADR 约定，仍保留上游 `## Clarifications`；不再含 Author Pre-Check、checklist 覆盖或交付合同字段；
+- `specify workflow list` 只列出官方 `speckit`/`bugfix`，没有 `gov-speckit`；`specify workflow overlay list speckit` 无项目 overlay；
+- `specify preset resolve spec-template/plan-template/tasks-template` 不含 checklist 覆盖、Clarify 双确认或交付合同字段；
 - 不出现 `docs/specs/0001|0002` 的 live normative 引用。
 
 ## 8. 回滚
@@ -127,4 +131,4 @@ git diff --check
 - 不手改 `.specify/integrations/*.manifest.json`。
 - 不在 dirty worktree 上 `--force`。
 - 不把 `.dsh/skills/**` 当项目源文件修改；如必须改，按本地 delta 记录并在升级后重放。
-- 不把 `docs/guides/**` 当验收依据；checklist 可生成、可提交，但只是 author self-check，不是 gate。
+- 不要把 `docs/guides/**` 当验收依据；checklist 可生成、可提交，由 reviewer/human 判断，`[x]` 不是 AC 状态或实现完成。

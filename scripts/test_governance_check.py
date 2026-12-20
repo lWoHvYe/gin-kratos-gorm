@@ -73,53 +73,6 @@ class GovernanceCheckTest(unittest.TestCase):
         self.assertIsNone(gc.FORBIDDEN.search("specs/x/checklists/requirements.md"))
         self.assertIsNotNone(gc.FORBIDDEN.search("specs/x/evidence/notes.md"))
 
-    def test_context_budget_alert(self):
-        old_root, old_ctx = gc.ROOT, gc.CONTEXT_BUDGET
-        old_fails, old_warns = gc.FAILS, gc.WARNS
-        try:
-            with tempfile.TemporaryDirectory() as td:
-                root = pathlib.Path(td)
-                (root / "AGENTS.md").write_text("x\n" * 2, encoding="utf-8")
-                gc.ROOT = root
-                gc.CONTEXT_BUDGET = {"A": {"files": ["AGENTS.md"], "limit": 1}}
-                gc.FAILS, gc.WARNS = [], []
-                gc.check_context_budget()
-                self.assertEqual(len(gc.FAILS), 0)
-                self.assertEqual(len(gc.WARNS), 1)
-        finally:
-            gc.ROOT, gc.CONTEXT_BUDGET = old_root, old_ctx
-            gc.FAILS, gc.WARNS = old_fails, old_warns
-
-    def test_context_budget_missing_file(self):
-        old_root, old_ctx = gc.ROOT, gc.CONTEXT_BUDGET
-        old_fails, old_warns = gc.FAILS, gc.WARNS
-        try:
-            with tempfile.TemporaryDirectory() as td:
-                gc.ROOT = pathlib.Path(td)
-                gc.CONTEXT_BUDGET = {"A": {"files": ["missing.md"], "limit": 1}}
-                gc.FAILS, gc.WARNS = [], []
-                gc.check_context_budget()
-                self.assertEqual(len(gc.FAILS), 1)
-                self.assertIn("missing.md", gc.FAILS[0])
-        finally:
-            gc.ROOT, gc.CONTEXT_BUDGET = old_root, old_ctx
-            gc.FAILS, gc.WARNS = old_fails, old_warns
-
-    def test_check_budget_hard_limit(self):
-        old_root, old_budget, old_target = gc.ROOT, gc.HARD_BUDGET, gc.TARGET_BUDGET
-        old_fails, old_warns = gc.FAILS, gc.WARNS
-        try:
-            with tempfile.TemporaryDirectory() as td:
-                root = pathlib.Path(td)
-                (root / "AGENTS.md").write_text("x\n" * 71, encoding="utf-8")
-                gc.ROOT, gc.HARD_BUDGET, gc.TARGET_BUDGET = root, {"AGENTS.md": 70}, {}
-                gc.FAILS, gc.WARNS = [], []
-                gc.check_budget()
-                self.assertEqual(len(gc.FAILS), 1)
-        finally:
-            gc.ROOT, gc.HARD_BUDGET, gc.TARGET_BUDGET = old_root, old_budget, old_target
-            gc.FAILS, gc.WARNS = old_fails, old_warns
-
     def test_link_baseline(self):
         old_base, old_fails, old_warns = gc.BASELINE, gc.FAILS, gc.WARNS
         gc.BASELINE, gc.FAILS, gc.WARNS = set(), [], []

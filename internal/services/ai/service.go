@@ -274,6 +274,9 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 		result = "error"
 		s.breaker.Failure()
 		s.log.Warn("ai stream failed", "user_id", req.GetUserId(), "error", err)
+		if actionSinkError(ctx) != nil {
+			return status.Error(codes.Unavailable, "assistant action state is temporarily unavailable")
+		}
 		_ = sendEvent(&pb.AIChatEvent{Type: "error", Error: "assistant is temporarily unavailable"})
 		return nil
 	}
@@ -289,6 +292,9 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 			result = "error"
 			s.breaker.Failure()
 			s.log.Warn("ai stream recv failed", "user_id", req.GetUserId(), "error", recvErr)
+			if actionSinkError(ctx) != nil {
+				return status.Error(codes.Unavailable, "assistant action state is temporarily unavailable")
+			}
 			_ = sendEvent(&pb.AIChatEvent{Type: "error", Error: "assistant stream interrupted"})
 			return nil
 		}

@@ -49,7 +49,7 @@ func (s *memoryTurnStore) Release(_ context.Context, userID int64, sessionID, tu
 	return nil
 }
 
-func (s *memoryTurnStore) Done(_ context.Context, turnID string) (turnDoneMarker, bool, error) {
+func (s *memoryTurnStore) Done(_ context.Context, _ int64, turnID string) (turnDoneMarker, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	marker, ok := s.done[turnID]

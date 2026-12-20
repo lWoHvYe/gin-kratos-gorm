@@ -53,6 +53,7 @@ type draftSink struct {
 	actionID   string
 	actionType string
 	actionN    int
+	actionErr  error
 }
 
 type draftSinkKey struct{}
@@ -77,6 +78,26 @@ func publishActionDraft(ctx context.Context, actionID, actionType string, v any)
 	s.actionType = actionType
 	s.actionN++
 	s.mu.Unlock()
+}
+
+func recordActionError(ctx context.Context, err error) {
+	s, ok := ctx.Value(draftSinkKey{}).(*draftSink)
+	if !ok || s == nil || err == nil {
+		return
+	}
+	s.mu.Lock()
+	s.actionErr = err
+	s.mu.Unlock()
+}
+
+func actionSinkError(ctx context.Context) error {
+	s, ok := ctx.Value(draftSinkKey{}).(*draftSink)
+	if !ok || s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.actionErr
 }
 
 func actionDraftCount(ctx context.Context) int {

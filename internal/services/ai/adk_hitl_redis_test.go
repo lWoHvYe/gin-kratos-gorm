@@ -56,7 +56,9 @@ func seedHitlCampaignAction(t *testing.T, svc *Service, uid int64) (turnID, acti
 	if err != nil {
 		t.Fatalf("publish campaign action: %v", err)
 	}
-	t.Cleanup(func() { _ = svc.cache.Del(context.Background(), turnDoneKey(turnID), turnActionKey(actionID)).Err() })
+	t.Cleanup(func() {
+		_ = svc.cache.Del(context.Background(), turnDoneKey(uid, turnID), turnActionKey(actionID)).Err()
+	})
 	return turnID, actionID
 }
 

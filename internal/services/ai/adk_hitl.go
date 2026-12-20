@@ -94,16 +94,6 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *pb.StartCampaignD
 	if s.turns == nil || s.actions == nil {
 		return nil, apperr.Unavailable("turn action state is not configured", nil)
 	}
-	marker, ok, err := s.turns.Done(ctx, turnID)
-	if err != nil {
-		if errors.Is(err, errTurnStateCorrupt) {
-			return nil, apperr.Conflict("campaign draft turn state is invalid")
-		}
-		return nil, apperr.Unavailable("read campaign draft turn", err)
-	}
-	if !ok || marker.UserID != uid || !marker.Admin {
-		return nil, apperr.NotFound("campaign draft action not found")
-	}
 	rec, ok, err := s.actions.Load(ctx, actionID)
 	if err != nil {
 		if errors.Is(err, errTurnStateCorrupt) {
@@ -116,6 +106,22 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *pb.StartCampaignD
 	}
 	if rec.TurnID != turnID {
 		return nil, apperr.Conflict("campaign draft action does not belong to this turn")
+	}
+	marker, ok, err := s.turns.Done(ctx, uid, turnID)
+	if err != nil {
+		if errors.Is(err, errTurnStateCorrupt) {
+			return nil, apperr.Conflict("campaign draft turn state is invalid")
+		}
+		return nil, apperr.Unavailable("read campaign draft turn", err)
+	}
+	if !ok {
+		return nil, apperr.Conflict("campaign draft turn is not complete")
+	}
+	if marker.UserID != uid {
+		return nil, apperr.NotFound("campaign draft action not found")
+	}
+	if !marker.Admin {
+		return nil, apperr.Conflict("campaign draft turn is not an admin chat turn")
 	}
 	if rec.State != turnActionProposed {
 		return nil, apperr.Conflict("campaign draft action was already used")
@@ -149,7 +155,7 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *pb.StartCampaignD
 			break
 		}
 		if event.Err != nil {
-			return nil, apperr.Internal("start campaign draft", event.Err)
+			return nil, apperr.Unavailable("start campaign draft checkpoint state", event.Err)
 		}
 		if event.Action != nil && event.Action.Interrupted != nil {
 			interrupted = true
@@ -380,7 +386,7 @@ func (s *Service) ResumeCampaignDraft(ctx context.Context, req *pb.ResumeCampaig
 		if current, readErr := s.readDraftState(ctx, checkpointID); readErr == nil && current["state"] == "SAVED" {
 			return &pb.Empty{}, s.closeDraftCheckpoint(ctx, checkpointID)
 		}
-		return nil, apperr.Internal("resume campaign draft", err)
+		return nil, apperr.Unavailable("resume campaign draft checkpoint state", err)
 	}
 	// CAS CONFIRMING -> SAVED. A concurrent request that already saved returns
 	// the terminal no-op (0); either way the checkpoint is then closed.

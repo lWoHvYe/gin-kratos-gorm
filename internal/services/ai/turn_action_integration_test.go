@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -12,6 +13,8 @@ import (
 	"gin-kratos-gorm/internal/platform/apperr"
 
 	"github.com/cloudwego/eino/schema"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type singleToolAgent struct {
@@ -84,7 +87,13 @@ func TestCartDraftRequiresSuccessfulTurnAndAllowsPriorDraftConfirmation(t *testi
 		t.Fatalf("GetCartDraft after successful turn: %v", err)
 	}
 	if _, err := svc.GetCartDraft(ctx, &pb.GetCartDraftRequest{UserId: uid + 1, DraftId: draft.DraftID}); !apperr.IsCode(err, apperr.CodeNotFound) {
-		t.Fatalf("cross-user confirm err = %v, want NotFound", err)
+		t.Fatalf("cross-user Get err = %v, want NotFound", err)
+	}
+	if _, err := svc.CompleteCartDraft(ctx, &pb.CompleteCartDraftRequest{UserId: uid + 1, DraftId: draft.DraftID}); !apperr.IsCode(err, apperr.CodeNotFound) {
+		t.Fatalf("cross-user Complete err = %v, want NotFound", err)
+	}
+	if exists, _ := cache.Exists(ctx, "ai:cart:done:"+draft.DraftID).Result(); exists != 0 {
+		t.Fatal("cross-user Complete wrote the done key")
 	}
 	// A later successful turn by the same owner does not invalidate the still
 	// valid draft from the earlier successful turn.
@@ -110,13 +119,25 @@ func TestCartDraftRequiresSuccessfulTurnAndAllowsPriorDraftConfirmation(t *testi
 	noDoneRaw, _ := json.Marshal(storedCartDraft{UserID: uid, TurnID: "missing-done-turn", Draft: json.RawMessage(`{"type":"cart_draft"}`)})
 	_ = cache.Set(ctx, "ai:cart:draft:"+noDoneID, noDoneRaw, cartDraftTTL).Err()
 	if _, err := svc.GetCartDraft(ctx, &pb.GetCartDraftRequest{UserId: uid, DraftId: noDoneID}); !apperr.IsCode(err, apperr.CodeNotFound) {
-		t.Fatalf("unfinished-turn draft err = %v, want NotFound", err)
+		t.Fatalf("unfinished-turn Get err = %v, want NotFound", err)
+	}
+	if _, err := svc.CompleteCartDraft(ctx, &pb.CompleteCartDraftRequest{UserId: uid, DraftId: noDoneID}); !apperr.IsCode(err, apperr.CodeNotFound) {
+		t.Fatalf("unfinished-turn Complete err = %v, want NotFound", err)
+	}
+	if exists, _ := cache.Exists(ctx, "ai:cart:done:"+noDoneID).Result(); exists != 0 {
+		t.Fatal("unfinished-turn Complete wrote the done key")
 	}
 	unboundID := fmt.Sprintf("unbound-%d", time.Now().UnixNano())
 	unboundRaw, _ := json.Marshal(storedCartDraft{UserID: uid, Draft: json.RawMessage(`{"type":"cart_draft"}`)})
 	_ = cache.Set(ctx, "ai:cart:draft:"+unboundID, unboundRaw, cartDraftTTL).Err()
 	if _, err := svc.GetCartDraft(ctx, &pb.GetCartDraftRequest{UserId: uid, DraftId: unboundID}); !apperr.IsCode(err, apperr.CodeNotFound) {
-		t.Fatalf("unbound draft err = %v, want NotFound", err)
+		t.Fatalf("unbound Get err = %v, want NotFound", err)
+	}
+	if _, err := svc.CompleteCartDraft(ctx, &pb.CompleteCartDraftRequest{UserId: uid, DraftId: unboundID}); !apperr.IsCode(err, apperr.CodeNotFound) {
+		t.Fatalf("unbound Complete err = %v, want NotFound", err)
+	}
+	if exists, _ := cache.Exists(ctx, "ai:cart:done:"+unboundID).Result(); exists != 0 {
+		t.Fatal("unbound Complete wrote the done key")
 	}
 }
 
@@ -149,6 +170,34 @@ func TestAdminCampaignActionStartRequiresSameTurnAndConsumesOnce(t *testing.T) {
 	}
 	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: "missing-action"}); !apperr.IsCode(err, apperr.CodeNotFound) {
 		t.Fatalf("wrong-action Start err = %v, want NotFound", err)
+	}
+	doneRaw, err := cache.Get(ctx, turnDoneKey(uid, turnID)).Bytes()
+	if err != nil {
+		t.Fatalf("capture turn done: %v", err)
+	}
+	if err := cache.Del(ctx, turnDoneKey(uid, turnID)).Err(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("missing-done Start err = %v, want Conflict", err)
+	}
+	if err := cache.Set(ctx, turnDoneKey(uid, turnID), doneRaw, time.Minute).Err(); err != nil {
+		t.Fatal(err)
+	}
+	var doneMarker turnDoneMarker
+	if err := json.Unmarshal(doneRaw, &doneMarker); err != nil {
+		t.Fatal(err)
+	}
+	doneMarker.Admin = false
+	notAdminRaw, _ := json.Marshal(doneMarker)
+	if err := cache.Set(ctx, turnDoneKey(uid, turnID), notAdminRaw, time.Minute).Err(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("non-admin turn Start err = %v, want Conflict", err)
+	}
+	if err := cache.Set(ctx, turnDoneKey(uid, turnID), doneRaw, time.Minute).Err(); err != nil {
+		t.Fatal(err)
 	}
 	otherTurn := fmt.Sprintf("other-turn-%d", time.Now().UnixNano())
 	if ok, err := svc.turns.Acquire(ctx, uid, "other-session", otherTurn, time.Minute); err != nil || !ok {
@@ -199,7 +248,7 @@ func TestAdminCampaignActionStartRequiresSameTurnAndConsumesOnce(t *testing.T) {
 
 	// Check/Resume validate captured checkpoint metadata, not the now-expired
 	// live done/action records.
-	if err := cache.Del(ctx, turnDoneKey(turnID), turnActionKey(actionID)).Err(); err != nil {
+	if err := cache.Del(ctx, turnDoneKey(uid, turnID), turnActionKey(actionID)).Err(); err != nil {
 		t.Fatal(err)
 	}
 	req := draftRequestFromOutput(t, uid, started.GetCheckpointId(), started.GetDraftJson())
@@ -255,4 +304,234 @@ func TestAIDependenciesStayReadOnly(t *testing.T) {
 	check("after-sales", reflect.TypeOf((*afterSalesClient)(nil)).Elem(), "GetAfterSale", "GetAfterSaleStats", "ListAfterSales")
 	check("inventory", reflect.TypeOf((*inventoryClient)(nil)).Elem(), "GetStock", "ListLowStock")
 	check("promotion", reflect.TypeOf((*promotionClient)(nil)).Elem(), "EvaluateDraft")
+}
+
+func TestTurnMultipleRealCartActionsFailWholeTurn(t *testing.T) {
+	svc, cache := newRedisTurnTestService(t)
+	ctx := context.Background()
+	uid := int64(922004)
+	session := fmt.Sprintf("two-cart-actions-%d", time.Now().UnixNano())
+	svc.drafts = NewCartDraftWriter(cache)
+	catalog := &stubCatalog{sku: &pb.Sku{Id: 9, SpuId: 7, PriceCent: 29900, Status: "ENABLED"}}
+	tl, err := newDraftCartTool(catalog, stubInventory{available: 6}, svc.drafts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var draftIDs []string
+	svc.agent = singleToolAgent{toolName: "draft_cart", final: "请确认", run: func(ctx context.Context) (string, error) {
+		var last string
+		for i := 0; i < 2; i++ {
+			out, err := runTool(t, tl, ctx, `{"items":[{"sku_id":9,"quantity":1}]}`)
+			if err != nil {
+				return "", err
+			}
+			var d struct {
+				DraftID string `json:"draft_id"`
+			}
+			if err := json.Unmarshal([]byte(out), &d); err != nil || d.DraftID == "" {
+				t.Fatalf("parse draft output: %v %q", err, out)
+			}
+			draftIDs = append(draftIDs, d.DraftID)
+			last = out
+		}
+		return last, nil
+	}}
+	stream := &fakeChatStream{ctx: ctx}
+	if err := svc.Chat(&pb.AIChatRequest{UserId: uid, SessionId: session, Message: "two drafts"}, stream); err != nil {
+		t.Fatalf("Chat: %v", err)
+	}
+	turnID := ""
+	for _, ev := range stream.events {
+		if ev.GetTurnId() != "" {
+			turnID = ev.GetTurnId()
+		}
+		if ev.GetType() == "draft" || ev.GetType() == "done" {
+			t.Fatalf("double-action turn exposed a draft/done event: %+v", stream.events)
+		}
+	}
+	if turnID == "" || len(draftIDs) != 2 {
+		t.Fatalf("turn=%q draftIDs=%v", turnID, draftIDs)
+	}
+	if sessions := svc.sessions.(*fakeSessions); len(sessions.appended) != 0 {
+		t.Fatalf("double-action turn appended history: %+v", sessions.appended)
+	}
+	if _, ok, err := svc.turns.Done(ctx, uid, turnID); err != nil || ok {
+		t.Fatalf("double-action turn has done marker: ok=%v err=%v", ok, err)
+	}
+	for _, id := range draftIDs {
+		if _, err := svc.GetCartDraft(ctx, &pb.GetCartDraftRequest{UserId: uid, DraftId: id}); !apperr.IsCode(err, apperr.CodeNotFound) {
+			t.Fatalf("double-action draft %s Get err = %v, want NotFound", id, err)
+		}
+		if _, err := svc.CompleteCartDraft(ctx, &pb.CompleteCartDraftRequest{UserId: uid, DraftId: id}); !apperr.IsCode(err, apperr.CodeNotFound) {
+			t.Fatalf("double-action draft %s Complete err = %v, want NotFound", id, err)
+		}
+		if exists, _ := cache.Exists(ctx, "ai:cart:done:"+id).Result(); exists != 0 {
+			t.Fatalf("double-action draft %s wrote done key", id)
+		}
+	}
+}
+
+func TestTurnMultipleRealCampaignActionsFailWholeTurn(t *testing.T) {
+	svc, _ := newRedisTurnTestService(t)
+	ctx := context.Background()
+	uid := int64(922005)
+	session := fmt.Sprintf("two-campaign-actions-%d", time.Now().UnixNano())
+	store := newMemoryTurnActionStore()
+	svc.actions = store
+	tl, err := newCampaignDraftTool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.adminAgent = singleToolAgent{toolName: "draft_campaign", final: "请确认", run: func(ctx context.Context) (string, error) {
+		var last string
+		for i := 0; i < 2; i++ {
+			out, err := runTool(t, tl, ctx, `{"name":"双草案","type":"THRESHOLD","threshold_cent":30000,"discount_cent":3000,"days":7}`)
+			if err != nil {
+				return "", err
+			}
+			last = out
+		}
+		return last, nil
+	}}
+	stream := &fakeChatStream{ctx: ctx}
+	if err := svc.Chat(&pb.AIChatRequest{UserId: uid, SessionId: session, Message: "two drafts", Admin: true}, stream); err != nil {
+		t.Fatalf("admin Chat: %v", err)
+	}
+	turnID := ""
+	for _, ev := range stream.events {
+		if ev.GetTurnId() != "" {
+			turnID = ev.GetTurnId()
+		}
+		if ev.GetType() == "draft" || ev.GetType() == "done" {
+			t.Fatalf("double-action turn exposed a draft/done event: %+v", stream.events)
+		}
+	}
+	if turnID == "" {
+		t.Fatal("double-action turn has no turn id")
+	}
+	if sessions := svc.sessions.(*fakeSessions); len(sessions.appended) != 0 {
+		t.Fatalf("double-action turn appended history: %+v", sessions.appended)
+	}
+	if _, ok, err := svc.turns.Done(ctx, uid, turnID); err != nil || ok {
+		t.Fatalf("double-action turn has done marker: ok=%v err=%v", ok, err)
+	}
+	store.mu.Lock()
+	var actionIDs []string
+	for id, rec := range store.recs {
+		if rec.TurnID == turnID {
+			actionIDs = append(actionIDs, id)
+		}
+	}
+	store.mu.Unlock()
+	if len(actionIDs) != 2 {
+		t.Fatalf("double-action store records = %d, want 2", len(actionIDs))
+	}
+	for _, id := range actionIDs {
+		if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: id}); !apperr.IsCode(err, apperr.CodeConflict) {
+			t.Fatalf("double-action action %s Start err = %v, want Conflict", id, err)
+		}
+	}
+}
+
+type actionSaveFailStore struct{ turnActionStore }
+
+func (actionSaveFailStore) Save(context.Context, string, turnActionRecord) error {
+	return errors.New("redis action save failed")
+}
+
+type actionLoadFailStore struct{ turnActionStore }
+
+func (actionLoadFailStore) Load(context.Context, string) (turnActionRecord, bool, error) {
+	return turnActionRecord{}, false, errors.New("redis action load failed")
+}
+
+type actionClaimFailStore struct{ turnActionStore }
+
+func (actionClaimFailStore) Claim(context.Context, string) (bool, error) {
+	return false, errors.New("redis action claim failed")
+}
+
+func TestTurnActionSaveFailureFailsClosedBeforeHistory(t *testing.T) {
+	svc, _ := newRedisTurnTestService(t)
+	ctx := context.Background()
+	sessions := svc.sessions.(*fakeSessions)
+	svc.actions = actionSaveFailStore{svc.actions}
+	tl, err := newCampaignDraftTool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.adminAgent = singleToolAgent{toolName: "draft_campaign", final: "请确认", run: func(ctx context.Context) (string, error) {
+		return runTool(t, tl, ctx, `{"name":"save-fail","type":"THRESHOLD","threshold_cent":30000,"discount_cent":3000,"days":7}`)
+	}}
+	stream := &fakeChatStream{ctx: ctx}
+	err = svc.Chat(&pb.AIChatRequest{UserId: 922006, SessionId: "action-save-fail", Message: "draft", Admin: true}, stream)
+	if status.Code(err) != codes.Unavailable {
+		t.Fatalf("action save failure code = %v, want Unavailable", status.Code(err))
+	}
+	if len(sessions.appended) != 0 {
+		t.Fatalf("action save failure appended history: %+v", sessions.appended)
+	}
+	for _, ev := range stream.events {
+		if ev.GetType() == "draft" || ev.GetType() == "done" {
+			t.Fatalf("action save failure exposed draft/done: %+v", ev)
+		}
+	}
+}
+
+func TestStartActionLoadClaimAndDoneFailuresFailClosed(t *testing.T) {
+	svc, _ := newRedisTurnTestService(t)
+	ctx := context.Background()
+	uid := int64(922007)
+	store := svc.actions
+	tl, err := newCampaignDraftTool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.adminAgent = singleToolAgent{toolName: "draft_campaign", final: "请确认", run: func(ctx context.Context) (string, error) {
+		return runTool(t, tl, ctx, `{"name":"failure-inject","type":"THRESHOLD","threshold_cent":30000,"discount_cent":3000,"days":7}`)
+	}}
+	stream := &fakeChatStream{ctx: ctx}
+	if err := svc.Chat(&pb.AIChatRequest{UserId: uid, SessionId: "start-faults", Message: "draft", Admin: true}, stream); err != nil {
+		t.Fatal(err)
+	}
+	action := findDraftEvent(t, stream.events)
+	turnID, actionID := action.GetTurnId(), action.GetActionId()
+	svc.actions = actionLoadFailStore{store}
+	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); !apperr.IsCode(err, apperr.CodeUnavailable) {
+		t.Fatalf("action load failure err = %v, want Unavailable", err)
+	}
+	svc.actions = actionClaimFailStore{store}
+	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); !apperr.IsCode(err, apperr.CodeUnavailable) {
+		t.Fatalf("action claim failure err = %v, want Unavailable", err)
+	}
+	svc.actions = store
+	realTurns := svc.turns
+	svc.turns = doneFailTurnStore{realTurns}
+	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); !apperr.IsCode(err, apperr.CodeUnavailable) {
+		t.Fatalf("start done read failure err = %v, want Unavailable", err)
+	}
+	svc.turns = realTurns
+	if _, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID}); err != nil {
+		t.Fatalf("Start after transient load/claim/done failures: %v", err)
+	}
+}
+
+type acquireFailTurnStore struct{ turnStore }
+
+func (acquireFailTurnStore) Acquire(context.Context, int64, string, string, time.Duration) (bool, error) {
+	return false, errors.New("redis acquire failed")
+}
+
+func TestTurnAcquireFailureFailsBeforeAgent(t *testing.T) {
+	blocker := newBlockingTurnAgent()
+	svc := newTestService(t, blocker, &fakeSessions{}, fakeLimiter{allowed: true})
+	svc.turns = acquireFailTurnStore{svc.turns}
+	stream := &fakeChatStream{ctx: context.Background()}
+	err := svc.Chat(&pb.AIChatRequest{UserId: 922008, SessionId: "acquire-fail", Message: "hi"}, stream)
+	if status.Code(err) != codes.Unavailable {
+		t.Fatalf("acquire failure code = %v, want Unavailable", status.Code(err))
+	}
+	if blocker.calls.Load() != 0 || len(stream.events) != 0 {
+		t.Fatalf("acquire failure called agent or emitted events: calls=%d events=%+v", blocker.calls.Load(), stream.events)
+	}
 }

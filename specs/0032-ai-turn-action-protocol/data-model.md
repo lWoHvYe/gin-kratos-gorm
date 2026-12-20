@@ -16,8 +16,8 @@ This change adds **no relational schema, migration, or business event**. The mod
 
 | Key | Value / TTL | Writer |
 |---|---|---|
-| `ai:turn:active:<user>:<session-hash>` | `turn_id`; TTL = chat timeout + 5s; `SET NX`; compare-and-delete on release | AI chat |
-| `ai:turn:done:<turn_id>` | marker with user/session/admin; TTL covers both action lifetimes (≥30m) | AI chat terminal commit only, and only if the active lease is still this turn |
+| `ai:turn:{<user>}:active:<session-hash>` | `turn_id`; TTL = chat timeout + 5s; `SET NX`; compare-and-delete on release | AI chat |
+| `ai:turn:{<user>}:done:<turn_id>` | marker with user/session/admin; TTL covers both action lifetimes (≥30m) | AI chat terminal commit only, and only if the active lease is still this turn |
 
 ### Turn transitions
 
@@ -37,6 +37,7 @@ validated request
 - Release uses a fresh short-timeout context, not the canceled request context; if it fails, the TTL is the only fallback.
 - A done marker is not authorization by itself; action confirmation also checks the action owner and type. A `turn_id` from another user/session is not accepted.
 - No automatic replay/resume: after release/expiry, a client retry is a new turn.
+- The active and done keys use the same `{<user>}` Redis Cluster hash tag so the atomic terminal-commit script is single-slot valid; the per-user tag is intentional and all keys about one turn are verified in the same slot test.
 - `turn_id` only becomes client-visible at the first event; a failure before any event is an HTTP/gRPC error without an SSE turn event. Every later SSE event, including the BFF-synthesized mid-stream error, must reuse the last `turn_id`.
 
 ## AI Action Proposal

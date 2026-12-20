@@ -90,6 +90,7 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 					return cartDraft{}, errInvalidDraft("identity is required")
 				}
 				if err := drafts.Save(ctx, out.DraftID, uid, out); err != nil {
+					recordActionError(ctx, err)
 					return cartDraft{}, err
 				}
 				publishActionDraft(ctx, out.DraftID, turnActionCartDraft, out)

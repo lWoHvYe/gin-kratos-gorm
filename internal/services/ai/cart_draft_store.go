@@ -70,7 +70,7 @@ func (s *Service) requireCartDraftTurn(ctx context.Context, stored storedCartDra
 	if s.turns == nil {
 		return apperr.Unavailable("turn state is unavailable", nil)
 	}
-	marker, ok, err := s.turns.Done(ctx, stored.TurnID)
+	marker, ok, err := s.turns.Done(ctx, stored.UserID, stored.TurnID)
 	if errors.Is(err, errTurnStateCorrupt) {
 		return apperr.Conflict("cart draft turn state is invalid")
 	}

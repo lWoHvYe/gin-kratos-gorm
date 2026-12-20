@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -75,7 +76,7 @@ func (commitFailTurnStore) Commit(context.Context, int64, string, bool, string, 
 
 type doneFailTurnStore struct{ turnStore }
 
-func (doneFailTurnStore) Done(context.Context, string) (turnDoneMarker, bool, error) {
+func (doneFailTurnStore) Done(context.Context, int64, string) (turnDoneMarker, bool, error) {
 	return turnDoneMarker{}, false, errors.New("redis is unavailable")
 }
 
@@ -86,6 +87,7 @@ func TestTurnIdentityAndSingleFlight(t *testing.T) {
 	session := fmt.Sprintf("turn-identity-%d", time.Now().UnixNano())
 	blocker := newBlockingTurnAgent()
 	svc.agent = blocker
+	sessions := svc.sessions.(*fakeSessions)
 
 	stream := &fakeChatStream{ctx: ctx}
 	done := make(chan error, 1)
@@ -95,6 +97,7 @@ func TestTurnIdentityAndSingleFlight(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("first Chat did not reach the agent")
 	}
+	leaseBefore, _ := cache.Get(ctx, turnActiveKey(uid, session)).Result()
 
 	second := &fakeChatStream{ctx: ctx}
 	if err := svc.Chat(&pb.AIChatRequest{UserId: uid, SessionId: session, Message: "second"}, second); status.Code(err) != codes.Aborted {
@@ -103,12 +106,24 @@ func TestTurnIdentityAndSingleFlight(t *testing.T) {
 	if blocker.calls.Load() != 1 {
 		t.Fatalf("agent called %d times while active, want 1", blocker.calls.Load())
 	}
+	if len(sessions.appended) != 0 {
+		t.Fatalf("rejected concurrent turn appended history: %+v", sessions.appended)
+	}
+	if leaseAfter, _ := cache.Get(ctx, turnActiveKey(uid, session)).Result(); leaseAfter != leaseBefore {
+		t.Fatalf("rejected concurrent turn changed lease: %q -> %q", leaseBefore, leaseAfter)
+	}
 	otherTurn := "other-session-turn"
 	ok, err := svc.turns.Acquire(ctx, uid, session+"-other", otherTurn, time.Minute)
 	if err != nil || !ok {
 		t.Fatalf("other session acquire: ok=%v err=%v", ok, err)
 	}
 	_ = svc.turns.Release(ctx, uid, session+"-other", otherTurn)
+	// A different user with the same session id may run concurrently.
+	svcOther, _ := newRedisTurnTestService(t)
+	svcOther.agent = fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "other-user"}}}
+	if err := svcOther.Chat(&pb.AIChatRequest{UserId: uid + 1, SessionId: session, Message: "other-user"}, &fakeChatStream{ctx: ctx}); err != nil {
+		t.Fatalf("different user with same session was blocked: %v", err)
+	}
 
 	close(blocker.release)
 	if err := <-done; err != nil {
@@ -175,7 +190,7 @@ func TestTurnTerminalCommitFencesLostLease(t *testing.T) {
 	if len(sessions.appended) != 0 {
 		t.Fatalf("lost-lease turn appended history: %+v", sessions.appended)
 	}
-	if exists, _ := cache.Exists(ctx, turnDoneKey(turnID)).Result(); exists != 0 {
+	if exists, _ := cache.Exists(ctx, turnDoneKey(uid, turnID)).Result(); exists != 0 {
 		t.Fatal("lost-lease turn set a done marker")
 	}
 	if value, _ := cache.Get(ctx, turnActiveKey(uid, session)).Result(); value != "new-turn" {
@@ -230,7 +245,7 @@ func TestTurnMultipleActionProposalsFailWholeTurn(t *testing.T) {
 	if turnID == "" || len(sessions.appended) != 0 {
 		t.Fatalf("multi-action turn turnID=%q history=%+v", turnID, sessions.appended)
 	}
-	marker, ok, err := svc.turns.Done(context.Background(), turnID)
+	marker, ok, err := svc.turns.Done(context.Background(), 921004, turnID)
 	if err != nil || ok || marker.UserID != 0 {
 		t.Fatalf("multiple-action turn got done marker: %+v ok=%v err=%v", marker, ok, err)
 	}
@@ -266,6 +281,44 @@ func TestCartDraftTurnStateErrorMapsToUnavailable(t *testing.T) {
 	}
 	svc.turns = doneFailTurnStore{svc.turns}
 	if _, err := svc.GetCartDraft(ctx, &pb.GetCartDraftRequest{UserId: uid, DraftId: id}); !apperr.IsCode(err, apperr.CodeUnavailable) {
-		t.Fatalf("turn state failure err = %v, want Unavailable", err)
+		t.Fatalf("turn state Get failure err = %v, want Unavailable", err)
+	}
+	if _, err := svc.CompleteCartDraft(ctx, &pb.CompleteCartDraftRequest{UserId: uid, DraftId: id}); !apperr.IsCode(err, apperr.CodeUnavailable) {
+		t.Fatalf("turn state Complete failure err = %v, want Unavailable", err)
+	}
+	if exists, _ := cache.Exists(ctx, "ai:cart:done:"+id).Result(); exists != 0 {
+		t.Fatal("turn state failure wrote cart done key")
+	}
+}
+
+func redisTestClusterSlot(key string) int {
+	tag := key
+	if i := strings.IndexByte(key, '{'); i >= 0 {
+		if j := strings.IndexByte(key[i+1:], '}'); j > 0 {
+			tag = key[i+1 : i+1+j]
+		}
+	}
+	crc := uint16(0)
+	for i := 0; i < len(tag); i++ {
+		crc ^= uint16(tag[i]) << 8
+		for b := 0; b < 8; b++ {
+			if crc&0x8000 != 0 {
+				crc = (crc << 1) ^ 0x1021
+			} else {
+				crc <<= 1
+			}
+		}
+	}
+	return int(crc % 16384)
+}
+
+func TestTurnCommitKeysShareRedisClusterSlot(t *testing.T) {
+	const uid, session, turn = int64(921007), "cluster-slot-session", "cluster-slot-turn"
+	active, done := turnActiveKey(uid, session), turnDoneKey(uid, turn)
+	if redisTestClusterSlot(active) != redisTestClusterSlot(done) {
+		t.Fatalf("turn commit keys are in different cluster slots: %q / %q", active, done)
+	}
+	if got := redisTestClusterSlot(active); got != redisTestClusterSlot(turnDoneKey(uid, "another-turn")) {
+		t.Fatalf("done key slot changed unexpectedly: %d", got)
 	}
 }

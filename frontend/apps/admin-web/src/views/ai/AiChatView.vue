@@ -94,7 +94,7 @@ async function confirmAction(action: CampaignAction): Promise<void> {
     })
     action.state = result.checkpoint_state ?? (result.checkpoint_closed ? 'SAVED' : 'CONFIRMING')
     action.notice = result.checkpoint_closed ? '已保存为 DRAFT；未生效。'
-      : '已保存为 DRAFT，但 checkpoint 未关闭；请勿重复保存，可稍后重试关闭。'
+      : '已保存为 DRAFT，但 checkpoint 未关闭；请点击“重试关闭审核”。'
     if (result.checkpoint_closed) action.checkpointId = ''
   } catch (err) {
     action.notice = err instanceof Error ? err.message : '确认保存失败；若未保存请重试。'
@@ -144,7 +144,7 @@ function show(value: unknown): string { return JSON.stringify(value, null, 2) }
                 <div class="action-buttons">
                   <el-button type="success" :loading="message.action.confirming"
                     :disabled="!message.action.confirmChecked || message.action.confirming"
-                    @click="confirmAction(message.action)">确认保存 DRAFT</el-button>
+                    @click="confirmAction(message.action)">{{ message.action.state === 'CONFIRMING' ? '重试关闭审核' : '确认保存 DRAFT' }}</el-button>
                   <el-button :disabled="message.action.confirming" @click="abortAction(message.action)">标记 FAILED</el-button>
                 </div>
               </div>

@@ -26,7 +26,7 @@ type turnStore interface {
 	Acquire(ctx context.Context, userID int64, sessionID, turnID string, ttl time.Duration) (bool, error)
 	Commit(ctx context.Context, userID int64, sessionID string, admin bool, turnID string, doneTTL time.Duration) (bool, error)
 	Release(ctx context.Context, userID int64, sessionID, turnID string) error
-	Done(ctx context.Context, turnID string) (turnDoneMarker, bool, error)
+	Done(ctx context.Context, userID int64, turnID string) (turnDoneMarker, bool, error)
 }
 
 var errTurnStateCorrupt = fmt.Errorf("turn state is corrupt")
@@ -45,10 +45,12 @@ func turnSessionHash(sessionID string) string {
 }
 
 func turnActiveKey(userID int64, sessionID string) string {
-	return fmt.Sprintf("ai:turn:active:%d:%s", userID, turnSessionHash(sessionID))
+	return fmt.Sprintf("ai:turn:{%d}:active:%s", userID, turnSessionHash(sessionID))
 }
 
-func turnDoneKey(turnID string) string { return "ai:turn:done:" + turnID }
+func turnDoneKey(userID int64, turnID string) string {
+	return fmt.Sprintf("ai:turn:{%d}:done:%s", userID, turnID)
+}
 
 var turnCommitScript = redis.NewScript(`
 if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end
@@ -89,7 +91,7 @@ func (s *redisTurnStore) Commit(ctx context.Context, userID int64, sessionID str
 		return false, err
 	}
 	result, err := turnCommitScript.Run(ctx, s.cache,
-		[]string{turnActiveKey(userID, sessionID), turnDoneKey(turnID)},
+		[]string{turnActiveKey(userID, sessionID), turnDoneKey(userID, turnID)},
 		turnID, string(marker), doneTTL.Milliseconds()).Int64()
 	if err != nil {
 		return false, err
@@ -104,11 +106,11 @@ func (s *redisTurnStore) Release(ctx context.Context, userID int64, sessionID, t
 	return turnReleaseScript.Run(ctx, s.cache, []string{turnActiveKey(userID, sessionID)}, turnID).Err()
 }
 
-func (s *redisTurnStore) Done(ctx context.Context, turnID string) (turnDoneMarker, bool, error) {
+func (s *redisTurnStore) Done(ctx context.Context, userID int64, turnID string) (turnDoneMarker, bool, error) {
 	if s == nil || s.cache == nil {
 		return turnDoneMarker{}, false, fmt.Errorf("turn store is unavailable")
 	}
-	raw, err := s.cache.Get(ctx, turnDoneKey(turnID)).Bytes()
+	raw, err := s.cache.Get(ctx, turnDoneKey(userID, turnID)).Bytes()
 	if err == redis.Nil {
 		return turnDoneMarker{}, false, nil
 	}

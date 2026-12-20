@@ -130,6 +130,7 @@ func publishCampaignAction(ctx context.Context, out *campaignDraftOutput) (strin
 		Payload: payload, State: turnActionProposed,
 	}
 	if err := store.Save(ctx, actionID, rec); err != nil {
+		recordActionError(ctx, err)
 		return "", err
 	}
 	publishActionDraft(ctx, actionID, turnActionCampaign, out)

@@ -178,5 +178,5 @@ adr: [0050]
 | AI-TA-07 旧 Chat 客户端与既有成功 `draft_cart` 流程兼容（fixture 可迁移、断言不放宽）；新增字段 additive；不再重放 PopRecent 旧草案 | 未验证 | test | — | — |
 | AI-TA-08 不新增 AI 写工具/写 RPC，只读 allowlist 不变；admin campaign HITL 原有审批权限与 promotion 写入语义保持（Start 新增同一 Chat turn 绑定） | 未验证 | contract | — | — |
 | AI-TA-09 Redis/Turn 状态连接/写失败→UNAVAILABLE 且在模型/工具前 fail-closed，缺失记录才 NOT_FOUND；含 fault-injection，AI 故障不影响主链路 | 未验证 | test | — | — |
-| AI-TA-10 并发/race：同会话并发一胜一冲突、同草案并发确认至多一次 Cart 写入 | 未验证 | test | — | — |
+| AI-TA-10 并发/race：同会话并发一胜一冲突、同草案并发确认至多一次 Cart 写入；同 turn >1 action-bearing proposal 时整个 turn 失败（无 done/history/action） | 未验证 | test | — | — |
 | AI-TA-11 v1 不再通过 PopRecent 跨 turn/跨 session 重放 draft；无本 turn sink 不发 draft；Release 时将 SPEC-0007 AC-AIC-10 标 historical | 未验证 | test | — | — |

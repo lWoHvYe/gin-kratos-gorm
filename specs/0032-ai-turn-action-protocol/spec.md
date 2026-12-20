@@ -117,7 +117,7 @@ adr: [0050]
 
 1. **Given** 管理员在 admin-web 的 AI 助手页输入消息，**When** 流返回 delta/tool/campaign draft action，**Then** 页面显示回答、tool/操作状态、turn_id/action_id 与 draft 内容；没有 action 时不显示伪造的 draft。
 2. **Given** 页面显示成功的 campaign draft action，**When** 管理员点击“发起审核”，**Then** admin BFF 只以同一 turn_id/action_id 调 Start；返回 checkpoint 后展示 draft，并允许既有确认保存或 Abort。
-3. **Given** Start/确认失败或 AI 被禁用，**When** 页面收到错误，**Then** 显示安全错误与可重试/需重新生成提示，不回退旧无 turn 的 Start，不写业务状态。
+3. **Given** Start/确认前的校验失败（例如 Check 拒绝或 save 失败）或 AI 被禁用，**When** 页面收到错误，**Then** 显示安全错误与可重试/需重新生成提示，不回退旧无 turn 的 Start，不写业务状态。**Given** 业务 save 已成功但 checkpoint close 失败，**When** BFF 返回成功且 `checkpoint_closed=false`，**Then** 页面必须显示“已保存、未关闭”并允许重试关闭，不能误报未保存或自动重写。
 4. **Given** 旧 `CampaignDraftView`，**When** 管理员查看 AI HITL 入口，**Then** ADK 生成草案按钮已被禁用或提示使用 AI 助手，不能直接调用旧无绑定 Start；人工填写的 preview/manual save 路径仍不受影响。
 
 ### Edge Cases
@@ -154,7 +154,7 @@ adr: [0050]
 - **FR-011**: 旧 Chat 客户端 MUST 保持可用：新增响应字段 additive；旧请求不传新字段仍得到与原来一致的成功/失败/事件语义。部署前没有 turn 绑定的旧 `draft_cart` 草案与 campaign HITL checkpoint MUST 全部 fail-closed、不可确认，返回既有的 not-found/冲突分类且不写业务；用户/管理员必须重新生成。旧记录如果已经完成确认，其既有 done 幂等读取可返回已确认状态，但不得触发新的业务写入。
 - **FR-012**: v1 每个 turn MUST 至多有一个 action-bearing 提案；若同一 turn 发出多于一个，整个 turn MUST 失败：不设 done、不追加答案历史、不产生该 turn 可确认的 draft/action（不是 last-wins，不得确认其中任一个）。普通只读工具调用次数不受此限制。
 - **FR-013**: v1 Chat MUST NOT 通过 per-user `PopRecent`/最近列表把上一 turn（或跨 session）的 draft 作为当前 turn 的 `draft`/Action 事件重放；仅当前 turn 的 action sink 产出的 Action 可被发送。这是对既有 SPEC-0007 AC-AIC-10 “sink or PopRecent” 的可见变化，Release 时旧 AC 标 historical 并由新的 AI-TA AC 承接，不得静默保留。
-- **FR-014**: admin-web MUST 提供 admin Chat UI（新页面/路由/菜单，使用 admin 角色保护的 `/api/admin/v1/ai/chat`），显示回答、tool 状态、turn_id/action_id 与 campaign draft 内容，并 MUST 用同一 turn_id+action_id 调用既有 Start/确认/Abort 路由；无 action/失败时不得伪造 draft 或回退 old Start。旧 `CampaignDraftView` 的 ADK Start 入口 MUST 禁用或改为明确提示；人工填写路径保持。
+- **FR-014**: admin-web MUST 提供 admin Chat UI（新页面/路由/菜单，使用 admin 角色保护的 `/api/admin/v1/ai/chat`），显示回答、tool 状态、turn_id/action_id 与 campaign draft 内容，并 MUST 用同一 turn_id+action_id 调用既有 Start/确认/Abort 路由；无 action/失败时不得伪造 draft 或回退 old Start。已保存但 checkpoint close 失败时 MUST 显示“已保存、未关闭”并允许重试，不能误报未保存或自动重写。旧 `CampaignDraftView` 的 ADK Start 入口 MUST 禁用或改为明确提示；人工填写路径保持。
 
 ### Key Entities *(include if feature involves data)*
 
@@ -199,4 +199,4 @@ adr: [0050]
 | AI-TA-09 Redis/Turn 状态连接/写失败→UNAVAILABLE 且在模型/工具前 fail-closed，缺失记录才 NOT_FOUND；含 fault-injection，AI 故障不影响主链路 | 未验证 | test | — | — |
 | AI-TA-10 并发/race：同会话并发一胜一冲突、同草案并发确认至多一次 Cart 写入；同 turn >1 action-bearing proposal 时整个 turn 失败（无 done/history/action） | 未验证 | test | — | — |
 | AI-TA-11 v1 不再通过 PopRecent 跨 turn/跨 session 重放 draft；无本 turn sink 不发 draft；Release 时将 SPEC-0007 AC-AIC-10 标 historical | 未验证 | test | — | — |
-| AI-TA-12 admin Chat UI 可流式显示回答/tool/campaign draft action 与 turn/action 身份；发起审核只用同 turn_id/action_id 并接既有 Start/确认/Abort；失败无 fallback；旧 directly Start 按钮禁用，admin-web typecheck/build 通过 | 未验证 | test | — | — |
+| AI-TA-12 admin Chat UI 可流式显示回答/tool/campaign draft action 与 turn/action 身份；发起审核只用同 turn_id/action_id 并接既有 Start/确认/Abort；失败无 fallback；旧 direct Start 按钮禁用，admin-web typecheck/build 及既有 Playwright E2E 同 head 两次通过 | 未验证 | test | — | — |

@@ -23,7 +23,7 @@
 4. **Admin HITL 必须来自同一 admin Chat turn，且只使用 stored draft。** `StartCampaignDraftRequest` 增加 `turn_id`/`action_id`，Start 只使用这两个 ID；旧 campaign/rule/阈值等字段与任何调用方 hash 都不是输入、不得 fallback。AI 服务验证 owner/admin/type、请求 turn==action turn 且 done/admin、记录未过期且 state=`PROPOSED`，并**重算 stored payload 的 hash 与 stored draft_hash 比对**，然后使用 exact stored payload 创建 checkpoint。`PROPOSED→CONSUMED` 的 Redis 原子 claim 发生在 checkpoint 创建前，保证并发/重复 Start 至多一个 checkpoint；claim 后崩溃则无 checkpoint、重试 CONFLICT（fail-closed，重新走 admin Chat）。既有 Check/Resume/Abort 状态机、owner/TTL/CAS 与 request→checkpoint meta draft hash 比对保留；Check/Resume 不再依赖会过期的 live done/action record。v1 不保留 direct Start 或旧 unbound checkpoint 的确认路径。
 5. **Cancellation/recovery & error mapping。** 客户端断开/超时/流失败在 commit 前时，未完成 turn 无 done，其 cart draft/campaign action 不可确认；已成功旧 turn 历史/草案不删。lease 释放/过期使新 turn 可用；不自动重试模型/工具/业务写。Cart draft 10m、HITL 30m 的 TTL/确认语义保留；done 标记 TTL 至少 30m。Redis 连接/写失败 → `UNAVAILABLE`；`redis.Nil` 才 `NOT_FOUND`；损坏/语义冲突 → `CONFLICT`；不得把存储错误伪装为 NotFound/Internal 并继续写。不新增 DB migration/schema/业务事件/后台 scanner。
 6. **只读 allowlist / 状态所有权。** AI 服务对业务依赖仍为现有只读工具 view，不新增写 Order/Payment/Inventory/Cart/Catalog 的 RPC/tool。Cart 写入仍是 gateway 的既有 confirm→Cart RPC；campaign 写入仍是 admin BFF 在 Check 后调 promotion。Turn/action 元数据只由 AI 服务写；Action 的审批状态仍为既有 HITL `INTERRUPTED/CONFIRMING/SAVED/FAILED`，不另造第二状态机。
-7. **兼容/回滚 & API-level 边界。** 新 proto 字段 additive，旧 Chat 客户端可忽略；但升级后**所有没有 turn 绑定的旧草案/HITL checkpoint 都不可确认**，用户/管理员重新生成（Clarify 决定）。旧 `PopRecent` 跨 turn 草案不再发送；其他旧断言保持。**v1 是 admin API-level 交付**：既有 admin `/api/admin/v1/ai/chat`（admin 角色保护）可取得 action；不新增 admin Chat UI。旧 `CampaignDraftView` 直接 Start 必须禁用/明确 fail-closed，不能绕过；human Spec 批准明确接受此临时 UX 损失，页面适配是 follow-up，同时 admin-web typecheck/build 必须通过。回滚：停用新 flow 或关闭 AI；无数据迁移，动作/checkpoint 自然 TTL 过期；不得反向补偿库存/订单/支付。
+7. **兼容/回滚 & admin Chat UI 边界。** 新 proto 字段 additive，旧 Chat 客户端可忽略；但升级后**所有没有 turn 绑定的旧草案/HITL checkpoint 都不可确认**，用户/管理员重新生成（Clarify 决定）。旧 `PopRecent` 跨 turn 草案不再发送；其他旧断言保持。**本 change 包含 admin Chat UI**（human gate 要求）：admin-web 新增 AI 助手页，经既有 admin `/api/admin/v1/ai/chat`（admin 角色保护）取得 campaign draft action，再用同 turn_id/action_id 接既有 Start/确认/Abort；页面显示回答/tool/draft 与 checkpoint 状态，失败不回退。旧 `CampaignDraftView` 直接 Start 必须禁用/明确提示，人工 preview/save 保留；admin-web typecheck/build 与 SSE/flow 测试必须通过。回滚：停用新 flow 或关闭 AI；无数据迁移，动作/checkpoint 自然 TTL 过期；不得反向补偿库存/订单/支付。
 
 ## Alternatives rejected
 
@@ -37,6 +37,6 @@
 
 - 每次 `AIChat` 增加一次 Redis lease 和 done marker（短 TTL），成本小；对现有 Redis 的可用性依赖更明确（失败在模型前 fail-closed）。
 - 同一 session 并发请求会立即失败，客户端需要重新发送；这是已确认的交互取舍。
-- Admin campaign 旧表单路径被禁用/明确 fail-closed；必须在同一次 admin Chat turn 拿到 action 才能 Start/审阅/确认。Admin web 当前没有 Chat UI，本轮为 API 层交付；human Spec 批准接受临时 UX 损失，页面适配是后续工作，不能作为绕过理由。
+- Admin campaign 旧表单路径被禁用/明确提示；必须在同一次 admin Chat turn 拿到 action 才能 Start/审阅/确认。admin-web 本 change 新增 AI Chat 页面走既有 admin Chat API；旧表单不能作为绕过，admin Chat UI 类型/构建必须通过。
 - 旧 unbound 草案/ckpt 在升级后失效，用户需重新生成。没有迁移/回滚补偿。
 - Turn/Action 协议是后续 P3 AI 写能力的安全前置；本 ADR 只建立边界，不授权任何新写入动作。

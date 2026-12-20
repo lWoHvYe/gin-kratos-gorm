@@ -68,7 +68,7 @@
 
 - [ ] CHK036 - Are the Redis-only state assumption, existing session/identity boundary and no-new-dependency constraint documented and consistent with the design? [Assumption, Spec Assumptions/Plan Technical Context]
 - [ ] CHK037 - Are the canonical references (SPEC-0006/0007, ADR-0004/0019/0020/0050) and the non-supersession of existing AI ACs explicitly traceable? [Traceability, Spec Change delta]
-- [ ] CHK038 - Are known delivery boundaries (admin web has no Chat UI; old direct-start form must fail closed) recorded as an explicit scope/limitation rather than silently implied? [Assumption/Limitation, Plan D3/D4]
+- [ ] CHK038 - Are the included admin Chat UI flow, its turn/action binding, error cases and the disabled old direct-start path recorded explicitly rather than implied? [Assumption/Completeness, Spec US5/§FR-014, Plan D3/D4]
 
 ## Notes
 

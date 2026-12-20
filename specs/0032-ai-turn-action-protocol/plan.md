@@ -17,7 +17,7 @@
 **Project Type**: Backend services / gRPC-streaming API / SSE BFF；admin campaign HITL API
 **Performance Goals**: no new quantified perf target；one Redis lease/marker operation per accepted Chat, plus existing action-store reads; no DB round-trip added
 **Constraints**: 不得扩大 AI 写入权限；旧 unbound 记录 fail-closed；新字段 additive；无 schema/migration/新事件类型；不得改变 HITL 既有状态机语义；旧 Chat 客户端成功路径仍可用
-**Scale/Scope**: one accepted Chat turn per user/session; existing Redis TTL model; no queue/worker/backfill. admin-web has no Chat UI today → this slice is API-level; its old direct-start form must fail closed and not bypass the turn.
+**Scale/Scope**: one accepted Chat turn per user/session; existing Redis TTL model; no queue/worker/backfill. 本 change 包含 admin-web 的新 AI Chat 页面：管理员可在该页取得 campaign draft action 并接既有 HITL Start/确认/Abort；旧 `CampaignDraftView` 的直接 Start 入口禁用/提示，不能绕过 turn 校验。
 
 ## Constitution Check
 
@@ -72,11 +72,15 @@ internal/services/gateway/cart_draft_test.go # existing confirm + new turn-bound
 docs/openapi/admin.yaml                      # Start request body fields documented
 frontend/packages/api/src/generated/admin.ts # regenerated client type; small client.ts type update if required
 frontend/apps/admin-web/src/views/promotions/CampaignDraftView.vue # disable old direct Start path / fail-closed message
+frontend/apps/admin-web/src/views/ai/AiChatView.vue      # new admin Chat UI + campaign action confirmation flow
+frontend/apps/admin-web/src/router/index.ts             # /ai/chat route
+frontend/apps/admin-web/src/layouts/AdminLayout.vue    # AI 助手 menu entry
+frontend/packages/api/src/client.ts                     # admin Chat stream helper/typing
 docs/ai-design.md                            # turn/action protocol note (no duplicate spec)
 docs/roadmap-status.md / docs/open-work.md   # P3-1 status after Release if accepted
 ```
 
-No admin Chat UI exists in `frontend/apps/admin-web`; adding one is out of scope for this slice. The existing `CampaignDraftView` directly calls old Start fields; it must be disabled or changed to an explicit fail-closed message as part of this change, not left calling a now-invalid Start. Human Spec approval explicitly accepts this temporary UX loss; a later UI adaptation routes admin action creation through admin Chat.
+A new admin Chat UI is part of this change (human Spec/ADR gate): a Vue page under `frontend/apps/admin-web/src/views/ai/` consumes the existing admin `/api/admin/v1/ai/chat` SSE, displays text/tool/campaign draft action, and calls the existing Start/confirm/abort routes with the same turn_id/action_id. The old `CampaignDraftView` ADK direct-Start path is disabled or changed to an explicit instruction to use the AI assistant, not left calling an invalid Start. Its manually entered preview/save path remains.
 
 ## Design
 
@@ -105,12 +109,12 @@ No admin Chat UI exists in `frontend/apps/admin-web`; adding one is out of scope
 - Start loads `ai:action:<id>` and verifies: owner is this admin; `admin=true`; action_type=`campaign_draft`; action.turn_id equals request turn; that turn has done+admin marker; record unexpired; state is `PROPOSED`; recomputed hash of stored payload equals stored `draft_hash`. It then uses the stored payload to build the checkpoint, never rebuilds from request fields. Wrong owner/type/missing/expired → `NOT_FOUND`; turn mismatch/not done/consumed/corrupt hash-payload → `CONFLICT`.
 - Claim is atomic and one-shot via Redis CAS before checkpoint creation: concurrent/duplicate Start can create at most one checkpoint. Claim changes state to `CONSUMED` (tombstone with TTL); a crash after claim but before checkpoint leaves no checkpoint, and retry is `CONFLICT` (fail closed; re-run admin Chat for a new action).
 - Checkpoint meta captures action_id/turn/draft_hash and the existing campaign/rule codes. Existing Check/Resume/Abort, owner/TTL/CAS, request campaign/rule→existing draft-hash check remain. Check/Resume MUST NOT re-read the live done/action record (TTL may expire within 30m HITL window); they validate the captured meta and HITL state. Hash covers campaign+rule only; notes are non-security payload.
-- Admin UI: no Chat UI is added. `CampaignDraftView.vue` must no longer call Start with old fields; disable/remove that path or show an explicit fail-closed message, and add `admin-web` typecheck/build verification. Admin API-level (existing `/api/admin/v1/ai/chat`, admin-role protected) is the accepted v1 boundary; human approval explicitly accepts the temporary page UX loss.
+- **Admin Chat UI (human-required in this change):** add an admin-web AI assistant page (route/menu + SSE consumer through existing admin `/api/admin/v1/ai/chat` with admin auth). It renders `delta`/`tool`/campaign `draft` events, captures the current `turn_id` + action_id from the draft event, shows the exact draft, and invokes the existing Start/confirm/abort routes with those ids (no reconstruction of legacy fields). Start result displays checkpoint/draft and state; confirm requires explicit human confirmation; abort sends the reason; errors are safe/clear. The page must not emit a fake draft when no action, and must not fallback to old Start. `CampaignDraftView` ADK direct-Start is removed/disabled with a link to the assistant; manual preview/save remains. Add frontend unit coverage for SSE parsing/action flow where feasible and run admin-web typecheck/build.
 
 ### D4 — Compatibility, error mapping, no-write, rollout
 
 - Redis error matrix (contract authoritative): connection/write failure → `UNAVAILABLE` with no model/tool/state write; only `redis.Nil` is `NOT_FOUND`; corrupt metadata/hash or semantic conflicts → `CONFLICT`. Existing Get/Complete/Start/Check/Resume/Abort need explicit mapping rather than current mixed `Internal`/`NotFound`. Add fault-injection tests for acquire/done/read/claim paths (AC AI-TA-09).
-- No DB migration; no new business event types, no background scanner, no new read/write RPC methods. Additive proto/SSE fields documented; `docs/openapi/admin.yaml` + generated TS reflect the new required Start inputs. Update `frontend/packages/api/src/client.ts` types/call sites; `CampaignDraftView` typecheck/build is required, not just backend.
+- No DB migration; no new business event types, no background scanner, no new read/write RPC methods. Additive proto/SSE fields documented; `docs/openapi/admin.yaml` + generated TS reflect the new required Start inputs. Update `frontend/packages/api/src/client.ts` types/call sites and admin Chat stream helper; admin Chat page/route/menu and disabled old path plus admin-web typecheck/build are required, not just backend.
 - Old Chat clients that ignore additive fields remain usable for new turns. Old unbound drafts/checkpoints fail closed after upgrade; old already-confirmed cart read may stay idempotent, but no new write. PopRecent cross-turn draft emission is removed (explicit `AC-AIC-10` supersession at Release); all other old assertion strengths remain.
 - AI read-only dependencies/allowlist stays the same; cart writes via gateway→Cart; campaign writes via admin BFF→promotion after Check; `draft_campaign` stays pure draft/read-only. Rollback: disable new flow/AI; records expire by TTL; no schema, no reverse business writes.
 
@@ -118,9 +122,10 @@ No admin Chat UI exists in `frontend/apps/admin-web`; adding one is out of scope
 
 - First real-Redis failing tests for: turn id across AI and BFF SSE events (incl. synthesized mid-stream error); second same-session blocked before model; terminal commit fencing after expiry/new turn; cancel/timeout release via fresh context; multiple action proposals fail whole turn; PopRecent no longer produces a draft event; cart success/failed/cancel/cross-user/old-unbound; admin Start same-turn exact action + old fields rejected; atomic claim/consumed; checkpoint meta/Check/Resume without live done read; Redis fault injection/error classification.
 - Use real Redis `TEST_REDIS_ADDR`, fake/blocking agent where appropriate, real admin/gateway httptest and in-process gRPC seam. Existing `newTestService` (7 sites) and HITL direct-Start tests must be migrated to install/inject the new turn/action state and Chat-originated fixtures without weakening their existing assertions; they must not rely on `cache==nil` or SKIP-green. `New`/nil store must fail closed.
+- Admin Chat UI tests: typecheck/build plus focused unit tests for SSE parsing of `turn_id`/`action_id`/draft events and for passing the same ids to Start; ensure no legacy payload path remains in `CampaignDraftView`. Full browser E2E can be documented as a limitation if no existing harness exists, but the page must typecheck/build and its network contract is tested.
 - Run no-Redis unit tests and real-Redis seam tests as distinct commands; both must exit 0, and SKIP is not PASS for the seam. Run `-race` for concurrency. After implementation, run same-head real-Redis seam twice.
 - Add proto/OpenAPI/TS freshness checks, `admin-web` typecheck/build if frontend touched, `make proto-guard`, `governance_check.py --base 7e8ebad`, `git diff --check`, full tests. Record commands/exit in `.tmp/review/AI-TURN-ACTION-01/A-VERIFY.md`.
 
 ## Complexity Tracking
 
-No unjustified constitutional violation. Complexity is one small Redis turn-store + one action-record layer on existing AI code; no new DB/migration/new write actor. If implementation discovers the admin Chat action UI is needed to exercise real human flow, treat that as a separate explicit follow-up, not a silent shortcut around the new Start validation.
+No unjustified constitutional violation. Complexity is one small Redis turn-store + one action-record layer on existing AI code; no new DB/migration/new write actor. The admin Chat UI is now in scope per human gate; it must not be skipped or left as a dead old form.

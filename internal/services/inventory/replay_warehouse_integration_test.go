@@ -566,3 +566,19 @@ func TestReplaySameSKUWarehouseScopeCLIHelperReplaysSelected(t *testing.T) {
 		t.Fatalf("W1 item = %s, want DONE", got)
 	}
 }
+
+func TestReplaySameSKUWarehouseScopeNoFiltersUsesLegacy(t *testing.T) {
+	db := seckillTestDB(t)
+	const orderNo = "ORD-REPLAY-WH-NO-FILTER"
+	svc, operationID := seedReplayWarehouseFixture(t, db, orderNo)
+	before := takeReplayWarehouseSnapshot(t, db, orderNo, operationID)
+
+	_, err := svc.ReplayInventoryOperationScoped(context.Background(), &pb.ReplayInventoryOperationScopedRequest{
+		OperationId: operationID,
+	})
+	if !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("scoped replay with no filters err = %v, want legacy CONFLICT", err)
+	}
+	after := takeReplayWarehouseSnapshot(t, db, orderNo, operationID)
+	assertReplayWarehouseSnapshotSame(t, after, before)
+}

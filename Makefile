@@ -264,6 +264,10 @@ test-integration:
 	@echo ">> seckill admission Lua (Redis)"
 	TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
 		$(GO) test ./internal/services/seckill -run TestReserveScript -count=1
+	@echo ">> seckill reconciliation repair (MySQL+Redis)"
+	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" seckill)" \
+		TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
+		$(GO) test ./internal/services/seckill -run TestReconcile -count=1
 	@echo ">> inventory seckill/compensation/ledger (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" inventory)" $(GO) test ./internal/services/inventory -run 'TestCancelConfirmed|TestReleaseHeld|TestQualificationRelease|TestConcurrentRelease|TestReleaseTxClosed|TestTccCancelConfirm|TestCompensationHandler|TestConfirmConsumerNATS|TestConfirmConsumerMultiSKUOperation|TestOrderCancelledConsumerNATS|TestArchiveLedger|TestConfirmOperation|TestCancelOperation|TestOperationTx|TestReplayMissing|TestOperationRetry|TestConcurrentConfirm|TestOperationScope|TestAllocateOrder|TestAC0|TestReservationAndOperationKeysIncludeWarehouse|TestCheckOrderReadyFailsClosedOnHeld' -count=1
 	@echo ">> order settlement + shipping permits (MySQL)"

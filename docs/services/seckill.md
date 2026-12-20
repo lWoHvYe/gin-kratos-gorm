@@ -82,7 +82,7 @@ limit is `429`, and Redis/NATS unavailability is `503`.
 - JetStream command publishing and the durable order worker
   (`CreateSeckillOrder`).
 - Payment intent creation and the C-end seckill page.
-- Report-only reconciler, DLQ publish/replay and sold-out short cache.
+- Opt-in reconciliation repair (default off), DLQ publish/replay and sold-out short cache.
 
 Remaining gaps are tracked in active Spec/ADR and [roadmap-status](../roadmap-status.md).
 
@@ -93,8 +93,15 @@ Prometheus counters exposed on the seckill health/metrics port:
 ```text
 mall_seckill_admissions_total{result=accepted|existing|sold_out|sold_out_cached|not_warm|not_active|rate_limited}
 mall_seckill_order_commands_total{result=succeeded|dlq}
-mall_seckill_reconcile_mismatch_total{reason=invariant|redis_db}
+mall_seckill_reconcile_mismatch_total{reason=invariant|redis_db|redis_missing}
 ```
 
-The reconciler is report-only; alerts should page on `redis_db`/`invariant`
-mismatches and on DLQ counts.
+The S4 reconciler now has an opt-in repair path. `SECKILL_RECONCILE_REPAIR_ENABLED` defaults to `false`; off means report-only for every mismatch (including missing keys). When explicitly enabled, a MySQL named lock (`seckill:reconcile`) selects one reconciler per round and the service:
+
+- scans READY/ACTIVE activities and reports inventory bucket invariants and Redis/DB differences;
+- repairs only `Redis > DB available`, via a Redis Lua CAS that preserves the original TTL (PTTL must be positive; invalid TTL fails closed);
+- rebuilds only a missing stock key (`redis.Nil`) with NX and the existing warmup TTL; it never recreates `meta`/`users`/`tokens` or qualifications;
+- records a durable pending attempt before every Redis write in `mall_seckill.seckill_reconcile_attempts` and updates the same row to `SUCCEEDED`/`ABANDONED`/`FAILED` (unknown stays `PENDING`);
+- never writes Inventory stock/ledger or calls Hold/Release; `Redis < DB available` is report-only.
+
+Rollback is `SECKILL_RECONCILE_REPAIR_ENABLED=false` (report-only); additive migration `migrations/seckill/0005_reconcile_attempts.sql` is required before deployment. Alerts should page on `redis_db`, `redis_missing` and `invariant`; inspect the attempt table for repair outcomes.

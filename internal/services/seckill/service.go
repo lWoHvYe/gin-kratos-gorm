@@ -39,6 +39,7 @@ type Service struct {
 
 	reconcileRepairEnabled bool
 	attemptStore           reconcileAttemptStore
+	acquireLock            func(context.Context, *sql.Conn) (sql.NullInt64, error)
 	releaseLock            func(context.Context, *sql.Conn) (sql.NullInt64, error)
 }
 

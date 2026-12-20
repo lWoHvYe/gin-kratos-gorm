@@ -109,6 +109,15 @@ func (s *Service) doReleaseLock(ctx context.Context, conn *sql.Conn) (sql.NullIn
 	return releaseReconcileLock(ctx, conn)
 }
 
+func (s *Service) doAcquireLock(ctx context.Context, conn *sql.Conn) (sql.NullInt64, error) {
+	if s.acquireLock != nil {
+		return s.acquireLock(ctx, conn)
+	}
+	var acquired sql.NullInt64
+	err := conn.QueryRowContext(ctx, "SELECT GET_LOCK(?, 0)", reconcileLockName).Scan(&acquired)
+	return acquired, err
+}
+
 func discardReconcileConn(conn *sql.Conn) {
 	_ = conn.Raw(func(any) error { return driver.ErrBadConn })
 }
@@ -157,8 +166,8 @@ func (s *Service) reconcileOnce(ctx context.Context) {
 		s.log.Warn("acquire seckill reconcile connection", "error", err)
 		return
 	}
-	var acquired sql.NullInt64
-	if err := conn.QueryRowContext(ctx, "SELECT GET_LOCK(?, 0)", reconcileLockName).Scan(&acquired); err != nil {
+	acquired, err := s.doAcquireLock(ctx, conn)
+	if err != nil {
 		s.log.Warn("acquire seckill reconcile lock", "error", err)
 		discardReconcileConn(conn)
 		_ = conn.Close()

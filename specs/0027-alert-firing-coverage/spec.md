@@ -15,7 +15,7 @@ approved_at: 2026-12-20
 
 **Feature Branch**: `0027-alert-firing-coverage`  
 **Created**: 2026-12-20  
-**Status**: Approved 1.0.0  
+**Status**: Approved 1.0.0
 **Input**: [roadmap-status](../../docs/roadmap-status.md) 的推荐下一项 P3-8：在 CI 中补全 Prometheus 告警规则的 live firing coverage（promtool 已可通过）。
 
 ## User Scenarios & Testing *(mandatory)*

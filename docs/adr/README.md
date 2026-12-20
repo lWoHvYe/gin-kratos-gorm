@@ -63,7 +63,7 @@
 | [`0046-spec-authority-delta-merge.md`](0046-spec-authority-delta-merge.md) | 0046 — Spec 权威：domain-canonical Living Spec + change packet | **ACCEPTED 2026-12-20（human approved；Release GOV-SPEC-AUTHORITY-01-R1）** |
 | [`0047-spec-delta-history-check.md`](0047-spec-delta-history-check.md) | 0047 — Spec delta / AC 历史状态的结构化最小约定 | **ACCEPTED 2026-12-20（human approved；Release GOV-SPEC-AUTHORITY-02-R1）** |
 | [`0048-inventory-allocation-as-is-amendment.md`](0048-inventory-allocation-as-is-amendment.md) | 0048 — Inventory `AllocateOrder`：以代码为准修正 ADR-0005 §5.2 的分配语义 | **ACCEPTED 2026-12-20（human approved；Release INVENTORY-CANONICAL-FIX-01-R1）** |
-| [`0049-inventory-replay-warehouse.md`](0049-inventory-replay-warehouse.md) | 0049 — Inventory operation Replay 的仓粒度选择 | **PROPOSED 2026-12-20（human Spec/ADR approval pending）** |
+| [`0049-inventory-replay-warehouse.md`](0049-inventory-replay-warehouse.md) | 0049 — Inventory operation Replay 的仓粒度选择 | **ACCEPTED 2026-12-20（human approved Spec+ADR；Release pending）** |
 
 ## 当前治理决策（人工提示）
 

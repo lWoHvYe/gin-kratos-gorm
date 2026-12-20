@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED**（human Spec/ADR 批准待定） |
+| Status | **ACCEPTED 2026-12-20**（human approved Spec+ADR；Release pending） |
 | Change ID | `INV-REPLAY-WAREHOUSE-01` |
 | Tier | R3 高风险：库存重放/并发/操作员接口 |
 | Date | 2026-12-20 |

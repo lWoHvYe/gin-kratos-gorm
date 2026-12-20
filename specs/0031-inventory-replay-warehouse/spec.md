@@ -1,10 +1,12 @@
 ---
 id: SPEC-0031
 title: 库存操作 Replay 的仓粒度选择
-status: draft
-version: 0.1.0
+status: approved
+version: 1.0.0
 updated_at: 2026-12-20
 owner: lead
+approved_by: human
+approved_at: 2026-12-20
 supersedes: []
 superseded_by: null
 change_id: INV-REPLAY-WAREHOUSE-01
@@ -16,7 +18,7 @@ adr: [0049]
 
 **Feature Branch**: `0031-inventory-replay-warehouse`  
 **Created**: 2026-12-20  
-**Status**: Draft  
+**Status**: Approved 1.0.0
 **Input**: 从 [SPEC-0028 Inventory §3.2 Replay / §8 G4](../0028-inventory/spec.md) 的已接受残余出发：同一 SKU 有 `DONE` item 时，当前只能按 SKU 选择，无法只重放其余仓的失败/缺失 item。目标是让已授权的运营重放入口按仓库缩小选择范围，同时保留现有重放的安全边界。
 
 ## Change delta

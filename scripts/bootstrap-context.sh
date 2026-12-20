@@ -11,7 +11,7 @@ git status --short --untracked-files=all | head -30 || true
 
 echo
 echo "== key docs"
-printf '%s\n' docs/review-tracking.md docs/access.md docs/seckill-design.md docs/services/seckill.md docs/ops.md
+printf '%s\n' docs/review-tracking.md docs/access.md docs/seckill-design.md docs/services/seckill.md docs/ops.md docs/runbooks/README.md
 
 echo
 echo "== live cluster"

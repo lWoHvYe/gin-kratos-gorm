@@ -133,7 +133,7 @@ kubectl -n mall rollout status deployment/admin-web deployment/storefront-web
 | Browser gets 404/403 from Gateway | HTTPRoute host is `mall.local`; use the correct Host/DNS |
 | Admin UI loads but login fails | Access `/admin/` through the ingress or the admin-web port-forward; `/api` must be proxied |
 | C-end loads but product API 404 | Use the storefront port-forward (it proxies `/api`) or the ingress host |
-| 503 from API after a restart | Wait for Ambient/waypoint readiness, then retry; see `docs/ops.md` for certificate/data-plane recovery |
+| 503 from API after a restart | Wait for Ambient/waypoint readiness, then retry; see the [Kubernetes operations runbook](runbooks/k8s-build-deploy.md#ambient-certificate-rotation-on-the-test-vm) for certificate/data-plane recovery |
 | Port-forward dies | It is a foreground kubectl stream; restart it after pod/gateway restarts |
 
 The ingress is HTTP in this dev profile. For production, terminate TLS at the

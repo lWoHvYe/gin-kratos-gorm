@@ -32,7 +32,7 @@ No service agent edits `go.mod`, `internal/platform`, `api/proto`, or another se
 ## Infra owner
 
 - `deploy/**` except `infra.yml` owned by platform
-- `docs/ops.md`
+- `docs/ops.md` and `docs/runbooks/**`
 - observability configs
 
 ## Contract changes

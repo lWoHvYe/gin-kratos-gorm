@@ -7,7 +7,7 @@
 - 必读：[AGENTS.md](AGENTS.md)、[constitution](.specify/memory/constitution.md)、目标 Spec/ADR。
 - SDD 默认流程：[spec-guide.md](docs/guides/spec-guide.md)。
 - 高风险补充：[high-risk-review.md](docs/guides/high-risk-review.md)（仅高风险加载）。
-- 本地 build/test：[development.md](docs/development.md) §1；ops/部署：[ops.md](docs/ops.md)；UAT：[uat-environment.md](docs/runbooks/uat-environment.md)。
+- 本地 build/test：[development.md](docs/development.md) §1；ops 基线：[ops.md](docs/ops.md)；按任务选读运行手册：[runbook index](docs/runbooks/README.md)（Docker/K8s、UAT、支付/退款、可观测性）。
 - 契约/DTM：[contracts.md](docs/contracts.md)、[dtm.md](docs/dtm.md)；ADR 索引：[docs/adr/README.md](docs/adr/README.md)。
 - Spec Kit 升级：[spec-kit-upgrade.md](docs/guides/spec-kit-upgrade.md)。
 - 团队交付节奏（非 SDD gate）：[delivery-contract.md](docs/guides/delivery-contract.md)。

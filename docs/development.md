@@ -9,7 +9,8 @@ ADR Release record
 2026-11-22 roadmap snapshot.
 
 Operations/deployment (compose, Helm, production runbooks) remain owned by
-[`ops.md`](ops.md); UAT is in
+[`ops.md`](ops.md). Use the [runbook index](runbooks/README.md) to pick the
+task-specific procedure; UAT is in
 [`runbooks/uat-environment.md`](runbooks/uat-environment.md).
 
 ## 1. Toolchain and local Go environment
@@ -205,8 +206,9 @@ pnpm test:e2e
 |---|---|
 | Current state / gaps | 各 active Spec 验收表（0002 §15/§15.2；0013/0015/0016 各自）+ ADR Release record |
 | Roadmap / deferred work | [`roadmap-status.md`](roadmap-status.md) |
-| Contracts | [`specs/`](specs/), [`adr/`](adr/) |
-| Operations / compose / Helm | [`ops.md`](ops.md) |
+| Contracts | [`specs/`](../specs/), [`adr/`](adr/) |
+| Operations baseline / compose | [`ops.md`](ops.md) |
+| Task-specific operations runbooks | [`runbooks/README.md`](runbooks/README.md) |
 | UAT | [`runbooks/uat-environment.md`](runbooks/uat-environment.md) |
 | Session boundary | Spec §15 + ADR Release record |
 

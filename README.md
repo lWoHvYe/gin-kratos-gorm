@@ -1,13 +1,13 @@
 # gin-kratos-gorm
 
-> **Start here**: [AGENTS](AGENTS.md) · [宪法](.specify/memory/constitution.md) · [Spec index](specs/README.md) · [development §1](docs/development.md#1-toolchain-and-local-go-environment) · [ops](docs/ops.md)
+> **Start here**: [AGENTS](AGENTS.md) · [宪法](.specify/memory/constitution.md) · [Spec index](specs/README.md) · [development §1](docs/development.md#1-toolchain-and-local-go-environment) · [ops](docs/ops.md) · [runbooks](docs/runbooks/README.md)
 
 ## Governance map
 
 - **Kernel (role-dependent)**: [constitution](.specify/memory/constitution.md)、[AGENTS](AGENTS.md)。
 - **Default flow**: [spec-guide](docs/guides/spec-guide.md)（Spec Kit 原生）、[high-risk-review](docs/guides/high-risk-review.md)（仅高风险）、[delivery-contract](docs/guides/delivery-contract.md)（团队节奏，非 SDD gate）。
 - **Records**: [ADR index](docs/adr/README.md)、[Spec index](specs/README.md)、[历史清理记录](docs/HISTORICAL.md)；独立审查报告放 `.tmp`/PR，是证据不是政策。
-- **Ops**: [development](docs/development.md)、[ops](docs/ops.md)、[UAT](docs/runbooks/uat-environment.md)、[contracts](docs/contracts.md)、[DTM](docs/dtm.md)。
+- **Ops**: [development](docs/development.md)、[ops](docs/ops.md) · [runbooks](docs/runbooks/README.md)、[UAT](docs/runbooks/uat-environment.md)、[contracts](docs/contracts.md)、[DTM](docs/dtm.md)。
 
 默认只读 Kernel 中本角色需要的部分；其余指南按场景加载；Records 是历史与证据，不是现行政策。
 

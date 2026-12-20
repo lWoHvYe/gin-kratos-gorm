@@ -13,34 +13,35 @@
 
 ### D1 — Turn identity is server-issued; one live turn is leased in Redis
 
-- **Decision**: Generate an opaque turn id at the server for each accepted `AIChat` request. The active lease occupies the existing Redis with key `ai:turn:active:<user>:<session-hash>` and an `NX` value. Release is a compare-and-delete script in a defer. TTL is the existing chat timeout plus a small grace period. `ai:turn:done:<turn-id>` marks success and carries the owner/admin/session identity for the action confirmation window.
+- **Decision**: Generate an opaque turn id at the server for each accepted `AIChat` request. The active lease occupies existing Redis at `ai:turn:active:<user>:<session-hash>` (`SET NX`, value=turn id, TTL = Chat timeout + 5s). Release is a compare-and-delete script using a fresh short-timeout context (never the canceled request context). `ai:turn:done:<turn-id>` marks success with owner/session/admin; only an atomic terminal commit that checks the active lease is still this turn may set it. A stale turn that lost its lease must not write history/done/action. The `turnStore` is an injectable interface (Redis in production, explicit test double in unit tests; nil fail-closed, never skip leasing).
 - **Rationale**: Sessions, rate limits and HITL checkpoint state already depend on Redis; no schema/migration or new dependency is needed. A lease plus TTL lets a crash recover without a scanner. Server issuance prevents client/model input from selecting another turn.
 - **Alternatives**: Postgres/MySQL turn table (new migration, more state; unnecessary for a live lease); in-process mutex (breaks across replicas/restarts); queue concurrent requests (requires a durable wait state and timeout semantics).
 
 ### D2 — A turn terminates only once; history is appended only for successful turns
 
-- **Decision**: A turn is accepted only after validation and active-lease acquisition. On successful non-empty answer, append the existing user+assistant pair and mark the turn done before exposing the final done/draft events. On rejected/cancelled/error/empty-answer paths, do not set done and do not append a partial assistant message. The existing stream timeout/cancellation context supplies the bound. There is no automatic resume or replay.
+- **Decision**: A turn is accepted only after validation and active-lease acquisition and becomes client-visible at its first `turn_id` event; a failure before any event is an HTTP/gRPC error. Success linearizes at the atomic terminal commit (active lease still ours → set done) after a non-empty answer and before history append. Only then append the existing user+assistant history pair (append failure is warn-only), then emit draft/done. A cancellation/timeout before commit has no done/history; a cancel racing after commit does not undo it. Done-store failure is `UNAVAILABLE` with no history/action. No automatic resume/replay. BFF-synthesized mid-stream errors reuse the last forwarded turn id.
 - **Rationale**: Aligns the new boundary with existing append semantics and avoids partial assistant history. Recovery is bounded by lease TTL; retry is a new turn.
 - **Alternatives**: Persist every partial turn (new durable state, unrelated to v1); reuse a client-supplied turn id (new idempotency surface not required by this slice).
 
 ### D3 — Action id is the existing proposal id; action records are turn-bound
 
 - **Decision**:
-  - For `draft_cart`, the existing `draft_id` remains the action id. The stored draft adds `turn_id`, and both read and complete require the owning user and a current `done` marker. Legacy records lacking `turn_id` fail closed.
-  - For admin `campaign_draft`, a server-generated action id is stored with the exact `campaignDraftOutput`, owner, admin flag, turn id and draft hash. The `draft_campaign` tool publishes this proposal through the turn's action sink rather than only returning JSON to the model. A successful turn activates it via the same done marker.
-  - `AIChatEvent` gains additive `turn_id`, `action_id`, `action_type`; `draft_json` keeps its existing payload shape for old clients.
+  - For `draft_cart`, the existing `draft_id` remains the action id. The stored draft adds `turn_id`; read/complete verify that record's owner and the **generating** turn's done marker. They take no current-turn input, so the same owner may confirm its earlier successful draft from a later turn; failed/cancelled generating turns and old unbound records fail closed. Legacy records lacking `turn_id` fail closed.
+  - For admin `campaign_draft`, a server-generated action id is stored with the exact `campaignDraftOutput`, owner, admin flag, turn id, draft hash, payload and persisted state (`PROPOSED`/`CONSUMED`). The `draft_campaign` tool publishes this proposal through the turn's action sink rather than only returning JSON to the model. A successful turn activates it via the same done marker.
+  - A turn may have many read-only tool calls but at most one action-bearing proposal. A second action-bearing proposal fails the whole turn (no done/history/action); it is not last-wins and no supersession pointer exists.
+  - `AIChatEvent` gains additive `turn_id`, `action_id`, `action_type`; `draft_json` keeps its existing payload shape for old clients. The old per-user `PopRecent` cross-turn draft fallback is retired for Chat action events (AC-AIC-10 superseded at Release).
 - **Rationale**: Keeps the existing draft flows and their confirmation end points as the only write path while making the proposed draft non-forgeable across users and turns. It also makes the admin HITL draft auditable from the same Chat turn.
 - **Alternatives**: A new write endpoint for both actions (violates draft→confirm boundary); encode the action id only in model text (not trustworthy); create a generic action database table (out of v1 scope).
 
 ### D4 — Admin campaign HITL must be started from the same admin Chat turn
 
-- **Decision**: Add `turn_id` and `action_id` to the admin campaign Start request. The AI service verifies: action is a campaign action, owner is the requesting admin, turn is done and admin, the action record's stored turn matches, and the stored draft hash matches. Start then reuses the stored draft output rather than rebuilding arbitrary fields. A missing/invalid/turn-mismatched/old/unbound Start fails closed with a non-retryable validation/not-found/conflict result and creates no checkpoint. After Start, existing Check/Resume/Abort and promotion save semantics remain.
+- **Decision**: Add `turn_id` and `action_id` to `StartCampaignDraftRequest`; Start uses only these IDs. The AI service loads the server-written action, verifies owner/admin/type, request turn equals the action's turn and is done, record is unexpired/`PROPOSED`, then recomputes the stored payload's hash against the stored `draft_hash`, and uses the exact stored payload (never caller draft fields). The request's legacy campaign fields/hash are not inputs. An atomic `PROPOSED`→`CONSUMED` claim before checkpoint creation makes Start one-shot; concurrent Start creates at most one checkpoint. Crash after claim before checkpoint leaves no checkpoint and retry is CONFLICT (fail closed). After Start, existing Check/Resume/Abort and promotion write semantics remain; checkpoint meta validates without live done/action reads.
 - **Rationale**: The clarify answer requires the same admin Chat turn and exact draft. Rebuilding from input fields would allow a different draft under a valid turn id. Reusing the stored output makes the binding meaningful.
 - **Alternatives**: Accept any completed admin chat turn (weak binding); create an independent HITL turn (explicitly rejected by clarify); keep a legacy direct-start path (contradicts fail-closed).
 
 ### D5 — Fail-closed rollout, no data migration
 
-- **Decision**: Existing unbound cart drafts and HITL checkpoints cannot be confirmed after the upgrade; users/admins regenerate. New fields are additive; old chat clients can ignore them. No DB schema/migration/new event type/background scanner. New Redis keys use TTLs tied to existing draft (10m) / HITL (30m) lifetimes; the done marker is retained at least 30m so a valid admin Chat action can be started.
+- **Decision**: Existing unbound cart drafts and HITL checkpoints cannot be confirmed after the upgrade; users/admins regenerate. New fields are additive; old chat clients can ignore them. No DB schema/migration/new event type/background scanner. New Redis keys use TTLs tied to existing draft (10m) / HITL (30m) lifetimes; the done marker is retained at least 30m. `PopRecent` is not an action source. This is a bounded **admin API-level** v1: existing admin `/api/admin/v1/ai/chat` (admin role) is the Chat path; no admin Chat UI is added; the old `CampaignDraftView` Start path is disabled/clearly fail-closed and the human Spec approval explicitly accepts this temporary UX loss. Admin-web typecheck/build must still pass.
 - **Rationale**: Matches the clarify answer, prevents a silent old path, and avoids a migration/compat state machine. The 10m/30m lifetime is already the product contract.
 - **Alternatives**: Accept legacy unbound records until their TTL (keeps a no-turn confirmation path); migrate old draft records (cannot reconstruct a truthful turn).
 
@@ -52,7 +53,8 @@
 
 ## Open implementation notes
 
-- Per-turn action sink must not emit an action from another turn through `PopRecent`; the action's stored turn id is authoritative and events carry the current turn id only for actions produced by that turn.
-- One action id is one proposal: a duplicate admin Start must not create a second checkpoint; a cart confirm remains the existing idempotent confirmed result.
-- Existing HITL state (`INTERRUPTED/CONFIRMING/SAVED/FAILED`) stays the action's approval state; no second state machine is introduced.
-- Admin web currently has no Chat UI; the contract is API-level for this slice. Do not claim the existing direct-start form is a valid source. Any UI adaptation must show the fail-closed outcome rather than bypass it.
+- Per-turn action sink must not emit an action from another turn through `PopRecent`; only a current-turn sink action may be emitted. A no-sink turn sends no draft event.
+- One action id is one proposal: a duplicate admin Start must not create a second checkpoint; cart confirm keeps existing idempotent result. More than one action-bearing proposal fails the whole turn.
+- Existing HITL state (`INTERRUPTED/CONFIRMING/SAVED/FAILED`) stays the approval state; no second state machine is introduced. Check/Resume validate captured checkpoint meta, not a live done/action record.
+- Redis connection/write failure is UNAVAILABLE, redis.Nil is NOT_FOUND, corrupt metadata/semantic conflicts are CONFLICT; add fault-injection tests. Do not preserve current mixed `Internal`/`NotFound` storage-error mapping.
+- Admin web currently has no Chat UI; the contract is admin API-level for this slice. The old direct-start form must be disabled or fail-closed explicitly, never bypass the turn policy.

@@ -17,13 +17,13 @@
 
 ## Decision
 
-1. **Turn identity。** 每个被接受的 `AIChat` 请求由服务器生成 opaque `turn_id`；客户端/模型不能指定它，也不能用它当授权。该 turn 的每个 `AIChatEvent` 带同一 `turn_id`。Accepted turn 必须成功产生非空答案才设 done 标记；错误/超时/取消/空答案不设 done。
-2. **Session concurrency & lease。** 以 `(user_id, session_id)` 为键在现有 Redis 建 active lease（`NX`，TTL = chat timeout + 小 grace）。冲突请求在模型/工具/历史追加前立即失败为 `ABORTED`；不排队。正常/异常路径用 compare-and-delete 释放；崩溃遗留按 TTL 过期。v1 不自动恢复/重放未完成 turn；客户端重试是新的 turn。
-3. **Action binding。** Action 必须由成功 turn 的输出产生。`draft_cart` 保留现有 `draft_id` 作为 action_id，草案存储增加 `turn_id`；`GetCartDraft`/`CompleteCartDraft` 要求同一 owner 且该 user/turn 有 done 标记，旧的无 turn 记录 fail-closed。admin campaign draft 的 action id 由服务器生成，记录包含 owner/admin/turn/type/draft_hash/原样 payload；`draft_campaign` Chat tool 通过 turn action sink 发布提案，成功 turn 才可被 Start 使用。
-4. **Admin HITL 必须来自同一 admin Chat turn。** `StartCampaignDraftRequest` 增加 `turn_id` 与 `action_id` 并强制校验：action 是 campaign、owner 是请求 admin、turn 已成功且 admin、action 的 turn 与请求一致、payload/draft_hash 匹配。Start 使用 action 保存的 exact draft，不能用旧字段重新 build；验证通过后才创建 checkpoint。v1 不保留直接 Start/旧无绑定 checkpoint 的合法路径。既有 Check/Resume/Abort 状态机、owner 绑定、draft hash、30m TTL 与 promotion 写路径继续；Check/Resume 的额外动作不新增。
-5. **Cancellation/recovery。** 客户端断开/超时/流失败时，未完成 turn 没有 done；其 cart draft 与 campaign action 不可确认；已成功旧 turn 的历史/草案不被删除。active lease 释放/过期使新 turn 可用；不自动重试模型、工具或业务写。Cart draft 10m、HITL 30m 的原有 TTL 和确认语义保留；done 标记 TTL 至少覆盖最长 action 生命周期。不新增 DB migration/schema/业务事件/后台 scanner。
+1. **Turn identity。** 每个被接受的 `AIChat` 请求由服务器生成 opaque `turn_id`；客户端/模型不能指定它，也不能用它当授权。该 turn 从第一条带 `turn_id` 的客户端可见事件开始；此前失败是普通 HTTP/gRPC error。此后 AI 服务及 BFF SSE 的每个事件（包括 BFF 合成的 mid-stream error）带同一 `turn_id`。
+2. **Session concurrency, lease & terminal commit。** 以 `(user_id, session_id)` 为键在 Redis 建 active lease（`NX`，TTL = Chat timeout + 5s；注入式 `turnStore`，nil fail-closed）。冲突请求在模型/工具/历史追加前立即失败为 `ABORTED`；不排队。**Success 的线性化点是原子 terminal commit：active lease 仍等于本 turn id 时才可设 done；失租的迟到 turn 不得写 history/done/action。** commit 后才 append 既有 history（append 失败只 warn），然后发送 draft/done；commit 前 cancel/timeout/error/空答案不 append 不 done；commit 后发送失败不撤销 success/action。done 写失败 → `UNAVAILABLE` 无 history/action。Release 用 fresh short-timeout context compare-and-delete（不能用已取消 ctx），失败由 TTL 兜底；旧 turn 不能删新 lease。v1 不自动恢复/重放。
+3. **Action binding & cardinality。** Action 必须由成功 turn 的输出产生。`draft_cart` 保留 `draft_id` 为 action_id，草案存 `turn_id`；读/确认只校验记录自己的 owner 与**生成该草案的** turn 的 done（没有“当前 turn”入参，同 owner 在后续 turn 确认先前成功草案仍允许），失败/取消生成 turn 或旧 unbound fail-closed。admin campaign action 记录包含 owner/admin/turn/type/draft_hash/原样 payload/state，`draft_campaign` 经当前 turn action sink 发布，成功 turn 才可 Start。一个 turn 可做多个只读工具调用，但**至多一个 action-bearing 提案**；多于一个则整个 turn 失败（无 done/history/action，不是 last-wins，无 superseded 指针）。per-user `PopRecent` 不再重放上一 turn 的 draft；没有本 turn sink 就不发 draft，Release 时 AC-AIC-10 按 supersession 更新。
+4. **Admin HITL 必须来自同一 admin Chat turn，且只使用 stored draft。** `StartCampaignDraftRequest` 增加 `turn_id`/`action_id`，Start 只使用这两个 ID；旧 campaign/rule/阈值等字段与任何调用方 hash 都不是输入、不得 fallback。AI 服务验证 owner/admin/type、请求 turn==action turn 且 done/admin、记录未过期且 state=`PROPOSED`，并**重算 stored payload 的 hash 与 stored draft_hash 比对**，然后使用 exact stored payload 创建 checkpoint。`PROPOSED→CONSUMED` 的 Redis 原子 claim 发生在 checkpoint 创建前，保证并发/重复 Start 至多一个 checkpoint；claim 后崩溃则无 checkpoint、重试 CONFLICT（fail-closed，重新走 admin Chat）。既有 Check/Resume/Abort 状态机、owner/TTL/CAS 与 request→checkpoint meta draft hash 比对保留；Check/Resume 不再依赖会过期的 live done/action record。v1 不保留 direct Start 或旧 unbound checkpoint 的确认路径。
+5. **Cancellation/recovery & error mapping。** 客户端断开/超时/流失败在 commit 前时，未完成 turn 无 done，其 cart draft/campaign action 不可确认；已成功旧 turn 历史/草案不删。lease 释放/过期使新 turn 可用；不自动重试模型/工具/业务写。Cart draft 10m、HITL 30m 的 TTL/确认语义保留；done 标记 TTL 至少 30m。Redis 连接/写失败 → `UNAVAILABLE`；`redis.Nil` 才 `NOT_FOUND`；损坏/语义冲突 → `CONFLICT`；不得把存储错误伪装为 NotFound/Internal 并继续写。不新增 DB migration/schema/业务事件/后台 scanner。
 6. **只读 allowlist / 状态所有权。** AI 服务对业务依赖仍为现有只读工具 view，不新增写 Order/Payment/Inventory/Cart/Catalog 的 RPC/tool。Cart 写入仍是 gateway 的既有 confirm→Cart RPC；campaign 写入仍是 admin BFF 在 Check 后调 promotion。Turn/action 元数据只由 AI 服务写；Action 的审批状态仍为既有 HITL `INTERRUPTED/CONFIRMING/SAVED/FAILED`，不另造第二状态机。
-7. **兼容/回滚。** 新 proto 字段 additive，旧 Chat 客户端可忽略；但升级后**所有没有 turn 绑定的旧草案/HITL checkpoint 都不可确认**，用户/管理员重新生成（Clarify 决定）。旧直接 CampaignDraftView 表单需在后续改为经由 admin Chat 获取 action，不能绕过新校验。回滚：停用新 flow 或关闭 AI；无需数据迁移，动作/checkpoint 自然 TTL 过期；不得反向补偿库存/订单/支付。
+7. **兼容/回滚 & API-level 边界。** 新 proto 字段 additive，旧 Chat 客户端可忽略；但升级后**所有没有 turn 绑定的旧草案/HITL checkpoint 都不可确认**，用户/管理员重新生成（Clarify 决定）。旧 `PopRecent` 跨 turn 草案不再发送；其他旧断言保持。**v1 是 admin API-level 交付**：既有 admin `/api/admin/v1/ai/chat`（admin 角色保护）可取得 action；不新增 admin Chat UI。旧 `CampaignDraftView` 直接 Start 必须禁用/明确 fail-closed，不能绕过；human Spec 批准明确接受此临时 UX 损失，页面适配是 follow-up，同时 admin-web typecheck/build 必须通过。回滚：停用新 flow 或关闭 AI；无数据迁移，动作/checkpoint 自然 TTL 过期；不得反向补偿库存/订单/支付。
 
 ## Alternatives rejected
 
@@ -37,6 +37,6 @@
 
 - 每次 `AIChat` 增加一次 Redis lease 和 done marker（短 TTL），成本小；对现有 Redis 的可用性依赖更明确（失败在模型前 fail-closed）。
 - 同一 session 并发请求会立即失败，客户端需要重新发送；这是已确认的交互取舍。
-- Admin campaign 旧表单路径停止自动成功；必须在同一次 admin Chat turn 拿到 action，才能 Start/审阅/确认。Admin web 当前没有 Chat UI，本轮为 API 层交付，页面适配是后续工作，不能作为绕过理由。
+- Admin campaign 旧表单路径被禁用/明确 fail-closed；必须在同一次 admin Chat turn 拿到 action 才能 Start/审阅/确认。Admin web 当前没有 Chat UI，本轮为 API 层交付；human Spec 批准接受临时 UX 损失，页面适配是后续工作，不能作为绕过理由。
 - 旧 unbound 草案/ckpt 在升级后失效，用户需重新生成。没有迁移/回滚补偿。
 - Turn/Action 协议是后续 P3 AI 写能力的安全前置；本 ADR 只建立边界，不授权任何新写入动作。

@@ -212,7 +212,9 @@ func TestTurnCancelReleasesAndNextTurnWorks(t *testing.T) {
 	go func() { done <- svc.Chat(&pb.AIChatRequest{UserId: uid, SessionId: session, Message: "hi"}, stream) }()
 	<-blocker.started
 	cancel()
-	<-done
+	if err := <-done; err != nil {
+		t.Fatalf("cancelled Chat returned: %v", err)
+	}
 	if len(sessions.appended) != 0 {
 		t.Fatalf("cancelled turn appended history: %+v", sessions.appended)
 	}

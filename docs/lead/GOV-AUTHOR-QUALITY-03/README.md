@@ -8,7 +8,7 @@
 | 触发 | OPS-TOOL-S3B1/S4-2 的三轮审查：B1/B3 同一 public early-return 缝、B2 单 tx 测试无牙、D-24 三角漏检；均为 A 送 B 前可发现 |
 | 范围 | AGENTS §5 一行：R3 高风险（资金/库存/权限/跨服务状态机/迁移）做最小 A-Preflight；review-task §3 同一失败类实例一次列全；author-verification 14–18 细节 |
 | 非目标 | 不扩 R2/R0/R1；不新增角色/状态/审批门；不改宪法；不要求完整四层/模板；不提交 A-VERIFY |
-| 关联 | [GOV-A-PREFLIGHT-01](../GOV-A-PREFLIGHT-01/README.md)（历史试点）、[GOV-AUTHOR-QUALITY-01](../GOV-AUTHOR-QUALITY-01/README.md)（完整设计）、[author-verification](../../guides/author-verification.md) |
+| 关联 | [GOV-A-PREFLIGHT-01](../GOV-A-PREFLIGHT-01/README.md)（历史试点）、[GOV-AUTHOR-QUALITY-01](../GOV-AUTHOR-QUALITY-01/README.md)（完整设计）、[high-risk-review](../../guides/high-risk-review.md)（现行指南） |
 
 ## 1. 为什么部分提升
 

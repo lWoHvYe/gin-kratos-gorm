@@ -56,9 +56,9 @@ class GovernanceCheckTest(unittest.TestCase):
         finally:
             gc.FAILS, gc.WARNS = old_fails, old_warns
 
-    def test_link_not_baseline_fails(self):
-        old_base, old_fails, old_warns = gc.BASELINE, gc.FAILS, gc.WARNS
-        gc.BASELINE, gc.FAILS, gc.WARNS = set(), [], []
+    def test_broken_link_fails_without_allowlist(self):
+        old_fails, old_warns = gc.FAILS, gc.WARNS
+        gc.FAILS, gc.WARNS = [], []
         try:
             with tempfile.TemporaryDirectory(dir=HERE) as td:
                 f = pathlib.Path(td) / "x.md"
@@ -67,27 +67,11 @@ class GovernanceCheckTest(unittest.TestCase):
             self.assertEqual(len(gc.FAILS), 1)
             self.assertEqual(gc.WARNS, [])
         finally:
-            gc.BASELINE, gc.FAILS, gc.WARNS = old_base, old_fails, old_warns
+            gc.FAILS, gc.WARNS = old_fails, old_warns
 
     def test_checklists_are_committable_not_forbidden(self):
         self.assertIsNone(gc.FORBIDDEN.search("specs/x/checklists/requirements.md"))
         self.assertIsNotNone(gc.FORBIDDEN.search("specs/x/evidence/notes.md"))
-
-    def test_link_baseline(self):
-        old_base, old_fails, old_warns = gc.BASELINE, gc.FAILS, gc.WARNS
-        gc.BASELINE, gc.FAILS, gc.WARNS = set(), [], []
-        try:
-            with tempfile.TemporaryDirectory(dir=HERE) as td:
-                f = pathlib.Path(td) / "x.md"
-                f.write_text("[x](missing.md)\n", encoding="utf-8")
-                rel = str(f.relative_to(gc.ROOT))
-                gc.BASELINE = {f"{rel} -> missing.md"}
-                gc.check_links(f, f.read_text(encoding="utf-8"))
-            self.assertEqual(gc.FAILS, [])
-            self.assertEqual(len(gc.WARNS), 1)
-        finally:
-            gc.BASELINE, gc.FAILS, gc.WARNS = old_base, old_fails, old_warns
-
 
 if __name__ == "__main__":
     unittest.main()

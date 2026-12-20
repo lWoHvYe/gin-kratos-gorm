@@ -1,6 +1,6 @@
 # 高风险独立审查
 
-> 由 [AGENTS.md](../../AGENTS.md) §4 引入；只对高风险变更加载。原件 r3-flow/preflight/review-task 已收敛到本文；旧路径仅保留重定向。
+> 由 [AGENTS.md](../../AGENTS.md) §4 引入；只对高风险变更加载。
 
 ## 1. 适用与入口
 
@@ -35,4 +35,4 @@
 - 人类批准最终 Spec/ADR（一次）、合入和 Release；独立审查不等于 Release。人类不需要做 Clarify 的两次文字确认，也不需要机械核对摘要/任务书。
 - FAIL 时作者按 blocker 回源头修复；复审只验失败项、diff 和相邻状态。设计缺口不能靠补丁或缩范围绕过。
 - 保留精简的失败/裁决流程：人类对失败作一次决定（继续/缩范围/放弃）；不自动 reset。记录最终裁决与简单原因，不把它做成状态机。
-- 审查/证据默认不提交；只提交 Spec/ADR、AC 最终状态、代码/测试和 Release record。旧的 A-Preflight、contract B、code B、Author Precheck、allowed_paths 名称如出现在历史文档中，均按本节的两次独立审查与领域测试要求理解。
+- 审查/证据默认不提交；只提交 Spec/ADR、AC 最终状态、代码/测试和 Release record。历史文档中的旧审查名称按本节的两次独立审查与领域测试要求理解。

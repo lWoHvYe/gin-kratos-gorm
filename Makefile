@@ -35,7 +35,7 @@ K8S_INFRA_HA_VALUES := $(K8S_DIR)/charts/infra/values-ha.yaml
 	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-integration chaos verify wire proto arch migrations-check seed-demo ai-eval clean \
 	k8s-images k8s-import k8s-render k8s-lint k8s-render-ha k8s-lint-ha k8s-ha-verify k8s-deploy mesh-smoke \
 	frontend-install frontend-build frontend-test frontend-images seckill-s1 seckill-s2 seckill-s3 seckill-integration status \
-	governance-check governance-check-test context-report
+	governance-check governance-check-test
 
 help:
 	@echo "mall - Go microservice mall (Kratos + Gin + database/sql + DTM)"
@@ -71,7 +71,6 @@ help:
 	@echo "  verify                            fmt-check + vet + test + build + arch + dtm-contract"
 	@echo "  governance-check                  docs/governance objective checks (BASE_SHA for diff check)"
 	@echo "  governance-check-test             unit tests for the governance checker"
-	@echo "  context-report                    referenced context C/S measurement report"
 	@echo "  k8s-images                        build service and migration images for Kubernetes"
 	@echo "  k8s-import                        import images into a remote k3s containerd"
 	@echo "  k8s-render                        render Helm charts for the single-node values"
@@ -182,10 +181,6 @@ governance-check:
 
 governance-check-test:
 	python3 scripts/test_governance_check.py
-
-context-report:
-	python3 scripts/context_report.py
-
 
 dtm-smoke:
 	./scripts/dtm-smoke.sh

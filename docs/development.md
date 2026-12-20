@@ -213,18 +213,13 @@ pnpm test:e2e
 ## 9. Governance docs check
 
 ```bash
-BASE_SHA=<base> make governance-check       # links / test check refs / budgets / forbidden paths
+BASE_SHA=<base> make governance-check       # links / test check refs / forbidden paths
 make governance-check-test                  # checker fixtures
-make context-report                         # C task docs + S skill catalog measurement
 ```
 
 - CI runs the same check in `.github/workflows/docs.yml`; `BASE_SHA` comes from the PR base (push: `before`), with `HEAD~1` fallback.
-- Historical broken links are baselined in `scripts/governance_baseline.txt`; fix the link or delete its entry when resolved.
-- `AGENTS.md` non-empty budget: hard limit 70 (constitution permits AGENTS 100; local stricter); the 60 target is not approved/later deferred: GOV-HEALTH-01 task book did not approve 60; D-6/01b records 60 not adopted; GOV-HEALTH-02 did not set a 60 target (also no cancel decision). Current operations use 70 / no 60 target.
-- Context monitoring (referenced guides count; **advisory**): A ≤130 (current 119), R3 author ≤200 (current 162), R3 B ≤250 (current 213); overruns warn, not block. Hard budgets remain 70/75/65; C task context is measured separately. See `docs/lead/GOV-HEALTH-02/ownership-matrix.md`.
+- Mechanical checks only: Markdown relative link existence (anchors are not validated), AC `检查引用` for **test** rows in `spec.md`, and forbidden paths in the diff when `BASE_SHA` is provided. There is no baseline allowlist and no line/context budget.
 - Check refs are only enforced for **test** rows; `未验证`/`historical` are skipped, `有引用` warns, `已验证` fails（但同名 basename 歧义只 warning，不保证绝对失败）。
 - Scanner scope: current `docs/**` + `specs/**` + AGENTS/README/Spec + `.specify/memory|templates`; it excludes `docs/implementation|collab|lead|archive`, `*/evidence/`, `*/qc-reports/`, `.tmp/`, `review-tracking*`. Check refs are parsed only in `spec.md`.
-- No `BASE_SHA`: forbidden-path check is skipped with a warning; overall checker may still print PASS. Anchors are not validated; contract/metric/oracle refs are skipped.
-- Check refs recognize only `检查引用`/`check ref`; SPEC-0016 `planned ref` and mode-card/copy paths are not covered.
-- Known limitations (decision 2026-12-14): markdown anchors are not validated; `planned ref` and mode-card/copy paths are not machine-covered. These require B/human manual review; no checker expansion in GOV-HEALTH-03. `make context-report` reports C full-file scale and S skill catalog; it is not a hard budget.
-- Baseline is an allowlist; add a new entry only after B 核对 + 人类批准. New-branch push uses `HEAD~1` fallback, so a cumulative range is left to PR; GitHub has not been run yet.
+- No `BASE_SHA`: forbidden-path check is skipped with a warning; overall checker may still print PASS. Anchors, contract/metric/oracle refs, `planned ref` and mode-card/copy paths are not covered.
+- Passing this check is not review approval: use `/speckit-analyze`, tests, and independent review for semantic judgment.

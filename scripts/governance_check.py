@@ -14,8 +14,6 @@ from urllib.parse import unquote
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FAILS = []
 WARNS = []
-BASELINE = set()
-BASELINE_SEEN = set()
 
 SCAN = [
     "AGENTS.md", "README.md", "Spec.md",
@@ -78,12 +76,7 @@ def check_links(f, text):
                 target = target.lstrip("/")
             candidates = [f.parent / target, ROOT / target]
             if not any(p.exists() for p in candidates):
-                key = f"{rel} -> {target}"
-                if key in BASELINE:
-                    BASELINE_SEEN.add(key)
-                    WARNS.append(f"{rel}: 链接失效（baseline）-> {target}")
-                else:
-                    FAILS.append(f"{rel}:{lineno}: 链接失效 -> {target}")
+                FAILS.append(f"{rel}:{lineno}: 链接失效 -> {target}")
 
 
 def table_cells(line):
@@ -224,23 +217,9 @@ def check_forbidden(base):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default=os.environ.get("BASE_SHA"))
-    default_baseline = ROOT / "scripts" / "governance_baseline.txt"
-    ap.add_argument(
-        "--baseline",
-        default=str(default_baseline) if default_baseline.exists() else None,
-    )
     args = ap.parse_args()
     if args.base and set(args.base) == {"0"}:
         args.base = None
-    if args.baseline:
-        bp = pathlib.Path(args.baseline)
-        if bp.exists():
-            for line in bp.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if line and not line.startswith("#"):
-                    BASELINE.add(line)
-        else:
-            WARNS.append(f"baseline 文件不存在 -> {bp}")
 
     for f in md_files():
         text = f.read_text(encoding="utf-8")
@@ -248,8 +227,6 @@ def main():
         if f.name == "spec.md":
             check_refs(f, text)
     check_forbidden(args.base)
-    for key in sorted(BASELINE - BASELINE_SEEN):
-        WARNS.append(f"baseline 未再失败（可删）-> {key}")
 
     for w in WARNS:
         print(f"WARN: {w}")

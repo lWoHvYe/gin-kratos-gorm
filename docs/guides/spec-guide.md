@@ -35,7 +35,6 @@
 - `plan.md` 是设计文档，不是交付管理表。Spec Kit 原生的 Summary / Technical Context / Constitution Check / Project Structure / tests / complexity 等按需使用。
 - `tasks.md` 保持官方依赖/阶段/并行标记；每条任务引用相关 AC/check 和 ADR 约束。测试不可省，但不要把所有高风险测试细节复制到每条任务。
 - 历史/证据/审查报告放 `.tmp/review/<change_id>/` 或 PR，不提交；不要建逐 AC evidence 矩阵。已批准 spec 是行为契约，代码/测试是实现证据。
-- 旧 `R0–R3`、`contract B/code B`、A-Preflight、Clarify 摘要、allowed_paths 脚本是历史约定，不再作为新流程入口。高风险现在只叫高风险，按 [high-risk-review.md](high-risk-review.md) 做。
 
 ## 4. Spec Kit 工作区
 
@@ -48,7 +47,7 @@
 
 ## 5. 高风险
 
-完整定义、两次独立审查、测试真实性、负例/并发/race、同模型独立上下文和人类 gate 见 [high-risk-review.md](high-risk-review.md)。高风险不是多一层 R3 标签，而是更严格的测试与独立判断。
+完整定义、两次独立审查、测试真实性、负例/并发/race、同模型独立上下文和人类 gate 见 [high-risk-review.md](high-risk-review.md)。高风险不是多一层标签，而是更严格的测试与独立判断。
 
 ## 6. Spec 的保留与演进
 

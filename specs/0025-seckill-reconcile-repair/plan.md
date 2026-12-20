@@ -275,7 +275,7 @@ follow_ups:
 - 不能保证 pending attempt commit 先于 Redis 写；或结果未知/更新失败会被标记 succeeded、会重用同一 attempt 再写 Redis → 停并回两阶段设计。
 - flag 默认关闭/off 时出现任何 Redis 写或 attempt 行；或开关关闭不能回 report-only；或 DB bucket/ledger 被改动 → 停。
 - 需要新增 proto/RPC/新依赖、修改 Inventory/其他服务、或产生 SPEC-0004 双权威 → 停，回 Spec/ADR。
-- 时间盒 2–3 turns、上限 4；超时或 2-FAIL 无人类裁决默认停/缩范围（见 r3-flow/delivery-contract）。
+- 时间盒 2–3 turns、上限 4；超时或 2-FAIL 无人类裁决默认停/缩范围（见 [delivery-contract.md](../../docs/guides/delivery-contract.md)）。
 
 ## AC→check（计划绑定；实现后由审查者写入 AC 表实际引用）
 

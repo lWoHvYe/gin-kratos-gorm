@@ -75,7 +75,7 @@ specify integration upgrade dsh --force
 - 后续规则变更优先写在 preset append / docs；只有确需整文件替换才用 `.specify/templates/overrides/`，不手改 managed core。
 - 若升级后 preset 丢失，从 git 历史恢复 `.specify/presets/gin-kratos-spec`；不要改 `.dsh/skills/**` 或 `.specify/integrations/*.manifest.json`。
 
-> 项目不维护自有 workflow。GOV-SPECKIT-REALIGN-01 已移除 `gov-speckit` 及两个项目 overlay；默认使用原生命令逐步执行（见 [spec-guide.md](spec-guide.md)）。需要自动化时使用官方 `speckit`/`bugfix` workflow；高风险独立审查按 [high-risk-review.md](high-risk-review.md) 另行执行，不再由自定义 workflow 强制。若未来确需 overlay，先走治理审批并保持小增量。
+> 项目不维护自有 workflow；默认使用原生命令逐步执行（见 [spec-guide.md](spec-guide.md)）。需要自动化时使用官方 `speckit`/`bugfix` workflow；高风险独立审查按 [high-risk-review.md](high-risk-review.md) 另行执行。若未来确需 overlay，先走治理审批并保持小增量。
 
 原则：**能放 preset/overlay 的放那里，核心模板不写本地 delta**；每次升级后重跑 `specify integration status` 与模板解析。
 

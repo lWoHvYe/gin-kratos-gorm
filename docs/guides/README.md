@@ -10,4 +10,4 @@
 | [spec-backfill.md](spec-backfill.md) | 既有模块回填模块 Spec |
 | [spec-kit-upgrade.md](spec-kit-upgrade.md) | 升级 Spec Kit / preset / workflow |
 
-旧文件（r3-flow、preflight-r3-high-risk、author-verification、author-precheck-template、ai-coding-handoff、spec-short-path、change-flow，以及 `.specify/memory/review-task.md`）只为旧链接保留重定向；不再承载第二套规范，新工作不要引用它们的旧规则。已休眠的 greenfield 指南已移出当前树（历史见 git）。
+旧流程指南、重定向壳和旧角色 prompt 已从当前树删除；历史正文见 git 与 ADR。新工作不要重建或引用旧规则。

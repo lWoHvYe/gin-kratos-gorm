@@ -32,3 +32,5 @@
 
 
 **2026-12-15 `GOV-HYGIENE-06`**：删除 25 个 non-current ADR/addendum（16 historical/superseded/withdrawn + 6 draft + 3 unclassified）；ADR 从 60 收缩为 **35 个 current**，其中 ADR-0007 保留 4 个 current set；更新 ADR 索引、ADR-0007 历史 supersede 链接、SPEC-0003 链接（link maintenance，不改决策）；历史正文在 `git show 565c8ec:<path>`。
+
+**2026-12-20 `GOV-SPECKIT-REALIGN-01` 历史收口**：删除旧流程重定向壳（r3-flow、preflight-r3-high-risk、author-verification、author-precheck-template、ai-coding-handoff、spec-short-path、change-flow、`review-task.md`）、6 个旧角色 prompt、`docs/specs/` 重定向、`scripts/context_report.py`、`scripts/governance_baseline.txt` 与旧 workflow run/cache 生成目录；治理检查不再保留历史断链 allowlist。历史正文见 git；ADR/Spec/Release 与 lead 决策记录不作现行流程规则。

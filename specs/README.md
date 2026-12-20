@@ -14,7 +14,7 @@
 - `SPEC-0002` 为 active；AC 状态以本 Spec §15 为准。**2026-11-30 `SPEC0002-AC-COVERAGE-RETIRE-01`：人类选择选项1；仅工具引用清理（`ac-coverage.tsv` → §15 + 台账），v1.13.1 approved（R2 PASS；人类 2026-11-30 批准）；不改 AC/INV/addendum/行为，作为 v1.13 冻结基线的引用修正例外。** **2026-11-29 `SPEC0002-CUT-01`：v1.13 冻结为最终基线，T5 只补证据（`EVIDENCE-READY`+`TEST-GAP`）；新范围进新 spec，不回填 0002**（见 [scope-cut.md](0002-payment-settlement-admission/history/scope-cut.md)）。v1.13（2026-11-29 批准）把人工放弃改为 NOWB abandon / AC-62 释放两步；AC-62/69/71 仍“有引用”；v1.12 引用同步不变。
 - `specs/sdd-struct-align-01` 为 historical，不进入本 index，不再作为当前证据。
 - 新工作 `specs/<feature>/`：`spec.md`、`plan.md`、`tasks.md` 及 `research/data-model/contracts/quickstart/checklists` 是 Spec Kit 主体，提交并保留结构；AC 检查引用写各 Spec 验收表；evidence/review 放 `.tmp/review/<change_id>/`（不提交）。默认流程见 [spec-guide](../docs/guides/spec-guide.md)。
-- legacy `docs/specs/` 仅保留重定向；无 active Spec。
+- legacy `docs/specs/` 重定向已删除；无 active Spec。
 - 0001/0002 等历史 Spec 没有 `plan.md` 是既有事实，不是布局例外；不为了跑脚本补造 legacy plan。进行中/历史的 change-level plan/tasks 按 [GOV-SPECKIT-FLOW-01](../docs/lead/GOV-SPECKIT-FLOW-01/proposal.md) 迁入所属 Spec 或归档；`--paths-only` 只读取路径，`--require-spec` 只用于有 plan 的 Spec。
 
 ## Backfill pilot（approved v1.0.0）

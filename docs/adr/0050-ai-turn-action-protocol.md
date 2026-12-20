@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **ACCEPTED 2026-12-20**（human approved Spec+ADR；Release pending） |
+| Status | **ACCEPTED 2026-12-20**（human approved Spec+ADR；Release `AI-TURN-ACTION-01-R1` approved 2026-12-20） |
 | Change ID | `AI-TURN-ACTION-01` |
 | Tier | R3 高风险：权限/审批、AI 写安全入口、状态机/并发 |
 | Date | 2026-12-20 |
@@ -40,3 +40,18 @@
 - Admin campaign 旧表单路径被禁用/明确提示；必须在同一次 admin Chat turn 拿到 action 才能 Start/审阅/确认。admin-web 本 change 新增 AI Chat 页面走既有 admin Chat API；旧表单不能作为绕过，admin Chat UI 类型/构建必须通过。
 - 旧 unbound 草案/ckpt 在升级后失效，用户需重新生成。没有迁移/回滚补偿。
 - Turn/Action 协议是后续 P3 AI 写能力的安全前置；本 ADR 只建立边界，不授权任何新写入动作。
+
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-TURN-ACTION-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-20 |
+| source | SPEC-0032 v1.0.0（Release record 见该 spec 末节） |
+| merged canonical | SPEC-0007 v1.1.0 §3.1–§3.2、§4.1–§4.2、§5–§8；SPEC-0006 v1.1.0 §3.2–§3.3、§4.1 pointer、§5–§8；AC-AIC-10 → historical / `AI-TA-11`；`specs/README.md`、ADR 索引、roadmap/open-work 已同步 |
+| AC / review | `AI-TA-01..12` 已验证（reviewer `ai-turn-action-code-reviewer`，2026-12-20）；CODE-REVIEW R2 PASS（head `b20559c`，runtime `4f19ff9`）；checklist 38/38 |
+| evidence | 真实 Redis suite ×2 + `-race`、`go test ./...`、admin/gateway/bff、proto-guard、governance、admin-web typecheck/vitest/build、API tsc；UAT Playwright 4 分支 ×2 均 4 passed；真实 MySQL 并发 Cart 确认 PASS |
+| known_limitation | `human_spot_check=not_run`；未实际触发 GitHub Actions；未做全仓 race、真实 TTL 到期/崩溃/滚动部署/真实 provider 调用；UAT 失败/close 分支通过 request route 注入；campaign double-action 的 action store 用 memory double；Start/Resume checkpoint store 无直接故障注入；UAT 镜像 digest 未独立核对。**Red-first 时序偏差已获 human 书面 waiver**（`.tmp/review/AI-TURN-ACTION-01/HUMAN-WAIVER-CR01.md`）；不声称 test-first，后验 base worktree probe 为替代证据。 |
+| rollback | 需另立 human 批准 change；停用 admin Chat 新入口并保留人工 preview/save，不恢复旧 direct Start 或 PopRecent，不回退旧 unbound 确认路径；不反向补偿库存/订单/支付；turn/action/HITL key 自然 TTL 过期；无 DB migration |

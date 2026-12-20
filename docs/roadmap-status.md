@@ -3,8 +3,7 @@
 Audit date: 2026-11-22. This is an honest status snapshot, not a claim that every
 P0-P3 item is done.
 
-**Objective status: P3-0 prerequisites are complete.** P3 implementation is
-still gated by product/AI Spec+ADR; see [ADR 0004](adr/0004-p3-0-contract-and-production-scope.md).
+**Objective status: P3-0 prerequisites are complete; P3-1 AI Turn/turn-scoped Action v1 is released 2026-12-20 via SPEC-0032 / ADR-0050.** Remaining P3 items are still gated by product/AI Spec+ADR; see [ADR 0004](adr/0004-p3-0-contract-and-production-scope.md).
 
 ## P0: C production gate
 
@@ -47,13 +46,16 @@ still gated by product/AI Spec+ADR; see [ADR 0004](adr/0004-p3-0-contract-and-pr
 | Full core outbox event typed registry | done | `internal/platform/events/registry.go`; `outbox.Append` validates every payload; unknown event types fail closed |
 | OpenAPI/proto/TS contract gate | done | `make contract-check` runs proto guard, event schema tests, admin/gateway route parity and generated TS freshness |
 | Production backup/rollback scope | decided | [ADR 0004](adr/0004-p3-0-contract-and-production-scope.md): production backup/rollback is a gate for production enablement, not for P3 design/UAT; split stays off |
-| P3 implementation | blocked by P3 Spec/ADR | AI Turn/Action, quantity split/cost, carrier provider, multi-warehouse seckill |
+| P3 implementation | P3-1 released 2026-12-20; remaining gated by Spec/ADR | SPEC-0032 / ADR-0050 AI Turn/turn-scoped Action v1 released (`AI-TURN-ACTION-01-R1`); quantity split/cost, carrier provider, multi-warehouse seckill remain gated |
 
 ## P3: deferred product/AI work
 
+Released 2026-12-20:
+
+- AI Turn/Action protocol v1 — [SPEC-0032](../specs/0032-ai-turn-action-protocol/spec.md) / [ADR-0050](adr/0050-ai-turn-action-protocol.md), release `AI-TURN-ACTION-01-R1`; canonical merged into SPEC-0007 v1.1.0 and SPEC-0006 v1.1.0.
+
 Not started:
 
-- AI Turn/Action protocol
 - RAG versioned release/recovery work beyond the existing dev RAG
 - quantity-level warehouse split
 - warehouse cost/optimization allocator

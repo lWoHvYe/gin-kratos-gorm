@@ -62,7 +62,6 @@
 
 | # | 事项 | 来源 | 状态 |
 |---|---|---|---|
-| P3-1 | **P3 AI Turn/Action protocol** | [roadmap-status](roadmap-status.md) | blocked by Spec/ADR |
 | P3-2 | **P3 RAG versioned release/recovery** | 同上 | blocked；Phase 6 部分先行 |
 | P3-3 | **P3 quantity-level warehouse split** | 同上 | not started |
 | P3-4 | **P3 warehouse cost/optimization allocator** | 同上 | not started |
@@ -78,6 +77,8 @@
 ## 5. 整理移出（已完成/已关闭/已失效，不再作为 open）
 
 **2026-12-20 新增（canonical / 治理 / merge）：**
+
+- **P3-1 AI Turn/Action v1**：**已发布（Release `AI-TURN-ACTION-01-R1`，SPEC-0032 / ADR-0050，human 2026-12-20）**；合入 SPEC-0007 v1.1.0 与 SPEC-0006 v1.1.0，`AC-AIC-10` historical → `AI-TA-11`，admin Chat UI 已交付；已从 P3 开放表移出。
 
 - **P2-10 `INV-44-MULTI-01`**：已 merged（2026-12-20）into SPEC-0018 §13（Order 侧 INV44-AC-1/2/4/5，verified）、SPEC-0028 §3.4/§4（Inventory 侧 INV44-AC-3/4/6，verified）与 SPEC-0002 §3 INV-44 指针（Release `INV-44-MULTI-01-R1`；SPEC-0024 保留为 change packet）。不再是 pilot in flight。
 - **inventory canonical**：SPEC-0028 approved v0.2.0（2026-12-20）；G2/G3/G4 已修复，G5 由 ADR-0048 修正（ACCEPTED 2026-12-20），G4 由 SPEC-0031/ADR-0049 关闭，G7 closed by SPEC-0024 merge；AC/known gaps 见 SPEC-0028。

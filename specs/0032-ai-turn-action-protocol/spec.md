@@ -9,7 +9,7 @@ approved_by: human
 approved_at: 2026-12-20
 change_id: AI-TURN-ACTION-01
 domain: ai
-supersedes: []
+supersedes: ["SPEC-0007 AC-AIC-10"]
 superseded_by: null
 adr: [0050]
 ---
@@ -25,11 +25,11 @@ adr: [0050]
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| ADDED | [SPEC-0007](../../specs/0007-ai-chat/spec.md) §3.1–§3.2／§6 | 为已接受的 AI Chat 增加 server-issued turn identity、每 `(user, session)` 单活跃 turn、取消/恢复与流事件绑定；既有消息/事件语义保留 | pending |
-| ADDED | [SPEC-0006](../../specs/0006-ai-tools-hitl/spec.md) §3.1–§3.3／§6 | 现有 `draft_cart` 与 admin campaign HITL 草案都改为 turn-scoped Action：admin HITL 的 turn 只能来自同一 admin Chat turn，只有本人、与之匹配的 turn 产生的草案可经既有确认入口写入；取消/失败/过期不写 | pending |
-| ADDED | [SPEC-0007](../../specs/0007-ai-chat/spec.md) §5／§8 | 明确 AI 服务只读 allowlist 与不新增写入工具/RPC；不新增业务动作类型 | pending |
-| ADDED | admin-web AI 助手页（admin BFF 的 `/api/admin/v1/ai/chat` 与 `.../campaign-draft/*`，SPEC-0022 §2/§3 的 admin 鉴权边界；无独立 admin UI canonical） | 新增管理端 Chat 页面，显示流式回答/工具事件/campaign draft action，并以 turn_id+action_id 发起现有 HITL Start/confirm/abort；不改后端权限 | pending |
-| MODIFIED | [SPEC-0007](../../specs/0007-ai-chat/spec.md) §3.2／AC-AIC-10 | 移除 `PopRecent` 跨 turn/跨 session 的 draft 重放；Chat 只发送当前 turn action sink 产生的 draft/action。该旧客户端可见变化将在 Release 时把 AC-AIC-10 标 historical，并由新的 AI-TA AC 承接 | pending |
+| ADDED | [SPEC-0007](../../specs/0007-ai-chat/spec.md) §3.1–§3.2／§6 | 为已接受的 AI Chat 增加 server-issued turn identity、每 `(user, session)` 单活跃 turn、取消/恢复与流事件绑定；既有消息/事件语义保留 | merged 2026-12-20；Release `AI-TURN-ACTION-01-R1` |
+| ADDED | [SPEC-0006](../../specs/0006-ai-tools-hitl/spec.md) §3.1–§3.3／§6 | 现有 `draft_cart` 与 admin campaign HITL 草案都改为 turn-scoped Action：admin HITL 的 turn 只能来自同一 admin Chat turn，只有本人、与之匹配的 turn 产生的草案可经既有确认入口写入；取消/失败/过期不写 | merged 2026-12-20；Release `AI-TURN-ACTION-01-R1` |
+| ADDED | [SPEC-0007](../../specs/0007-ai-chat/spec.md) §5／§8 | 明确 AI 服务只读 allowlist 与不新增写入工具/RPC；不新增业务动作类型 | merged 2026-12-20；Release `AI-TURN-ACTION-01-R1` |
+| ADDED | admin-web AI 助手页（admin BFF 的 `/api/admin/v1/ai/chat` 与 `.../campaign-draft/*`，SPEC-0022 §2/§3 的 admin 鉴权边界；无独立 admin UI canonical） | 新增管理端 Chat 页面，显示流式回答/工具事件/campaign draft action，并以 turn_id+action_id 发起现有 HITL Start/confirm/abort；不改后端权限 | merged 2026-12-20；Release `AI-TURN-ACTION-01-R1` |
+| MODIFIED | [SPEC-0007](../../specs/0007-ai-chat/spec.md) §3.2／AC-AIC-10 | 移除 `PopRecent` 跨 turn/跨 session 的 draft 重放；Chat 只发送当前 turn action sink 产生的 draft/action。该旧客户端可见变化已把 AC-AIC-10 标 historical，并由新的 AI-TA AC 承接 | merged 2026-12-20；Release `AI-TURN-ACTION-01-R1` |
 
 本 change 不替代其他既有 AI AC；仅 AC-AIC-10 的 `PopRecent` 跨 turn 重放部分将在 Release 时作 supersession。现有 Chat、`draft_cart` 与 campaign HITL 的成功路径继续成立，但两者的草案/确认都受 turn-scoped Action 约束，且不再重放上一 turn 的草案。
 
@@ -202,3 +202,19 @@ adr: [0050]
 | AI-TA-10 并发/race：同会话并发一胜一冲突、同草案并发确认至多一次 Cart 写入；同 turn >1 action-bearing proposal 时整个 turn 失败（无 done/history/action） | 已验证 | test | `internal/services/ai/turn_integration_test.go::TestTurnMultipleActionProposalsFailWholeTurn`；`internal/services/ai/turn_integration_test.go::TestTurnIdentityAndSingleFlight`；`internal/services/ai/turn_action_integration_test.go::TestAdminCampaignActionStartRequiresSameTurnAndConsumesOnce` ；`internal/services/ai/turn_action_integration_test.go::TestTurnMultipleRealCartActionsFailWholeTurn`；`internal/services/ai/turn_action_integration_test.go::TestTurnMultipleRealCampaignActionsFailWholeTurn`；`internal/services/cart/cart_integration_test.go::TestConfirmCartDraftConcurrentOnce`| ai-turn-action-code-reviewer / 2026-12-20 |
 | AI-TA-11 v1 不再通过 PopRecent 跨 turn/跨 session 重放 draft；无本 turn sink 不发 draft；Release 时将 SPEC-0007 AC-AIC-10 标 historical | 已验证 | test | `internal/services/ai/service_test.go::TestChatDoesNotEmitPreviousTurnRecentDraft`；`internal/services/ai/service_test.go::TestChatDoesNotEmitDraftFromToolJSONWithoutActionSink` | ai-turn-action-code-reviewer / 2026-12-20 |
 | AI-TA-12 admin Chat UI 可流式显示回答/tool/campaign draft action 与 turn/action 身份；发起审核只用同 turn_id/action_id 并接既有 Start/确认/Abort；失败无 fallback；旧 direct Start 按钮禁用，admin-web typecheck/build 及既有 Playwright E2E 同 head 两次通过 | 已验证 | test | `frontend/apps/admin-web/src/__tests__/adminAiStream.spec.ts`；`frontend/e2e/admin-ai-turn-action.spec.ts` | ai-turn-action-code-reviewer / 2026-12-20 |
+
+
+## Release record — AI-TURN-ACTION-01-R1
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-TURN-ACTION-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-20 |
+| source | SPEC-0032 / ADR-0050（human 批准 Spec/ADR 2026-12-20；release 批准 2026-12-20） |
+| scope | P3-1 v1 AI Turn 身份、同 user/session 单活跃 turn、取消/过期/terminal commit fencing、cart draft 与 admin campaign HITL 的 turn-scoped Action、单 action-bearing 提案整 turn 失败、PopRecent 退役、admin Chat UI 与旧 direct Start 禁用 |
+| merged canonical | SPEC-0007 v1.1.0 §3.1–§3.2、§4.1、§4.2（AI-TA-01..12）、§5–§8；SPEC-0006 v1.1.0 §3.2–§3.3、§4.1 pointer、§5–§8；`specs/README.md`/ADR 索引/roadmap/open-work 同步；`AC-AIC-10` → historical，superseded_by `AI-TA-11`（SPEC-0007 §4.1） |
+| AC | AI-TA-01..12 已验证，审查者 `ai-turn-action-code-reviewer`（2026-12-20）；CODE-REVIEW R1 FAIL → 修复后 R2 **PASS**（head `b20559c`，runtime `4f19ff9`）；checklist 38/38（reviewer） |
+| test evidence | 真实 Redis AI turn/action suite 同 head 两次、targeted `-race`、`go test ./...`、admin/gateway/bff、`go vet`、proto-guard、governance、admin-web typecheck/vitest/build、API typecheck；UAT Playwright 4 分支同 head 两次 **4 passed**（confirm/abort/Start 失败无 fallback/close=false 重试）；真实 MySQL `TestConfirmCartDraftConcurrentOnce` PASS |
+| known_limitation | `human_spot_check=not_run`；未实际触发 GitHub Actions；未做全仓 `-race`；未做真实 TTL 到期/整机崩溃/滚动部署/真实 provider 调用；UAT 的失败/close 分支以 request route 拦截注入；campaign double-action 测试的 action store 用 memory double；Start/Resume checkpoint store 未做直接故障注入；UAT 镜像 digest 未独立核对。另：**red-first 时序偏差已由 human 明确书面豁免**（`.tmp/review/AI-TURN-ACTION-01/HUMAN-WAIVER-CR01.md`），本 Release 不声称 test-first；后验 base worktree probe 与完整真实 seam 测试为替代证据 |
+| rollback | 回滚需另立 human 批准 change；停用 admin Chat 新入口/恢复旧的人工 preview/save（不恢复旧 direct Start 或 PopRecent）；不回退旧无 turn 绑定确认路径、不反向补偿库存/订单/支付；turn/action/HITL Redis key 自然过期，无 DB migration |

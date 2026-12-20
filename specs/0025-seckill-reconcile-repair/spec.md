@@ -38,7 +38,7 @@ change_id: SECKILL-S4-RECONCILE-01
 
 当前 `internal/services/seckill/reconcile.go` 的 `reconcileOnce`：
 - 扫描 READY/ACTIVE 活动，检查 `total = available + held + sold`；
-- 读 Redis `seckill:{id}:stock` 并与 available 比较，只记 metric/log；
+- 读 Redis `seckill:{<id>}:stock` 并与 available 比较，只记 metric/log；
 - Redis key 不存在或读取失败时直接跳过；
 - 无任何写回/修复、无 leader lock、无 durable 修复记录、无直接测试。
 
@@ -48,15 +48,15 @@ change_id: SECKILL-S4-RECONCILE-01
 
 1. **报告先于修复**：对可修复方向（Redis > available）或 Q2 B 缺失-key 分支，满足 §2.3/§2.9 的前置时，必须先产生可观测报告（现有 `SeckillReconcileMismatch` metric + 带 activity/observed/target/reason 的日志），并按 Clarify Q4 A 先成功写入 Seckill-owned durable attempt record；两者都成功后才能进入 Redis 写。durable 记录写失败则不修 Redis，留待下一周期。不得无报告静默改 Redis。**Redis < available 只产生 metric/log 报告（Q1 A），不进入修复尝试，不写 durable attempt 行，也不写 Redis。**
 2. **权威与边界**：只允许把 Redis stock 写为 Inventory 当次读取的 `available`；不得改 `seckill_stocks`、正常 `inventory_stocks` 或 `seckill_stock_ledger`；不得调用 ReleaseSeckillStock/HoldSeckillStock 改变库存状态。
-3. **安全前置（已有 key）**：DB bucket `total = available + held + sold` 且活动为 READY/ACTIVE、`seckill:{<id>}:stock` 存在且 Redis > available 时，才允许进入 CAS 修复；旧值等于或低于 available 只报告（Q1 A）；key 明确缺失走 §2 第 9 条 stock-only 重建。
+3. **安全前置（已有 key）**：DB bucket `total = available + held + sold` 且活动为 READY/ACTIVE、`seckill:{<id>}:stock` 存在且 Redis > available 时，才允许进入 CAS 修复；旧值等于 available 是 consistent/no-op（不报告、不建 attempt）；旧值低于 available 只报告（Q1 A）；key 明确缺失走 §2 第 9 条 stock-only 重建。
 4. **CAS 写入与 TTL（Q1 A/Q3 A）**：读取 Redis 观测 old 及 PTTL。仅 old > available 且 PTTL > 0 时，用一个 Redis Lua CAS：当前 stock == old 时 `SET available KEEPTTL`；若当前值被 admission 或其他 reconciler 改变，则本次放弃。**PTTL 为 -1（永久 key）或其他非法值必须 fail-closed：不写 Redis、记失败、留待下一周期。** 只允许 `Redis > DB available → 调低到 available`；不允许在 Redis 低于 available 时自动加库存。Lua 确认写入成功即修复成功；随后读回可能因合法 admission 而低于 available，不据此在同一 attempt 重写/回升。
-5. **并发/leader（Q3 A）**：按 MySQL advisory/named lock 获得单 leader：每轮 `reconcileOnce` 从 `database/sql` 取一条**专用连接** `db.Conn(ctx)` 并 `SELECT GET_LOCK('seckill:reconcile', 0)`；未取得锁则跳过整个扫描/修复周期。锁覆盖该轮的所有扫描、报告、attempt 和 Redis 操作（不只是单个 activity）。所有正常/错误路径都必须 `RELEASE_LOCK`；释放返回非 1或失败时不得把该连接放回池中（标记为坏连接/丢弃并关闭，强制释放），下一周期用新连接再取锁。拿不到锁、锁/释放错误均不写 Redis。不采用 Kubernetes Lease 或 ad-hoc Redis lock。
-6. **durable attempt 两阶段（Q4 A）**：每次真实修复尝试使用同一 attempt 行。Redis 写前 insert/commit `pending` 行（attempt id、activity_id、observed_redis、target_available、action、reason、started_at）；插入失败则不写 Redis。Redis 动作后把结果写回同一行：Lua 确认成功 → `succeeded`；观测值不相等/key 被并发创建 → `abandoned`；Redis 错误/超时或 TTL 非法 → `failed`。若结果更新失败或进程在 Redis 写后崩溃：该行保持 `pending`/unknown；**不得用同一 attempt 再写 Redis，也不得标成成功**；只能重试该行的结果更新（不写 Redis），下一周期重新读 Redis/DB 并新建 attempt。重复周期看到一致状态则不再建 attempt/不写 Redis。
+5. **并发/leader（Q3 A）**：按 MySQL advisory/named lock 获得单 leader：每轮 `reconcileOnce` 从 `database/sql` 取一条**专用连接** `db.Conn(ctx)` 并 `SELECT GET_LOCK('seckill:reconcile', 0)`；未取得锁/取锁查询出错则跳过整个扫描/修复周期（0 Redis 写）。锁覆盖该轮的所有扫描、报告、attempt 和 Redis 操作（不只是单个 activity）。所有正常/错误路径都必须 `RELEASE_LOCK`；释放返回非 1 或失败时不得把该连接放回池中（标记为坏连接/丢弃并关闭，强制释放），下一周期用新连接再取锁；释放错误发生在该轮 Redis 动作之后，只丢弃连接、不得再发新的 Redis 写。不采用 Kubernetes Lease 或 ad-hoc Redis lock。
+6. **durable attempt 两阶段（Q4 A）**：每次真实修复尝试使用同一 attempt 行。Redis 写前 insert/commit `pending` 行（attempt id、activity_id、observed_redis、target_available、action、reason、started_at）；插入失败则不写 Redis。Redis 动作后把结果写回同一行：**CAS Lua 确认 set 或 Q2 B NX 确认 created → `succeeded`**；观测值不相等/key 被并发创建（CAS 条件不成立、NX 未创建）→ `abandoned`；Redis 错误/超时或 TTL 非法 → `failed`。若结果更新失败或进程在 Redis 写后崩溃：该行保持 `pending`/unknown；**不得用同一 attempt 再写 Redis，也不得标成成功**；只能重试该行的结果更新（不写 Redis），下一周期重新读 Redis/DB 并新建 attempt。重复周期看到一致状态则不再建 attempt/不写 Redis。
 7. **失败关闭**：Redis 读取错误/不可用、TTL 缺失/非法、Inventory 读取失败、READY/ACTIVE 状态不符、bucket 不变量破坏、未知/缺失 Inventory stock bucket：报告或跳过，**不写 Redis**。唯一例外是 Q2 B 的“Redis key 明确缺失”stock-only 重建（§2 第 9 条）。
 8. **兼容**：normal admission/expiry/DLQ 的 Redis/DB 行为不回归；本 change 不改 `SPEC-0004` 的其他 AC。对 AC-SECK-11 的替代口径要在 Release record 写清，不能双权威。
 9. **缺失 key 的 stock-only 重建（Q2 B）**：仅当 Redis 明确返回 key 缺失（`redis.Nil`；连接/读取错误不算）、活动为 READY/ACTIVE、DB bucket 不变量成立、metric/log 已产生且 durable attempt record 已成功写入时，才可从 Inventory available 创建 `seckill:{<id>}:stock` key（现有 warmup TTL 规则）。只重建 stock key：**不**改 meta/users/tokens 或资格；若该 key 已被其他写者创建则不覆盖并放弃本次写入。**meta 不存在时仍只创建 stock key（1 次 Redis 写，不创建 meta），meta 不变，admission 仍 fail-closed**；读取错误不做写。
 10. **开关（Q5 A）**：全局自动修复开关默认关闭；未 opt-in 时**包括 missing key 重建和 CAS 修复都不得写 Redis**，只保持 report-only（metric/log）；显式 opt-in 才进入 attempt；范围限 READY/ACTIVE；关闭开关即回到 report-only，DB bucket/ledger 不变。
-11. **读回与并发**：Lua CAS 返回确认 set 才算成功；写后读回因合法 admission 低于 available 不算失败、不能再写/回升；只有 CAS 确认或读回证明 stock 等于 available 才算成功。无法确认结果不得标 `succeeded`，按 §2 第 6 条处理。
+11. **成功/失败状态矩阵**：CAS Lua 确认 set → `succeeded`；Q2 B NX 确认 created → `succeeded`；观测值被改或 key 被并发创建（CAS 条件不成立、NX 未创建）→ `abandoned`；Redis 错误/超时、TTL 非法 → `failed`；结果更新失败/进程崩溃 → `pending`/unknown。**写后读回只作观察/告警，永不作为成功证明，也永不推翻已确认的成功态**；即使读回因合法 admission 低于 available，也不重写/回升。无法确认结果不得标 `succeeded`，按 §2 第 6 条处理。
 
 ## 3. AC（待 Review）
 
@@ -67,8 +67,8 @@ change_id: SECKILL-S4-RECONCILE-01
 | SECK-AC-3 观测后 Redis 值被改变时，本次修复 abandoned 并记录；不覆盖、不超卖，下一周期可重新观测 | 未验证 | test | 待新增（见 §7 AC→check） | — |
 | SECK-AC-4 Q3 A 单 leader：整轮 scan+attempts 持 MySQL 专用连接 GET_LOCK；未得锁整轮 0 Redis 写；全路径 RELEASE_LOCK，释放失败丢弃连接不回池；并发仅一个成功修复 | 未验证 | test | 待新增（见 §7 AC→check） | — |
 | SECK-AC-5 Redis 读取错误/不可用、Inventory 读取失败、bucket invariant 破坏、非 READY/ACTIVE、未知/缺失 Inventory stock bucket：只报告或跳过，不写 Redis/DB；不重建其他镜像 | 未验证 | test | 待新增（见 §7 AC→check） | — |
-| SECK-AC-6 Q4 A 两阶段：pending→succeeded/abandoned/failed；结果更新失败/崩溃保持 unknown，不得同 attempt 再写 Redis或标成功；重复周期幂等；无额外库存释放 | 未验证 | test | 待新增（见 §7 AC→check） | — |
-| SECK-AC-7 Redis key 明确缺失（`redis.Nil`）且 opt-in：metric/log+pending durable 成功后才 NX 只创建 stock key=DB available（TTL 同 warmup）；不覆盖并发创建，不改 meta/users/tokens/资格；meta 缺失时仍只写 stock key、meta 不变、admission 仍拒绝；read error 不重建 | 未验证 | test | 待新增（见 §7 AC→check） | — |
+| SECK-AC-6 Q4 A 两阶段：pending→succeeded/abandoned/failed；CAS 确认或 NX created→succeeded，超时→failed；结果更新失败/崩溃保持 unknown，不得同 attempt 再写 Redis或标成功；重复周期幂等；无额外库存释放 | 未验证 | test | 待新增（见 §7 AC→check） | — |
+| SECK-AC-7 Redis key 明确缺失（`redis.Nil`）且 opt-in：metric/log+pending durable 成功后才 NX 只创建 stock key=DB available（TTL 同 warmup）；**NX created→succeeded，即使随后读回更低**；不覆盖并发创建，不改 meta/users/tokens/资格；meta 缺失时仍只写 stock key、meta 不变、admission 仍拒绝；read error 不重建 | 未验证 | test | 待新增（见 §7 AC→check） | — |
 | SECK-AC-8 Redis < DB available（Q1 A）：只 metric/log 报告，0 次 Redis 写/不上调；不进入 repair attempt、不写 durable attempt 行；DB bucket/ledger 不变 | 未验证 | test | 待新增（见 §7 AC→check） | — |
 | SECK-AC-9 Q5 A 开关默认关闭：未 opt-in 时（含 missing key）0 次 Redis 写、只 report-only；显式 opt-in 才进入 attempt；关闭开关回到 report-only，DB bucket/ledger 不变 | 未验证 | test | 待新增（见 §7 AC→check） | — |
 
@@ -126,8 +126,8 @@ change_id: SECKILL-S4-RECONCILE-01
 | SECK-AC-3 | 在观测/写入间变更 Redis 的并发注入：attempt=abandoned、无覆盖、下一周期重新观测 |
 | SECK-AC-4 | 两个 MySQL 连接/多 reconciler 并发（含 race）：仅一个 leader；未得锁 0 Redis 写；RELEASE_LOCK 失败丢弃连接，下一周期可再取锁；仅一次成功修复 |
 | SECK-AC-5 | Redis 读取错/不变量破坏/非 READY/ACTIVE/缺 Inventory bucket：只报告，不写 Redis/DB |
-| SECK-AC-6 | 两阶段 attempt 状态机 + 崩溃/结果更新失败注入：unknown 不标成功、不重用 attempt 再写、下周期重读；重复周期幂等 |
-| SECK-AC-7 | key 明确缺失/read error 区分；先 report+pending 再 NX 只建 stock key（TTL 同 warmup）；不覆盖并发 key、不改 meta/users/tokens/资格；meta 缺失仍只写 stock key、meta 不变、admission 拒绝 |
+| SECK-AC-6 | 两阶段 attempt 状态机：CAS 确认/NX created→succeeded，超时→failed；崩溃/结果更新失败注入：unknown 不标成功、不重用 attempt 再写、下周期重读；重复周期幂等 |
+| SECK-AC-7 | key 明确缺失/read error 区分；先 report+pending 再 NX 只建 stock key（TTL 同 warmup）；NX 成功（含随后读回更低）→succeeded、超时→failed；不覆盖并发 key、不改 meta/users/tokens/资格；meta 缺失仍只写 stock key、meta 不变、admission 拒绝 |
 | SECK-AC-8 | Redis<DB available：Redis 值不变、0 次 Redis 写/不上调；不建 durable attempt 行；DB bucket/ledger 不变 |
 | SECK-AC-9 | 默认 flag off（含 missing key）：0 次 Redis 写、无 attempt、只 report-only；opt-in 才进入 attempt；关闭开关后回归 report-only/DB 不变 |
 | 回归 | 现有 admission/expiry/DLQ/正常 Redis warmup 测试保持；无产品行为改变 |

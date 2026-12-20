@@ -883,10 +883,10 @@ func (s *Service) loadOperationTx(ctx context.Context, tx *sql.Tx, operationID s
 // ReplayInventoryOperation is the explicit recovery path for permanently failed
 // or missing items. It never resets a DONE item: stock already moved must not be
 // applied twice. There is intentionally no background scanner.
-func (s *Service) replayOperation(ctx context.Context, operationID string, skus []int64) error {
+func (s *Service) replayOperation(ctx context.Context, operationID string, skus, warehouseIDs []int64) (operationSummary, error) {
 	operationID = strings.TrimSpace(operationID)
 	if operationID == "" {
-		return apperr.Invalid("operation_id is required")
+		return operationSummary{}, apperr.Invalid("operation_id is required")
 	}
 	var spec operationSpec
 	err := s.withLocalTxRetry(ctx, func(tx *sql.Tx) error {
@@ -894,78 +894,49 @@ func (s *Service) replayOperation(ctx context.Context, operationID string, skus 
 		if err != nil {
 			return err
 		}
-		selected := make([]int64, 0, len(skus))
-		seen := make(map[int64]struct{}, len(skus))
-		for _, sku := range skus {
-			if _, ok := seen[sku]; ok {
+		selected, err := selectReplayItems(op, skus, warehouseIDs)
+		if err != nil {
+			return err
+		}
+		for _, item := range selected {
+			if item.status == itemStatusDone {
+				return apperr.Conflict(fmt.Sprintf("sku %d already completed in warehouse %d; replay would double-apply stock",
+					item.skuID, item.warehouseID))
+			}
+		}
+		for _, item := range selected {
+			if item.status == itemStatusPending {
 				continue
 			}
-			seen[sku] = struct{}{}
-			selected = append(selected, sku)
-		}
-		if len(selected) == 0 {
-			for _, item := range op.items {
-				if item.status == itemStatusDone {
-					continue
-				}
-				if _, ok := seen[item.skuID]; ok {
-					continue
-				}
-				seen[item.skuID] = struct{}{}
-				selected = append(selected, item.skuID)
+			var counterSQL string
+			switch item.status {
+			case itemStatusFailedPermanent:
+				counterSQL = `UPDATE inventory_operations SET failed_items = failed_items - 1, version = version + 1, updated_at = NOW(3) WHERE operation_id = ? AND failed_items > 0`
+			case itemStatusMissing:
+				counterSQL = `UPDATE inventory_operations SET skipped_items = skipped_items - 1, version = version + 1, updated_at = NOW(3) WHERE operation_id = ? AND skipped_items > 0`
+			default:
+				return apperr.Conflict(fmt.Sprintf("sku %d in warehouse %d is in unknown item status %s", item.skuID, item.warehouseID, item.status))
 			}
-		}
-		if len(selected) == 0 {
-			return apperr.Conflict("inventory operation has no replayable items")
-		}
-		for _, sku := range selected {
-			items := op.itemsForSKU(sku)
-			if len(items) == 0 {
-				return apperr.NotFound(fmt.Sprintf("sku %d is not part of operation %s", sku, operationID))
+			res, err := tx.ExecContext(ctx, counterSQL, operationID)
+			if err != nil {
+				return apperr.Internal("decrement operation counter for replay", err)
 			}
-			// A SKU selects all of its warehouse items. If any of them is DONE,
-			// resetting the SKU would risk double-applying stock, so refuse the
-			// whole request (transaction rollback) rather than guessing a row.
-			for _, item := range items {
-				if item.status == itemStatusDone {
-					return apperr.Conflict(fmt.Sprintf("sku %d already completed in warehouse %d; replay would double-apply stock",
-						sku, item.warehouseID))
-				}
+			if n, _ := res.RowsAffected(); n != 1 {
+				return apperr.Conflict("inventory operation counters are inconsistent; replay refused")
 			}
-			for _, item := range items {
-				if item.status == itemStatusPending {
-					continue
-				}
-				var counterSQL string
-				switch item.status {
-				case itemStatusFailedPermanent:
-					counterSQL = `UPDATE inventory_operations SET failed_items = failed_items - 1, version = version + 1, updated_at = NOW(3) WHERE operation_id = ? AND failed_items > 0`
-				case itemStatusMissing:
-					counterSQL = `UPDATE inventory_operations SET skipped_items = skipped_items - 1, version = version + 1, updated_at = NOW(3) WHERE operation_id = ? AND skipped_items > 0`
-				default:
-					return apperr.Conflict(fmt.Sprintf("sku %d in warehouse %d is in unknown item status %s", sku, item.warehouseID, item.status))
-				}
-				res, err := tx.ExecContext(ctx, counterSQL, operationID)
-				if err != nil {
-					return apperr.Internal("decrement operation counter for replay", err)
-				}
-				if n, _ := res.RowsAffected(); n != 1 {
-					return apperr.Conflict("inventory operation counters are inconsistent; replay refused")
-				}
-				res, err = tx.ExecContext(ctx, `UPDATE inventory_operation_items
-					SET status = ?, attempts = 0, last_error = '', updated_at = NOW(3)
-					WHERE operation_id = ? AND sku_id = ? AND warehouse_id = ? AND status = ?`,
-					itemStatusPending, operationID, sku, item.warehouseID, item.status)
-				if err != nil {
-					return apperr.Internal("reset operation item for replay", err)
-				}
-				if n, _ := res.RowsAffected(); n != 1 {
-					return errOperationProgressRace
-				}
-				item.status = itemStatusPending
-				item.attempts = 0
-				item.lastError = ""
+			res, err = tx.ExecContext(ctx, `UPDATE inventory_operation_items
+				SET status = ?, attempts = 0, last_error = '', updated_at = NOW(3)
+				WHERE operation_id = ? AND sku_id = ? AND warehouse_id = ? AND status = ?`,
+				itemStatusPending, operationID, item.skuID, item.warehouseID, item.status)
+			if err != nil {
+				return apperr.Internal("reset operation item for replay", err)
 			}
+			if n, _ := res.RowsAffected(); n != 1 {
+				return errOperationProgressRace
+			}
+			item.status = itemStatusPending
+			item.attempts = 0
+			item.lastError = ""
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE inventory_operations
 			SET status = ?, version = version + 1, updated_at = NOW(3)
@@ -983,12 +954,117 @@ func (s *Service) replayOperation(ctx context.Context, operationID string, skus 
 		return nil
 	})
 	if err != nil {
-		return err
+		return operationSummary{}, err
 	}
 	summary, err := s.runOperationLocal(ctx, spec)
-	if err != nil {
-		return err
+	return summary, err
+}
+
+func uniqueReplayIDs(ids []int64) []int64 {
+	out := make([]int64, 0, len(ids))
+	seen := make(map[int64]struct{}, len(ids))
+	for _, id := range ids {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
 	}
+	return out
+}
+
+func validateScopedReplayIDs(skus, warehouseIDs []int64) error {
+	for _, id := range skus {
+		if id <= 0 {
+			return apperr.Invalid("sku_ids must be positive")
+		}
+	}
+	for _, id := range warehouseIDs {
+		if id <= 0 {
+			return apperr.Invalid("warehouse_ids must be positive")
+		}
+	}
+	return nil
+}
+
+// selectReplayItems resolves the two optional filters against the loaded
+// operation. With no warehouse filter it reproduces the legacy SKU-only (or
+// all non-DONE SKU) selection exactly. With a warehouse filter every supplied
+// filter term must participate in at least one matched item.
+func selectReplayItems(op *operation, skus, warehouseIDs []int64) ([]*operationItem, error) {
+	skus = uniqueReplayIDs(skus)
+	warehouseIDs = uniqueReplayIDs(warehouseIDs)
+
+	if len(warehouseIDs) == 0 {
+		if len(skus) == 0 {
+			seen := make(map[int64]struct{}, len(op.items))
+			for _, item := range op.items {
+				if item.status == itemStatusDone {
+					continue
+				}
+				if _, ok := seen[item.skuID]; ok {
+					continue
+				}
+				seen[item.skuID] = struct{}{}
+				skus = append(skus, item.skuID)
+			}
+		}
+		if len(skus) == 0 {
+			return nil, apperr.Conflict("inventory operation has no replayable items")
+		}
+		selected := make([]*operationItem, 0, len(op.items))
+		for _, sku := range skus {
+			items := op.itemsForSKU(sku)
+			if len(items) == 0 {
+				return nil, apperr.NotFound(fmt.Sprintf("sku %d is not part of operation %s", sku, op.id))
+			}
+			selected = append(selected, items...)
+		}
+		return selected, nil
+	}
+
+	skuSet := make(map[int64]struct{}, len(skus))
+	for _, sku := range skus {
+		skuSet[sku] = struct{}{}
+	}
+	whSet := make(map[int64]struct{}, len(warehouseIDs))
+	for _, warehouseID := range warehouseIDs {
+		whSet[warehouseID] = struct{}{}
+	}
+	selected := make([]*operationItem, 0, len(op.items))
+	matchedSKUs := make(map[int64]struct{}, len(skus))
+	matchedWarehouses := make(map[int64]struct{}, len(warehouseIDs))
+	for i := range op.items {
+		item := &op.items[i]
+		if len(skus) > 0 {
+			if _, ok := skuSet[item.skuID]; !ok {
+				continue
+			}
+		}
+		if _, ok := whSet[item.warehouseID]; !ok {
+			continue
+		}
+		selected = append(selected, item)
+		matchedSKUs[item.skuID] = struct{}{}
+		matchedWarehouses[item.warehouseID] = struct{}{}
+	}
+	for _, sku := range skus {
+		if _, ok := matchedSKUs[sku]; !ok {
+			return nil, apperr.NotFound(fmt.Sprintf("replay selection has no operation item for sku %d in the selected warehouses", sku))
+		}
+	}
+	for _, warehouseID := range warehouseIDs {
+		if _, ok := matchedWarehouses[warehouseID]; !ok {
+			return nil, apperr.NotFound(fmt.Sprintf("replay selection has no operation item for warehouse %d for the selected skus", warehouseID))
+		}
+	}
+	if len(selected) == 0 {
+		return nil, apperr.NotFound("replay selection matched no operation items")
+	}
+	return selected, nil
+}
+
+func replayResultError(summary operationSummary) error {
 	if summary.Retryable > 0 {
 		return apperr.Unavailable("inventory operation replay has retryable items", nil)
 	}

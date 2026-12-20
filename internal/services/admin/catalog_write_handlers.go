@@ -1,7 +1,10 @@
 package admin
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"strings"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -135,6 +138,30 @@ type replayOperationRequest struct {
 	SkuIDs []int64 `json:"sku_ids"`
 }
 
+type replayScopedRequest struct {
+	SkuIDs       []int64 `json:"sku_ids"`
+	WarehouseIDs []int64 `json:"warehouse_ids"`
+}
+
+// bindReplayJSONStrict rejects unknown fields. Without this, a misspelled
+// warehouse_ids field on the replay routes would silently fall back to the
+// legacy SKU-wide replay.
+func bindReplayJSONStrict(c *gin.Context, dst any) error {
+	if c.Request == nil || c.Request.Body == nil {
+		return apperr.Invalid("request body is required")
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, bff.MaxBodyBytes)
+	dec := json.NewDecoder(c.Request.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		return apperr.Invalid("invalid request body: %v", err)
+	}
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		return apperr.Invalid("invalid request body: trailing data")
+	}
+	return nil
+}
+
 // replayInventoryOperation exposes the explicit per-item inventory recovery to
 // operators. It is not a scanner: the caller must name the operation.
 func (h *handlers) replayInventoryOperation(c *gin.Context) {
@@ -144,7 +171,7 @@ func (h *handlers) replayInventoryOperation(c *gin.Context) {
 		return
 	}
 	var in replayOperationRequest
-	if err := bff.BindJSON(c, &in); err != nil {
+	if err := bindReplayJSONStrict(c, &in); err != nil {
 		httpx.Error(c, err)
 		return
 	}
@@ -155,4 +182,36 @@ func (h *handlers) replayInventoryOperation(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, gin.H{"ok": true})
+}
+
+// replayInventoryOperationScoped is the separate warehouse-scoped Admin
+// contract. It never calls the old RPC; an old Inventory server returns
+// UNIMPLEMENTED and that error is surfaced to the caller.
+func (h *handlers) replayInventoryOperationScoped(c *gin.Context) {
+	operationID := strings.TrimSpace(c.Param("operationId"))
+	if operationID == "" {
+		httpx.Error(c, apperr.Invalid("operation_id is required"))
+		return
+	}
+	var in replayScopedRequest
+	if err := bindReplayJSONStrict(c, &in); err != nil {
+		httpx.Error(c, err)
+		return
+	}
+	resp, err := h.clients.Inventory.ReplayInventoryOperationScoped(c.Request.Context(), &pb.ReplayInventoryOperationScopedRequest{
+		OperationId: operationID, SkuIds: in.SkuIDs, WarehouseIds: in.WarehouseIDs,
+	})
+	if err != nil {
+		httpx.Error(c, bff.RemoteError(err))
+		return
+	}
+	httpx.OK(c, gin.H{
+		"operation_id":    resp.GetOperationId(),
+		"status":          resp.GetStatus(),
+		"total_items":     resp.GetTotalItems(),
+		"succeeded_items": resp.GetSucceededItems(),
+		"failed_items":    resp.GetFailedItems(),
+		"skipped_items":   resp.GetSkippedItems(),
+		"retryable_items": resp.GetRetryableItems(),
+	})
 }

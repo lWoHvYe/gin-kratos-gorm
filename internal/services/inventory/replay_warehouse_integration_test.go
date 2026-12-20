@@ -3,7 +3,9 @@ package inventory
 import (
 	"context"
 	"database/sql"
+	"sync"
 	"testing"
+	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
@@ -468,5 +470,99 @@ func TestReplaySameSKUWarehouseScopePendingItemsContinue(t *testing.T) {
 	}
 	if got := operationItemRowAt(t, db, summary.OperationID, 1, 1); got != itemStatusDone {
 		t.Fatalf("selected pending SKU1/W1 = %s, want DONE", got)
+	}
+}
+
+func TestReplaySameSKUWarehouseScopeConcurrent(t *testing.T) {
+	db := seckillTestDB(t)
+	const orderNo = "ORD-REPLAY-WH-CONCURRENT"
+	svc, operationID := seedReplayWarehouseFixture(t, db, orderNo)
+	seedReplayWarehouseW1Ready(t, db, orderNo)
+
+	// Hold the operation row in a separate transaction. Both replay callers
+	// block on the real FOR UPDATE lock, then race after this commit: an actual
+	// overlap window rather than two goroutines that may execute serially.
+	lockTx, err := db.BeginTx(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lockedID string
+	if err := lockTx.QueryRow(`SELECT operation_id FROM inventory_operations WHERE operation_id = ? FOR UPDATE`, operationID).Scan(&lockedID); err != nil {
+		_ = lockTx.Rollback()
+		t.Fatal(err)
+	}
+	type result struct {
+		resp *pb.ReplayInventoryOperationScopedResponse
+		err  error
+	}
+	results := make(chan result, 2)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			resp, err := svc.ReplayInventoryOperationScoped(context.Background(), &pb.ReplayInventoryOperationScopedRequest{
+				OperationId: operationID, SkuIds: []int64{1}, WarehouseIds: []int64{1},
+			})
+			results <- result{resp: resp, err: err}
+		}()
+	}
+	close(start)
+	time.Sleep(150 * time.Millisecond)
+	if err := lockTx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	wg.Wait()
+	close(results)
+
+	successes := 0
+	for r := range results {
+		if r.err == nil {
+			successes++
+			if r.resp.GetStatus() != opStatusSucceeded {
+				t.Fatalf("concurrent scoped summary = %+v, want SUCCEEDED", r.resp)
+			}
+			continue
+		}
+		if !apperr.IsCode(r.err, apperr.CodeConflict) {
+			t.Fatalf("concurrent scoped replay error = %v, want nil or CONFLICT", r.err)
+		}
+	}
+	if successes == 0 {
+		t.Fatal("neither concurrent scoped replay succeeded")
+	}
+	if got := reservationStatusAt(t, db, orderNo, 1, 1); got != statusReleased {
+		t.Fatalf("W1 reservation = %s, want RELEASED", got)
+	}
+	var w1Ledgers, w1Released, w2Ledgers, w2Released int
+	w1Ledgers, w1Released = replayWarehouseActionCounts(t, db, orderNo, 1)
+	w2Ledgers, w2Released = replayWarehouseActionCounts(t, db, orderNo, 2)
+	if w1Ledgers != 1 || w1Released != 1 || w2Ledgers != 1 || w2Released != 1 {
+		t.Fatalf("concurrent action counts W1=%d/%d W2=%d/%d, want exactly 1/1 each", w1Ledgers, w1Released, w2Ledgers, w2Released)
+	}
+	status, total, succeeded, failed, skipped := operationRow(t, db, operationID)
+	if status != opStatusSucceeded || total != 2 || succeeded != 2 || failed != 0 || skipped != 0 {
+		t.Fatalf("operation after concurrent replay = %s total=%d succeeded=%d failed=%d skipped=%d", status, total, succeeded, failed, skipped)
+	}
+	assertStockInvariants(t, db)
+}
+
+func TestReplaySameSKUWarehouseScopeCLIHelperReplaysSelected(t *testing.T) {
+	db := seckillTestDB(t)
+	const orderNo = "ORD-REPLAY-WH-CLI"
+	svc, operationID := seedReplayWarehouseFixture(t, db, orderNo)
+	seedReplayWarehouseW1Ready(t, db, orderNo)
+
+	summary, err := svc.ReplayInventoryOperationScopedForCLI(context.Background(), operationID, []int64{1}, []int64{1})
+	if err != nil {
+		t.Fatalf("scoped CLI helper: %v", err)
+	}
+	if summary.Status != opStatusSucceeded || summary.Succeeded != 2 || summary.Skipped != 0 {
+		t.Fatalf("scoped CLI summary = %+v, want SUCCEEDED 2", summary)
+	}
+	if got := operationItemRowAt(t, db, operationID, 1, 1); got != itemStatusDone {
+		t.Fatalf("W1 item = %s, want DONE", got)
 	}
 }

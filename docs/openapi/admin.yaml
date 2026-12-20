@@ -1089,6 +1089,8 @@ paths:
           application/json:
             schema:
               type: object
+              description: Legacy SKU-wide replay. Use replay-scoped for warehouse_ids.
+              additionalProperties: false
               properties:
                 sku_ids:
                   type: array
@@ -1103,6 +1105,65 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+  /api/admin/v1/inventory/operations/{operationId}/replay-scoped:
+    post:
+      summary: Replay a failed inventory operation with a warehouse-scoped selection
+      tags:
+      - inventory
+      parameters:
+      - name: operationId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                sku_ids:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                warehouse_ids:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: Operation summary (SUCCEEDED, or PARTIAL with skipped_items)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operation_id, status, total_items, succeeded_items, failed_items, skipped_items, retryable_items]
+                additionalProperties: false
+                properties:
+                  operation_id:
+                    type: string
+                  status:
+                    type: string
+                    enum: [SUCCEEDED, PARTIAL]
+                  total_items:
+                    type: integer
+                    format: int32
+                  succeeded_items:
+                    type: integer
+                    format: int32
+                  failed_items:
+                    type: integer
+                    format: int32
+                  skipped_items:
+                    type: integer
+                    format: int32
+                  retryable_items:
+                    type: integer
+                    format: int32
   /api/admin/v1/inventory/stocks:
     get:
       parameters:

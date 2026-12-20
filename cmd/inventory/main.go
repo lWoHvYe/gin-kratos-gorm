@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -90,31 +91,30 @@ func main() {
 // failed or missing inventory operation item. It is a one-shot command, not a
 // scanner:
 //
-//	inventory op-replay -operation <operation_id> [-skus 1,2]
+//	inventory op-replay -operation <operation_id> [-skus 1,2] [-warehouses 1,2]
 //
-// Omitting -skus re-arms every non-DONE item; completed items are never
-// replayed.
+// Omitting both filters re-arms every non-DONE item; completed items are never
+// replayed. -warehouses uses the scoped replay path and narrows the selection
+// to the given warehouses (optionally intersected with -skus).
 func runOperationReplay(cfg *config.Config, logger *slog.Logger) {
 	flags := flag.NewFlagSet("op-replay", flag.ExitOnError)
 	operationID := flags.String("operation", "", "inventory operation_id")
 	rawSKUs := flags.String("skus", "", "comma-separated sku ids (empty = all non-DONE items)")
+	rawWarehouses := flags.String("warehouses", "", "comma-separated warehouse ids (empty = old SKU-wide replay)")
 	_ = flags.Parse(os.Args[2:])
 	if strings.TrimSpace(*operationID) == "" {
 		logger.Error("op-replay requires -operation")
 		os.Exit(2)
 	}
-	var skus []int64
-	for _, part := range strings.Split(*rawSKUs, ",") {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		sku, err := strconv.ParseInt(part, 10, 64)
-		if err != nil || sku <= 0 {
-			logger.Error("invalid -skus entry", "value", part)
-			os.Exit(2)
-		}
-		skus = append(skus, sku)
+	skus, err := parseReplayIDFlag(*rawSKUs, "-skus")
+	if err != nil {
+		logger.Error("invalid -skus entry", "error", err)
+		os.Exit(2)
+	}
+	warehouses, err := parseReplayIDFlag(*rawWarehouses, "-warehouses")
+	if err != nil {
+		logger.Error("invalid -warehouses entry", "error", err)
+		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -138,9 +138,38 @@ func runOperationReplay(cfg *config.Config, logger *slog.Logger) {
 		defer func() { _ = aftersalesConn.Close() }()
 		svc.SetAfterSalesClient(pb.NewAfterSalesServiceClient(aftersalesConn))
 	}
+	if len(warehouses) > 0 {
+		summary, err := svc.ReplayInventoryOperationScopedForCLI(ctx, *operationID, skus, warehouses)
+		if err != nil {
+			logger.Error("op-replay failed", "operation", *operationID, "error", err)
+			os.Exit(1)
+		}
+		logger.Info("op-replay complete",
+			"operation", summary.OperationID, "skus", skus, "warehouses", warehouses,
+			"status", summary.Status, "total_items", summary.Total,
+			"succeeded_items", summary.Succeeded, "failed_items", summary.Failed,
+			"skipped_items", summary.Skipped, "retryable_items", summary.Retryable)
+		return
+	}
 	if err := svc.ReplayInventoryOperationForCLI(ctx, *operationID, skus); err != nil {
 		logger.Error("op-replay failed", "operation", *operationID, "error", err)
 		os.Exit(1)
 	}
 	logger.Info("op-replay complete", "operation", *operationID, "skus", skus)
+}
+
+func parseReplayIDFlag(raw, flagName string) ([]int64, error) {
+	ids := make([]int64, 0)
+	for _, part := range strings.Split(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(part, 10, 64)
+		if err != nil || id <= 0 {
+			return nil, fmt.Errorf("invalid %s entry: %q", flagName, part)
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }

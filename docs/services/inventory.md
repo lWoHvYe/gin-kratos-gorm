@@ -158,11 +158,24 @@ selected items to `PENDING` with `attempts = 0`, and re-runs the protocol. It
 refuses to replay a `DONE` item because stock already moved, and there is no
 background recovery scanner.
 
+`ReplayInventoryOperationScoped(operation_id, skus, warehouse_ids)` is the
+additive warehouse-scoped variant. It accepts optional `sku_ids` and
+`warehouse_ids` filters (both = intersection; no warehouse filter = legacy
+selection), rejects invalid IDs with `INVALID_ARGUMENT`, rejects unmatched
+filters with `NOT_FOUND`, and returns `CONFLICT` with no reset if the selected
+range contains a `DONE` item. A successful response returns the operation
+status and counters: `SUCCEEDED` only when the operation really is complete;
+skipped-only `PARTIAL` is reported explicitly. Retryable/failed remaining items
+surface `UNAVAILABLE`/`FAILED_PRECONDITION`. The old RPC and its `Empty`
+response are unchanged.
+
 The same image exposes it as a one-shot command (not a scanner):
 
 ```bash
 /app/app op-replay -operation <operation_id>        # all non-DONE items
 /app/app op-replay -operation <operation_id> -skus 1001,1002
+/app/app op-replay -operation <operation_id> -warehouses 1,2
+/app/app op-replay -operation <operation_id> -skus 1001 -warehouses 2
 ```
 
 ## Invariants

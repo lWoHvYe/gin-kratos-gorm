@@ -1086,6 +1086,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/inventory/operations/{operationId}/replay-scoped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replay a failed inventory operation with a warehouse-scoped selection */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    operationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        sku_ids?: number[];
+                        warehouse_ids?: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Operation summary (SUCCEEDED, or PARTIAL with skipped_items) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation_id: string;
+                            /** @enum {string} */
+                            status: "SUCCEEDED" | "PARTIAL";
+                            /** Format: int32 */
+                            total_items: number;
+                            /** Format: int32 */
+                            succeeded_items: number;
+                            /** Format: int32 */
+                            failed_items: number;
+                            /** Format: int32 */
+                            skipped_items: number;
+                            /** Format: int32 */
+                            retryable_items: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/inventory/stocks": {
         parameters: {
             query?: never;

@@ -97,7 +97,7 @@
 - `SPEC-0001` 是 historical；AC-27/27A 不作为当前 release evidence；AC-27 NOWB/LIVE 是 waiver，不是自动收敛。
 - Payment：AC-C1/C2 等仍有 `有引用` 行（即使 gap 已关闭）；S3/S4、C4/C5 仍有缺口（owner lead/2026-12-31）；不得写“全 Payment verified”。
 - AI 的 benchmark 与 hardening #2–#5 是观察项；生产就绪按 `AI-READY-UAT-01` = UAT，不等于全仓 Release。
-- `docs/implementation/` 历史 evidence/selfcheck 已归档到 [archive/implementation-2026](archive/implementation-2026/)；`scope-cut` 在 SPEC-0002 history；历史引用按归档/ git history 查。
+- `docs/implementation/` 与历史 evidence 已移出当前树；当前只保留 [ADR-0005 偏差登记](archive/implementation-2026/adr-0005-deviation-register.md)；其余历史材料见 git history。`scope-cut` 在 SPEC-0002 history。
 
 ## 7. 来源与再核对
 
@@ -108,7 +108,7 @@
 | AI 进度 | [ai-roadmap](ai-roadmap.md) 表；[ai-hardening-review](ai-hardening-review.md) §Remaining |
 | P0–P3 | [roadmap-status](roadmap-status.md) |
 | 前端/秒杀/HA/Ambient | [frontend-plan](frontend-plan.md) §Implementation status；[seckill-design](seckill-design.md) 状态行；[production-ha](production-ha.md)；[istio-ambient](istio-ambient.md) |
-| 半成品/方案 | [implementation-archive](archive/implementation-2026/) |
+| 半成品/方案 | [ADR-0005 偏差登记](archive/implementation-2026/adr-0005-deviation-register.md)；其余历史材料见 git history |
 | 最近 UAT | [UAT-RELEASE-2026-12-13-02](lead/UAT-RELEASE-2026-12-13-02/record.md) |
 
 再核对命令（不重复细节）：

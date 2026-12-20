@@ -1,4 +1,0 @@
-HEAD: b412b8bb64fd02f1b71130c904efd4b1be10898e
-date: 2026-11-30T20:47:42+08:00
-cmd: go test -race -p 1 ./internal/services/order -count=1
-ok  	gin-kratos-gorm/internal/services/order	266.796s

@@ -1,7 +1,0 @@
-# cmd: TEST_MYSQL_DSN='root:root@tcp(127.0.0.1:3306)/mall_payment_t5b1b?parseTime=true' go test -race ./internal/services/payment -run TestAC43 -count=1 -v
-=== RUN   TestAC43CallbackPersistsCaptureAndSettlementTask
---- PASS: TestAC43CallbackPersistsCaptureAndSettlementTask (0.22s)
-=== RUN   TestAC43SettlementResumesAfterLeaseExpiry
---- PASS: TestAC43SettlementResumesAfterLeaseExpiry (1.41s)
-PASS
-ok  	gin-kratos-gorm/internal/services/payment	2.809s

@@ -1,5 +1,0 @@
-# HEAD: 221ec806980519f018582a02a77a78f27dc77436
-# golangci-lint: v2.15.0
-  50 errcheck
-   3 rowserrcheck
-   3 sqlclosecheck

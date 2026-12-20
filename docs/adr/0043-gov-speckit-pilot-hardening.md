@@ -9,7 +9,7 @@
 | Deciders | human（2026-12-20 已接受 B SCOPED-PASS 并批准 Release） |
 | B | R1 FAIL（688a459）→ human 重开 → **SCOPED-PASS 2026-12-19**（`reviewer-gov-flow02-01`，head `a37861e`，无 blocker） |
 | Release | **GOV-SPECKIT-FLOW-02-R1 — human approved 2026-12-20** |
-| Related | [ADR-0041](0041-speckit-author-workbench.md)、[GOV-SPECKIT-FLOW-02 proposal](../lead/GOV-SPECKIT-FLOW-02/proposal.md) |
+| Related | [ADR-0041](0041-speckit-author-workbench.md)、GOV-SPECKIT-FLOW-02 proposal（历史记录已移出当前树，git history） |
 
 ## 目标 / 指标 / 停止
 

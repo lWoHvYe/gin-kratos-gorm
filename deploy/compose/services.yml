@@ -385,6 +385,7 @@ services:
       ORDER_ADDR: order:9006
       PAYMENT_ADDR: payment:9007
       SECKILL_STREAM_REPLICAS: "1"
+      SECKILL_RECONCILE_REPAIR_ENABLED: "false"
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9110/healthz"]

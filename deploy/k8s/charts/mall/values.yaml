@@ -163,6 +163,8 @@ seckill:
   # Optional Secret holding SECKILL_TOKEN_SECRET (admission HMAC key).
   tokenSecretName: ""
   tokenSecretKey: seckill-token-secret
+  # Reconciler auto-repair is opt-in (ADR-0044); false keeps report-only.
+  reconcileRepairEnabled: false
 
 ai:
   # The assistant is optional; disabling it hides the BFF route.

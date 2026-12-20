@@ -1,6 +1,9 @@
 package seckill
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestValidateFields(t *testing.T) {
 	if err := validateFields(1, 2, 100, 10, 1, 100, 200); err != nil {
@@ -44,5 +47,20 @@ func TestTokenIsDeterministicAndHashed(t *testing.T) {
 	}
 	if first == s.tokenFor(a, 43) {
 		t.Fatalf("token must bind to user")
+	}
+}
+
+func TestWarmupTTLFor(t *testing.T) {
+	now := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	if got := warmupTTLFor(now.Add(3*time.Hour), now); got != 5*time.Hour {
+		t.Fatalf("positive warmup ttl = %s, want 5h", got)
+	}
+	for _, endAt := range []time.Time{now.Add(-warmupTTL), now.Add(-3 * time.Hour)} {
+		if got := warmupTTLFor(endAt, now); got != warmupTTL {
+			t.Fatalf("clamped warmup ttl for endAt %s = %s, want %s", endAt, got, warmupTTL)
+		}
+	}
+	if got := warmupTTLFor(now.Add(-time.Hour), now); got != time.Hour {
+		t.Fatalf("positive remaining warmup ttl = %s, want 1h", got)
 	}
 }

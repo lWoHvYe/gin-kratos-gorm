@@ -36,6 +36,10 @@ type Service struct {
 	log         *slog.Logger
 	now         func() time.Time
 	soldOut     sync.Map
+
+	reconcileRepairEnabled bool
+	attemptStore           reconcileAttemptStore
+	releaseLock            func(context.Context, *sql.Conn) (sql.NullInt64, error)
 }
 
 func New(database *sql.DB, inventory pb.InventoryServiceClient, orders pb.OrderServiceClient, payment pb.PaymentServiceClient, client *mq.Client, cache redis.UniversalClient, logger *slog.Logger, tokenSecret string) *Service {
@@ -43,7 +47,15 @@ func New(database *sql.DB, inventory pb.InventoryServiceClient, orders pb.OrderS
 		logger = slog.Default()
 	}
 	return &Service{db: database, inventory: inventory, orders: orders, payment: payment, mq: client, cache: cache,
-		tokenSecret: []byte(tokenSecret), log: logger, now: time.Now}
+		tokenSecret: []byte(tokenSecret), log: logger, now: time.Now,
+		attemptStore: &sqlReconcileAttemptStore{db: database}, releaseLock: releaseReconcileLock}
+}
+
+// EnableReconcileRepair turns the opt-in S4 reconciler auto-repair on or off.
+// It is configured before workers start; each reconcile round reads the
+// current value so disabling the switch returns to report-only.
+func (s *Service) EnableReconcileRepair(enabled bool) {
+	s.reconcileRepairEnabled = enabled
 }
 
 var _ pb.SeckillServiceServer = (*Service)(nil)
@@ -210,10 +222,7 @@ func (s *Service) warmup(ctx context.Context, a *activity, stock *pb.SeckillStoc
 		return apperr.Unavailable("seckill redis is not configured", fmt.Errorf("redis client is nil"))
 	}
 	metaKey, stockKey := warmupKeys(a.id)
-	ttl := a.endAt.Sub(s.now()) + warmupTTL
-	if ttl <= 0 {
-		ttl = warmupTTL
-	}
+	ttl := warmupTTLFor(a.endAt, s.now())
 	_, err := s.cache.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
 		pipe.HSet(ctx, metaKey, map[string]any{
 			"activity_id": a.id, "campaign_id": a.campaignID, "sku_id": a.skuID,
@@ -243,6 +252,16 @@ func (s *Service) clearWarmup(ctx context.Context, activityID int64) {
 
 func warmupKeys(activityID int64) (string, string) {
 	return fmt.Sprintf("seckill:{%d}:meta", activityID), fmt.Sprintf("seckill:{%d}:stock", activityID)
+}
+
+// warmupTTLFor is the shared admission-key lifetime rule: keep the keys alive
+// until the activity ends plus the safety window, never less than warmupTTL.
+func warmupTTLFor(endAt, now time.Time) time.Duration {
+	ttl := endAt.Sub(now) + warmupTTL
+	if ttl <= 0 {
+		return warmupTTL
+	}
+	return ttl
 }
 
 func validateCreate(req *pb.CreateSeckillActivityRequest) error {

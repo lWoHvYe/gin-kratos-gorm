@@ -354,6 +354,8 @@ spec:
               value: "payment:9007"
             - name: SECKILL_STREAM_REPLICAS
               value: "1"
+            - name: SECKILL_RECONCILE_REPAIR_ENABLED
+              value: {{ $.Values.seckill.reconcileRepairEnabled | quote }}
             {{- end }}
             {{- if $.Values.etcd.endpoints }}
             - name: ETCD_ENDPOINTS

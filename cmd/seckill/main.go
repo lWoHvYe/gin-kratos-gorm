@@ -96,6 +96,7 @@ func main() {
 		logger.Warn("SECKILL_TOKEN_SECRET is unset; falling back to the JWT secret (dev only)")
 	}
 	svc := seckill.New(database, inventory, orders, payment, client, cache, logger, tokenSecret)
+	svc.EnableReconcileRepair(cfg.SeckillReconcileRepairEnabled)
 	workers.Go(func(ctx context.Context) { svc.RunScheduler(ctx, 5*time.Second) })
 	workers.Go(func(ctx context.Context) { svc.RunQualificationExpiry(ctx, 30*time.Second) })
 	workers.Go(func(ctx context.Context) { svc.RunRepublisher(ctx, 10*time.Second) })

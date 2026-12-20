@@ -116,11 +116,15 @@ type Config struct {
 	InventoryWarehousePriority []int64
 	// SeckillTokenSecret signs admission tokens; must differ from JWTSecret.
 	SeckillTokenSecret string
-	NATSURL            string
-	ETCDEndpoints      []string
-	DTMAddress         string
-	JWTSecret          string
-	JWTIssuer          string
+	// SeckillReconcileRepairEnabled gates the S4 reconciler auto-repair
+	// (MySQL leader lock, durable attempt, Redis CAS/NX). Default false:
+	// report-only with zero Redis writes and no attempt rows.
+	SeckillReconcileRepairEnabled bool
+	NATSURL                       string
+	ETCDEndpoints                 []string
+	DTMAddress                    string
+	JWTSecret                     string
+	JWTIssuer                     string
 	// IdentityAuthRequired enforces JWT auth on identity gRPC methods when true.
 	IdentityAuthRequired bool
 	AccessTTL            time.Duration
@@ -523,6 +527,13 @@ func applyEnv(c *Config) error {
 	}
 	if v := os.Getenv("SECKILL_TOKEN_SECRET"); v != "" {
 		c.SeckillTokenSecret = v
+	}
+	if v, ok := os.LookupEnv("SECKILL_RECONCILE_REPAIR_ENABLED"); ok && strings.TrimSpace(v) != "" {
+		parsed, err := strconv.ParseBool(strings.TrimSpace(v))
+		if err != nil {
+			return fmt.Errorf("SECKILL_RECONCILE_REPAIR_ENABLED must be a boolean (got %q)", v)
+		}
+		c.SeckillReconcileRepairEnabled = parsed
 	}
 	if v := os.Getenv("NATS_URL"); v != "" {
 		c.NATSURL = v

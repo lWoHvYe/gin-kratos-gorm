@@ -50,6 +50,14 @@
 - [ ] CHK024 Are the affected canonical clause (`INV-AC-08`), new AC IDs, and the Release merge path explicit and internally consistent? [Traceability, Spec §Change delta/§AC]
 - [ ] CHK025 Is the absence of a performance target / schema migration scoped and justified? [Assumption, Spec §Assumptions/plan Technical Context]
 
+## Post-pre-review requirements-quality additions
+
+- [ ] CHK026 Is the caller-visible operation summary (status + total/succeeded/failed/skipped/retryable counts) specified on the scoped success path? [Completeness, Spec §FR-009/§SC-006]
+- [ ] CHK027 Is the difference between “request accepted”, `SUCCEEDED`, skipped-only `PARTIAL`, retryable `UNAVAILABLE`, and failed `FAILED_PRECONDITION` unambiguous? [Clarity, Spec §FR-009/§SC-006]
+- [ ] CHK028 Are the Admin compatibility boundary (separate scoped path, strict JSON unknown-field rejection), gRPC `UNIMPLEMENTED`, and no-fallback rule consistent? [Consistency, Spec §FR-007/§状态所有权]
+- [ ] CHK029 Is the scoped input validation versus legacy input validation distinction, and the error precedence, stated with no contradiction? [Clarity, Spec §FR-005/§Clarifications]
+- [ ] CHK030 Does the Release delta obligation enumerate all canonical locations affected by the G4 closure (Replay text, RPC list, compatibility/rollback, AC row/history, G4, known_limitation/Release record, README/ADR)? [Traceability, Spec §Change delta/plan D3]
+
 ## Notes
 
 - Mark items `[x]` only after review confirms the requirements-quality criterion is satisfied.

@@ -25,12 +25,13 @@ Inventory 的 `ReplayInventoryOperation(operation_id, sku_ids)` 是显式恢复�
 
 ## 决策
 
-1. **New scoped RPC，不改旧请求。** 新增 additive `ReplayInventoryOperationScoped(ReplayInventoryOperationScopedRequest) returns (Empty)`，请求字段 `operation_id=1`、`sku_ids=2`、`warehouse_ids=3`。旧 `ReplayInventoryOperation` / `ReplayInventoryOperationRequest` 的字段和行为完全不变。
-2. **Admin/CLI 的调用路径。** Admin HTTP 的 JSON 请求新增可选 `warehouse_ids`；仅当它非空时调用 scoped RPC，空/未给时继续调用旧 RPC。CLI 新增 `-warehouses` 并使用新的 scoped service 方法；旧 `-skus` / 无选项行为不变。
-3. **选择规则。** 去重两个过滤器；非正 ID 为 `INVALID_ARGUMENT`。未给 `warehouse_ids` 时逐字保留旧选择算法。给了 `warehouse_ids` 时，匹配集合是 `sku_ids` 与 `warehouse_ids` 的交集；任一提供的过滤项未参与任何匹配（包括整体为空）则整单 `NOT_FOUND`；匹配集合包含任一 `DONE` 则整单 `CONFLICT`；否则只把匹配的 `FAILED_PERMANENT`/`MISSING` 重置为 `PENDING`（扣对应 counters、attempts=0、清 last_error）。被选的 `PENDING` 项仍为 pending；既有 `runOperationLocal` 仍会运行 operation 中所有 pending item，选择不改变已存在的 operation 协议。
+1. **New scoped RPC，不改旧请求。** 新增 additive `ReplayInventoryOperationScoped(ReplayInventoryOperationScopedRequest) returns (ReplayInventoryOperationScopedResponse)`，请求字段 `operation_id=1`、`sku_ids=2`、`warehouse_ids=3`；响应是 operation 摘要：`operation_id`, `status`, `total_items`, `succeeded_items`, `failed_items`, `skipped_items`, `retryable_items`。旧 `ReplayInventoryOperation` / `ReplayInventoryOperationRequest` 的字段、`Empty` 响应和行为完全不变。
+2. **Admin/CLI 的独立 scoped 入口。** 旧 Admin 路由 `/inventory/operations/:operationId/replay` 与新路由 `/replay-scoped` 分开：旧路由保持旧 `sku_ids`/旧 RPC/旧响应；新路由严格 JSON（未知/拼错字段 → `INVALID_ARGUMENT`、零 downstream 调用）并调用 scoped RPC 返回摘要。新 BFF 的旧 replay 路由也拒绝未知字段，避免 `warehouse_ids` 被旧解析器忽略。旧 Admin BFF 没有新路由 → 404，不能用旧路由承载新选择。CLI 新增 `-warehouses` 并使用新的 scoped service 方法；旧 `-skus` / 无选项行为不变。CLI 记录 summary。
+3. **选择规则与错误优先级。** scoped 输入先校验/去重：trim `operation_id`、所有相关 ID 必须为正，否则 `INVALID_ARGUMENT`；旧 RPC 的输入校验不变。之后操作不存在 → `NOT_FOUND`；给了 `warehouse_ids` 时匹配集合是 `sku_ids` 与 `warehouse_ids` 的交集，任一提供的过滤项未参与任何匹配（包括整体为空）→ `NOT_FOUND`；匹配集合包含任一 `DONE` → `CONFLICT`；匹配成功后只把匹配的 `FAILED_PERMANENT`/`MISSING` 重置为 `PENDING`（扣对应 counters、attempts=0、清 last_error）。被选的 `PENDING` 项仍为 pending；既有 `runOperationLocal` 仍运行 operation 中所有 pending item，选择不改变既有 operation 协议。
 4. **事务/并发。** selection 和 reset 必须在同一个既有 `withLocalTxRetry` 事务和 `loadOperationTx(..., true)` 的 `FOR UPDATE` 锁下完成；不引入新的锁、重试、状态或迁移。拒绝路径必须不修改 operation/items/counters/stock/ledger/outbox。竞争请求在拿到锁后重新读取，若新状态使选择包含 DONE 则 `CONFLICT`；不得第二次执行库存动作。
-5. **Fail-closed 混合版本。** 不向旧请求加字段，因为旧服务端会忽略未知 proto 字段，从而把新选择当成旧的 SKU 全仓范围，可能扩大重放。新增 scoped RPC 使尚未升级的 Inventory 服务端返回 `UNIMPLEMENTED`；Admin/CLI 不得在得到 `UNIMPLEMENTED` 时悄悄回退到旧 RPC。部署顺序：Inventory 支持 scoped RPC 后，Admin BFF/操作者才使用 `warehouse_ids`。旧的 Admin/CLI 调用继续走旧 RPC。
-6. **无 schema/状态机变更。** 不新增表、列、迁移、事件类型、状态或后台 scanner；唯一 writer 仍是 Inventory。
+5. **Fail-closed 混合版本。** 不向旧请求加字段，因为旧服务端会忽略未知 proto 字段，从而把新选择当成旧的 SKU 全仓范围，可能扩大重放。新增 scoped RPC 使尚未升级的 Inventory 服务端返回 `UNIMPLEMENTED`；旧 Admin BFF 不注册 scoped 路由，新请求得到 404。Admin/CLI 不得在得到 `UNIMPLEMENTED` 时悄悄回退到旧 RPC；Admin new route 严格解析 JSON。部署顺序：Inventory 支持 scoped RPC 后，Admin BFF/操作者才使用 `warehouse_ids`。旧的 Admin/CLI 调用继续走旧 RPC。
+6. **Scoped outcome，不把接受等同成功。** scoped 成功响应必须返回 operation 摘要：`summary.Retryable>0` → `UNAVAILABLE`；`summary.Failed>0` → `FAILED_PRECONDITION`；否则 OK + 摘要。只有 operation 实际 `SUCCEEDED` 时才可标 `SUCCEEDED`；只剩 skipped（如取消缺预留再次 `MISSING`）时返回 OK + `status=PARTIAL` + skipped 数，不得假报成功。旧 RPC 的 `Empty`/nil 行为不变。
+7. **无 schema/状态机变更。** 不新增表、列、迁移、事件类型、状态或后台 scanner；唯一 writer 仍是 Inventory。
 
 ## 状态所有权与状态机
 
@@ -64,17 +65,18 @@ Inventory 的 `ReplayInventoryOperation(operation_id, sku_ids)` 是显式恢复�
 
 - 由现有 Inventory operation 读锁与 `withLocalTxRetry` 保证并发；未新增分布式锁。
 - 选择在单 operation item 集合内扫描；不需要性能目标/新索引。
-- 旧客户端和旧 Admin BFF 继续使用旧请求，不做行为变更。
+- 旧客户端和旧 Admin BFF 继续使用旧请求，不做行为变更；旧 Admin BFF 没有 scoped 路由，因此必须靠新路径（404）作为兼容边界，不能用旧路径传新选择。
+- 旧 Admin BFF 的运行时行为无法在当前代码中真实回放；只做源码/路由结构审查，不声称做过 old binary 测试。
 - 无生产混合版本 rollout 的执行操演；由 scoped RPC 的 `UNIMPLEMENTED` 语义和部署顺序约束保证。
 
 ## 兼容/回滚
 
-新增 RPC 是 additive；旧 `ReplayInventoryOperation` 请求/响应/语义不变。旧 Inventory 服务端对新 RPC 返回 `UNIMPLEMENTED`，新 Admin/CLI 不得静默回退。回滚：停止传 `warehouse_ids` 并退回旧 RPC/旧 CLI；库存状态/ledger 不回滚，不做补偿式反向库存操作。操作者仍可用旧的 SKU 全仓筛选。
+新增 RPC 是 additive；旧 `ReplayInventoryOperation` 请求/响应/语义不变。旧 Inventory 服务端对新 RPC 返回 `UNIMPLEMENTED`；旧 Admin BFF 无 scoped 路由 → 404；新 Admin/CLI 不得静默回退。回滚：停用 scoped 路由/`-warehouses` 并退回旧 RPC/旧 CLI；库存状态/ledger 不回滚，不做补偿式反向库存操作。操作者仍可用旧的 SKU 全仓筛选。
 
 ## 验证
 
-- SPEC-0031 `INV-AC-20..23` → 真实 MySQL integration / Admin handler / CLI tests；无新增 schema。
-- 先红 seam：同 SKU W1 `MISSING`/`FAILED_PERMANENT`、W2 `DONE`，选 W1 需成功且 W2 无额外 ledger/outbox；错误选择（含 DONE / unknown）断言错误分类、状态与 0 副作用。
+- SPEC-0031 `INV-AC-20..23` → 真实 MySQL integration / Admin handler / in-process gRPC seam / CLI tests；无新增 schema。
+- 先红 seam：同 SKU W1 `MISSING`/`FAILED_PERMANENT`、W2 `DONE`，选 W1 需成功（在阻塞条件解除时）且 W2 无额外 ledger/outbox；仍 missing 时 summary 为 PARTIAL/skipped 而非 SUCCEEDED；错误选择（含 DONE / unknown）断言错误分类、优先级、状态与 0 副作用；UNIMPLEMENTED 不调用 old RPC。
 - 并发/race、同一 head 两次真实 seam、proto guard、`governance_check`。
 - 不证明生产部署/权限模型/无后台恢复的能力；这些是本变更的非目标。
 

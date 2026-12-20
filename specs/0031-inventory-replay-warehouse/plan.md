@@ -5,7 +5,7 @@
 
 ## Summary
 
-在 Inventory 的显式 Replay 恢复路径上增加可选 `warehouse_ids` 过滤：与既有 `sku_ids` 取交集，只重置选择范围内的 `FAILED_PERMANENT`/`MISSING` item，并保持 `DONE` 永不重放。为处理混合版本下“旧服务端忽略新字段 → 反而重放更宽 SKU 范围”的风险，不向旧 `ReplayInventoryOperation` 请求加字段，而是新增 additive 的 `ReplayInventoryOperationScoped` RPC；Admin BFF 仅在提供 `warehouse_ids` 时调用它，CLI 新增 `-warehouses`。复用既有 operation/item 锁、事务重放与状态机，无 schema、migration、新状态或后台扫描器。
+在 Inventory 的显式 Replay 恢复路径上增加可选 `warehouse_ids` 过滤：与既有 `sku_ids` 取交集，只重置选择范围内的 `FAILED_PERMANENT`/`MISSING` item，并保持 `DONE` 永不重放。为处理混合版本下“旧服务端忽略新字段 → 反而重放更宽 SKU 范围”的风险，不向旧 `ReplayInventoryOperation` 请求加字段，而是新增 additive 的 `ReplayInventoryOperationScoped` RPC；Admin BFF 增加独立 `.../replay-scoped` 路由（旧 `/replay` 保持不变），CLI 新增 `-warehouses`；scoped 成功响应返回 operation 摘要，避免把 skipped/PARTIAL 假报为成功。复用既有 operation/item 锁、事务重放与状态机，无 schema、migration、新状态或后台扫描器。
 
 ## Technical Context
 
@@ -56,7 +56,7 @@ specs/0031-inventory-replay-warehouse/
 ### Source Code (repository root)
 
 ```text
-api/proto/mall/v1/mall.proto                  # new scoped RPC + request message
+api/proto/mall/v1/mall.proto                  # new scoped RPC + request/response message
 api/gen/mall/v1/mall.pb.go                    # make proto
 api/gen/mall/v1/mall_grpc.pb.go               # make proto
 internal/services/inventory/operations.go     # selection helper + scoped replay entry
@@ -64,7 +64,7 @@ internal/services/inventory/replay_rpc.go     # scoped RPC / CLI adapters
 internal/services/inventory/operations_integration_test.go
 internal/services/inventory/canonical_fix_integration_test.go  # replay integration tests
 cmd/inventory/main.go                         # -warehouses + scoped call
-internal/services/admin/catalog_write_handlers.go  # optional warehouse_ids JSON -> scoped RPC
+internal/services/admin/catalog_write_handlers.go  # strict JSON + new scoped Admin route
 internal/services/admin/catalog_write_handlers_test.go # new handler coverage
 docs/openapi/admin.yaml                       # request body schema
 frontend/packages/api/src/generated/admin.ts  # regenerated client types
@@ -79,29 +79,33 @@ specs/README.md                               # index/authority mapping at Relea
 
 ## Design
 
-### D1 — API / request shape
+### D1 — API / request shape and caller-visible outcome
 
-- Add additive RPC `ReplayInventoryOperationScoped(ReplayInventoryOperationScopedRequest) returns (Empty)` with `operation_id` (1), `sku_ids` (2), `warehouse_ids` (3).
-- Keep `ReplayInventoryOperation` / `ReplayInventoryOperationRequest` byte/contract-compatible; old callers keep old semantics. No `warehouse_ids` field on old request.
-- Admin JSON request gains optional `warehouse_ids`; only when non-empty calls `ReplayInventoryOperationScoped`; empty/absent calls old RPC. New `ReplayInventoryOperationScopedForCLI(ctx, opID, skus, warehouses)` and new `-warehouses` flag; old `ReplayInventoryOperationForCLI` remains and delegates with no warehouse filter.
-- This is deliberate: old servers ignore unknown protobuf fields and could fall back to all-warehouse SKU replay; a new method on an old server yields `UNIMPLEMENTED` (fail closed).
+- Add additive RPC `ReplayInventoryOperationScoped(ReplayInventoryOperationScopedRequest) returns (ReplayInventoryOperationScopedResponse)`. Request fields: `operation_id` (1), `sku_ids` (2), `warehouse_ids` (3). Response fields: `operation_id`, `status`, `total_items`, `succeeded_items`, `failed_items`, `skipped_items`, `retryable_items`.
+- Keep `ReplayInventoryOperation` / `ReplayInventoryOperationRequest` and its `Empty` response contract-compatible; old callers keep old semantics. No `warehouse_ids` field on old request.
+- Admin: old `POST /api/admin/v1/inventory/operations/:operationId/replay` keeps its old `sku_ids`/old RPC/old response. Add a separate new path `POST /api/admin/v1/inventory/operations/:operationId/replay-scoped` with optional `sku_ids`, optional `warehouse_ids`, strict JSON decoding (unknown/misspelled fields rejected, no downstream call), which calls `ReplayInventoryOperationScoped` and returns the summary JSON. Old BFF has no scoped route → 404; new Admin never falls back to old RPC if the scoped RPC returns `UNIMPLEMENTED` (surface an error). For extra defense, the new BFF legacy `replay` handler rejects a body carrying `warehouse_ids` rather than ignoring it.
+- CLI: add `-warehouses` and new `ReplayInventoryOperationScopedForCLI(ctx, opID, skus, warehouses)` which returns the operation summary; old `ReplayInventoryOperationForCLI` stays and delegates with no warehouse filter. CLI logs the summary counts (not just “complete”).
+- This is deliberate: old servers ignore unknown protobuf fields and could fall back to all-warehouse SKU replay; a new method on an old server yields `UNIMPLEMENTED` (fail closed). The separate Admin path gives the same guarantee for an old Admin BFF (route missing → 404).
+- Outcome mapping for scoped RPC/Admin/CLI: `summary.Retryable>0` → `UNAVAILABLE`; `summary.Failed>0` → `FAILED_PRECONDITION`; otherwise return OK + summary. `SUCCEEDED` only when the operation is actually `SUCCEEDED`; a call that leaves only skipped items returns OK with `status=PARTIAL` and `skipped_items>0`. A selected `MISSING` item is not guaranteed to become `DONE` merely because the call was accepted.
 
-### D2 — selection semantics
+### D2 — selection semantics and error precedence
 
-- Dedupe SKU/warehouse filters; reject non-positive IDs with `INVALID_ARGUMENT` at the new entry points.
-- No `warehouse_ids` => unchanged legacy SKU-only / no-filter selection.
-- With `warehouse_ids`: filter operation items by SKU (if supplied) and warehouse (if supplied); a supplied filter term must appear in the matched set (otherwise `NOT_FOUND`; no silent ignore) and the matched set must be non-empty. Matched range containing any `DONE` => `CONFLICT` before reset.
-- On success reset only matched `FAILED_PERMANENT`/`MISSING` items: counters decrement matching item, `status=PENDING`, `attempts=0`, `last_error=''`. Selected `PENDING` items are already pending; existing `runOperationLocal` resumes all pending items (unchanged protocol). No new state/schema/event.
-- Keep `loadOperationTx(..., true)` (`FOR UPDATE` operation + items) inside `withLocalTxRetry`; selection and reset stay in one transaction; a refused request does not change counters/items/stock/ledger/outbox. Concurrent overlapped replays must not double-apply.
+- Scoped input validation first: trim `operation_id`; empty/invalid or non-positive SKU/warehouse IDs → `INVALID_ARGUMENT`. Dedupe SKU/warehouse filters. This is scoped-interface input validation; old RPC semantics do not gain it (old unknown SKU still `NOT_FOUND`).
+- Then load operation under the existing `FOR UPDATE` lock. Operation not found → `NOT_FOUND`.
+- No `warehouse_ids` (with valid IDs) => same selection algorithm as legacy SKU-only / no-filter selection; old legacy path's `NO SKU`/`no replayable` behavior unchanged. With `warehouse_ids`: filter operation items by SKU (if supplied) and warehouse (if supplied); every supplied filter term must appear in the matched set and the matched set must be non-empty, otherwise `NOT_FOUND`; do not silently ignore a term.
+- Precedence override for overlapping conditions: input invalid → operation missing → selector unmatched → resolved range contains `DONE` → unknown item state. So a request with both an unmatched selector and a selected `DONE` is `NOT_FOUND`, not `CONFLICT`.
+- Matched range containing any `DONE` => `CONFLICT` before reset. `DONE` in an unselected warehouse does not block. A warehouse-only selection that includes a `DONE` item for another SKU conflicts unless `sku_ids` narrows it.
+- On success reset only matched `FAILED_PERMANENT`/`MISSING` items: counters decrement matching item, `status=PENDING`, `attempts=0`, `last_error=''`. Selected `PENDING` items are already pending; existing `runOperationLocal` resumes all pending items (unchanged protocol). A `MISSING` item may become `MISSING` again after the protocol; the response reports `PARTIAL`/skipped rather than claiming success.
+- Keep `loadOperationTx(..., true)` (`FOR UPDATE` operation + items) inside `withLocalTxRetry`; selection and reset stay in one transaction; a refused request does not change counters/items/stock/ledger/outbox. Concurrent overlapped replays must not double-apply; tests must create a real overlap window and allow a logically valid double-success while proving one real stock/ledger action.
 - Existing code path/old errors for SKU-only and default behavior remain.
 
 ### D3 — verification
 
-- Real MySQL tests around `applyInventoryOperation` + scoped replay: W1 missing/failed, W2 DONE, select W1; warehouse-only/intersection; duplicate selectors; DONE in selection → CONFLICT with all state & side-effect counters unchanged; unknown selection → NOT_FOUND zero reset; invalid item later in the set gives no partial reset; default old tests unchanged.
-- Admin handler tests: `warehouse_ids` is forwarded to the scoped RPC; empty/absent uses old RPC and preserves JSON compatibility. Generated OpenAPI/TS types updated.
+- Real MySQL tests around `applyInventoryOperation` + scoped replay: W1 missing/failed, W2 DONE, select W1; with blocker cleared → summary `SUCCEEDED` + W1 DONE; with blocker still missing → OK + `PARTIAL`/skipped (not SUCCEEDED); warehouse-only/intersection; duplicate selectors; empty/unmatched intersection; DONE in selection → CONFLICT with all state & side-effect counters unchanged (including non-first DONE); unknown selection → NOT_FOUND zero reset; invalid/nonpositive and precedence; invalid item later in the set gives no partial reset; default old tests unchanged; repeated success call has no double action; PENDING advance semantics.
+- Admin tests: handler tests for new scoped route (summary JSON, scoped RPC request, strict unknown field rejection, `warehouse_ids` on legacy route rejected); old route unchanged; actual in-process Admin→gRPC→Inventory connection test (at least the generated client call path) and UNIMPLEMENTED returns error with zero old-RPC calls. Generated OpenAPI/TS types updated.
 - Proto guard `make proto-guard`; no schema migration. Test command details in `quickstart.md`.
-- Red seam: test first hits missing scoped API (or after contract scaffold, observable failure of the target selection behavior); record commit + exact failing output in `.tmp/review/INV-REPLAY-WAREHOUSE-01/`. Post-implementation run same-head true seam twice; `-race`; negative & concurrency.
-- Release-time: mark `SPEC-0028 INV-AC-08` historical, add `INV-AC-20..23`, add `AC supersession history`, merge delta into `SPEC-0028`, update `specs/README.md` authority mapping. No claim of AC status before reviewer.
+- Red seam: add test first while contract scaffold delegates to old SKU-only behavior; capture the exact failing target assertion (W1 blocked by W2 DONE or missing outcome summary); record commit + exit. Post-implementation run same-head true seam twice; `-race`; negative & concurrency.
+- Release-time delta must update every conflicting canonical location in `SPEC-0028`: §3.2 Replay; §5 RPC list; §7 compatibility/rollback; §4 `INV-AC-08` historical + `INV-AC-20..23` + `### AC supersession history`; §8 G4; §10 known_limitation/Release record; header AC counts; and README/ADR index status. Old text is kept only with historical pointer; no stale “G4 residual still current” remains. No claim of AC status before reviewer.
 
 ## Complexity Tracking
 

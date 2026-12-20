@@ -15,7 +15,7 @@
 
 ## 2. 默认步骤
 
-1. **specify**：新 feature 用 `/speckit-specify` 创建 `specs/<id>/spec.md`，写 what/why、行为、AC、状态所有权、异常/恢复、兼容/回滚和未决。设计机制留给 plan/ADR。
+1. **specify**：用 `/speckit-specify` 创建本次 change 的 `specs/<id>/spec.md`，写 what/why、行为、AC、状态所有权、异常/恢复、兼容/回滚和未决。设计机制留给 plan/ADR。**若改动已有 domain/capability 行为，先读该 domain 的 canonical spec，并在 change spec 写明受影响的 canonical spec 与被替代的条款/AC；新目录是 change packet，不是第二份长期权威（§6）。**
 2. **clarify（按需）**：用 `/speckit-clarify` 针对会影响实现/验收的歧义提问；最多 5 个问题，答案直接回写 spec。clarify 不是 AC 审批，不另建状态表/摘要/二次文本确认门。
 3. **plan**：用 `/speckit-plan` 写设计、技术约束、风险、验证与改动范围；项目追加内容只有 ADR/领域不变量约束、测试要求和必要的契约链接。不要写 WIP、时间盒或 `allowed_paths` 交付合同。
 4. **checklist（按需）**：用 `/speckit-checklist`，其自定义 checklist 是**需求质量**清单，由 reviewer/human 判断并勾选。`[x]` 不代表实现完成，也不能改 AC 状态。不要自批 checklist，不要把未勾选改造成另一套审批状态。
@@ -29,7 +29,7 @@
 ## 3. 产物与提交
 
 - `specs/<id>/` 是唯一作者工作区。`spec.md`、`plan.md`、`tasks.md` 是正式 SDD 产物；`research.md`、`data-model.md`、`contracts/`、`quickstart.md`、`checklists/` 按需要生成，可提交并保留结构。不要为了目录整齐硬造空文件。
-- **Spec 要短而可执行**：一个 feature/outcome 一份 spec；普通 feature 以 1–2 页为目标，只写行为、边界、AC 和关键约束，不写代码 walkthrough、不把 plan/ADR 原文复制进来。生成内容有冗余时先删，再 review；不要把超长 spec 当质量信号。
+- **Spec 要短而可执行**：一个 change/outcome 一个 change packet；一个 domain/capability 一份 canonical spec。普通 change 的 spec 以 1–2 页为目标，只写行为、边界、AC 和关键约束，不写代码 walkthrough、不把 plan/ADR 原文复制进来。生成内容有冗余时先删，再 review；不要把超长 spec 当质量信号。
 - `spec.md` 的项目追加部分只有 AC 验收表（含状态/检查类型/check ref/审查者）、状态所有权/ADR/INV 链接和最小测试要求；审查报告、逐轮批准记录和澄清摘要不写进 spec。
 - AC 状态：`未验证 / 有引用 / 已验证 / historical`；只有审查者写。check ref 失效必须降级；无 ref 不能“已验证”。检查类型用 test/contract/metric/oracle。
 - `plan.md` 是设计文档，不是交付管理表。Spec Kit 原生的 Summary / Technical Context / Constitution Check / Project Structure / tests / complexity 等按需使用。
@@ -51,6 +51,12 @@
 
 ## 6. Spec 的保留与演进
 
-本仓明确选择官方 Persisting Specifications 中的 **Living Spec** 方式：`spec.md` 是长期行为契约，plan/tasks 是按需重生成的派生工作；同时采用 flow-back 纪律——实现或评审发现的意图变化，先通过 clarify/specify 更新回流到 `spec.md`（必要时 ADR），再更新 plan/tasks 并继续 SDD。代码、plan 和 tasks 是实现证据/派生工作，不得反向覆盖尚未变更的 spec。spec 的最终 AC 状态与 Release record 留在 Spec/ADR；中间审查和证据不进入长期契约。
+本仓采用 **domain-canonical Living Spec + change packet** 的混合模式（依据官方 Persisting Specifications 的 Living Spec 与 OpenSpec/社区 delta-merge 实践）：
 
-官方文档明确保留策略是团队选择，不是 CLI 设置；若未来改变模型（例如 flow-forward 或按月归档），应由人类明确决定并写入本项目约定，不能靠默认推定。
+- **每个 domain/capability 只有一个 canonical spec**，是长期行为权威（如 seckill = SPEC-0004）。`specs/<id>/spec.md` 新建的 feature/change packet 是本次 change 的 delta/历史记录，不是第二份长期权威。
+- **修改已有行为的 change 必须从 canonical spec 起步**：在 change spec 明示受影响的 canonical spec 和条款/AC；clarify、plan、implement 都针对该基线，不能只在新建目录写新行为而让旧 canonical spec 继续声称相反规则。
+- **Release 时执行 delta merge**：把批准后的行为/AC 合入 canonical spec；被替换的旧条款/AC 标为 `historical` 并写 `superseded by <spec/AC>`，保留旧原文和旧状态为历史。新 change packet 写 `supersedes`，被部分替代的 canonical spec 写明确指针，`specs/README.md` 的当前权威映射同步更新；不能只在 Release record 里声称替代。
+- **change packet 保留为可审计历史**，plan/tasks 是它的派生品；不要用多个 feature spec 当当前行为真相。partial supersede 也必须显式关联。
+- **不新增自动 gate**：reviewer/human 在规范 review 与 Release 时核对 canonical merge、旧条款 historical 标记、索引和 `supersedes` 链接。
+
+官方把 flow-forward / flow-back / living spec / constitution-only 的保留选择留给团队并明确 flow-forward 的碎片化风险；本仓明确选择以上模式，不靠默认推定。若未来要改用 flow-forward 等模型，须人类书面决定并更新本指南。参考：[Persisting specifications](https://github.com/github/spec-kit/blob/main/docs/how-to/persisting-specs.md)、[Evolving specifications](https://github.com/github/spec-kit/blob/main/docs/how-to/evolving-specs.md)、[community discussion #152](https://github.com/github/spec-kit/discussions/152)。

@@ -1,13 +1,15 @@
 # specs/ — active Spec index
 
-一份业务能力只有一份 active Spec。状态/版本以本索引为准；AC 状态以各 Spec 验收表为准；Release 记录在 Spec/ADR；旧 ledger 已退役。
+一个 domain/capability 只有一份 canonical active Spec；SPEC-0025 等 change packet 是 change 记录，不是第二份长期权威。状态/版本以本索引为准；AC 状态以 canonical Spec 验收表为准；Release 记录在 Spec/ADR；旧 ledger 已退役。
+
+> **Spec 权威（2026-12-20，ADR-0046）**：一个 domain/capability 一份 canonical spec（长期行为权威）；`specs/<id>/` 的新 feature spec 是 change packet/delta。修改已有 domain 行为必须从 canonical spec 起步，Release 时合并回 canonical 并把旧条款标 `historical / superseded by ...`；不能只在新 change 的 Release record 宣称替代。当前显式登记：**seckill canonical = SPEC-0004（v1.1.0，已合入 SPEC-0025 的 SECK-AC-1..9），SPEC-0025 是已合入的 change packet/历史记录**；SPEC-0005..0011 等 backfill 模块 spec 继续作为各自 domain canonical 直到显式替代。变更前三问见 [spec-guide §6](../docs/guides/spec-guide.md)。
 
 | ID | Title | Status | Version | Authority path | Owner | Supersedes | ADR |
 |---|---|---|---|---|---|---|---|
 | SPEC-0001 | 多仓按数量拆行、选仓优先级与承运商签收 | historical (QC delta closed 2026-11-28) | 1.7 | [specs/0001-fulfillment-quantity-split/spec.md](0001-fulfillment-quantity-split/spec.md) | Product Owner | 无 | ADR-0005 |
 | SPEC-0002 | 支付结算与履约准入 | approved | 1.13.2 | [specs/0002-payment-settlement-admission/spec.md](0002-payment-settlement-admission/spec.md) | Product Owner | 无 | ADR-0007 / Amd1 |
 | SPEC-0024 | INV-44 多组订单组级库存释放 | approved 1.0.0 (human 2026-12-19; contract B PASS) | 1.0.0 | [specs/0024-inv44-multi-group-release/spec.md](0024-inv44-multi-group-release/spec.md) | lead | 无 | ADR-0007 + ADR-0042（ACCEPTED） |
-| SPEC-0025 | Seckill S4 自动对账与安全修复 | approved 1.0.0 (human 2026-12-20; SECKILL-S4-RECONCILE-01) | 1.0.0 | [specs/0025-seckill-reconcile-repair/spec.md](0025-seckill-reconcile-repair/spec.md) | lead | 无 | ADR-0017 + ADR-0044（ACCEPTED） |
+| SPEC-0025 | Seckill S4 自动对账与安全修复 | approved change packet 1.0.0 (human 2026-12-20; SECKILL-S4-RECONCILE-01; merged into SPEC-0004) | 1.0.0 | [specs/0025-seckill-reconcile-repair/spec.md](0025-seckill-reconcile-repair/spec.md) | lead | SPEC-0004 §3.4/AC-SECK-11（partial） | ADR-0017 + ADR-0044（ACCEPTED） + ADR-0046 |
 | SPEC-0026 | Spec Kit 原生流程回归 | approved 1.0.0 (GOV-SPECKIT-REALIGN-01) | 1.0.0 | [specs/0026-gov-speckit-realign/spec.md](0026-gov-speckit-realign/spec.md) | lead | 无 | ADR-0045 |
 | SPEC-0027 | 告警规则 Firing Coverage 完整化 | approved 1.0.0 (human 2026-12-20; ALERT-COVERAGE-01-R1) | 1.0.0 | [specs/0027-alert-firing-coverage/spec.md](0027-alert-firing-coverage/spec.md) | lead | 无 | 无 ADR |
 
@@ -22,7 +24,7 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0004 | seckill | approved v1.0.0（backfill） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
+| SPEC-0004 | seckill | approved v1.1.0（backfill + 2026-12-20 SPEC-0025 partial merge） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
 | SPEC-0005 | catalog | approved v1.0.0（backfill） | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |
 | SPEC-0006 | ai-tools-hitl | approved v1.0.0（backfill） | [specs/0006-ai-tools-hitl/spec.md](0006-ai-tools-hitl/spec.md) | lead |
 | SPEC-0007 | ai-chat | approved v1.0.0（backfill） | [specs/0007-ai-chat/spec.md](0007-ai-chat/spec.md) | lead |

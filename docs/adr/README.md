@@ -1,7 +1,7 @@
 # ADR / addendum index
 
 > **记录索引，非现行政策。** 现行政策以 [宪法](../../.specify/memory/constitution.md) 和 [AGENTS](../../AGENTS.md) 为准。
-> 当前树保留 40 个 ADR（全部 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
+> 当前树保留 41 个 ADR（全部 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
 
 ## ADR-0007 current set（人工索引）
 
@@ -60,6 +60,7 @@
 | [`0043-gov-speckit-pilot-hardening.md`](0043-gov-speckit-pilot-hardening.md) | 0043 — GOV-SPECKIT-FLOW-02：Clarify 确认、前置自查与范围检查 | **ACCEPTED 2026-12-20（B SCOPED-PASS at a37861e；human accepted；Release R1）** |
 | [`0044-seckill-reconcile-repair.md`](0044-seckill-reconcile-repair.md) | 0044 — Seckill S4 自动对账与安全修复（ACCEPTED） | **ACCEPTED 2026-12-20（human approved Spec+ADR）** |
 | [`0045-governance-speckit-realign.md`](0045-governance-speckit-realign.md) | 0045 — GOV-SPECKIT-REALIGN-01：回到 Spec Kit 原生流程、收缩自建 SDD 层 | **ACCEPTED 2026-12-20；独立复核 PASS at c68e9b3；Release GOV-SPECKIT-REALIGN-01-R1** |
+| [`0046-spec-authority-delta-merge.md`](0046-spec-authority-delta-merge.md) | 0046 — Spec 权威：domain-canonical Living Spec + change packet | **ACCEPTED 2026-12-20（human approved；Release GOV-SPEC-AUTHORITY-01-R1）** |
 
 ## 当前治理决策（人工提示）
 

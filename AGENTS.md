@@ -37,6 +37,7 @@
 - `checklists/` 可生成、可提交；自定义 checklist 由 reviewer/human 判断并勾选，`[x]` 只表示需求质量，不等于 AC 状态或实现完成。
 - `analyze` 是 implement 前默认的只读一致性检查；发现问题回上游修。`converge` 是 implement 后默认的 append-only 完成度闭环，直到 `Converged`。二者都不叫 lint，也不是可选装饰。
 - Spec Kit 主体统一在 `specs/<id>/`：`spec/plan/tasks/research/data-model/contracts/quickstart/checklists` 可生成/提交；不需要的辅助件不要硬造。每次显式指定目标，避免旧 `feature.json` 误导。
+- Spec 的长期权威与演进按 [spec-guide §6](docs/guides/spec-guide.md)：一个 domain/capability 一份 canonical spec；`specs/<id>/` 的 feature spec 是 change packet，Release 时必须合回 canonical 并标 superseded，不能成为第二份长期权威。
 - 行为变更测试不是 optional；高风险测试真实性见 [high-risk-review.md](docs/guides/high-risk-review.md)。实现不做无关重构、不扩大 ignore/目录，结束停在作者交接。
 
 ## 3. 审查、AC 与记录

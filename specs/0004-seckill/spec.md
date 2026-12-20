@@ -2,20 +2,26 @@
 id: SPEC-0004
 title: seckill
 status: approved           # backfill baseline；人类 2026-12-02 批准
-version: 1.0.0
-updated_at: 2026-12-02
+version: 1.1.0
+updated_at: 2026-12-20
 owner: lead
 change_id: SPEC-BACKFILL-01
 approved_by: human
 approved_at: 2026-12-02
 domain: seckill
 backfill: true
-adr: [0017]
+adr: [0017, 0044, 0046]
+partial_merged_from: SPEC-0025
+partial_merge_approved_by: human
+partial_merge_approved_at: 2026-12-20
+release: SECKILL-S4-RECONCILE-01-R1
 ---
 
 # SPEC-0004 — seckill（as-is module contract，backfilled）
 
-> 人类 2026-12-02 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
+> 2026-12-02 human 批准的 backfill baseline（`AC-SECK-*`）。2026-12-20 v1.1.0 合入 human 已在 `SECKILL-S4-RECONCILE-01-R1`/ADR-0044 批准的 SPEC-0025 对账行为与 SECK-AC-1..9（§4.1，**已验证**）；旧 AC-SECK-11 为 `historical`。其余 backfill AC 状态仍由审查者填写，known gaps 仍开放。
+
+> **2026-12-20 delta merge**：已将 [SPEC-0025](../0025-seckill-reconcile-repair/spec.md)（Release `SECKILL-S4-RECONCILE-01-R1`，ADR-0044）的对账/修复行为与 SECK-AC-1..9 合入本 canonical spec 的 §3.4/§4.1。旧 report-only 的 AC-SECK-11 已标 `historical`；其余 seckill 行为仍以本 SPEC-0004 为 domain canonical。
 
 ## 1. 目标/非目标
 
@@ -30,7 +36,7 @@ adr: [0017]
 - 下单：worker 消费 `seckill.order.requested.>`，创建 order、确保 payment、失败进 DLQ。
 - 过期：释放未转单资格；已转单不重复释放。
 - 取消：消费 `shop.order.cancelled.v1`，只改资格状态；库存释放归 inventory consumer。
-- 对账：inventory 不变量 + Redis/DB 差异告警；不自动修复。
+- 对账：inventory 不变量 + Redis/DB 差异告警；默认只告警，opt-in 时按 §3.4 的自动修复契约执行（2026-12-20 从 SPEC-0025 合入）。
 - DLQ：operator-only replay。
 
 ## 3. 关键行为
@@ -62,7 +68,12 @@ adr: [0017]
 ### 3.4 过期/对账/DLQ
 
 - 过期扫描 `ISSUED/FAILED` 且 `expires_at <= now`；`order_no != ""` 置 `ORDERED`，不释放；否则 release+compensate+`EXPIRED`。
-- 对账：inventory `total=available+held+sold`；Redis stock vs inventory available；差异只告警，不自动修。
+- 对账（2026-12-20 从 SPEC-0025 合入，现行契约）：
+  - 先检查 inventory `total=available+held+sold`；不成立只报警、不修复库存。对账范围为 READY/ACTIVE 活动；读取失败/非 READY+ACTIVE/缺 bucket 只 fail-closed，不写 Redis。
+  - 每轮用 MySQL 专用连接 `GET_LOCK('seckill:reconcile',0)` 选单一 leader，整轮持锁并全路径释放；释放失败或查询错误丢弃连接。默认 `SECKILL_RECONCILE_REPAIR_ENABLED=false` 只 report-only；opt-in 才可修复。
+  - 先写 metric/log，再持久化 `PENDING` attempt；只有本次 attempt 持久化成功后才写 Redis。`Redis > available` 用 Lua CAS 下调到 available 并保留原 TTL；`Redis < available` 只报告、不上调；TTL 非法/并发变化均 fail-closed，不覆盖新准入。
+  - key 明确缺失（`redis.Nil`）时仅 NX 重建 stock key（TTL 同 warmup）；不重建 meta/users/tokens/资格，meta 缺失时 admission 仍拒绝。尝试终态为 `SUCCEEDED/ABANDONED/FAILED`；结果更新失败保持 `PENDING`/unknown，不在同 attempt 重写 Redis，下周期新建 attempt。
+  - 不写 Inventory bucket/ledger，不调用 Hold/Release/Allocate；完整机制以 ADR-0044 为准。详细 current AC 见 §4.1。
 - DLQ replay：仅 operator；limit 1..100（默认 100）；只重放 `FAILED` 且非终态；重置 `ISSUED`、重发、成功后删消息；跳过 cancelled/expired/ordered。
 
 ## 4. 验收标准（AC）
@@ -80,8 +91,24 @@ adr: [0017]
 | AC-SECK-08 | 过期：无 order_no 释放+补偿+EXPIRED；有 order_no 置 ORDERED；不重复释放 | 契约检查 | `expiry.go:34-90`；**无直接测试** | 未验证 |
 | AC-SECK-09 | worker：order+payment 成功才 ack；transient 最多 5 次；永久失败 DLQ+FAILED | 契约检查 | `worker.go:44-158`；`scripts/seckill-s3.sh`；见 §9 Gap 2 | 有引用 |
 | AC-SECK-10 | order.cancelled 只改 ORDERED/ORDERING -> CANCELLED，不释放库存 | 契约检查 | `consumer.go:27-40`；**无直接测试** | 未验证 |
-| AC-SECK-11 | 对账：inventory 不变量 + Redis/DB 差异告警；不自动修 | 契约检查 | `reconcile.go:30-80`；**无直接测试** | 未验证 |
+| AC-SECK-11 (historical) | 对账：inventory 不变量 + Redis/DB 差异告警；不自动修（旧口径，已由 §4.1 SECK-AC-1..9 替代；原文留作历史） | 契约检查 | → §4.1 SECK-AC-1..9 / SPEC-0025 | historical |
 | AC-SECK-12 | DLQ replay：operator-only；limit 1..100；仅 FAILED 非终态；成功后删消息 | 契约检查 | `dlq.go:16-70`；**无直接测试** | 未验证 |
+
+### 4.1 对账 AC（current，2026-12-20 从 SPEC-0025 合入）
+
+以下为当前对账/修复行为的 canonical AC；状态/check refs/审查者来自独立 `code-review-seckill-0025`（2026-12-20）。详细机制和 change 历史见 [SPEC-0025](../0025-seckill-reconcile-repair/spec.md) 与 ADR-0044。
+
+| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
+|---|---|---|---|---|
+| SECK-AC-1 对可修复差异（Redis>available 或 Q2 B missing-key）先报告（metric+log，含 activity/observed/target）并成功 insert `pending` durable attempt record；两者都成功前不写 Redis（Q4 A） | 已验证 | test | internal/services/seckill/reconcile_integration_test.go:870 TestReconcileReportAndPendingBeforeRedisWrite; internal/services/seckill/reconcile_more_test.go:149 TestReconcileMissingKeyStockOnlyNX | code-review-seckill-0025 / 2026-12-20 |
+| SECK-AC-2 健康 bucket、opt-in、Redis>available 且 key 存在：经 leader+CAS 把 Redis stock 调低为 DB available 并保留原 TTL；PTTL=-1/0/读错→`failed`，PTTL=-2→`abandoned`，均不写；预检后 Lua 返回 -1→`failed`/ttl_invalid，不写；DB bucket/ledger 不变 | 已验证 | test | internal/services/seckill/reconcile_integration_test.go:989 TestReconcileLowerRedisKeepsTTL; internal/services/seckill/reconcile_more_test.go:1029 TestReconcileLuaTTLInvalidAfterPrecheck | code-review-seckill-0025 / 2026-12-20 |
+| SECK-AC-3 观测后 Redis 值被改变时，本次修复 abandoned 并记录；不覆盖、不超卖，下一周期可重新观测 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:490 TestReconcileCASConflictAbandons; internal/services/seckill/reconcile_more_test.go:522 TestReconcileCASKeyDisappearsAbandons | code-review-seckill-0025 / 2026-12-20 |
+| SECK-AC-4 Q3 A 单 leader：整轮 scan+attempts 持 MySQL 专用连接 GET_LOCK；未得锁/返回 0/NULL 整轮 0 Redis 写；查询错误必须丢弃连接不回池；全路径 RELEASE_LOCK，释放失败丢弃连接；并发仅一个成功修复 | 已验证 | test | internal/services/seckill/reconcile_integration_test.go:1135 TestReconcileLeaderLock; internal/services/seckill/reconcile_more_test.go:1052 TestReconcileLeaderLockAcquireFailures | code-review-seckill-0025 / 2026-12-20 |
+| SECK-AC-5 attempt 前的 Redis GET 读取错误/不可用、Inventory 读取失败、bucket invariant 破坏、非 READY/ACTIVE、未知/缺失 Inventory stock bucket：只报告或跳过，不写 Redis/DB、0 attempt；pending 后的 PTTL 读错→`failed`/redis_error（不写）；不重建其他镜像 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:735 TestReconcileFailClosedReadErrorsAndPreconditions; internal/services/seckill/reconcile_more_test.go:554 TestReconcileAttemptTwoPhaseAndUnknown | code-review-seckill-0025 / 2026-12-20 |
+| SECK-AC-6 Q4 A 两阶段：pending→succeeded/abandoned/failed；CAS 确认或 NX created→succeeded，超时→failed；结果更新失败/崩溃保持 unknown，不得同 attempt 再写 Redis或标成功；重复周期幂等；无额外库存释放 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:554 TestReconcileAttemptTwoPhaseAndUnknown | code-review-seckill-0025 / 2026-12-20 |
+| SECK-AC-7 Redis key 明确缺失（`redis.Nil`）且 opt-in：metric/log+pending durable 成功后才 NX 只创建 stock key=DB available（TTL 同 warmup）；**NX created→succeeded，即使随后读回更低**；不覆盖并发创建，不改 meta/users/tokens/资格；meta 缺失时仍只写 stock key、meta 不变、admission 仍拒绝；read error 不重建 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:149 TestReconcileMissingKeyStockOnlyNX; internal/services/seckill/service_test.go:53 TestWarmupTTLFor | code-review-seckill-0025 / 2026-12-20 |
+| SECK-AC-8 Redis < DB available（Q1 A）：只 metric/log 报告，0 次 Redis 写/不上调；不进入 repair attempt、不写 durable attempt 行；DB bucket/ledger 不变 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:683 TestReconcileRedisBelowAvailableReportOnly | code-review-seckill-0025 / 2026-12-20 |
+| SECK-AC-9 Q5 A 开关默认关闭：未 opt-in 时（含 missing key）0 次 Redis 写、只 report-only；显式 opt-in 才进入 attempt；关闭开关回到 report-only，DB bucket/ledger 不变 | 已验证 | test | internal/platform/config/seckill_reconcile_test.go:9 TestSeckillReconcileRepairFlag; internal/services/seckill/reconcile_integration_test.go:1338 TestReconcileRepairFlagDefaultOff | code-review-seckill-0025 / 2026-12-20 |
 
 ## 5. 状态所有权
 
@@ -111,7 +138,7 @@ adr: [0017]
 ## 8. 兼容/回滚
 
 - 活动发布/暂停/重启需保持 bucket/Redis/DB 一致；暂停不回收 held/sold。
-- 回滚：停止 worker/consumer/scheduler，保留 DB 资格；Redis 可重建（当前未实现自动重建，fail-closed）。
+- 回滚：停止 worker/consumer/scheduler，保留 DB 资格；仅 SPEC-0025 的 missing stock-key NX 重建已实现，完整 Redis 重建未实现（fail-closed）。
 - 多仓秒杀不在本模块；新增需新 Spec/ADR。
 
 ## 9. Known gaps
@@ -119,17 +146,18 @@ adr: [0017]
 | # | Gap | owner/expiry |
 |---|---|---|
 | 1 | `per_user_limit>1` 未实现/未验证；当前一用户一资格 | lead / 2026-12-31 |
-| 2 | 过期/取消/对账/DLQ/pause 无直接单测；S1/S3 脚本需 stack | lead / 2026-12-31 |
-| 3 | Redis 自动重建未实现；只 fail-closed | lead / 2026-12-31 |
+| 2 | 过期/取消/DLQ/pause 无直接单测；S1/S3 脚本需 stack（对账已由 SPEC-0025/§4.1 的集成测试覆盖） | lead / 2026-12-31 |
+| 3 | 完整 Redis 自动重建未实现（仅 SPEC-0025 的 missing stock-key NX 重建已实现）；其余 fail-closed | lead / 2026-12-31 |
 | 4 | 多仓/活动结束清理 TTL 规则未定 | lead / 2026-12-31 |
 
 ## 10. ADR
 
 - [ADR-0017](../../docs/adr/0017-seckill-admission-queue.md)：inventory 权威、Redis mirror fail-closed、准入原子性、order 队列/DLQ、per_user_limit>1 known gap。
-- 多仓秒杀/Redis 重建需新 ADR；不在本回填。
+- 多仓秒杀/完整 Redis 重建需新 ADR；不在本回填。
+- [ADR-0044](../../docs/adr/0044-seckill-reconcile-repair.md)（自动对账/锁/CAS/audit 机制）与 [ADR-0046](../../docs/adr/0046-spec-authority-delta-merge.md)（本 canonical 的 partial merge 规则）。
 
 ## 11. Backfill
 
 - 来源：`internal/services/seckill/**`、`migrations/seckill/**`、`scripts/seckill-s*.sh`、`docs/ops.md`。
-- 置信度：中；AC-SECK-08/10/11/12 未验证。
+- 置信度：中；AC-SECK-08/10/12 未验证；AC-SECK-11 已 historical，由 §4.1 的已验证 SECK-AC-1..9 替代。
 - 未知项按 §9 处理；不把历史偶然写成契约。

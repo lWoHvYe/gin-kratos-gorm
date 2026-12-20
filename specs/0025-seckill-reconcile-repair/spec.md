@@ -7,7 +7,7 @@ updated_at: 2026-12-20
 owner: lead
 approved_by: human
 approved_at: 2026-12-20
-supersedes: []
+supersedes: ["SPEC-0004 AC-SECK-11"]
 superseded_by: null
 adr: [0044]
 change_id: SECKILL-S4-RECONCILE-01
@@ -21,6 +21,8 @@ change_id: SECKILL-S4-RECONCILE-01
 **Input**: open-work P2-6 的 **Seckill S4 自动对账切片**；来源 [seckill-design §9.3](../../docs/seckill-design.md) 与现有 [SPEC-0004 seckill](../0004-seckill/spec.md)（AC-SECK-11 当前明确“只告警，不自动修”）。
 
 > **流程迁移（2026-12-20）**：GOV-SPECKIT-REALIGN-01 已删除旧的自建 workflow 和流程校验器；本 change 后续按 [spec-guide](../../docs/guides/spec-guide.md) 与 [high-risk-review](../../docs/guides/high-risk-review.md) 执行。本文旧流程记录仅作历史，不再作为执行入口；产品决策、AC、任务与代码不变。
+
+> **2026-12-20 canonical merge**：本 change 的现行对账行为与 SECK-AC-1..9 已合入 domain canonical [SPEC-0004 §3.4/§4.1](../0004-seckill/spec.md)；本目录保留为 change packet/历史证据，不再作为唯一长期权威。
 
 ## 0. 目标 / 非目标
 
@@ -146,7 +148,7 @@ change_id: SECKILL-S4-RECONCILE-01
 ## 8. Contract / ADR linkage
 
 - ADR-0044（ACCEPTED 2026-12-20）：自动对账的锁、CAS、审计与 switch/rollback 设计；**本文件为 what/why，机制以 ADR 为准**。
-- SPEC-0004 AC-SECK-11：本 Spec/ADR 已获 human 批准；由 Reviewer/Release record 写清替代关系，不修改原状态或把未经验证的 AC 写成已验证。
+- SPEC-0004 AC-SECK-11 / §3.4：本 Release 替代其 report-only 对账口径；SPEC-0004 已加 partial supersede 指针，原文和旧 AC 状态保留为历史，其余 seckill 行为仍以 SPEC-0004 为 domain canonical。
 - 请勿把 SPEC-0004 的已有“只告警”文本当成本 Spec 的阻碍；差异正是本 pilot 的契约变更。
 
 ## 9. Release record

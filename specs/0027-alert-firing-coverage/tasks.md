@@ -48,7 +48,7 @@
 **Goal**: 边界/最终验证与交接。  
 **Independent Test**: 最终命令全绿；`alerts.yml` 零语义变更；证据和 review 输入齐全。
 
-- [ ] T009 最终验证与边界检查：运行 `REQUIRE_PROMTOOL=1 make alerts-check`、`python3 scripts/governance_check.py`、`git diff --check`，清除 Docker 的 PATH 后运行 `REQUIRE_PROMTOOL=1 make alerts-check` 应非零（不得静默降级），确认 `git diff -- deploy/compose/observability/alerts.yml` 为空、改动仅限 spec 目录/`scripts/check-alerts.sh`/`alerts_test.yml`/`docs/ops.md`；把实际命令/exit/head 与未覆盖写 `.tmp/review/ALERT-COVERAGE-01/A-VERIFY.md`（不提交；ADR: 无；FR: FR-005/FR-006；SC: SC-004/SC-006；AC: AC-ALERT-5/7；depends: T006,T007,T008；exit: 所有命令 exit 0、无 Docker 负例非零，边界检查通过；同时核对 Alerts workflow 仍设 REQUIRE_PROMTOOL=1 且镜像 v2.54.1）。
+- [x] T009 最终验证与边界检查：运行 `REQUIRE_PROMTOOL=1 make alerts-check`、`python3 scripts/governance_check.py`、`git diff --check`，清除 Docker 的 PATH 后运行 `REQUIRE_PROMTOOL=1 make alerts-check` 应非零（不得静默降级），确认 `git diff -- deploy/compose/observability/alerts.yml` 为空、改动仅限 spec 目录/`scripts/check-alerts.sh`/`alerts_test.yml`/`docs/ops.md`；把实际命令/exit/head 与未覆盖写 `.tmp/review/ALERT-COVERAGE-01/A-VERIFY.md`（不提交；ADR: 无；FR: FR-005/FR-006；SC: SC-004/SC-006；AC: AC-ALERT-5/7；depends: T006,T007,T008；exit: 所有命令 exit 0、无 Docker 负例非零，边界检查通过；同时核对 Alerts workflow 仍设 REQUIRE_PROMTOOL=1 且镜像 v2.54.1）。
 - [ ] T010 在实现后运行 `speckit-analyze` 与 `speckit-converge`；把文档/测试/任务缺口回补到源文件（若 converge 追加任务，完成后重跑）；向独立代码审查者提交输入包并等待其写 `.tmp/review/ALERT-COVERAGE-01/CODE-REVIEW.md`；作者不写 PASS/AC/Release（ADR: 无；FR: FR-001..FR-007；SC: SC-001..SC-006；AC: 全部；depends: T009；exit: converge 结果与独立审查完成，无未关闭 blocker）。
 
 ## Dependencies & Execution Order

@@ -15,9 +15,9 @@ approved_at: 2026-12-20
 
 # Feature Specification: Spec Kit 原生流程回归
 
-**Feature Branch**: `0026-gov-speckit-realign`  
-**Created**: 2026-12-20  
-**Status**: Approved for implementation  
+**Feature Branch**: `0026-gov-speckit-realign`
+**Created**: 2026-12-20
+**Status**: Approved for implementation
 **Input**: 人类 2026-12-20 指示：“下一步以 Senior Agent 的角度先完成整个调整”；依据 [Spec Kit 使用方式评估与调整建议](../../docs/analysis/spec-kit-usage-assessment-2026-12-20.md)
 
 ## 0. 目标 / 非目标

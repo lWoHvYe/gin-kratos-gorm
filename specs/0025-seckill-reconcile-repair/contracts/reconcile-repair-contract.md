@@ -103,7 +103,7 @@ return 1
 ## 5. Leader lock 契约（MySQL named lock）
 
 - 每轮 `reconcileOnce` 从 `database/sql` 取专用连接：`conn, err := db.Conn(ctx)`；取连接失败 → log 并返回（0 Redis 写）。
-- 在专用连接上 `SELECT GET_LOCK('seckill:reconcile', 0)`；仅当返回 **1** 才执行整轮扫描/报告/attempt/Redis 操作。返回 0/NULL 或查询错误 → 跳过整轮（0 Redis 写）；连接正常关闭回池（若查询错误使连接不确定则丢弃更安全；不视为已持锁）。
+- 在专用连接上 `SELECT GET_LOCK('seckill:reconcile', 0)`；仅当返回 **1** 才执行整轮扫描/报告/attempt/Redis 操作。返回 0/NULL → 跳过整轮（0 Redis 写）；仅此确认未持锁时可回池。**查询错误/异常可能已经授锁：必须丢弃该连接不回池（`driver.ErrBadConn`/关闭），整轮 0 Redis 写/0 attempt**，不视为已持锁。
 - 锁覆盖整轮全部 activity 的扫描、报告、attempt、Redis 操作，不按 activity 取放。
 - 取锁成功后，单一 defer 在所有正常/错误路径用 detached bounded context（不因 worker ctx 取消而跳过）执行 `SELECT RELEASE_LOCK('seckill:reconcile')`：
   - 返回 1 → 正常关闭连接（可回池）；

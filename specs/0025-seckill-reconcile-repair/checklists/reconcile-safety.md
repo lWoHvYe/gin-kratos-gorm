@@ -11,49 +11,49 @@
 
 ## Requirement Completeness
 
-- [ ] CHK001 Are the allowed and forbidden writes to Redis stock, Inventory ledger, normal stock, and other Redis mirrors explicitly defined? [Completeness, Spec §2.2/§2.9]
-- [ ] CHK002 Is the "report first, then pending attempt, then Redis write" sequence stated for both repairable paths (Redis>available and missing key)? [Completeness, Spec §2.1]
+- [x] CHK001 Are the allowed and forbidden writes to Redis stock, Inventory ledger, normal stock, and other Redis mirrors explicitly defined? [Completeness, Spec §2.2/§2.9]
+- [x] CHK002 Is the "report first, then pending attempt, then Redis write" sequence stated for both repairable paths (Redis>available and missing key)? [Completeness, Spec §2.1]
 - [ ] CHK003 Is the consequence of failing to emit the report or log before the durable write specified, not only the consequence of a failed attempt insert? [Gap, Spec §2.1]
-- [ ] CHK004 Is every applicable READY/ACTIVE and bucket-invariant precondition defined before a repair attempt? [Completeness, Spec §2.3/§2.7]
-- [ ] CHK005 Does the specification state that a single leader lock covers the whole scan/report/attempt/write cycle, not one activity at a time? [Completeness, Spec §2.5]
-- [ ] CHK006 Is the safe behavior for a failed lock acquisition, failed lock query, and failed lock release stated, including whether any Redis write may follow? [Completeness, Spec §2.5]
+- [x] CHK004 Is every applicable READY/ACTIVE and bucket-invariant precondition defined before a repair attempt? [Completeness, Spec §2.3/§2.7]
+- [x] CHK005 Does the specification state that a single leader lock covers the whole scan/report/attempt/write cycle, not one activity at a time? [Completeness, Spec §2.5]
+- [x] CHK006 Is the safe behavior for a failed lock acquisition, failed lock query, and failed lock release stated, including whether any Redis write may follow? [Completeness, Spec §2.5]
 
 ## Requirement Clarity
 
-- [ ] CHK007 Is "Redis key explicitly missing" distinguished from Redis read errors/unavailability in unambiguous terms? [Clarity, Spec §2.9]
-- [ ] CHK008 Are the allowed direction (only Redis down toward DB available) and the forbidden direction (raising Redis) stated without exceptions? [Clarity, Spec §2.4]
-- [ ] CHK009 Are PTTL validity boundaries (including <=0) and their fail-closed behavior explicitly quantified? [Clarity, Spec §2.4]
-- [ ] CHK010 Is the meaning of "same attempt" and the rule forbidding a second Redis write from that attempt unambiguous? [Clarity, Spec §2.6]
-- [ ] CHK011 Are the required metric/log identity fields and their order relative to the durable record and Redis write clear? [Clarity, Spec §2.1; data-model.md]
-- [ ] CHK012 Is the lock release failure path clear that the connection is discarded and no further Redis writes occur? [Clarity, Spec §2.5]
+- [x] CHK007 Is "Redis key explicitly missing" distinguished from Redis read errors/unavailability in unambiguous terms? [Clarity, Spec §2.9]
+- [x] CHK008 Are the allowed direction (only Redis down toward DB available) and the forbidden direction (raising Redis) stated without exceptions? [Clarity, Spec §2.4]
+- [x] CHK009 Are PTTL validity boundaries (including <=0) and their fail-closed behavior explicitly quantified? [Clarity, Spec §2.4]
+- [x] CHK010 Is the meaning of "same attempt" and the rule forbidding a second Redis write from that attempt unambiguous? [Clarity, Spec §2.6]
+- [x] CHK011 Are the required metric/log identity fields and their order relative to the durable record and Redis write clear? [Clarity, Spec §2.1; data-model.md]
+- [x] CHK012 Is the lock release failure path clear that the connection is discarded and no further Redis writes occur? [Clarity, Spec §2.5]
 
 ## Requirement Consistency
 
-- [ ] CHK013 Are the terminal state mappings among spec, AC table, and data model consistent (SUCCEEDED/ABANDONED/FAILED/PENDING and result reasons)? [Consistency, Spec §2.11/§3; data-model.md]
-- [ ] CHK014 Are the read-only Inventory ownership statements consistent between the behavior requirements, state ownership, and compatibility sections? [Consistency, Spec §2.2/§4/§5]
-- [ ] CHK015 Do the non-goals agree with the ACs (for example, Redis<available is report-only and missing key is stock-only)? [Consistency, Spec §0/§2.9/§3]
-- [ ] CHK016 Are observability labels/reasons named consistently across the requirement text, data model, and planned checks? [Consistency, Spec §2.1/§2.11; data-model.md]
+- [x] CHK013 Are the terminal state mappings among spec, AC table, and data model consistent (SUCCEEDED/ABANDONED/FAILED/PENDING and result reasons)? [Consistency, Spec §2.11/§3; data-model.md]
+- [x] CHK014 Are the read-only Inventory ownership statements consistent between the behavior requirements, state ownership, and compatibility sections? [Consistency, Spec §2.2/§4/§5]
+- [x] CHK015 Do the non-goals agree with the ACs (for example, Redis<available is report-only and missing key is stock-only)? [Consistency, Spec §0/§2.9/§3]
+- [x] CHK016 Are observability labels/reasons named consistently across the requirement text, data model, and planned checks? [Consistency, Spec §2.1/§2.11; data-model.md]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK017 Does each AC state an observable outcome rather than an intent or implementation detail? [Measurability, Spec §3]
-- [ ] CHK018 Do the fail-closed ACs require zero Redis writes, unchanged DB state, and no inventory Hold/Release side effects where applicable? [Acceptance Criteria Quality, Spec §3]
+- [x] CHK017 Does each AC state an observable outcome rather than an intent or implementation detail? [Measurability, Spec §3]
+- [x] CHK018 Do the fail-closed ACs require zero Redis writes, unchanged DB state, and no inventory Hold/Release side effects where applicable? [Acceptance Criteria Quality, Spec §3]
 - [ ] CHK019 Are ACs split so independent failure modes (TTL invalid, CAS conflict, missing key, lock failure) are individually evaluable? [Measurability, Spec §3]
-- [ ] CHK020 Is every AC traceable to at least one task and planned check, without relying on a placeholder test reference after implementation? [Traceability, Spec §3/§7.3; plan.md AC→check; tasks.md]
-- [ ] CHK021 Is the replacement/relationship with SPEC-0004 AC-SECK-11 specified as a release-record obligation rather than silently changing the old contract? [Completeness, Spec §2.8/§7.2]
+- [x] CHK020 Is every AC traceable to at least one task and planned check, without relying on a placeholder test reference after implementation? [Traceability, Spec §3/§7.3; plan.md AC→check; tasks.md]
+- [x] CHK021 Is the replacement/relationship with SPEC-0004 AC-SECK-11 specified as a release-record obligation rather than silently changing the old contract? [Completeness, Spec §2.8/§7.2]
 
 ## Scenario And Edge-Case Coverage
 
-- [ ] CHK022 Are primary, alternate, exception/error, recovery, and concurrency scenarios covered for both repairable directions? [Coverage, Spec §2.4/§2.5/§2.6/§2.9]
+- [x] CHK022 Are primary, alternate, exception/error, recovery, and concurrency scenarios covered for both repairable directions? [Coverage, Spec §2.4/§2.5/§2.6/§2.9]
 - [ ] CHK023 Are boundary cases for `available=0`, `total=0`, empty/malformed stock buckets, and unknown Inventory stock stated or explicitly excluded? [Edge Case, Gap, Spec §2.3/§2.7]
-- [ ] CHK024 Is the behavior when the Redis key is created or changed concurrently, including a subsequent lower read-back, defined? [Coverage, Spec §2.3/§2.4/§2.11]
-- [ ] CHK025 Is the flag-off path defined for every mismatch shape (higher, lower, missing) and does it preserve report-only semantics? [Coverage, Spec §2.10]
+- [x] CHK024 Is the behavior when the Redis key is created or changed concurrently, including a subsequent lower read-back, defined? [Coverage, Spec §2.3/§2.4/§2.11]
+- [x] CHK025 Is the flag-off path defined for every mismatch shape (higher, lower, missing) and does it preserve report-only semantics? [Coverage, Spec §2.10]
 
 ## Dependencies, Assumptions, And Traceability
 
-- [ ] CHK026 Are the dependency assumptions that affect safety (Redis Lua/KEEPTTL version, MySQL named-lock semantics) recorded as assumptions or stop conditions? [Assumption, Plan Technical Context/Stop Conditions]
-- [ ] CHK027 Is every constrained data-model field explicitly cited by at least one implementing task, with NULL versus 0 semantics unambiguous for `observed_redis`? [Traceability, data-model.md; tasks.md]
-- [ ] CHK028 Are the required verification levels (real seam, repeated run, negative/concurrent/race, red seam) stated for this high-risk change rather than left to generic guidance only? [Coverage, Plan/quickstart.md]
+- [x] CHK026 Are the dependency assumptions that affect safety (Redis Lua/KEEPTTL version, MySQL named-lock semantics) recorded as assumptions or stop conditions? [Assumption, Plan Technical Context/Stop Conditions]
+- [x] CHK027 Is every constrained data-model field explicitly cited by at least one implementing task, with NULL versus 0 semantics unambiguous for `observed_redis`? [Traceability, data-model.md; tasks.md]
+- [x] CHK028 Are the required verification levels (real seam, repeated run, negative/concurrent/race, red seam) stated for this high-risk change rather than left to generic guidance only? [Coverage, Plan/quickstart.md]
 
 ## Traceability & Notes
 

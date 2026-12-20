@@ -45,7 +45,7 @@
 
 ### D4. 缺失 key 的 stock-only NX 重建（Q2 B）
 
-- 仅当 `GET stock` 明确返回 `redis.Nil`、活动当前 READY/ACTIVE、bucket 不变量成立、已报告且 pending attempt 插入成功、opt-in 时：计算与 `warmup()` 相同的 TTL（`max(endAt-now+warmupTTL, warmupTTL)`，抽取共享 helper 避免漂移），单条 `SetNX(stockKey, available, ttl)`：
+- 仅当 `GET stock` 明确返回 `redis.Nil`、活动当前 READY/ACTIVE、bucket 不变量成立、已报告且 pending attempt 插入成功、opt-in 时：计算与 `warmup()` 相同的 TTL（`endAt-now+warmupTTL`，`<=0` 时取 `warmupTTL`；抽取共享 helper 避免漂移），单条 `SetNX(stockKey, available, ttl)`：
   - true（created）→ `SUCCEEDED`（`nx_created`），即使之后 admission 使读回低于 available 也不翻转/回升；
   - false（key 已被并发创建）→ `ABANDONED`（`nx_key_exists`），不覆盖；
   - 错误/超时 → `FAILED`（`redis_error`）。

@@ -124,7 +124,7 @@ docs/services/seckill.md                          # reconciler/flag/metric/rollb
    - Durable attempt + Redis 动作（仅 opt-in 且满足上述前置）：
      * 报告 metric/log 已产生后 insert `PENDING`（`CAS_LOWER` reason `redis_gt_available` observed=old target=available；或 `CREATE_STOCK` reason `missing_stock_key` observed=NULL target=available）；insert 失败 → log error/skip，0 Redis 写。
      * **CAS_LOWER**：读 PTTL；PTTL 读错→不写 Redis、finish `FAILED`（`redis_error`）；PTTL=-1/0→`FAILED`（`ttl_invalid`）；PTTL=-2（key 消失）→`ABANDONED`（`cas_not_applied`）；PTTL>0 → 单条 `EVAL` CAS Lua（见 [contracts](./contracts/reconcile-repair-contract.md)）；返回 1→`SUCCEEDED`、0→`ABANDONED`、-1→`FAILED`（`ttl_invalid`）、命令错误/超时→`FAILED`（`redis_error`）。不写后读回、不重写/回升。
-     * **CREATE_STOCK**：用共享 `warmupTTL(a.endAt, s.now())`（与现有 warmup 同规则，最小 `warmupTTL`）计算 TTL；单条 `SetNX(stockKey, available, ttl)`；true→`SUCCEEDED`（`nx_created`）、false→`ABANDONED`（`nx_key_exists`）、错误/超时→`FAILED`（`redis_error`）；不触碰 meta/users/tokens/资格。
+     * **CREATE_STOCK**：用共享 warmup TTL helper（`endAt-now+warmupTTL`，`<=0` 时取 `warmupTTL`；与现有 warmup 同规则）计算 TTL；单条 `SetNX(stockKey, available, ttl)`；true→`SUCCEEDED`（`nx_created`）、false→`ABANDONED`（`nx_key_exists`）、错误/超时→`FAILED`（`redis_error`）；不触碰 meta/users/tokens/资格。
      * finish 更新同一行；任何 finish 失败只 log error，行保持 `PENDING`/unknown，不重试 Redis、不标成功；后续周期重新读 Redis/DB，只在确有新 mismatch 时新建 attempt（新 id），一致则不建。
 5. **红 seam/测试先行**：先写集成测试 harness（真实 Redis + MySQL，测试内镜像 migration 建 `seckill_activities`/`seckill_reconcile_attempts` 及 Inventory 权威 fixture 表；stub Inventory client 记录调用且只实现 GetSeckillStock 读 fixture）；在旧 report-only 代码上核心测试（opt-in 下 Redis>available 应 CAS 到 available、missing 应只建 stock key）必须失败（红），记录命令/commit 到 tasks/A-verify；再实现转绿。负例断言 side-effect（0 Redis 写、attempt 行状态/数量、DB bucket/ledger snapshot、无 Hold/Release 调用），不能只断言 err==nil。
 6. **回归/兼容**：既有 `TestReserveScriptIdempotencyAndCompensation`、`TestChaosAdmissionSurvivesRedisRestart`（需要时）、`service_test.go` 保持；admission/expiry/DLQ/正常 warmup 不改；`service.go` 抽共享 warmup TTL helper 时保持现有行为不变。
@@ -160,9 +160,9 @@ docs/services/seckill.md                          # reconciler/flag/metric/rollb
 | AC | planned check |
 |---|---|
 | SECK-AC-1 | `TestReconcileReportAndPendingBeforeRedisWrite`：metric/log 字段（activity/observed/target/reason）先于 insert/Redis；store 顺序观测；insert 失败 → Redis 值/缺失不变、0 写 |
-| SECK-AC-2 | `TestReconcileLowerRedisKeepsTTL`：真 Redis+MySQL，opt-in、Redis>available、PTTL>0 → CAS 写 available 且 TTL 保留；PTTL=-1/0/读错→FAILED、PTTL=-2→ABANDONED，不写；DB bucket/ledger 不变 |
+| SECK-AC-2 | `TestReconcileLowerRedisKeepsTTL`：真 Redis+MySQL，opt-in、Redis>available、PTTL>0 → CAS 写 available 且 TTL 保留；PTTL=-1/0/读错→FAILED、PTTL=-2→ABANDONED，不写；预检 PTTL>0 后 EVAL 时 TTL 变 -1/0 → Lua 返回 -1→FAILED/ttl_invalid、0 Redis 写；DB bucket/ledger 不变 |
 | SECK-AC-3 | `TestReconcileCASConflictAbandons`：Redis 包装器在 CAS 前改值/删除 → abandoned、不覆盖、无超卖，下周期重新观测 |
-| SECK-AC-4 | `TestReconcileLeaderLock`：两 Service/并发 round + race；barrier 下仅一个持锁写入；未得锁 0 写；真实释放失败（kill 连接后再 RELEASE_LOCK）→丢弃连接不回池、下周期可取锁；仅一次成功修复 |
+| SECK-AC-4 | `TestReconcileLeaderLock`：两 Service/并发 round + race；barrier 下仅一个持锁写入；未得锁 0 写；`db.Conn` 失败、GET_LOCK NULL/查询错误→整轮 0 写 0 attempt，查询错误丢弃连接不回池；真实释放失败（kill 连接后再 RELEASE_LOCK）→丢弃连接不回池、下周期可取锁；仅一次成功修复 |
 | SECK-AC-5 | `TestReconcileFailClosedReadErrorsAndPreconditions`：attempt 前 Redis GET 错误/不可用、Inventory 失败/缺 bucket、invariant broken、活动非 READY/ACTIVE → 0 写、0 attempt；pending 后 PTTL 读错→FAILED/redis_error；DB 不变 |
 | SECK-AC-6 | `TestReconcileAttemptTwoPhaseAndUnknown`：pending→succeeded/abandoned/failed；超时→failed；finish 失败/写后崩溃模拟 → pending、不用同 attempt 再写、不标成功；下周期一致无新 attempt、仍差异则新 attempt；重复周期幂等 |
 | SECK-AC-7 | `TestReconcileMissingKeyStockOnlyNX`：redis.Nil vs read error；先 report+pending 再 NX 只建 stock key=available（TTL 同 warmup）；created→succeeded（随后读回低不翻转）、超时→failed；并发创建→abandoned；meta/users/tokens/资格不变；meta 缺失仍只写 stock 且 admission 拒绝 |

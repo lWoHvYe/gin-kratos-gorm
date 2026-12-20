@@ -148,3 +148,16 @@ change_id: SECKILL-S4-RECONCILE-01
 - ADR-0044（ACCEPTED 2026-12-20）：自动对账的锁、CAS、审计与 switch/rollback 设计；**本文件为 what/why，机制以 ADR 为准**。
 - SPEC-0004 AC-SECK-11：本 Spec/ADR 已获 human 批准；由 Reviewer/Release record 写清替代关系，不修改原状态或把未经验证的 AC 写成已验证。
 - 请勿把 SPEC-0004 的已有“只告警”文本当成本 Spec 的阻碍；差异正是本 pilot 的契约变更。
+
+## 9. Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `SECKILL-S4-RECONCILE-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-20 |
+| scope | Seckill S4 自动对账/修复垂直切片：opt-in MySQL 单 leader、Redis CAS 向下修并保留 TTL、missing-key stock-only NX 重建、两阶段 durable attempt 与 report-only rollback；实现/测试见 `internal/services/seckill/reconcile*.go`、迁移 `0005_reconcile_attempts.sql`、config/部署开关 |
+| AC | SECK-AC-1..9 已验证（reviewer `code-review-seckill-0025`，2026-12-20；check refs 见 §3）；`code-review` PASS（human 接受的 red-first 顺序偏差见 `.tmp/review/SECKILL-S4-RECONCILE-01/HUMAN-DECISION.md`） |
+| SPEC-0004 关系 | 本 Release 的批准行为替代 `SPEC-0004` §3.4/AC-SECK-11 的“只告警，不自动修”口径；SPEC-0004 其他 AC/正文不改，保留为 historical baseline。 |
+| known_limitation | 生产历史 Redis/DB 不变量未验证；未跑真实多 pod/HA/网络分区/Redis outage；未跑完整 `make test-integration` 全服务套件、Helm render/真实 rollout；无 live alert/dashboard 接线；human_spot_check 未执行；S4 的 WAF/HA/k6/runbook 不属于本 change。 |
+| rollback | 设置 `SECKILL_RECONCILE_REPAIR_ENABLED=false` 回到 report-only；`seckill_reconcile_attempts` 为 additive，无需破坏性 rollback；不改 Inventory bucket/ledger。 |

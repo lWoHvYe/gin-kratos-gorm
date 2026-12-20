@@ -55,3 +55,15 @@ SPEC-0004 / §3.4 / AC-SECK-11 当前规定对账只告警、不自动修；`doc
 ## Clarify questions
 
 见 [SPEC-0025 §6](../../specs/0025-seckill-reconcile-repair/spec.md)（2026-12-20 human 已确认 Q1–Q5：只向下修 / 缺失 key 只重建 stock key / MySQL 锁 + CAS / durable 审计为前置 / 默认关 opt-in）。
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `SECKILL-S4-RECONCILE-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-20 |
+| scope | 本 ADR 决策 1–7 的 Seckill opt-in 自动对账/修复垂直切片；实现与 AC 见 [SPEC-0025](../../specs/0025-seckill-reconcile-repair/spec.md) |
+| AC | SECK-AC-1..9 已验证（`code-review-seckill-0025`，2026-12-20） |
+| known_limitation | 见 SPEC-0025 §9；含生产历史不变量、多 pod/HA、真实运维演练、human spot check 未覆盖 |
+| rollback | `SECKILL_RECONCILE_REPAIR_ENABLED=false` → report-only；additive attempt table 保留 |

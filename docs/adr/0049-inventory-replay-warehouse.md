@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **ACCEPTED 2026-12-20**（human approved Spec+ADR；Release pending） |
+| Status | **ACCEPTED 2026-12-20**（human approved；Release `INV-REPLAY-WAREHOUSE-01-R1`） |
 | Change ID | `INV-REPLAY-WAREHOUSE-01` |
 | Tier | R3 高风险：库存重放/并发/操作员接口 |
 | Date | 2026-12-20 |
@@ -83,3 +83,15 @@ Inventory 的 `ReplayInventoryOperation(operation_id, sku_ids)` 是显式恢复�
 ## 后果
 
 操作者可精确恢复同 SKU 多仓的未完成项，不再被已完成兄弟仓阻塞；Admin/CLI 多一层 scoped RPC 与输入字段。无生产迁移；回滚时停用 scoped 路由/`-warehouses` 并回到旧路径。取代 `SPEC-0028 INV-AC-08` 的残余口径，待 Release 时迁移 canonical 并记录 AC supersession history（旧 AC `historical`）。
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `INV-REPLAY-WAREHOUSE-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-20 |
+| scope | warehouse-scoped Inventory operation Replay：`ReplayInventoryOperationScoped` + summary response、Admin `/replay-scoped` strict JSON、CLI `-warehouses`；旧 RPC/Admin/CLI 保持 |
+| AC | `INV-AC-20..23` 已验证（inventory-replay-code-01，2026-12-20）；independent code-review PASS after C1 fix；checklist 30/30 |
+| known_limitation | 未实际触发 GitHub Actions；旧 Admin BFF/旧 Inventory 二进制未运行；无生产滚动/权限演练；human_spot_check=not_run；无新性能目标 |
+| rollback | 停用 `/replay-scoped` 与 CLI `-warehouses`，回到旧 `/replay`、旧 RPC/CLI；无 schema；库存状态/ledger 不反向补偿 |

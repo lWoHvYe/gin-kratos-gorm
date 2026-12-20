@@ -7,7 +7,7 @@ updated_at: 2026-12-20
 owner: lead
 approved_by: human
 approved_at: 2026-12-20
-supersedes: []
+supersedes: ["SPEC-0028 INV-AC-08"]
 superseded_by: null
 change_id: INV-REPLAY-WAREHOUSE-01
 domain: inventory
@@ -25,8 +25,8 @@ adr: [0049]
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| MODIFIED | SPEC-0028 §3.2（Replay 条款）/ §4 `INV-AC-08` | 增加可选的仓粒度选择；现有 SKU-only / 全量选择的语义保持；旧的“无仓粒度选择”残余不再成立 | pending（Release 时合并并标旧 AC `historical`） |
-| ADDED | SPEC-0028 §4 `INV-AC-20`..`INV-AC-23` | 仓粒度选择、安全拒绝、幂等与会话兼容的可验证 AC | pending（Release 时写入 canonical） |
+| MODIFIED | SPEC-0028 §3.2（Replay 条款）/ §4 `INV-AC-08` | 增加可选的仓粒度选择；现有 SKU-only / 全量选择的语义保持；旧的“无仓粒度选择”残余不再成立 | merged 2026-12-20；旧 AC `historical`（§4.1） |
+| ADDED | SPEC-0028 §4 `INV-AC-20`..`INV-AC-23` | 仓粒度选择、安全拒绝、幂等与会话兼容的可验证 AC | merged 2026-12-20（已验证；reviewer inventory-replay-code-01） |
 
 ## Clarifications
 
@@ -150,6 +150,18 @@ adr: [0049]
 | INV-AC-22 选择含 `DONE` 或未知/不存在 item 时按错误优先级整单失败，状态/计数器/库存/ledger/outbox 零变更；并发不重复执行 | 已验证 | test | `internal/services/inventory/replay_warehouse_integration_test.go::TestReplaySameSKUWarehouseScopeRejectsSelectedDone`；`internal/services/inventory/replay_warehouse_integration_test.go::TestReplaySameSKUWarehouseScopeRejectsUnknownAndInvalid`；`internal/services/inventory/replay_warehouse_integration_test.go::TestReplaySameSKUWarehouseScopeEmptyIntersection`；`internal/services/inventory/replay_warehouse_integration_test.go::TestReplaySameSKUWarehouseScopeConcurrent`；`internal/services/inventory/replay_warehouse_integration_test.go::TestReplayLegacyUnknownSkuAfterDoneKeepsConflictPrecedence` | inventory-replay-code-01 / 2026-12-20 |
 | INV-AC-23 旧路径/旧响应不变；新 scoped Admin（严格 JSON）、gRPC、CLI 选择与结果一致；UNIMPLEMENTED 不回退；无 schema/状态/后台扫描器变更 | 已验证 | test; contract | `internal/services/admin/catalog_write_handlers_test.go::TestReplayInventoryOperationScopedRouteReturnsSummary`；`internal/services/admin/catalog_write_handlers_test.go::TestReplayInventoryOperationScopedRouteRejectsUnknownJSONField`；`internal/services/admin/catalog_write_handlers_test.go::TestReplayInventoryOperationScopedUnimplementedDoesNotFallback`；`internal/services/admin/catalog_write_handlers_test.go::TestReplayInventoryOperationAdminToGRPCActualSeam`；`internal/services/admin/catalog_write_handlers_test.go::TestReplayInventoryOperationLegacyRouteKeepsOldShape`；`internal/services/admin/catalog_write_handlers_test.go::TestReplayInventoryOperationLegacyRouteRejectsWarehouseFields`；`cmd/inventory/main_test.go::TestParseReplayIDFlag`；`internal/services/inventory/replay_warehouse_integration_test.go::TestReplaySameSKUWarehouseScopeCLIHelperReplaysSelected`；`internal/services/inventory/replay_warehouse_integration_test.go::TestReplayLegacyUnknownSkuAfterDoneKeepsConflictPrecedence`；`internal/services/inventory/operations_integration_test.go::TestReplayMissingCancelItem`；`internal/services/inventory/canonical_fix_integration_test.go::TestReplaySameSKUMultiWarehouseReplaysAllItems`；`internal/services/inventory/canonical_fix_integration_test.go::TestReplaySameSKUWithoutSelectionReplaysAllWarehouseItems`；`internal/services/inventory/canonical_fix_integration_test.go::TestReplaySameSKUDoneInAnyWarehouseConflicts`；`internal/services/inventory/replay_outcome_test.go::TestReplayOutcomeSummaryAndErrorClassification` | inventory-replay-code-01 / 2026-12-20 |
 
-- 本 change 将替代 `SPEC-0028` 的 `INV-AC-08`：旧 AC 的“无仓粒度选择、同 SKU 有 DONE 则无法只重放其余仓”的残余限制不再成立。Release 时旧 AC 标 `historical`，登记 `superseded_by INV-AC-20..INV-AC-23` 和 AC supersession history；draft 阶段不改 canonical。
-- 高风险测试要求（red seam、负例/并发/race、真实 seam E2E 两次）将在 plan/tasks 与 reviewers 阶段落实；状态只能由审查者写，Release 只能由人类批准。
-- 无 schema 变更；接口/选择器/兼容机制由 ADR-0049 记录。
+- 本 change 已替代 `SPEC-0028` 的 `INV-AC-08`：旧 AC 的“无仓粒度选择、同 SKU 有 DONE 则无法只重放其余仓”的残余限制不再成立；旧 AC 已标 `historical`，`superseded_by` 与 AC supersession history 已在 §4.1/§12 记录。
+- 高风险测试要求已落实：red seam、负例/并发/race、同一 head 真实 seam 两次与 independent CODE-REVIEW；AC 状态由审查者写，Release 由人类批准。
+- 无 schema 变更；接口/选择器/兼容机制由 [ADR-0049](../../docs/adr/0049-inventory-replay-warehouse.md) 记录。
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `INV-REPLAY-WAREHOUSE-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-20 |
+| scope | SPEC-0031 / ADR-0049：可选 `warehouse_ids` 的 Inventory operation Replay、outcome 摘要、Admin `/replay-scoped`（严格 JSON）、gRPC `ReplayInventoryOperationScoped`、CLI `-warehouses`；旧入口/旧响应保持 |
+| AC | `INV-AC-20..23` 已验证（reviewer `inventory-replay-code-01`，2026-12-20；check refs 见上表）；independent code review PASS after C1 fix；checklist 30/30 |
+| known_limitation | 未实际触发 GitHub Actions；旧 Admin BFF/旧 Inventory 二进制未运行（404/UNIMPLEMENTED 为源码/结构边界）；未执行生产滚动/权限演练；`human_spot_check=not_run`；未新增性能目标 |
+| rollback | 停用 `/replay-scoped` 与 CLI `-warehouses`，退回旧 `/replay`、旧 `ReplayInventoryOperation`/CLI；不删除/不反向补偿库存状态与 ledger；旧 AC `historical`，supersession 仍留档 |

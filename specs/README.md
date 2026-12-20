@@ -12,7 +12,7 @@
 | SPEC-0025 | Seckill S4 自动对账与安全修复 | approved change packet 1.0.0 (human 2026-12-20; SECKILL-S4-RECONCILE-01; merged into SPEC-0004) | 1.0.0 | [specs/0025-seckill-reconcile-repair/spec.md](0025-seckill-reconcile-repair/spec.md) | lead | SPEC-0004 §3.4/AC-SECK-11（partial） | ADR-0017 + ADR-0044（ACCEPTED） + ADR-0046 |
 | SPEC-0026 | Spec Kit 原生流程回归 | approved governance change 1.0.0 (GOV-SPECKIT-REALIGN-01; not product canonical) | 1.0.0 | [specs/0026-gov-speckit-realign/spec.md](0026-gov-speckit-realign/spec.md) | lead | 无 | ADR-0045 |
 | SPEC-0027 | 告警规则 Firing Coverage 完整化 | approved change packet 1.0.0 (human 2026-12-20; ALERT-COVERAGE-01-R1; merge pending) | 1.0.0 | [specs/0027-alert-firing-coverage/spec.md](0027-alert-firing-coverage/spec.md) | lead | 无 | 无 ADR |
-| SPEC-0031 | 库存操作 Replay 的仓粒度选择 | approved change packet 1.0.0 (human 2026-12-20; INV-REPLAY-WAREHOUSE-01; pending Release) | 1.0.0 | [specs/0031-inventory-replay-warehouse/spec.md](0031-inventory-replay-warehouse/spec.md) | lead | SPEC-0028 INV-AC-08（pending Release） | ADR-0049（ACCEPTED） |
+| SPEC-0031 | 库存操作 Replay 的仓粒度选择 | approved change packet 1.0.0 (human 2026-12-20; INV-REPLAY-WAREHOUSE-01-R1; merged 2026-12-20) | 1.0.0 | [specs/0031-inventory-replay-warehouse/spec.md](0031-inventory-replay-warehouse/spec.md) | lead | SPEC-0028 INV-AC-08 | ADR-0049（ACCEPTED） |
 
 - `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭；v1.7 2026-11-29 只同步 §16.2 终态② 为两步）：行为/AC 定义保留；不再新增/改 AC；§17 表为历史状态，不作 current release evidence。
 - `SPEC-0002` 为 active；AC 状态以本 Spec §15 为准。**2026-11-30 `SPEC0002-AC-COVERAGE-RETIRE-01`：人类选择选项1；仅工具引用清理（`ac-coverage.tsv` → §15 + 台账），v1.13.1 approved（R2 PASS；人类 2026-11-30 批准）；不改 AC/INV/addendum/行为，作为 v1.13 冻结基线的引用修正例外。** **2026-11-29 `SPEC0002-CUT-01`：v1.13 冻结为最终基线，T5 只补证据（`EVIDENCE-READY`+`TEST-GAP`）；新范围进新 spec，不回填 0002**（见 [scope-cut.md](0002-payment-settlement-admission/history/scope-cut.md)）。v1.13（2026-11-29 批准）把人工放弃改为 NOWB abandon / AC-62 释放两步；AC-62/69/71 仍“有引用”；v1.12 引用同步不变。**v1.13.3（2026-12-20）只做 SPEC-0024 INV-44 多组 delta merge 的语义补充/指针，不改 §15 AC 状态。**
@@ -30,7 +30,7 @@
 | payment-settlement-admission | [SPEC-0002](0002-payment-settlement-admission/spec.md) | canonical（frozen） | 业务准入/支付结算边界；v1.13.3（2026-12-20 合入 SPEC-0024 的 INV-44 多组语义/指针；§15 AC 状态除 2026-12-20 fulfillment-specific 7 条 historical 外未改）；refund 执行已由 0016 接管；**2026-12-20 fulfillment authority split（human）：fulfillment-specific 旧 AC（§15.1 AC-57/58/59、§15.2 AC-21/22/35/37）与 `SHIPMENT_CANCELLED` 条款已 historical/superseded by [SPEC-0030](0030-fulfillment/spec.md)；Order 侧权威/其余 AC 不变，整个 spec 未被替代。**仅**同一 capability 的修正**才谈解冻/升版；新 capability/新范围按原规则开新 canonical（在表中登记），不回填 0002 |
 | seckill | [SPEC-0004](0004-seckill/spec.md) | canonical | v1.1.0；已合入 SPEC-0025 的 SECK-AC-1..9，旧 AC-SECK-11 historical |
 | catalog | [SPEC-0005](0005-catalog/spec.md) | canonical | backfill baseline |
-| inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.1.2 2026-12-20；G2/G3/G4 修复，G5 由 ADR-0048 修正；G7 closed（SPEC-0024 merge）；18 条 INV-AC 未验证 + 1 historical（INV-AC-13）+ INV44-AC-3/4/6 已验证转录 |
+| inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.2.0 2026-12-20；G2/G3/G4 修复（G4 closed by SPEC-0031），G5 由 ADR-0048 修正；G7 closed（SPEC-0024 merge）；17 条 INV-AC 未验证 + 2 historical（INV-AC-08/13）+ 4 已验证 INV-AC（20..23）+ INV44-AC-3/4/6 已验证转录 |
 | ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | canonical | `domain: ai` 只是粗分类；这是独立 capability |
 | ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | canonical | 独立 capability |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | canonical | 独立 capability |
@@ -58,6 +58,7 @@
 | [SPEC-0026](0026-gov-speckit-realign/spec.md) | — | n/a | 治理 change record（ADR-0045/0046），非产品 capability canonical |
 | [SPEC-0027](0027-alert-firing-coverage/spec.md) | observability/alerts（无 canonical） | **pending** | owner lead / expiry 2026-12-31；下一个 alert change 前先建立 canonical；本文件先留为 change packet |
 | [SPEC-0029](0029-inventory-canonical-fixes/spec.md) | SPEC-0028 | **merged 2026-12-20** | G2/G3/G4 修复 + G5；change record 保留 |
+| [SPEC-0031](0031-inventory-replay-warehouse/spec.md) | SPEC-0028 | **merged 2026-12-20** | Release `INV-REPLAY-WAREHOUSE-01-R1`；`INV-AC-08` → `INV-AC-20..23`（4 条已验证）；change packet 保留 |
 
 ### 明确缺口 / historical
 

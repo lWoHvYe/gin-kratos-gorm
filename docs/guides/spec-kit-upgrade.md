@@ -112,7 +112,7 @@ git diff --check
 
 - `specify integration status` 应为 OK（modified 0）；如出现 modified，先查是否误改 managed core；
 - `.dsh/skills/speckit-*` 是否齐全；
-- `specs/README.md` 仍是唯一 active index；`docs/specs/` 仍只有重定向；
+- `specs/README.md` 仍是唯一 active index；`docs/specs/` 历史重定向已删除；
 - 新 Spec 模板渲染含项目验收状态表/状态所有权/ADR 约定，仍保留上游 `## Clarifications`；不再含 Author Pre-Check、checklist 覆盖或交付合同字段；
 - `specify workflow list` 只列出官方 `speckit`/`bugfix`，没有 `gov-speckit`；`specify workflow overlay list speckit` 无项目 overlay；
 - `specify preset resolve spec-template/plan-template/tasks-template` 不含 checklist 覆盖、Clarify 双确认或交付合同字段；

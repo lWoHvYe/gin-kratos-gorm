@@ -1,15 +1,15 @@
 # Tasks: INV-44 多组订单组级库存释放
 
 **Input**: Design documents from `specs/0024-inv44-multi-group-release/`（spec/plan/research/data-model/contracts/quickstart）  
-**Prerequisites**: SPEC-0024 v1.0.0 approved；ADR-0042 ACCEPTED；contract B PASS（重开轮，8d75879）  
+**Prerequisites**: SPEC-0024 v1.0.0 approved；ADR-0042 ACCEPTED；历史契约审查 PASS（重开轮，8d75879）
 **Tests**: 本仓行为变更必须有测试；R3 高风险先写核心 seam 红测试，再实现。  
 **Format**: `- [ ] [TaskID] [P?] [Story?] [ADR: 0042 Dx] ...（AC: …；depends: …；exit: …）`
 
 ## 依赖 / 风险边界
 
-- `allowed_paths` / `forbidden_paths`、交付合同、stop_conditions 以 [plan.md](./plan.md) §0/§ADR Constraints/§stop_conditions 为准；禁止把 `migrations/`/`api/`/Payment/AfterSales/Fulfillment 纳入。
+- 改动范围、stop_conditions 以 [plan.md](./plan.md) §0/§ADR Constraints/§stop_conditions 为准；禁止把 `migrations/`/`api/`/Payment/AfterSales/Fulfillment 纳入。
 - 无 schema 迁移；不得修改/删除单组 order scope guard；不得用可 prune 的 outbox 当幂等账本。
-- 本文件是 R3 高风险 tasks；A-Preflight 前不宣称 outcome/AC 通过，AC 状态只由 reviewer 写。
+- 本文件是高风险 tasks；作者验证和独立审查前不宣称 outcome/AC 通过，AC 状态只由 reviewer 写。
 - 执行顺序：Setup → Foundational → US1 → US2 → US3 → Polish；同一文件改动不并行。
 
 ## Phase 1: Setup
@@ -64,18 +64,18 @@
 
 ## Phase 6: Polish / gate — R3 高风险交接
 
-**Goal**: 实现与回归证据充分后完成 A-Preflight，准备 code B；本阶段不做范围外重构。  
-**Independent test**: same environment/head 的 2 次真实 seam E2E PASS + 负例/并发/race；code B 输入包完整。
+**Goal**: 实现与回归证据充分后完成作者验证，准备独立代码审查；本阶段不做范围外重构。
+**Independent test**: same environment/head 的 2 次真实 seam E2E PASS + 负例/并发/race；独立代码审查输入完整。
 
 - [X] T021 做高风险作者验证（现行指南 `docs/guides/high-risk-review.md`）：同一环境/同一 head 真实 seam E2E 连续两次 PASS；补一个负例（missing/qty mismatch）、并发与 race；把复跑命令/结果放 `.tmp/review/INV-44-MULTI-01/`（不提交），标注 `human_spot_check` 状态（ADR: 0042 D3/D4；AC: INV44-AC-1..6；depends: T020；exit: 2/2 E2E 与负例/并发/race 记录；不把未跑写 PASS）。
-- [X] T022 按 review-task §0 写 `.tmp/review/INV-44-MULTI-01/B-CODE-TASK.md`（outcome/done_when、Spec/ADR 版本、AC、base/head、diff、checks、uncovered、human_decisions），送独立 code B；修复 blocker 后按规则复审；不得自标 AC/Release（ADR: 0042 D1–D4；depends: T021；exit: B input 完整且已送审）。
+- [X] T022 按现行 [high-risk-review.md](../../docs/guides/high-risk-review.md) 准备独立代码审查输入（Spec/ADR 版本、AC、base/head、diff、checks、uncovered、human decisions），送独立审查者；修复 blocker 后按规则复审；不得自标 AC/Release（ADR: 0042 D1–D4；depends: T021；exit: 审查输入完整且已送审）。
 - [X] T023 核对 quickstart.md 场景 1–10 与 plan baseline_impact/stop_conditions/AC→check；只记录实际已跑结果与未覆盖；等待 human 合入/Release（ADR: 0042 D4；depends: T021,T022；exit: 交付状态由 human/gate 记录，不自行声明生产 Release）。
 
 ## Dependencies & Execution Order
 
 - Phase 1（T001–T002）→ Phase 2（T003–T006）→ Phase 3（T007–T012）→ Phase 4（T013–T016）→ Phase 5（T017–T020）→ Phase 6（T021–T023）。
 - T009 是核心 producer；T014 是核心 consumer；T015 seam 必须等两者。
-- T017–T019 依赖 producer/consumer；T021 A-Preflight 只能在全部实现+测试后。
+- T017–T019 依赖 producer/consumer；T021 作者验证只能在全部实现+测试后。
 - 发现 group↔warehouse 不变量不成立、consumer 无法先行、或 outbox 清理后 replay 重复 → 立即按 plan stop_conditions 停，不继续补丁式实现。
 
 ## Independent Test Criteria
@@ -88,4 +88,4 @@
 
 ## MVP / 交付顺序
 
-MVP = Foundational event contract + US1（多组 G1 请求）+ US2 basic Inventory release。US3 幂等/并发/单组回归必须在 A-Preflight 前补齐；不可仅停 happy path。最终只认 quickstart + A-Preflight 的实际结果，不认作者自评。
+MVP = Foundational event contract + US1（多组 G1 请求）+ US2 basic Inventory release。US3 幂等/并发/单组回归必须在作者验证前补齐；不可仅停 happy path。最终只认 quickstart + 作者验证的实际结果，不认作者自评。

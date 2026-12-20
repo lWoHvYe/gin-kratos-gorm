@@ -38,4 +38,4 @@ TEST_MYSQL_DSN="$TEST_MYSQL_DSN" go test -race -p 1 ./internal/services/order ./
 7. **Source matrix**: TCC / system_zero / system_shortage / aftersale under group scope; legacy_24h multi-group remains no release; unsupported source rejection.
 8. **Negative group scope**: missing reservation, quantity mismatch, multi-warehouse/empty/duplicate items, covered mismatch, group_count !=1 → `consumer.Permanent`/DLQ; no Release/Confirm; no ACK success.
 9. **Rollback dry-run**: consumer-first sequence understood; do not roll consumer back while producer may write group scope.
-10. **A-Preflight high-risk**: same environment/head real seam E2E twice, plus negative/concurrency/race; record results (review/evidence in `.tmp/review/INV-44-MULTI-01/`).
+10. **High-risk author verification**: same environment/head real seam E2E twice, plus negative/concurrency/race; record results (review/evidence in `.tmp/review/INV-44-MULTI-01/`).

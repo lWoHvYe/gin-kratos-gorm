@@ -207,3 +207,93 @@ tests:
       - eval_time: 25m
         alertname: MallRefundReleaseFailed
         exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_outbox_pending_events'
+        values: '0x5 1001x15'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: MallOutboxBacklog
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: MallOutboxBacklog
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: Outbox backlog is above 1000 events
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_outbox_oldest_pending_seconds'
+        values: '0x5 301x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MallOutboxStalled
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: MallOutboxStalled
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: Oldest outbox event is older than 5 minutes
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_outbox_dead_lettered_total'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MallOutboxDeadLettered
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: MallOutboxDeadLettered
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: Outbox events reached the dead-letter state
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_ai_requests_total{result="error"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MallAIErrorRate
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: MallAIErrorRate
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: Assistant error rate is elevated
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_ai_budget_exceeded_total'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MallAIBudgetExceeded
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: MallAIBudgetExceeded
+        exp_alerts:
+          - exp_labels: { severity: info }
+            exp_annotations:
+              summary: Assistant token budget rejected a request
+
+  - interval: 1m
+    input_series:
+      - series: 'mall_http_requests_total{status="500"}'
+        values: '0+60x20'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MallBFF5xx
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: MallBFF5xx
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: BFF 5xx rate is elevated

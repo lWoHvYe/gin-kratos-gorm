@@ -25,23 +25,23 @@
 **Goal**: 补齐 6 条缺失的正向 firing tests；所有 23 条规则在 promtool 下通过。
 **Independent Test**: `REQUIRE_PROMTOOL=1 make alerts-check` 成功，promtool 覆盖全部 23 条；6 条新规则在 `for` 前不触发、在 `for` 后按预期 severity/summary 触发。
 
-- [ ] T004 [US1] 在 `deploy/compose/observability/alerts_test.yml` 为 3 条 Outbox 规则增加 firing tests：`MallOutboxBacklog`（`mall_outbox_pending_events > 1000`，10m，warning）、`MallOutboxStalled`（`mall_outbox_oldest_pending_seconds > 300`，5m，critical）、`MallOutboxDeadLettered`（`increase(mall_outbox_dead_lettered_total[10m]) > 0`，1m，warning）；每例包含 `for` 前 `exp_alerts: []`、`for` 后非空断言 labels/annotations 的用例，并设置合理 input_series（ADR: 无；FR: FR-001/FR-002；SC: SC-001；AC: AC-ALERT-1/2；depends: T003；exit: 3 条新测试被 promtool 执行）。
-- [ ] T005 [US1] 在 `deploy/compose/observability/alerts_test.yml` 为 3 条 AI/BFF 规则增加 firing tests：`MallAIErrorRate`（`sum(rate(mall_ai_requests_total{result="error"}[5m])) > 0.05`，10m，warning）、`MallAIBudgetExceeded`（`increase(mall_ai_budget_exceeded_total[10m]) > 0`，1m，info）、`MallBFF5xx`（`sum(rate(mall_http_requests_total{status=~"5.."}[5m])) > 0.5`，10m，critical）；每例包含 `for` 前不触发与 `for` 后非空 labels/summary；`input_series` 需让 rate 值确实过阈值且保持足够时间（ADR: 无；FR: FR-001/FR-002；SC: SC-001；AC: AC-ALERT-1/2；depends: T003；exit: 3 条新测试被 promtool 执行）。
-- [ ] T006 [US1] 运行 `REQUIRE_PROMTOOL=1 make alerts-check`，确认 coverage guard 与 promtool 均 PASS；记录实际输出、exit、head 到 `.tmp/review/ALERT-COVERAGE-01/RED-SEAM.md`（追加 green 结果；ADR: 无；FR: FR-001/FR-006；SC: SC-001/SC-004；AC: AC-ALERT-1/2/7；depends: T004,T005；exit: all 23 firing tests PASS，无缺失）。
+- [x] T004 [US1] 在 `deploy/compose/observability/alerts_test.yml` 为 3 条 Outbox 规则增加 firing tests：`MallOutboxBacklog`（`mall_outbox_pending_events > 1000`，10m，warning）、`MallOutboxStalled`（`mall_outbox_oldest_pending_seconds > 300`，5m，critical）、`MallOutboxDeadLettered`（`increase(mall_outbox_dead_lettered_total[10m]) > 0`，1m，warning）；每例包含 `for` 前 `exp_alerts: []`、`for` 后非空断言 labels/annotations 的用例，并设置合理 input_series（ADR: 无；FR: FR-001/FR-002；SC: SC-001；AC: AC-ALERT-1/2；depends: T003；exit: 3 条新测试被 promtool 执行）。
+- [x] T005 [US1] 在 `deploy/compose/observability/alerts_test.yml` 为 3 条 AI/BFF 规则增加 firing tests：`MallAIErrorRate`（`sum(rate(mall_ai_requests_total{result="error"}[5m])) > 0.05`，10m，warning）、`MallAIBudgetExceeded`（`increase(mall_ai_budget_exceeded_total[10m]) > 0`，1m，info）、`MallBFF5xx`（`sum(rate(mall_http_requests_total{status=~"5.."}[5m])) > 0.5`，10m，critical）；每例包含 `for` 前不触发与 `for` 后非空 labels/summary；`input_series` 需让 rate 值确实过阈值且保持足够时间（ADR: 无；FR: FR-001/FR-002；SC: SC-001；AC: AC-ALERT-1/2；depends: T003；exit: 3 条新测试被 promtool 执行）。
+- [x] T006 [US1] 运行 `REQUIRE_PROMTOOL=1 make alerts-check`，确认 coverage guard 与 promtool 均 PASS；记录实际输出、exit、head 到 `.tmp/review/ALERT-COVERAGE-01/RED-SEAM.md`（追加 green 结果；ADR: 无；FR: FR-001/FR-006；SC: SC-001/SC-004；AC: AC-ALERT-1/2/7；depends: T004,T005；exit: all 23 firing tests PASS，无缺失）。
 
 ## Phase 4: User Story 2 - 结构登记和覆盖不再漂移 (P2)
 
 **Goal**: 手动验证 guard 和 registry 在异常输入下确实失败；结构 registry 23/23。
 **Independent Test**: 临时副本中删除一条正向 firing test 或改动预期 expr/for/severity，脚本非零并指出对应规则。
 
-- [ ] T007 [US2] 用临时目录副本（不改真实仓库规则）运行两类负例：从 `alerts_test.yml` 去掉一条规则的正向 `exp_alerts`（或其全部非空断言）→ `check-alerts.sh` 非零并指出该 alertname；加入未知 alertname → 覆盖检查非零并指出未知名称；改坏 registry 中一条规则的 expr 或 for 或 severity → 结构检查非零并指出规则。命令、exit、输出写入 `.tmp/review/ALERT-COVERAGE-01/NEGATIVE.md`（不提交；ADR: 无；FR: FR-003/FR-004；SC: SC-003；AC: AC-ALERT-3/4；depends: T002,T003,T006；exit: 三个负例（缺正向用例、未知 alertname、registry 漂移）都按预期失败且有明确规则名）。
+- [x] T007 [US2] 用临时目录副本（不改真实仓库规则）运行两类负例：从 `alerts_test.yml` 去掉一条规则的正向 `exp_alerts`（或其全部非空断言）→ `check-alerts.sh` 非零并指出该 alertname；加入未知 alertname → 覆盖检查非零并指出未知名称；改坏 registry 中一条规则的 expr 或 for 或 severity → 结构检查非零并指出规则。命令、exit、输出写入 `.tmp/review/ALERT-COVERAGE-01/NEGATIVE.md`（不提交；ADR: 无；FR: FR-003/FR-004；SC: SC-003；AC: AC-ALERT-3/4；depends: T002,T003,T006；exit: 三个负例（缺正向用例、未知 alertname、registry 漂移）都按预期失败且有明确规则名）。
 
 ## Phase 5: User Story 3 - 运行手册准确说明覆盖与执行方式 (P3)
 
 **Goal**: 清理文档过时口径并说明新守卫。  
 **Independent Test**: `docs/ops.md` 描述 23/23 coverage、23/23 结构登记、coverage guard、`REQUIRE_PROMTOOL=1` 命令；不再出现 9 of 15 等过期描述。
 
-- [ ] T008 [US3] 更新 `docs/ops.md` 的告警节：写 23 条规则，firing coverage 23/23、结构 registry 23/23，说明缺 firing test 时 fail-closed、`REQUIRE_PROMTOOL=1 make alerts-check` 与 `prom/prometheus:v2.54.1`；删除 “9 of the 15 rules / 其余 6 条未测” 的旧段落（ADR: 无；FR: FR-007；SC: SC-005；AC: AC-ALERT-6；depends: T006；exit: 文档计数与实际一致，无过期文案）。
+- [x] T008 [US3] 更新 `docs/ops.md` 的告警节：写 23 条规则，firing coverage 23/23、结构 registry 23/23，说明缺 firing test 时 fail-closed、`REQUIRE_PROMTOOL=1 make alerts-check` 与 `prom/prometheus:v2.54.1`；删除 “9 of the 15 rules / 其余 6 条未测” 的旧段落（ADR: 无；FR: FR-007；SC: SC-005；AC: AC-ALERT-6；depends: T006；exit: 文档计数与实际一致，无过期文案）。
 
 ## Phase 6: Polish
 

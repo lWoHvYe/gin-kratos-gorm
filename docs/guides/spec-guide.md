@@ -19,6 +19,7 @@
 2. **clarify（按需）**：用 `/speckit-clarify` 针对会影响实现/验收的歧义提问；最多 5 个问题，答案直接回写 spec。clarify 不是 AC 审批，不另建状态表/摘要/二次文本确认门。
 3. **plan**：用 `/speckit-plan` 写设计、技术约束、风险、验证与改动范围；项目追加内容只有 ADR/领域不变量约束、测试要求和必要的契约链接。不要写 WIP、时间盒或 `allowed_paths` 交付合同。
 4. **checklist（按需）**：用 `/speckit-checklist`，其自定义 checklist 是**需求质量**清单，由 reviewer/human 判断并勾选。`[x]` 不代表实现完成，也不能改 AC 状态。不要自批 checklist，不要把未勾选改造成另一套审批状态。
+   - 区分内置的 `checklists/requirements.md`：它由 `/speckit-specify` 创建、`/speckit-clarify` 重评，是 spec 质量检查；与 `/speckit-checklist` 生成的自定义 reviewer checklist 生命周期分开。两者都不是 AC 验收表。
 5. **tasks**：用 `/speckit-tasks` 生成依赖有序的 `tasks.md`。行为变更必须有测试/验证任务；任务映射 AC/check 和 ADR 约束；未实现的 AC 不放行。
 6. **analyze（implement 前）**：用 `/speckit-analyze`，它是只读的跨 spec/plan/tasks 一致性检查。发现问题回 specify/clarify/plan/tasks 的源头修，再重跑；不把报告当 lint 丢在一边。
 7. **implement**：用 `/speckit-implement` 按 tasks 实施，按阶段跑以控制上下文；不做无关重构、不扩 ignore/目录，不伪报完成。停止在作者交接，不自行写 AC 状态或 Release。
@@ -28,6 +29,7 @@
 ## 3. 产物与提交
 
 - `specs/<id>/` 是唯一作者工作区。`spec.md`、`plan.md`、`tasks.md` 是正式 SDD 产物；`research.md`、`data-model.md`、`contracts/`、`quickstart.md`、`checklists/` 按需要生成，可提交并保留结构。不要为了目录整齐硬造空文件。
+- **Spec 要短而可执行**：一个 feature/outcome 一份 spec；普通 feature 以 1–2 页为目标，只写行为、边界、AC 和关键约束，不写代码 walkthrough、不把 plan/ADR 原文复制进来。生成内容有冗余时先删，再 review；不要把超长 spec 当质量信号。
 - `spec.md` 的项目追加部分只有 AC 验收表（含状态/检查类型/check ref/审查者）、状态所有权/ADR/INV 链接和最小测试要求；审查报告、逐轮批准记录和澄清摘要不写进 spec。
 - AC 状态：`未验证 / 有引用 / 已验证 / historical`；只有审查者写。check ref 失效必须降级；无 ref 不能“已验证”。检查类型用 test/contract/metric/oracle。
 - `plan.md` 是设计文档，不是交付管理表。Spec Kit 原生的 Summary / Technical Context / Constitution Check / Project Structure / tests / complexity 等按需使用。
@@ -47,3 +49,9 @@
 ## 5. 高风险
 
 完整定义、两次独立审查、测试真实性、负例/并发/race、同模型独立上下文和人类 gate 见 [high-risk-review.md](high-risk-review.md)。高风险不是多一层 R3 标签，而是更严格的测试与独立判断。
+
+## 6. Spec 的保留与演进
+
+本仓明确选择官方 Persisting Specifications 中的 **Living Spec** 方式：`spec.md` 是长期行为契约，plan/tasks 是按需重生成的派生工作；同时采用 flow-back 纪律——实现或评审发现的意图变化，先通过 clarify/specify 更新回流到 `spec.md`（必要时 ADR），再更新 plan/tasks 并继续 SDD。代码、plan 和 tasks 是实现证据/派生工作，不得反向覆盖尚未变更的 spec。spec 的最终 AC 状态与 Release record 留在 Spec/ADR；中间审查和证据不进入长期契约。
+
+官方文档明确保留策略是团队选择，不是 CLI 设置；若未来改变模型（例如 flow-forward 或按月归档），应由人类明确决定并写入本项目约定，不能靠默认推定。

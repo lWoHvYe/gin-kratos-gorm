@@ -31,14 +31,14 @@
 
 *GATE: PASS（按当前宪法 v8.0.0；无违反、无 Complexity Tracking 项）*
 
-- **I 契约**：行为/AC/状态所有权/兼容均由已批准 SPEC-0025 + ADR-0044 定义；本 change 不改 Inventory 写入所有权，不新增公开接口；迁移为 Seckill-owned additive 表。
-- **II 审查**：高风险；Clarify Q1–Q5 已 human 确认并 closed；实施前独立审查与实现后独立代码审查按 high-risk-review 执行；核心 seam 测试先红后绿。
-- **III 人类与记录**：AC 状态由审查者写；Release record 由人类/审查者流程写清 SPEC-0004 AC-SECK-11 的替代；作者不提前改 SPEC-0004 或自标 AC 状态；证据/审查材料仅放 `.tmp/review/`。
-- **IV 流程**：无治理语义变更；单 change 单 outcome；Spec Kit 主体在 `specs/0025-seckill-reconcile-repair/`；`docs/implementation/` 不承载当前 plan/tasks。
+- **契约**：行为/AC/状态所有权/兼容均由已批准 SPEC-0025 + ADR-0044 定义；本 change 不改 Inventory 写入所有权，不新增公开接口；迁移为 Seckill-owned additive 表。
+- **审查与记录**：高风险；Clarify Q1–Q5 已 human 确认并 closed；实施前独立审查与实现后独立代码审查按 high-risk-review 执行；核心 seam 测试先红后绿。
+- **人类与记录**：AC 状态由审查者写；Release record 由人类/审查者流程写清 SPEC-0004 AC-SECK-11 的替代；作者不提前改 SPEC-0004 或自标 AC 状态；证据/审查材料仅放 `.tmp/review/`。
+- **流程**：无治理语义变更；单 change 单 outcome；Spec Kit 主体在 `specs/0025-seckill-reconcile-repair/`；`docs/implementation/` 不承载当前 plan/tasks。
 - **Greenfield**：不适用。
 - **交付范围**：§0 保留已批准的 outcome/done_when/scope/verification 作为范围/验收记录；行为变更含负例/并发/故障注入；这些不再新增流程门或由脚本检查。
-- 附录 B：命中 ADR-0044（跨服务库存一致性、并发/leader、状态机/迁移）；已存在且约束本 plan。
-- 附录 C：C1 幂等/事务/恢复（durable pending + CAS/NX 确认 + 单 leader + 全路径释锁）；C2/C3 Inventory 事实权威与多仓边界不被绕过；C5 不引入未批准技术栈。
+- **ADR 触发（宪法 §I.5）**：命中 ADR-0044（跨服务库存一致性、并发/leader、状态机/迁移）；已存在且约束本 plan。
+- **工程不变量（宪法 §III）**：C1 幂等/事务/恢复（durable pending + CAS/NX 确认 + 单 leader + 全路径释锁）；C2/C3 Inventory 事实权威与多仓边界不被绕过；C5 不引入未批准技术栈。
 
 ## Project Structure
 
@@ -88,7 +88,7 @@ docs/services/seckill.md                          # reconciler/flag/metric/rollb
 
 无 Constitution violation；无复杂度例外。CAS Lua 与两阶段 attempt 是实现 ADR-0044 必需机制，不是额外抽象层。
 
-## 0. 交付合同
+## 0. 已批准的范围与验收记录（历史字段，非流程门）
 
 ```yaml
 change_id: SECKILL-S4-RECONCILE-01

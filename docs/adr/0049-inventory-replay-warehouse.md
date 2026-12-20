@@ -82,4 +82,4 @@ Inventory 的 `ReplayInventoryOperation(operation_id, sku_ids)` 是显式恢复�
 
 ## 后果
 
-操作者可精确恢复同 SKU 多仓的未完成项，不再被已完成兄弟仓阻塞；Admin/CLI 多一层 scoped RPC 与输入字段。无生产迁移；回滚只需停止使用 `warehouse_ids`。取代 `SPEC-0028 INV-AC-08` 的残余口径，待 Release 时迁移 canonical 并记录 AC supersession history（旧 AC `historical`）。
+操作者可精确恢复同 SKU 多仓的未完成项，不再被已完成兄弟仓阻塞；Admin/CLI 多一层 scoped RPC 与输入字段。无生产迁移；回滚时停用 scoped 路由/`-warehouses` 并回到旧路径。取代 `SPEC-0028 INV-AC-08` 的残余口径，待 Release 时迁移 canonical 并记录 AC supersession history（旧 AC `historical`）。

@@ -3,6 +3,7 @@
 - Change: `INVENTORY-CANONICAL-01`; author: inventory-canonical-author (subagent); date: 2026-12-20.
 - Base: `fb5ff55`; `git status --short` clean before writing; `specs/0028-inventory/` was not present.
 - Scope of this file: sources, as-is findings that affect the draft, verification performed, open questions. It is **not** an authority, AC table, review report or Release record. The contract is [spec.md](spec.md).
+- **2026-12-20 update (`INVENTORY-CANONICAL-FIX-01`)**: G2/G3/G4 are fixed with real-MySQL regression tests and G5's ADR-0005 amendment is [ADR-0048](../../docs/adr/0048-inventory-allocation-as-is-amendment.md) (**PROPOSED**, pending human approval). The pre-fix findings below are kept as discovery history; the current contract is [spec.md](spec.md) §8. The canonical remains draft and all 19 ACs remain `未验证`.
 
 ## 1. Discovery path
 
@@ -60,16 +61,12 @@ The service doc is therefore not a valid source for contract wording until re-sy
 
 ### 3.3 Untested / drifting clauses (→ spec G2–G8)
 
-- `RunExpiry` reads only `order_no, sku_id, quantity` and calls `Release` without `warehouse_id`: `normalizeWarehouse` defaults to 1, so expired HELD reservations in W2+ are not released (logged warn). No test.
-- `shop.inventory.confirm.requested.v1` payload has no `warehouse_id`; confirm operations built from it default to W1. Multi-warehouse confirm retry cannot converge; no test.
-- Replay selects by SKU only (`ReplayInventoryOperationRequest.sku_ids` / CLI `-skus`); `operation.item(sku, 0)` picks the first warehouse item, ambiguous after 0016. No test.
-- `AllocateOrder` code vs ADR-0005 §5.2 / SPEC-0001 §6.2:
-  - `loadStockSnapshot` sorts by business priority first, then available desc, then warehouse id; ADR says candidate sort is `(-available, business_priority, warehouse_id)`.
-  - `comparePlans` lexicographic order begins `used warehouse count`, then `splitSKUCount`, then `filledWarehouseCount`, `topPriorityQuantity`, priority vector, available vector, warehouse ids; ADR forbids split-SKU count as an independent criterion and puts concentration/filled count before priority.
-  - ADR `≤36 schemes/SKU` cap is not present in `allocation.go` (code has candidates≤8, groups≤3, nodes≤20000, 1.5s).
-  The existing tests assert determinism and a single configured-priority case, not these conflicting cases. Left as `[NEEDS CLARIFICATION]` in spec G5 (do not silently pick one as authoritative).
+- **G2 FIXED 2026-12-20** (`INVENTORY-CANONICAL-FIX-01`): `RunExpiry`/`expireOnce` selects `order_no, sku_id, warehouse_id, quantity` and passes `warehouse_id` to `Release`; tests `TestExpiryReleasesExpiredWarehouseNotSiblingW1`, `TestExpiryReleasesExpiredWarehouseWithNoW1Row`. (Pre-fix: omitted warehouse → W1 default, could release W1 or miss W2.)
+- **G3 FIXED 2026-12-20**: Order `queueInventoryConfirm` writes `warehouse_id`; Inventory `handleConfirmRequest` reads/passes it. Missing `warehouse_id` → `consumer.Permanent` (no W1 fallback). Tests `TestQueueInventoryConfirmPersistsWarehouseID`, `TestConfirmConsumerUsesEventWarehouse`, `TestConfirmConsumerMissingWarehouseRejectedWithoutMutation`, `TestConfirmConsumerNATS`.
+- **G4 FIXED 2026-12-20**: Replay selects all `(sku,warehouse)` items for a selected SKU; any DONE → whole-request CONFLICT without reset; tests `TestReplaySameSKUMultiWarehouseReplaysAllItems`, `TestReplaySameSKUWithoutSelectionReplaysAllWarehouseItems`, `TestReplaySameSKUDoneInAnyWarehouseConflicts`. Residual: SKU-only replay cannot retry a failed sibling when another warehouse item of the same SKU is DONE.
+- **G5 RESOLVED BY HUMAN DECISION, ADR PENDING**: human 2026-12-20 chose code as as-is authority; [ADR-0048](../../docs/adr/0048-inventory-allocation-as-is-amendment.md) (`PROPOSED`) amends ADR-0005 §5.2 candidate sort, two-warehouse fill order, objective (`splitSKUCount` independent, `topPriorityQuantity` replaces max single-warehouse allocation), no DFS memoization, and error detail shapes. `≤36 schemes/SKU` is implied by candidates≤8 and ≤2 warehouses. ADR-0005/0047 text is not edited.
 - Tests exist for: allocation matrix, reservation/warehouse key, AC-08 last-unit concurrency, operations local/DTM-free paths, TCC confirm idempotency, refund release both scopes + legacy24h, seckill cancel/release mapping branches, restock cross-warehouse auth, ready gate, archive old rows, consumers (unit + some NATS).
-- No direct tests found for: `GetStock` NOT_FOUND/default, `AdminAdjustStock`, `ListStocks`, `ListLowStock`, `Restock` (SELLABLE/DAMAGED/idempotency), `AllocateSeckillStock`/`ReleaseSeckillStock`/`HoldSeckillStock`/`ReleaseSeckillHold`/`CreateSeckillReservation`/`ReleaseSeckillReservation`, `TccTryConfirm`/`TccQueryConfirm`, `RunExpiry`, real DTM barrier replay, planner budget-exhaustion `UNAVAILABLE`, ledger metrics/long loops, legacy missing-reservation metric.
+- No direct tests found for: `GetStock` NOT_FOUND/default, `AdminAdjustStock`, `ListStocks`, `ListLowStock`, `Restock` (SELLABLE/DAMAGED/idempotency), `AllocateSeckillStock`/`ReleaseSeckillStock`/`HoldSeckillStock`/`ReleaseSeckillHold`/`CreateSeckillReservation`/`ReleaseSeckillReservation`, `TccTryConfirm`/`TccQueryConfirm`, real DTM barrier replay, planner budget-exhaustion `UNAVAILABLE`, ledger metrics/long loops, legacy missing-reservation metric. (`RunExpiry` now has the two G2 tests above.)
 
 ## 4. Verification performed
 
@@ -92,9 +89,9 @@ PY
 
 ## 5. Open questions for independent reviewer / human
 
-1. **G2 (expiry W>1) and G3 (confirm retry has no warehouse)** — fix as defects, or record as accepted single-warehouse legacy limits? They were found from code, not invented.
-2. **G5 (allocation candidate order/tie-break vs ADR-0005/SPEC-0001)** — which is authoritative: the implemented objective or the ADR text? Needs human/Architect ruling; this draft records both without choosing.
-3. **G4 (Replay selects by SKU only)** — add warehouse-aware selection, constrain to single-warehouse operations, or document restriction?
+1. **Resolved 2026-12-20** — G2 and G3 confirmed defects, fixed by `INVENTORY-CANONICAL-FIX-01` (see §3.3 and spec §8).
+2. **Resolved 2026-12-20** — G5 human decision: code is as-is authority; ADR-0048 PROPOSED amends ADR-0005 (pending human approval).
+3. **Resolved 2026-12-20** — G4 fixed with all-warehouse-item SKU selection; warehouse-level replay selection remains a residual follow-up.
 4. **G7 delta merge** — merging SPEC-0024 into this canonical (and into 0001/0002/0018 pointers) remains a separate, pending step; inventory README registration waits for review + human approval.
 5. Are `TccTryConfirm`/`TccQueryConfirm` and the seckill allocation/hold/create RPCs intended to have direct tests before this canonical can be called “covered”? Current draft marks them as oracle-only gaps.
 

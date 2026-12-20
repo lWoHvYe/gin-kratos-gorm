@@ -29,6 +29,7 @@
 | payment-settlement-admission | [SPEC-0002](0002-payment-settlement-admission/spec.md) | canonical（frozen） | 业务准入/支付结算边界；v1.13.2 冻结；refund 执行已由 0016 接管。仅**同一 capability 的修正**才谈解冻/升版；新 capability/新范围按原规则开新 canonical（在表中登记），不回填 0002 |
 | seckill | [SPEC-0004](0004-seckill/spec.md) | canonical | v1.1.0；已合入 SPEC-0025 的 SECK-AC-1..9，旧 AC-SECK-11 historical |
 | catalog | [SPEC-0005](0005-catalog/spec.md) | canonical | backfill baseline |
+| inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.1.1 2026-12-20；G2/G3/G4 修复，G5 由 ADR-0048 修正；19 AC 未验证 |
 | ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | canonical | `domain: ai` 只是粗分类；这是独立 capability |
 | ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | canonical | 独立 capability |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | canonical | 独立 capability |
@@ -50,16 +51,16 @@
 
 | Spec | Canonical 目标 | Merge 状态 | 备注 |
 |---|---|---|---|
-| [SPEC-0024](0024-inv44-multi-group-release/spec.md) | SPEC-0002 INV-44 + SPEC-0018 + SPEC-0001 §16.2 gap + Inventory 新 canonical | **pending** | owner lead / expiry 2026-12-31；INV-44 多组释放；合入前需确认 0002/0018/0001 的对应条款与 Inventory canonical 边界，不静默归并 |
+| [SPEC-0024](0024-inv44-multi-group-release/spec.md) | SPEC-0002 INV-44 + SPEC-0018 + SPEC-0001 §16.2 gap + SPEC-0028 | **pending** | owner lead / expiry 2026-12-31；INV-44 多组释放；合入前需确认 0002/0018/0001 的对应条款与 SPEC-0028 边界，不静默归并 |
 | [SPEC-0025](0025-seckill-reconcile-repair/spec.md) | SPEC-0004 | **merged 2026-12-20** | 保留为 change packet/history |
 | [SPEC-0026](0026-gov-speckit-realign/spec.md) | — | n/a | 治理 change record（ADR-0045/0046），非产品 capability canonical |
 | [SPEC-0027](0027-alert-firing-coverage/spec.md) | observability/alerts（无 canonical） | **pending** | owner lead / expiry 2026-12-31；下一个 alert change 前先建立 canonical；本文件先留为 change packet |
+| [SPEC-0029](0029-inventory-canonical-fixes/spec.md) | SPEC-0028 | **merged 2026-12-20** | G2/G3/G4 修复 + G5；change record 保留 |
 
 ### 明确缺口 / historical
 
 - **无当前 canonical**（下一个 touching change 必须先建立 canonical，不能让新 feature 再造第二份长期权威）：
   - fulfillment / quantity-split：SPEC-0001 是 historical reference，不是当前 canonical；其 §17 AC 表是历史状态、不作 current evidence，相关当前 AC 状态见 SPEC-0002 §15.2。下一 fulfillment change 前须建立 canonical。
-  - inventory：无专属 module canonical；既有不变量/条款散在 SPEC-0001/0002 与 ADR-0005/0007，0024 仍 pending merge；下一 inventory change 先建立 canonical。
   - observability/alerts：无 canonical Spec；`alerts.yml`/`docs/ops.md` 是现行运行契约，0027 是 change packet；下一 alert change 前建立 canonical 并承接该运行契约。
 - historical/withdrawn：SPEC-0003（withdrawn）、SPEC-0012（superseded by 0016）、SPEC-0014（superseded by 0016）、`specs/sdd-struct-align-01`（historical）；这些不进入 canonical 归属。SPEC-0001 也只保留 historical reference（见上）。
 - `domain: ai` 的 6 份 spec 不是同一份 canonical：按 capability 分为 ai-tools-hitl / ai-chat / ai-rag / ai-provider / ai-ops-brief / ai-knowledge；`domain` 字段是粗分类，不等于 authority。

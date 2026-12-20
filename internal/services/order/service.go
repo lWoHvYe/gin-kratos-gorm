@@ -897,7 +897,9 @@ func (s *Service) queueInventoryCompensation(ctx context.Context, orderNo string
 func (s *Service) queueInventoryConfirm(ctx context.Context, orderNo string, items []*pb.OrderItem) {
 	payload := make([]map[string]any, 0, len(items))
 	for _, item := range items {
-		payload = append(payload, map[string]any{"sku_id": item.GetSkuId(), "quantity": item.GetQuantity()})
+		payload = append(payload, map[string]any{
+			"sku_id": item.GetSkuId(), "warehouse_id": item.GetWarehouseId(), "quantity": item.GetQuantity(),
+		})
 	}
 	if err := db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
 		return outbox.Append(ctx, tx, outbox.Event{

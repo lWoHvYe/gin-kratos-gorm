@@ -505,13 +505,19 @@ func topPriorityQuantity(rows []lineAllocation, candidates [][]warehouseStock) i
 	}
 	var topWarehouse int64
 	topPriority := int(^uint(0) >> 1)
-	for warehouseID := range warehouseTotals(rows) {
-		if p, ok := priority[warehouseID]; ok && p < topPriority {
+	totals := warehouseTotals(rows)
+	for warehouseID := range totals {
+		p, ok := priority[warehouseID]
+		if !ok {
+			continue
+		}
+		// Equal priority ties must not depend on Go map iteration order.
+		if p < topPriority || (p == topPriority && warehouseID < topWarehouse) {
 			topPriority = p
 			topWarehouse = warehouseID
 		}
 	}
-	return warehouseTotals(rows)[topWarehouse]
+	return totals[topWarehouse]
 }
 
 func warehouseTotals(rows []lineAllocation) map[int64]int64 {

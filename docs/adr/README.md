@@ -1,7 +1,7 @@
 # ADR / addendum index
 
 > **记录索引，非现行政策。** 现行政策以 [宪法](../../.specify/memory/constitution.md) 和 [AGENTS](../../AGENTS.md) 为准。
-> 当前树保留 42 个 ADR（全部 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
+> 当前树保留 43 个 ADR（全部 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
 
 ## ADR-0007 current set（人工索引）
 
@@ -62,6 +62,7 @@
 | [`0045-governance-speckit-realign.md`](0045-governance-speckit-realign.md) | 0045 — GOV-SPECKIT-REALIGN-01：回到 Spec Kit 原生流程、收缩自建 SDD 层 | **ACCEPTED 2026-12-20；独立复核 PASS at c68e9b3；Release GOV-SPECKIT-REALIGN-01-R1** |
 | [`0046-spec-authority-delta-merge.md`](0046-spec-authority-delta-merge.md) | 0046 — Spec 权威：domain-canonical Living Spec + change packet | **ACCEPTED 2026-12-20（human approved；Release GOV-SPEC-AUTHORITY-01-R1）** |
 | [`0047-spec-delta-history-check.md`](0047-spec-delta-history-check.md) | 0047 — Spec delta / AC 历史状态的结构化最小约定 | **ACCEPTED 2026-12-20（human approved；Release GOV-SPEC-AUTHORITY-02-R1）** |
+| [`0048-inventory-allocation-as-is-amendment.md`](0048-inventory-allocation-as-is-amendment.md) | 0048 — Inventory `AllocateOrder`：以代码为准修正 ADR-0005 §5.2 的分配语义 | **ACCEPTED 2026-12-20（human approved；Release INVENTORY-CANONICAL-FIX-01-R1）** |
 
 ## 当前治理决策（人工提示）
 

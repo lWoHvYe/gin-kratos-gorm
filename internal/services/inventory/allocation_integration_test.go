@@ -154,6 +154,26 @@ func TestAllocateOrderIsDeterministic(t *testing.T) {
 	}
 }
 
+func TestAllocateOrderDeterministicTieBreak(t *testing.T) {
+	db := seckillTestDB(t)
+	seedAllocationStock(t, db, [3]int64{1, 1, 10}, [3]int64{1, 2, 7}, [3]int64{1, 3, 5})
+	svc := NewWithOptions(db, nil, Options{QuantitySplitEnabled: true})
+	req := &pb.AllocateOrderRequest{Lines: []*pb.AllocateOrderLine{{SkuId: 1, Quantity: 11}}}
+	first, err := svc.AllocateOrder(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 200; i++ {
+		next, err := svc.AllocateOrder(context.Background(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(first.GetAllocations(), next.GetAllocations()) {
+			t.Fatalf("allocation changed on tie: %+v -> %+v", first.GetAllocations(), next.GetAllocations())
+		}
+	}
+}
+
 func TestAC02AllocateOrderQuantitySplitDisabledStaysSingleWarehouse(t *testing.T) {
 	db := seckillTestDB(t)
 	seedAllocationStock(t, db, [3]int64{1, 1, 2}, [3]int64{1, 2, 2})

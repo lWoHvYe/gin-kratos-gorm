@@ -692,6 +692,19 @@ func (o *operation) item(skuID, warehouseID int64) *operationItem {
 	return nil
 }
 
+// itemsForSKU returns every warehouse item of skuID, in the load order
+// (sku_id, warehouse_id). Replay uses this instead of item(sku, 0) so a
+// same-SKU multi-warehouse operation does not silently pick only the first row.
+func (o *operation) itemsForSKU(skuID int64) []*operationItem {
+	items := make([]*operationItem, 0, 2)
+	for i := range o.items {
+		if o.items[i].skuID == skuID {
+			items = append(items, &o.items[i])
+		}
+	}
+	return items
+}
+
 func (o *operation) summary() operationSummary {
 	retryable := 0
 	for _, item := range o.items {
@@ -881,57 +894,78 @@ func (s *Service) replayOperation(ctx context.Context, operationID string, skus 
 		if err != nil {
 			return err
 		}
-		selected := skus
+		selected := make([]int64, 0, len(skus))
+		seen := make(map[int64]struct{}, len(skus))
+		for _, sku := range skus {
+			if _, ok := seen[sku]; ok {
+				continue
+			}
+			seen[sku] = struct{}{}
+			selected = append(selected, sku)
+		}
 		if len(selected) == 0 {
 			for _, item := range op.items {
-				if item.status != itemStatusDone {
-					selected = append(selected, item.skuID)
+				if item.status == itemStatusDone {
+					continue
 				}
+				if _, ok := seen[item.skuID]; ok {
+					continue
+				}
+				seen[item.skuID] = struct{}{}
+				selected = append(selected, item.skuID)
 			}
 		}
 		if len(selected) == 0 {
 			return apperr.Conflict("inventory operation has no replayable items")
 		}
 		for _, sku := range selected {
-			item := op.item(sku, 0)
-			if item == nil {
+			items := op.itemsForSKU(sku)
+			if len(items) == 0 {
 				return apperr.NotFound(fmt.Sprintf("sku %d is not part of operation %s", sku, operationID))
 			}
-			if item.status == itemStatusDone {
-				return apperr.Conflict(fmt.Sprintf("sku %d already completed; replay would double-apply stock", sku))
+			// A SKU selects all of its warehouse items. If any of them is DONE,
+			// resetting the SKU would risk double-applying stock, so refuse the
+			// whole request (transaction rollback) rather than guessing a row.
+			for _, item := range items {
+				if item.status == itemStatusDone {
+					return apperr.Conflict(fmt.Sprintf("sku %d already completed in warehouse %d; replay would double-apply stock",
+						sku, item.warehouseID))
+				}
 			}
-			if item.status == itemStatusPending {
-				continue
+			for _, item := range items {
+				if item.status == itemStatusPending {
+					continue
+				}
+				var counterSQL string
+				switch item.status {
+				case itemStatusFailedPermanent:
+					counterSQL = `UPDATE inventory_operations SET failed_items = failed_items - 1, version = version + 1, updated_at = NOW(3) WHERE operation_id = ? AND failed_items > 0`
+				case itemStatusMissing:
+					counterSQL = `UPDATE inventory_operations SET skipped_items = skipped_items - 1, version = version + 1, updated_at = NOW(3) WHERE operation_id = ? AND skipped_items > 0`
+				default:
+					return apperr.Conflict(fmt.Sprintf("sku %d in warehouse %d is in unknown item status %s", sku, item.warehouseID, item.status))
+				}
+				res, err := tx.ExecContext(ctx, counterSQL, operationID)
+				if err != nil {
+					return apperr.Internal("decrement operation counter for replay", err)
+				}
+				if n, _ := res.RowsAffected(); n != 1 {
+					return apperr.Conflict("inventory operation counters are inconsistent; replay refused")
+				}
+				res, err = tx.ExecContext(ctx, `UPDATE inventory_operation_items
+					SET status = ?, attempts = 0, last_error = '', updated_at = NOW(3)
+					WHERE operation_id = ? AND sku_id = ? AND warehouse_id = ? AND status = ?`,
+					itemStatusPending, operationID, sku, item.warehouseID, item.status)
+				if err != nil {
+					return apperr.Internal("reset operation item for replay", err)
+				}
+				if n, _ := res.RowsAffected(); n != 1 {
+					return errOperationProgressRace
+				}
+				item.status = itemStatusPending
+				item.attempts = 0
+				item.lastError = ""
 			}
-			var counterSQL string
-			switch item.status {
-			case itemStatusFailedPermanent:
-				counterSQL = `UPDATE inventory_operations SET failed_items = failed_items - 1, version = version + 1, updated_at = NOW(3) WHERE operation_id = ? AND failed_items > 0`
-			case itemStatusMissing:
-				counterSQL = `UPDATE inventory_operations SET skipped_items = skipped_items - 1, version = version + 1, updated_at = NOW(3) WHERE operation_id = ? AND skipped_items > 0`
-			default:
-				return apperr.Conflict(fmt.Sprintf("sku %d is in unknown item status %s", sku, item.status))
-			}
-			res, err := tx.ExecContext(ctx, counterSQL, operationID)
-			if err != nil {
-				return apperr.Internal("decrement operation counter for replay", err)
-			}
-			if n, _ := res.RowsAffected(); n != 1 {
-				return apperr.Conflict("inventory operation counters are inconsistent; replay refused")
-			}
-			res, err = tx.ExecContext(ctx, `UPDATE inventory_operation_items
-				SET status = ?, attempts = 0, last_error = '', updated_at = NOW(3)
-				WHERE operation_id = ? AND sku_id = ? AND warehouse_id = ? AND status = ?`,
-				itemStatusPending, operationID, sku, item.warehouseID, item.status)
-			if err != nil {
-				return apperr.Internal("reset operation item for replay", err)
-			}
-			if n, _ := res.RowsAffected(); n != 1 {
-				return errOperationProgressRace
-			}
-			item.status = itemStatusPending
-			item.attempts = 0
-			item.lastError = ""
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE inventory_operations
 			SET status = ?, version = version + 1, updated_at = NOW(3)

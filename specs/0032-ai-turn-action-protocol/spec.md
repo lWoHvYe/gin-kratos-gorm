@@ -1,0 +1,174 @@
+---
+id: SPEC-0032
+title: AI Turn 与 turn-scoped Action 协议（P3-1 v1）
+status: draft
+version: 0.1.0
+updated_at: 2026-12-20
+owner: lead
+change_id: AI-TURN-ACTION-01
+domain: ai
+supersedes: []
+superseded_by: null
+adr: [0050]
+---
+
+# Feature Specification: AI Turn 与 turn-scoped Action 协议（P3-1 v1）
+
+**Feature Branch**: `0032-ai-turn-action-protocol`
+**Created**: 2026-12-20
+**Status**: Draft 0.1.0
+**Input**: P3-1 AI Turn/Action protocol（[roadmap-status](../../docs/roadmap-status.md)、[ADR-0004](../../docs/adr/0004-p3-0-contract-and-production-scope.md) 要求独立的 Turn/Action protocol ADR，涵盖 turn identity、session concurrency、draft/confirm、cancellation、recovery、mesh read-only allowlist）。本 change 是第一块有界切片：不增加新的业务写入动作；让现有 AI Chat 有 turn 身份和单会话并发边界，并把已有 `draft_cart` 与 admin campaign HITL 草案都确认为 turn-scoped 的 Action。
+
+## Change delta
+
+| operation | canonical reference | 变化 | 结果 |
+|---|---|---|---|
+| ADDED | [SPEC-0007](../../specs/0007-ai-chat/spec.md) §3.1–§3.2／§6 | 为已接受的 AI Chat 增加 server-issued turn identity、每 `(user, session)` 单活跃 turn、取消/恢复与流事件绑定；既有消息/事件语义保留 | pending |
+| ADDED | [SPEC-0006](../../specs/0006-ai-tools-hitl/spec.md) §3.1–§3.3／§6 | 现有 `draft_cart` 与 admin campaign HITL 草案都改为 turn-scoped Action：admin HITL 的 turn 只能来自同一 admin Chat turn，只有本人、与之匹配的 turn 产生的草案可经既有确认入口写入；取消/失败/过期不写 | pending |
+| ADDED | [SPEC-0007](../../specs/0007-ai-chat/spec.md) §5／§8 | 明确 AI 服务只读 allowlist 与不新增写入工具/RPC；不新增业务动作类型 | pending |
+
+本 change 不替代既有 AI AC；现有 Chat、`draft_cart` 与 campaign HITL 的正常路径继续成立，但两者的草案/确认都受 turn-scoped Action 约束。
+
+
+## Clarifications
+
+### Session 2026-12-20
+
+- Q: v1 的 Action 范围是否只包含现有购物车草案 `draft_cart`，而把 admin campaign HITL 留到后续？ → A: `draft_cart` 与 admin campaign HITL 都纳入本 change 的 turn-scoped Action 范围；仍不新增业务写入动作。
+- Q: admin campaign HITL 的 turn 身份从哪里产生？ → A: 必须来自 admin Chat 的同一 turn；`StartCampaignDraft` 不得绕过 Chat 单独铸造一个 HITL turn。
+- Q: 当 admin campaign HITL 必须来自同一 admin Chat turn 时，Start 需要绑定到什么程度？ → A: 必须匹配该 turn 生成的同一草案（action_id + draft hash）；不能重新提交成另一份 draft。
+- Q: 同一 `(user, session)` 已有一个活跃 Chat turn 时，第二个请求是立即拒绝还是排队执行？ → A: 立即拒绝第二个请求；在模型/工具调用前返回并发冲突，客户端稍后可发起新 turn。
+- Q: 部署前已存在、没有 turn 绑定的 `draft_cart` 草案与 admin campaign HITL checkpoint 在升级后怎么处理？ → A: 全部 fail-closed，不可确认；用户/管理员重新生成。
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - 一次 AI 请求有稳定身份，同一会话不交叠 (Priority: P1)
+
+顾客在同一个会话里发送一条消息，AI 产生的一次完整处理就是一个 turn。客户端从流事件中拿到服务器签发且全流一致的 turn 身份；上一条还在执行时，同一 `(user, session)` 的第二个请求不能同时调用模型或工具，避免两个回答交错写入同一段会话历史。正常结束、客户端取消或后端故障后，新的请求可以继续。
+
+**Why this priority**: 这是 P3-1「turn identity / session concurrency / cancellation / recovery」的最小、可独立验证的安全边界；没有它，任何后续动作都不能可靠绑定到某次 AI 处理。
+
+**Independent Test**: 用真实流入口打开一个挂起的 turn，在它结束前对同一用户同一 session 再发请求，断言第二个请求在模型/工具调用前被拒；换 session 或换用户可同时执行。释放第一个 turn 后同一 session 可以再次开始；并断言历史没有被第二个请求改动。
+
+**Acceptance Scenarios**:
+
+1. **Given** 一个已接受的 Chat 请求，**When** 它产生 delta、tool、draft、attribution、error 或 done 事件，**Then** 每个该 turn 的事件都携带同一个 server-issued turn 身份，客户端不能自己指定或覆盖它。
+2. **Given** 某用户的 session 已有一个活跃 turn，**When** 同一用户同一 session 又发起 Chat，**Then** 在调用模型或工具前失败为并发冲突，且不会改动会话、已有 turn 或业务状态。
+3. **Given** 某用户 session 的活跃 turn，**When** 另一个用户使用同一个 session_id 或同一用户开另一个 session，**Then** 两个 turn 可以独立执行，turn 身份/并发互不影响。
+4. **Given** 活跃 turn 完成或失败，**When** 同一会话的新请求到达，**Then** 新 turn 可以开始；旧 turn 的终止不会释放或改动别人的并发占用。
+
+### User Story 2 - 取消、失败和崩溃不会留下可被确认的 Action (Priority: P1)
+
+顾客在 AI 生成「购物车草案」期间取消请求，或流在中途失败。系统不能把这个 turn 的草案继续当作可确认动作；客户端断开后的迟到事件也不能产生可确认草案。已成功完成的旧 turn 与会话历史不能被错误清理。
+
+**Why this priority**: 草案是通往购物车写入的审批材料。若已取消/失败的 turn 的草案仍可被确认，或客户端断开后可被利用，就把 AI 失败变成了写边界漏洞。
+
+**Independent Test**: 在草案已生成但 turn 尚未成功的窗口取消流并调用既有确认入口，断言不写购物车；成功完成同样草案后再确认，断言既有 Cart 写入只发生一次。另用真实 Redis 检查活跃槽在取消后可再次使用。
+
+**Acceptance Scenarios**:
+
+1. **Given** `draft_cart` 已生成草案但 turn 尚未成功结束，**When** 客户端确认该草案，**Then** 确认被拒绝且购物车没有变化。
+2. **Given** turn 因客户端取消、模型/流错误、超时或空答案而未成功，**When** 之后确认它的草案，**Then** 被拒绝且不产生购物车写入；该 turn 不追加未完成的 assistant 消息。
+3. **Given** 一个已成功完成的 turn 的草案，**When** 用户在其有效期内确认，**Then** 仍走原有 Cart 确认与价格/库存校验，且成功确认只产生一次 Cart 写入；重复确认保持既有幂等结果。
+4. **Given** 服务在 turn 执行中断电或重启，**When** 活跃占用的租约到期，**Then** 后续同会话请求可开始；不能自动重放旧 turn、自动追加历史或恢复一个未确认的草案。
+
+### User Story 3 - Action 只来自自己的成功 turn (Priority: P1)
+
+本 v1 的 Action 包括客户的 `draft_cart` 草案与 admin campaign HITL 草案。用户/管理员只能确认自己在匹配的成功 turn 中获得的草案或 checkpoint；不能通过猜测、复用或跨用户、跨 turn 的 ID 确认别人的草案。草案仍然是只读提案，真正写入仍由用户/管理员显式确认并经既有 Cart 或 promotion 入口完成。
+
+**Why this priority**: P3-1 的 draft/confirm 边界必须把「谁、哪次 turn、什么动作」绑定起来；否则新增 turn 身份没有安全价值。
+
+**Independent Test**: 分别用同用户成功 turn、同用户失败/取消 turn、其他用户/其他 session 和目标草案 ID 调用确认入口；断言只有第一种可以进入 Cart 确认，其他都不产生写入，且错误不泄露别人草案的内容。
+
+**Acceptance Scenarios**:
+
+1. **Given** A 的成功 turn 生成了购物车草案，**When** A 确认该草案，**Then** 可以进入现有价格/库存/草案状态校验与 Cart 写入。
+2. **Given** A 的草案 ID 被 B 使用，或 A 在另一个 turn 使用，**When** 尝试确认，**Then** 返回与不存在草案相同的 not-found，不写购物车、不泄露草案。
+3. **Given** 草案已过期、已确认或 turn 已取消/失败，**When** 用户再次确认，**Then** 按既有已确认幂等或 not-found/冲突规则处理，不得新增第二次业务写入。
+4. **Given** turn 成功后再确认草案，**When** 价格或库存已变化、草案未关闭，**Then** 仍按既有 `draft_cart` 的校验与失败语义处理；admin campaign 的草稿校验、draft hash 与 promotion 写入语义也保持既有规则，不能因新协议绕过。
+
+### User Story 4 - 既有入口与只读边界不被破坏 (Priority: P2)
+
+旧 Chat 客户端、现有 `draft_cart` 成功路径与 admin campaign HITL 流程继续可用（新增 turn-scoped 绑定约束见前文）。新增字段是 additive；本次不增加任何 AI 可直接调用的业务写入 RPC 或工具，AI 只能读取既有只读投影，真正写入仍由人工确认后的 BFF 与业务服务负责。
+
+**Why this priority**: 这是安全协议，不是新业务能力；不能破坏当前顾客助手或把 AI 权限悄然放宽。
+
+**Independent Test**: 旧客户端不用新字段仍完成原 Chat 与草案确认；admin campaign HITL 的 Start/Check/Resume/Abort 正常流程仍可用且遵守新的 turn 绑定；检查 AI 工具和只读 RPC allowlist，无新增写入入口。
+
+**Acceptance Scenarios**:
+
+1. **Given** 旧 Chat 客户端，**When** 它按旧请求重放且不读取新字段，**Then** 原 delta/tool/error/attribution/draft/done 语义与既有正常流程继续成立；新增字段是 additive。
+2. **Given** 旧 `draft_cart` 成功流程，**When** 正常生成并确认，**Then** 既有 10 分钟有效期、recent 5、价格/库存变化、未关闭草案与幂等语义继续成立。
+3. **Given** 管理员在 admin Chat 的成功 turn 中得到 campaign draft，**When** 管理员对该 draft 发起 Start/Check/Resume/Abort，**Then** HITL 只能绑定该同一 admin Chat turn，既有审批状态机、管理员权限和 promotion 写路径继续成立；没有 Chat turn 的 Start 被拒。
+4. **Given** AI 服务依赖的只读 allowlist，**When** 检查工具与实际 RPC 客户端，**Then** 没有新增写 Order/Payment/Inventory/Cart/Catalog 的入口；AI 不直接写业务状态。
+
+### Edge Cases
+
+- 同一会话的第二个请求恰好在第一个完成同时到达：只能有一个成功获得活跃槽；不能两个都调用模型。
+- 客户端的 turn 身份/authorization 必须来源服务器；模型输出或工具参数不能选择 turn、user 或其他人的草案。
+- 客户端断开后，模型/工具可能已产生副作用（如草案）；该 turn 不得因此被当成成功，草案也不得可确认。
+- 取消一个 turn 不得删除先前成功 turn 的历史，也不得释放其他用户/会话的活跃槽。
+- 服务 Redis 不可用或 turn 状态损坏：在调用模型/工具之前 fail-closed，返回不可用/冲突，不创建会话、草案或业务写入。
+- 同一用户同一 session 的 turn 成功之后立刻发起新 turn，旧 turn 的草案在它的自身有效期内仍可由本人按成功 turn 规则确认。
+- 一个 turn 可能包含多个工具调用；v1 只让现有的 `draft_cart` 与 admin campaign HITL 草案成为 Action，不把普通只读工具结果变成写入 Action。若同一 turn 有多个 action-bearing 提案，按 FR-012 只有最后发布的那一个是有效 Action。
+- 服务重启后残留的活跃槽必须自动过期释放；不得把过期槽误认为成功 turn。
+- 部署前遗留的旧草案或旧 HITL checkpoint 没有 turn 绑定：升级后一律拒绝确认（fail-closed），不得为了兼容默认接受无 turn 的旧记录。
+- 同一 `(user, session)` 并发时第二个请求立即失败，不能排队等待第一个 turn；用户稍后重新发送形成新 turn。
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: 每个已接受并开始执行的 Chat 请求 MUST 成为一个 Turn，由服务器生成不可由客户端指定或覆盖的 opaque `turn_id`；该 Turn 的每个流事件 MUST 携带同一个 `turn_id`。turn 身份不是授权凭证，不能替代 user/session 身份。
+- **FR-002**: 系统 MUST 对 `(user_id, session_id)` 施加单活跃 Turn：已有未终止 Turn 时，新 Chat MUST 在模型/工具调用前以稳定并发错误失败，且不改变既有历史、Turn 状态或业务状态；不同 user 或不同 session MUST 互不阻塞。
+- **FR-003**: Turn MUST 在成功完成、失败、取消或超时后释放活跃槽；崩溃/重启遗留的槽 MUST 在 `配置的 Chat timeout + 5 秒 grace` 内过期，不能永久阻塞同一会话。v1 不自动恢复/重放未完成 Turn，也不追加新的 assistant 消息。
+- **FR-004**: 只有成功完成且产生非空答案的 Turn 才可把该 Turn 的会话记录追加到 session；取消、流错误、超时、空答案 MUST NOT 追加不完整的 assistant 消息；已有成功历史 MUST 保持不变。会话追加失败仍不得把已交付答案改判为失败（既有语义）。
+- **FR-005**: 现有 `draft_cart` 与 admin campaign HITL 草案 MUST 保持只读提案并成为 v1 的 Action，MUST 绑定它被生成时的 `(actor_id, turn_id, action_id)`；只有该所有者、该匹配 Turn 成功完成后，草案才可进入既有确认入口；取消、失败或过期 Turn 的草案 MUST 不可确认。Admin campaign HITL 的 turn MUST 来自管理员自己的同一 admin Chat turn：`StartCampaignDraft` MUST 携带并验证该 turn 身份、该 turn 生成的 campaign Action（action_id + draft hash）与相同草稿内容；不能由 Start 自行开出无 Chat 的 HITL turn，也不能用该 turn 重新提交另一份 campaign 字段。
+- **FR-006**: 确认草案 MUST 验证它属于当前 user 且该 Turn 已成功结束；admin campaign 还必须匹配该 admin Chat turn 的 Action 身份与 draft hash。跨用户、跨 Turn、未知 ID 或无 turn 绑定的旧记录 MUST 返回与草案不存在一致的 not-found/冲突，不泄露 payload，不写业务。已确认草案 MUST 保持既有幂等语义，不得产生第二次业务写入。
+- **FR-007**: 成功 turn 的草案确认 MUST 继续走现有价格/库存校验、现有购物车确认及未关闭草案处理；不得绕过或改变既有 `draft_cart` 的价格、库存、有效期（10 分钟）、recent 5、确认幂等和失败隔离语义。
+- **FR-008**: 本 change MUST 不增加 AI 工具可调用的写 Order/Payment/Inventory/Cart/Catalog 入口，不新增写工具；既有 AI 读取依赖的 allowlist 必须保持只读。新 Turn/Action 状态只能由 AI 服务写，真正业务写入仍由既有 BFF/业务服务负责。
+- **FR-009**: Admin campaign HITL 的 Start/Check/Resume/Abort 权限与 promotion 写路径 MUST 保持不变；Start MUST 拒绝没有同一成功 admin Chat turn 支撑的请求，并验证 Start 的 campaign/rule 与该 turn 生成的 Action action_id + draft hash 完全匹配；Check/Resume 仍验证现有 draft hash、owner 和 HITL 状态机，并保持原有的 Check/Resume/Abort 语义。
+- **FR-010**: 新增 schema/迁移/新业务事件 MUST 为 none；Turn/Action 状态使用现有可用状态存储并带 TTL。Redis/Turn 状态失败 MUST 在模型/工具调用前 fail-closed 为不可用，AI 故障 MUST 不影响浏览、下单、支付和结算主链路。
+- **FR-011**: 旧 Chat 客户端 MUST 保持可用：新增响应字段 additive；旧请求不传新字段仍得到与原来一致的成功/失败/事件语义。部署前没有 turn 绑定的旧 `draft_cart` 草案与 campaign HITL checkpoint MUST 全部 fail-closed、不可确认，返回既有的 not-found/冲突分类且不写业务；用户/管理员必须重新生成。旧记录如果已经完成确认，其既有 done 幂等读取可返回已确认状态，但不得触发新的业务写入。
+- **FR-012**: v1 每个 turn MUST 至多有一个有效 Action；若同一 turn 发出多个 action-bearing 提案，只有最后发布的那一个可作为有效 Action，其他草案/checkpoint 来源 MUST 不可确认。普通只读工具调用次数不受此限制。旧记录如果已经完成确认，其既有 done 幂等读取可返回已确认状态，但不得触发新的业务写入。
+
+### Key Entities *(include if feature involves data)*
+
+- **AI Turn**: 一次已接受的 Chat 执行。至少包含服务器签发的 turn 身份、user、session、活跃/成功/失败/取消等生命周期与过期边界；它不是业务订单或支付状态。
+- **AI Action Proposal**: 本 v1 中为现有 `draft_cart` 草案或 admin campaign HITL 草案的只读提案；至少关联 `action_id`（既有草案 ID / checkpoint ID）、所属 actor、生成它的 turn、有效性和确认状态。
+- **AIChatEvent**: 既有流事件；本 change 增加 turn 身份并保持原事件类型/内容语义。
+- **Session history**: 既有 `(user_id, session_id)` 会话记录；成功 Turn 追加，失败/取消 Turn 不追加。
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: 在所有被接受且产生事件的 Chat 流中，同一 turn 的事件 100% 携带同一个 turn 身份；在并发测试中，被拒绝的第二个同会话请求产生 0 次模型调用、0 次工具调用和 0 次会话写入。
+- **SC-002**: 对所有取消、失败、超时、空答案或已过期 turn 的草案，确认尝试 100% 不产生 Cart 写入；跨用户确认 100% 不泄露草案内容。
+- **SC-003**: 在取消、异常结束和重启场景下，同一会话在活跃槽/租约到期后可再次发起 Turn，不需要人工清理，且已有成功历史不丢失。
+- **SC-004**: 既有 AI Chat、`draft_cart`、admin HITL 测试无需放宽且保持通过；检查 AI 工具/RPC 依赖，未新增写入工具或写 RPC。
+
+## Assumptions
+
+- 用户和 `session_id` 的来源沿用现有 BFF 注入与会话语义；本 change 不定义新的用户身份或登录系统。
+- v1 把现有 `draft_cart` 与 admin campaign HITL 都作为 Action；不新增可确认的业务动作类型。admin campaign 的 turn 必须来自同一 admin Chat turn（不设独立 HITL turn），其现有 HITL 状态机仍为 action 的权威状态。一个 turn 至多一个有效 Action（最后发布者），见 FR-012。
+- 单会话并发采用「拒绝第二个请求」而不是排队；客户端可以稍后发起新的 turn（Clarify 已确认）。
+- Turn 身份由服务器生成，v1 不提供客户端指定 ID 的幂等重放或断线续传；恢复仅指释放活跃槽并保证状态不悬挂。
+- 状态使用现有 Redis（带 TTL）即可，不新增 DB schema/迁移；重启后的残留槽会在有界时间后过期。
+- 旧客户端不读取新字段仍可创建新 turn；部署前没有 turn 绑定的旧草案/HITL checkpoint 一律 fail-closed，不可确认，用户/管理员需重新生成（Clarify 已确认）。
+- 服务重启/滚动期间不保证中断的 Turn 能继续；只保证不会重复写或永久占用槽。
+
+## 项目验收与契约约定
+
+| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
+|---|---|---|---|---|
+| AI-TA-01 已接受 Chat 的每个事件携带同服务器签发 turn 身份；客户端不能指定/覆盖 | 未验证 | test | — | — |
+| AI-TA-02 同一 `(user, session)` 单活跃 turn；并发冲突在模型/工具前拒绝，0 会话/业务改动 | 未验证 | test | — | — |
+| AI-TA-03 成功/失败/取消/超时释放槽；崩溃残留有界过期后可再次发起，无自动恢复 | 未验证 | test | — | — |
+| AI-TA-04 失败/取消/超时/空答案不追加 assistant 历史；既有历史保留 | 未验证 | test | — | — |
+| AI-TA-05 `draft_cart` 与 admin campaign HITL 草案绑定 user/owner+turn；admin HITL turn 必须来自同一 admin Chat turn；仅成功 turn 可确认，跨 user/turn 或取消/失败/过期不写 | 未验证 | test | — | — |
+| AI-TA-06 成功 turn 的确认保留既有价格/库存/幂等/未关闭草案语义且只写一次 | 未验证 | test | — | — |
+| AI-TA-07 旧 Chat 客户端与既有成功 `draft_cart` 流程兼容；新增字段 additive | 未验证 | test | — | — |
+| AI-TA-08 不新增 AI 写工具/写 RPC，只读 allowlist 不变；admin campaign HITL 原有审批权限与 promotion 写入语义保持（Start 新增同一 Chat turn 绑定） | 未验证 | contract | — | — |
+| AI-TA-09 Redis/Turn 状态不可用时在模型/工具前 fail-closed；AI 故障不影响主链路 | 未验证 | test | — | — |
+| AI-TA-10 并发/race：同会话并发一胜一冲突、同草案并发确认至多一次 Cart 写入 | 未验证 | test | — | — |

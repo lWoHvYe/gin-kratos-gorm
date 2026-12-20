@@ -105,6 +105,21 @@ adr: [0050]
 3. **Given** 管理员在 admin Chat 的成功 turn 中得到 campaign draft，**When** 管理员对该 draft 发起 Start/Check/Resume/Abort，**Then** HITL 只能绑定该同一 admin Chat turn，既有审批状态机、管理员权限和 promotion 写路径继续成立；没有 Chat turn 的 Start 被拒。admin Chat UI 在 admin-web 可达并显示 draft action；旧直接 Start 表单被禁用/明确提示，不能绕过。
 4. **Given** AI 服务依赖的只读 allowlist，**When** 检查工具与实际 RPC 客户端，**Then** 没有新增写 Order/Payment/Inventory/Cart/Catalog 的入口；AI 不直接写业务状态。
 
+### User Story 5 - 管理员在 admin Chat UI 中生成并确认 campaign draft (Priority: P1)
+
+管理员打开 admin-web 的 AI 助手页，在受管理员权限保护的 Chat 中描述活动；助手通过 SSE 返回回答与 campaign draft action（turn_id、action_id、payload）。管理员点击“发起审核”时，页面必须把该 turn_id+action_id 交给现有 Start，得到 checkpoint 与 exact draft，再通过既有 Check/确认/Abort 完成或取消保存。旧 `CampaignDraftView` 的 ADK 生成草案按钮不得继续绕过 turn 校验。
+
+**Why this priority**: human Spec/ADR gate 明确要求 admin Chat UI 是本 change 的一部分；否则管理员没有可用的页面路径取得并审核 Chat-originated campaign action。
+
+**Independent Test**: 在 admin-web 以管理员登录，打开 AI 助手页；用 fake SSE 或真实 AI 返回 campaign draft action，点击“发起审核”，断言请求带 turn_id/action_id；显示 checkpoint/draft；confirm/abort 仍调用既有 admin 路由；旧 CampaignDraftView 的 ADK Start 路径被禁用或明确提示，不再发无 turn 的 Start。已有 `frontend/e2e/playwright.config.ts` harness 必须跑真实浏览器路径（admin 登录→/admin/ai/chat→SSE draft→同 ids Start→confirm/abort）并在同一 head 连跑两次。
+
+**Acceptance Scenarios**:
+
+1. **Given** 管理员在 admin-web 的 AI 助手页输入消息，**When** 流返回 delta/tool/campaign draft action，**Then** 页面显示回答、tool/操作状态、turn_id/action_id 与 draft 内容；没有 action 时不显示伪造的 draft。
+2. **Given** 页面显示成功的 campaign draft action，**When** 管理员点击“发起审核”，**Then** admin BFF 只以同一 turn_id/action_id 调 Start；返回 checkpoint 后展示 draft，并允许既有确认保存或 Abort。
+3. **Given** Start/确认失败或 AI 被禁用，**When** 页面收到错误，**Then** 显示安全错误与可重试/需重新生成提示，不回退旧无 turn 的 Start，不写业务状态。
+4. **Given** 旧 `CampaignDraftView`，**When** 管理员查看 AI HITL 入口，**Then** ADK 生成草案按钮已被禁用或提示使用 AI 助手，不能直接调用旧无绑定 Start；人工填写的 preview/manual save 路径仍不受影响。
+
 ### Edge Cases
 
 - 同一会话的第二个请求恰好在第一个完成同时到达：只能有一个成功获得活跃槽；不能两个都调用模型。
@@ -156,7 +171,7 @@ adr: [0050]
 - **SC-002**: 对所有取消、失败、超时、空答案或已过期 turn 的草案，确认尝试 100% 不产生 Cart 写入；跨用户确认 100% 不泄露草案内容。
 - **SC-003**: 在取消、异常结束和重启场景下，同一会话在活跃槽/租约到期后可再次发起 Turn，不需要人工清理，且已有成功历史不丢失。
 - **SC-004**: 既有 AI Chat、`draft_cart`、admin HITL 测试的所有既有断言强度保留；为新增 turn 绑定/禁用旧 direct Start 可迁移 fixture/前置，但不得放宽失败、幂等、零副作用断言。检查 AI 工具/RPC 依赖，未新增写入工具或写 RPC。
-- **SC-005**: 管理员在 admin-web 的 AI 助手页可完成一次从 Chat 回答→campaign draft action→Start→确认/Abort 的可见流程；页面始终通过同 turn_id/action_id 与既有后端路由交互，旧 direct Start 按钮 100% 被禁用/明确提示，admin-web typecheck/build 通过。
+- **SC-005**: 管理员在 admin-web 的 AI 助手页可完成一次从 Chat 回答→campaign draft action→Start→确认/Abort 的可见流程；页面始终通过同 turn_id/action_id 与既有后端路由交互，旧 direct Start 按钮 100% 被禁用/明确提示，admin-web typecheck/build 通过；现有 Playwright harness 的真实 admin 浏览器路径须在实现后同一 head 连跑两次通过。
 
 ## Assumptions
 

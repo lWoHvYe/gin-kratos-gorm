@@ -92,7 +92,8 @@ C                           functional dev+UAT; production split off
 
 ## Recommended next order
 
-1. Add live Prometheus firing coverage in CI (promtool already passes).
-2. Migrate remaining legacy outbox events to typed structs and add a complete
+1. Migrate remaining legacy outbox events to typed structs and add a complete
    proto/OpenAPI/TS conformance gate.
-3. P3 only after those contract/governance items close.
+2. P3 only after those contract/governance items close.
+
+P3-8 live Prometheus firing coverage completed 2026-12-20: SPEC-0027 / `ALERT-COVERAGE-01-R1` (23/23 firing tests + registry guard).

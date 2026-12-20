@@ -69,7 +69,6 @@
 | P3-5 | **P3 carrier integration** | 同上 | not started |
 | P3-6 | **P3 multi-warehouse seckill** | 同上 | not started |
 | P3-7 | **生产备份/恢复** | roadmap-status P2 | deferred（无大规模生产） |
-| P3-8 | **Prometheus live firing coverage in CI** | roadmap-status recommended next | open |
 | P3-9 | **legacy outbox 全量 typed** | 同上 | open |
 | P3-10 | **`EARS-25/26-01`（AC-25/26 Gherkin）** | SPEC-0001 §16.2 | DEFERRED（PO） |
 | P3-12 | **`M-9`/`T-3` 等 §16.1 DEFERRED** | SPEC-0001 §16.1 | 历史/文档债 |
@@ -90,6 +89,7 @@
 - **P3-11 `SPEC-0002-REF-SYNC-01`**：已于 v1.12 完成（历史行遗留文档债）。
 - **P3-13 AC-27A 迟到 shipment 告警/端到端**：已由 P1-2 的 done 覆盖，移出。
 - **P2-1 / P2-2 / P3-14**：转为 §2.1 waiver/到期跟踪，不再在普通 open 中重复。
+- **P3-8 Prometheus live firing coverage in CI**：2026-12-20 完成（SPEC-0027 / `ALERT-COVERAGE-01-R1`；23/23 firing + registry guard）。
 
 ## 6. 已知限制（不得据此升级状态）
 
@@ -123,4 +123,4 @@ git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD
 1. P0-4：生产 refund cutover、secret、Alertmanager receiver/on-call、production Release record；P1-7 是其中一项。
 2. P1-8 的 S3/S4 与 C4/C5；P1-1R 的 AC-58/F-B 残余。
 3. P2 的 AI hardening #2–#5、Seckill S4、Frontend 支付状态、HA/Ambient，以及 P3 deferred/文档债。
-4. **pilot 尚未选定**：从剩余项中选一个小而独立、owner 清楚、可复跑的项；不要选缺少权威来源的 §3.1 两项。
+4. **完整 pilot**：2026-12-20 完成 SPEC-0027 / `ALERT-COVERAGE-01-R1`（P3-8）；后续可从剩余项选下一个独立、可复跑的项；不要选缺少权威来源的 §3.1 两项。

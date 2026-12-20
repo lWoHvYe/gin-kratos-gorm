@@ -1,12 +1,14 @@
 ---
 id: SPEC-0027
 title: 告警规则 Firing Coverage 完整化
-status: draft
-version: 0.1.0
+status: approved
+version: 1.0.0
 updated_at: 2026-12-20
 owner: lead
 adr: []
 change_id: ALERT-COVERAGE-01
+approved_by: human
+approved_at: 2026-12-20
 ---
 
 # Feature Specification: 告警规则 Firing Coverage 完整化
@@ -117,3 +119,15 @@ change_id: ALERT-COVERAGE-01
 | AC-ALERT-5 告警规则语义（表达式、阈值、for、severity、summary）零变更 | 已验证 | contract | `deploy/compose/observability/alerts.yml`（diff empty） | alert-coverage-reviewer-01 / 2026-12-20 |
 | AC-ALERT-6 `docs/ops.md` 覆盖数字/清单/运行命令已更新，不再写 9 of 15 或其余 6 条未测 | 已验证 | contract | `docs/ops.md` | alert-coverage-reviewer-01 / 2026-12-20 |
 | AC-ALERT-7 `REQUIRE_PROMTOOL=1 make alerts-check` 本地/CI 通过，pinned v2.54.1 | 已验证 | test | `scripts/check-alerts.sh`；`.github/workflows/alerts.yml` | alert-coverage-reviewer-01 / 2026-12-20 |
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `ALERT-COVERAGE-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-20 |
+| scope | P3-8 告警 firing coverage：补 6 条缺失规则的 promtool firing tests，structure registry 23/23，coverage guard（缺正向测试/未知名称/结构漂移失败），更新 ops 文档；无运行时/告警语义变更 |
+| AC | AC-ALERT-1..7 已验证（reviewer `alert-coverage-reviewer-01`，2026-12-20；check refs 见上表）；独立 code review PASS（R1 的 pending-window blocker 修复后复审通过） |
+| known_limitation | 未真正触发 GitHub Actions（本地 Docker promtool v2.54.1 + workflow 静态核对）；不覆盖 Alertmanager 路由/投递、抓取配置和阈值业务最优性；human_spot_check=not_run |
+| rollback | 回退 ALERT-COVERAGE-01 的 commits；`alerts.yml` 未改，无数据/迁移/运行时回滚；verifier 回到基线 17/23 firing、15/23 registry |

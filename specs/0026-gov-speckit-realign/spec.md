@@ -58,11 +58,11 @@ approved_at: 2026-12-20
 
 | AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
 |---|---|---|---|---|
-| GOV-AC-1 新流程文档把 Spec Kit 原生 full/short 路径设为默认；`clarify/checklist/analyze/converge` 进入默认闭环，旧“可选/lint/非 gate”规则被移除 | 未验证 | contract | `AGENTS.md` §2；`docs/guides/spec-guide.md`；`docs/guides/high-risk-review.md` | — |
-| GOV-AC-2 project preset 不再包含 checklist append；模板保留最小 AC/状态/ADR 约定，plan 不含 WIP/timebox/allowed_paths 交付合同 | 未验证 | contract | `.specify/presets/gin-kratos-spec/` | — |
-| GOV-AC-3 自建 Clarify/allowed_paths/Author Precheck/B verdict 校验器及测试被移除；`gov-speckit` 与项目 overlay 被移除，仅保留官方 workflow | 未验证 | contract | `.specify/workflows/`；`scripts/` | — |
-| GOV-AC-4 引用、AC check ref 与禁用路径检查仍可用；`governance_check` 测试通过 | 未验证 | test | `scripts/test_governance_check.py` | — |
-| GOV-AC-5 产品代码、产品 AC、迁移、proto 与现有 Release 不变；无新增产品行为 | 未验证 | contract | `git diff --stat c313715..HEAD`；本 Spec/ADR-0045 | — |
+| GOV-AC-1 新流程文档把 Spec Kit 原生 full/short 路径设为默认；`clarify/checklist/analyze/converge` 进入默认闭环，旧“可选/lint/非 gate”规则被移除 | 已验证 | contract | `AGENTS.md` §2；`docs/guides/spec-guide.md`；`docs/guides/high-risk-review.md` | reviewer-gov-realign-02 / 2026-12-20 |
+| GOV-AC-2 project preset 不再包含 checklist append；模板保留最小 AC/状态/ADR 约定，plan 不含 WIP/timebox/allowed_paths 交付合同 | 已验证 | contract | `.specify/presets/gin-kratos-spec/` | reviewer-gov-realign-02 / 2026-12-20 |
+| GOV-AC-3 自建 Clarify/allowed_paths/Author Precheck/B verdict 校验器及测试被移除；`gov-speckit` 与项目 overlay 被移除，仅保留官方 workflow | 已验证 | contract | `.specify/workflows/`；`scripts/` | reviewer-gov-realign-02 / 2026-12-20 |
+| GOV-AC-4 引用、AC check ref 与禁用路径检查仍可用；`governance_check` 测试通过 | 已验证 | test | `scripts/test_governance_check.py` | reviewer-gov-realign-02 / 2026-12-20 |
+| GOV-AC-5 产品代码、产品 AC、迁移、proto 与现有 Release 不变；无新增产品行为 | 已验证 | contract | `git diff --name-only c313715..c68e9b3`；本 Spec/ADR-0045 | reviewer-gov-realign-02 / 2026-12-20 |
 
 ## 4. 状态所有权
 
@@ -90,4 +90,12 @@ approved_at: 2026-12-20
 
 ## 7. Release record
 
-待实现与独立复核后填写；release_id `GOV-SPECKIT-REALIGN-01-R1`，human 2026-12-20 指示完成整个调整。
+| 项 | 值 |
+|---|---|
+| release_id | `GOV-SPECKIT-REALIGN-01-R1` |
+| approved_by | human（2026-12-20 指示：“可以，下一步以 Senior Agent 的角度先完成整个调整”） |
+| approved_at | 2026-12-20 |
+| scope | 治理流程/指南/preset/workflow/工具清理：AGENTS v7.0.0、宪法 v8.0.0、spec-guide、high-risk-review、review-task 等旧入口重定向、preset 0.5.1、移除 gov-speckit 与旧 helpers、SPEC-0025 流程引用迁移（产品 AC/代码不变） |
+| AC | GOV-AC-1..5 已验证（reviewer-gov-realign-02，2026-12-20）；无产品 AC |
+| known_limitation | 未运行产品测试；未以真实新变更端到端试跑新的原生流程；未审查 SPEC-0025 产品实现/未提交 seckill 代码；human_spot_check=not_run |
+| rollback | 回退本 change 的治理 commits；ADR 不删，如需撤销用新 ADR supersede；无数据/产品迁移 |

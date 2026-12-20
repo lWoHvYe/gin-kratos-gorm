@@ -59,7 +59,7 @@
 | [`0042-inv44-multi-group-release.md`](0042-inv44-multi-group-release.md) | 0042 — INV-44 多组订单组级库存释放（ACCEPTED） | **ACCEPTED 2026-12-19（human 批准；contract B 重开轮 PASS at 8d75879）** |
 | [`0043-gov-speckit-pilot-hardening.md`](0043-gov-speckit-pilot-hardening.md) | 0043 — GOV-SPECKIT-FLOW-02：Clarify 确认、前置自查与范围检查 | **ACCEPTED 2026-12-20（B SCOPED-PASS at a37861e；human accepted；Release R1）** |
 | [`0044-seckill-reconcile-repair.md`](0044-seckill-reconcile-repair.md) | 0044 — Seckill S4 自动对账与安全修复（PROPOSED） | **PROPOSED 2026-12-20（Clarify Q1–Q5 closed；契约 B 复审中）** |
-| [`0045-governance-speckit-realign.md`](0045-governance-speckit-realign.md) | 0045 — GOV-SPECKIT-REALIGN-01：回到 Spec Kit 原生流程、收缩自建 SDD 层 | **ACCEPTED 2026-12-20（human 2026-12-20 指示；GOV-SPECKIT-REALIGN-01）** |
+| [`0045-governance-speckit-realign.md`](0045-governance-speckit-realign.md) | 0045 — GOV-SPECKIT-REALIGN-01：回到 Spec Kit 原生流程、收缩自建 SDD 层 | **ACCEPTED 2026-12-20；独立复核 PASS at c68e9b3；Release GOV-SPECKIT-REALIGN-01-R1** |
 
 ## 当前治理决策（人工提示）
 

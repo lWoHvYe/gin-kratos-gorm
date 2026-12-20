@@ -2,11 +2,12 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **ACCEPTED 2026-12-20（human 2026-12-20 指示完成整个调整；实现与独立复核见下）** |
+| Status | **ACCEPTED 2026-12-20（human 2026-12-20 指示完成整个调整；独立复核 `reviewer-gov-realign-02` PASS at `c68e9b3`；Release `GOV-SPECKIT-REALIGN-01-R1`）** |
 | Change ID | `GOV-SPECKIT-REALIGN-01` |
 | Tier | 治理语义变更（流程/模板/辅助工具；不改产品行为） |
 | Base | `c313715` |
 | Deciders | human 2026-12-20（方向与调整）；作者 `lead`（起草/实现） |
+| Independent review | R1 FAIL（`81eb552`，1 blocker：active SPEC-0025 旧流程引用）→ 修复 R2 PASS（`43d7065`）→ 最终确认 PASS（`c68e9b3`）；`reviewer_model=deepseek-flash`、`human_spot_check=not_run` |
 | Supersedes | ADR-0041 决策 2 的 checklist 语义与决策 3/4 的 `gov-speckit` 限定；ADR-0043 决策 1/2/4（决策 3 的测试真实性规则保留并移入 high-risk-review）；ADR-0030 的交付合同只在 SDD 模板/workflow 中的部分（团队工作协议本身保留） |
 | Related | [Spec Kit 使用方式评估与调整建议](../analysis/spec-kit-usage-assessment-2026-12-20.md)、[SPEC-0026](../../specs/0026-gov-speckit-realign/spec.md) |
 
@@ -30,16 +31,24 @@
 
 - 普通变更不再由自建 workflow 强制；作者按官方 skill 逐步 review，原生质量门在默认路径可用。高风险仍有独立审查和人类 gate。
 - 删除自建校验器减少了维护面，但不再机械验证 Clarify 文本摘要、allowed_paths 或 author precheck 章节；这些保障回到最终 human Spec 批准、diff review、测试与独立审查。`check_*` 的存在性检查本来不能保证语义。
-- active SPEC-0025 的计划/tasks 可能仍引用旧的 `gov-speckit` 输入与审查文件；它在后续执行前应由作者按新指南对齐。本 ADR 不改它的产品契约/AC。
+- active SPEC-0025 的计划/tasks 已在 `43d7065`/`c68e9b3` 仅迁移流程引用到新指南；它的产品契约/AC/任务范围/代码未改。
 - 历史 ADR 保留原文；本 ADR supersede 其中被替代的决策。回滚可用新 ADR supersede 并回退本次治理 commit；不涉及数据迁移。
 
 ## 验证
 
-- `governance_check.py` / `test_governance_check.py` 通过；`git diff --check` 通过；`specify preset resolve` 验证 preset 只保留最小追加。
-- `specify workflow list` 只列官方 `speckit`/`bugfix`，无 `gov-speckit`/项目 overlay；registry 无过期条目。
-- 独立复核：见最终 `.tmp/review/GOV-SPECKIT-REALIGN-01/` 报告（不提交）；记录 reviewer、未覆盖和残余。
-- 未运行产品测试：本变更无产品代码/行为。
+- `python3 scripts/test_governance_check.py` → 9 tests OK；`python3 scripts/governance_check.py --base c313715` → PASS（20 个已知歧义警告）；`git diff --check c313715..c68e9b3` → exit 0；`git diff --name-only c313715..c68e9b3` 无产品/迁移路径。
+- `specify integration status` → OK（modified/missing 0）；`specify preset list` → `gin-kratos-spec v0.5.1`、3 个模板；checklist template 仅解析到 core；`specify workflow list` → 仅官方 `speckit`/`bugfix`，`gov-speckit` not found，overlay 为空。
+- 独立复核：`reviewer-gov-realign-02`（独立上下文，`deepseek-flash`）R1 `81eb552` FAIL（1 blocker）→ `43d7065` PASS → `c68e9b3` 最终确认 PASS；详细报告在 `.tmp/review/GOV-SPECKIT-REALIGN-01/`（不提交）。
+- 未运行产品测试、未对真实新 feature 端到端试跑原生流程；这是治理变更，无产品代码/行为。
 
 ## Release record
 
-待实现与独立复核后填写。
+| 项 | 值 |
+|---|---|
+| release_id | `GOV-SPECKIT-REALIGN-01-R1` |
+| approved_by | human（2026-12-20 指示完成整个调整） |
+| approved_at | 2026-12-20 |
+| scope | AGENTS v7.0.0、宪法 v8.0.0、spec-guide/high-risk-review、旧指南重定向、spec guide upgrade、preset 0.5.1、移除 gov-speckit/旧 helpers、SPEC-0025 流程引用迁移（产品不变） |
+| AC | GOV-AC-1..5 已验证（`reviewer-gov-realign-02`，2026-12-20）；无产品 AC |
+| known_limitation | 未运行产品测试；未以真实新 feature 端到端试跑；未审查 SPEC-0025 产品实现/未提交 seckill 代码；human_spot_check=not_run |
+| rollback | 回退本 change 的治理 commits；ADR 不删，用新 ADR supersede；无数据/产品迁移 |

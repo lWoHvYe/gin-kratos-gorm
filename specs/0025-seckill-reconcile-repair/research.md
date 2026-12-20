@@ -35,10 +35,10 @@
 ### D3. Redis CAS 写回与 TTL（Q1 A/Q3 A）
 
 - 先 `GET stock`；`redis.Nil` 走 D4；其他错误/非整数值 fail-closed 跳过（不写）。有值时 `old == available` 为 consistent/no-op；`old < available` 只报告无 attempt；`old > available` 才进入修复候选。
-- 修复候选且 opt-in：报告 → insert pending → 读 `PTTL`；`PTTL <= 0`（-1 永久、-2 缺失、0 立即过期）或读取错误 → 不写 Redis，finish `FAILED`；`PTTL > 0` → 用单条 `EVAL` 执行 Lua CAS：
+- 修复候选且 opt-in：报告 → insert pending → 读 `PTTL`；`PTTL=-2`（pending 后 key 消失）→ 不写 Redis、finish `ABANDONED`；`PTTL=-1/0` → `FAILED`（`ttl_invalid`）；读取错误 → `FAILED`（`redis_error`）；`PTTL > 0` → 用单条 `EVAL` 执行 Lua CAS：
   - `current == observed` 且 `PTTL > 0` → `SET stock available KEEPTTL` 返回 1 → `SUCCEEDED`；
   - `current` 缺失或 `current != observed`（admission/另一写者改变）→ 返回 0 → `ABANDONED`；
-  - `PTTL <= 0`（观测后变化）→ 返回 -1 → `FAILED`（不写）；
+  - `PTTL` 变成 -1/0（观测后变化）→ 返回 -1 → `FAILED`（不写）；`current` 消失 → 返回 0 → `ABANDONED`；
   - Redis 命令错误/超时 → `FAILED`。
 - 成功证据只有 Lua 返回 1（或 D4 NX created）。写后读回只可能因合法 admission 变低，不作成功证明/不触发同 attempt 重写或回升；实现不强制做写后读回，测试自行读 Redis 断言状态。
 - 理由：Redis 单线程执行 Lua 保证「比较当前值与 TTL + 写入 + 保留 TTL」原子；只向下修避免凭空增加可售库存（Q1 A）；`KEEPTTL` 保留活动 warmup 的剩余寿命，避免修复延长 key 生命周期。

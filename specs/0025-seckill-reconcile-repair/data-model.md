@@ -51,9 +51,10 @@ CREATE TABLE IF NOT EXISTS seckill_reconcile_attempts (
 ```text
 INSERT PENDING
   ├─ CAS Lua 返回 1 ("set confirmed") / NX 返回 created ──────> SUCCEEDED
-  ├─ CAS 条件不成立（current!=observed 或 key 消失）/
+  ├─ CAS 条件不成立（current!=observed 或 Lua 时 key 消失）/
   │  NX 未创建（key 已被并发创建）────────────────────────────> ABANDONED
-  ├─ PTTL <= 0 / PTTL 读取错误 / Redis 错误或超时 /
+  ├─ PTTL = -2（Pending 后 key 消失）────────────────────────> ABANDONED
+  ├─ PTTL = -1/0 / PTTL 读取错误 / Redis 错误或超时 /
   │  Lua 返回 TTL 非法 ──────────────────────────────────────> FAILED
   └─ finish UPDATE 失败/进程崩溃（Redis 动作后）──────────────> 保持 PENDING（unknown，永不自动补标 SUCCEEDED）
 ```
@@ -62,9 +63,9 @@ INSERT PENDING
 |---|---|---|
 | `SUCCEEDED` (CAS_LOWER) | `cas_applied` | Lua 原子确认当前值==observed 且 TTL>0 并 `SET available KEEPTTL` |
 | `SUCCEEDED` (CREATE_STOCK) | `nx_created` | `SetNX` 返回 true 创建 stock key；后续读回更低不翻转 |
-| `ABANDONED` (CAS_LOWER) | `cas_not_applied` | current 缺失或 != observed；本次无写 |
+| `ABANDONED` (CAS_LOWER) | `cas_not_applied` | current 缺失（含 PTTL=-2）或 != observed；本次无写 |
 | `ABANDONED` (CREATE_STOCK) | `nx_key_exists` | 并发写者已创建 key；本次未覆盖 |
-| `FAILED` (任一) | `ttl_invalid` / `redis_error` | PTTL<=0（含 -1/-2/0）、PTTL 读错、Redis 命令错误/超时；无成功写（超时结果未知时按 Spec 记 failed，下轮重读） |
+| `FAILED` (任一) | `ttl_invalid` / `redis_error` | PTTL=-1/0（永久/无有效 TTL）、PTTL 读错、Redis 命令错误/超时；无成功写（超时结果未知时按 Spec 记 failed，下轮重读） |
 | `PENDING` | `''` | insert 成功但 finish 未成功（更新失败/崩溃）；未知，不重用该 attempt 写 Redis |
 
 不变量：
@@ -104,7 +105,9 @@ INSERT PENDING
 | 有 key：Redis > available | `redis_db` | `activity_id,observed=old,target=available,reason=redis_gt_available`（error） | opt-in 时 `CAS_LOWER` |
 | 有 key：Redis < available | `redis_db` | `activity_id,observed=old,target=available,reason=redis_lt_available`（error） | 无（永不 attempt） |
 | Redis 明确缺失 `redis.Nil` | `redis_missing` | `activity_id,observed=null/missing,target=available,reason=missing_stock_key`（error log） | opt-in 时 `CREATE_STOCK` |
-| Redis 读取错误/不可用、非整数 | 无新增 metric | warn log（activity_id,error） | 无 |
+| Redis GET 读取错误/不可用、非整数（attempt 前） | 无新增 metric | warn log（activity_id,error） | 无 |
+| pending 后 PTTL 读错 / PTTL=-1/0 | 无新增 metric | error log（activity_id,error） | CAS_LOWER: `FAILED` (`redis_error`/`ttl_invalid`) |
+| pending 后 PTTL=-2（key 消失） | 无新增 metric | warn log（activity_id） | CAS_LOWER: `ABANDONED` (`cas_not_applied`) |
 | Inventory 读取失败/缺 bucket | 无新增 metric | warn log（activity_id,error/reason） | 无 |
 | 非 READY/ACTIVE（fresh 检查） | 无新增 metric | 跳过（可 debug/warn） | 无 |
 

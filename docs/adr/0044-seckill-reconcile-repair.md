@@ -1,8 +1,8 @@
-# 0044 — Seckill S4 自动对账与安全修复（PROPOSED）
+# 0044 — Seckill S4 自动对账与安全修复（ACCEPTED）
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-20（Clarify Q1–Q5 closed by human；待 contract B / human Spec 批准）** |
+| Status | **ACCEPTED 2026-12-20（human approved Spec+ADR；approval record 在 .tmp/review/SECKILL-S4-RECONCILE-01/）** |
 | Change ID | `SECKILL-S4-RECONCILE-01` |
 | Tier | R3 高风险（库存、Redis/MySQL 一致性、并发） |
 | Base | `1510560` |
@@ -13,7 +13,7 @@
 
 SPEC-0004 / §3.4 / AC-SECK-11 当前规定对账只告警、不自动修；`docs/seckill-design.md` §9.3 的 S4 目标则要求 report-first 的低频 reconciler：比较 DB bucket/ledger、Redis stock 和 active qualifications，先告警，再修复，且用 DB advisory lock 或 Kubernetes Lease 做单 leader。现有 `internal/services/seckill/reconcile.go` 只读、只记录；Redis key 缺失/读失败时直接跳过；多副本当前都会跑 reconciler。本 ADR 只覆盖 **S4 的自动对账/修复垂直切片**，不包含 WAF、k6、HA、runbook。
 
-## 决策（2026-12-20 human Clarify 已确认；ADR 仍待 contract B / human Spec 批准）
+## 决策（2026-12-20 human Clarify 已确认；Spec+ADR 已获 human 批准）
 
 1. **只修 Redis mirror，方向只向下（Q1 A）。** Inventory 的 `seckill_stocks.total/available/held/sold` 和 `seckill_stock_ledger` 是权威，本 change 不写它们、不调用 Release/Hold、不改正常 `inventory_stocks`。只把 **Redis stock 高于 DB available** 的差异调低到 available；Redis 低于 available 只报告（可能是 in-flight hold），不自动回升。自动修复永不凭空增加可售库存。
 2. **单 leader，整轮使用专用连接（Q3 A）。** `reconcileOnce` 每轮通过 `database/sql` 的 `db.Conn(ctx)` 取专用连接（不是连接池随机的单条 Exec），在该连接上 `SELECT GET_LOCK('seckill:reconcile', 0)`；仅返回 1 才执行整轮扫描/报告/attempts，否则整轮跳过。锁覆盖整轮所有 activity 的扫描/修复，不只单个 activity。所有正常/错误路径在一个 defer 中 `SELECT RELEASE_LOCK(...)`；释放返回非 1 或错误时必须把连接标坏/丢弃（例如 `conn.Raw(... driver.ErrBadConn)` 或关闭且不回池，MySQL 随连接关闭释锁），下一周期用新连接重新取锁，不能使持锁连接回池永久占用锁。`cmd/seckill/main.go` 每副本启动 reconciler 也由该锁选出单 leader。不采用 Kubernetes Lease 或 ad-hoc Redis lock。

@@ -7,7 +7,7 @@
 | SPEC-0001 | 多仓按数量拆行、选仓优先级与承运商签收 | historical (QC delta closed 2026-11-28) | 1.7 | [specs/0001-fulfillment-quantity-split/spec.md](0001-fulfillment-quantity-split/spec.md) | Product Owner | 无 | ADR-0005 |
 | SPEC-0002 | 支付结算与履约准入 | approved | 1.13.2 | [specs/0002-payment-settlement-admission/spec.md](0002-payment-settlement-admission/spec.md) | Product Owner | 无 | ADR-0007 / Amd1 |
 | SPEC-0024 | INV-44 多组订单组级库存释放 | approved 1.0.0 (human 2026-12-19; contract B PASS) | 1.0.0 | [specs/0024-inv44-multi-group-release/spec.md](0024-inv44-multi-group-release/spec.md) | lead | 无 | ADR-0007 + ADR-0042（ACCEPTED） |
-| SPEC-0025 | Seckill S4 自动对账与安全修复 | draft (SECKILL-S4-RECONCILE-01) | 0.1.0 | [specs/0025-seckill-reconcile-repair/spec.md](0025-seckill-reconcile-repair/spec.md) | lead | 无 | ADR-0017 + ADR-0044（proposed） |
+| SPEC-0025 | Seckill S4 自动对账与安全修复 | approved 1.0.0 (human 2026-12-20; SECKILL-S4-RECONCILE-01) | 1.0.0 | [specs/0025-seckill-reconcile-repair/spec.md](0025-seckill-reconcile-repair/spec.md) | lead | 无 | ADR-0017 + ADR-0044（ACCEPTED） |
 | SPEC-0026 | Spec Kit 原生流程回归 | approved 1.0.0 (GOV-SPECKIT-REALIGN-01) | 1.0.0 | [specs/0026-gov-speckit-realign/spec.md](0026-gov-speckit-realign/spec.md) | lead | 无 | ADR-0045 |
 
 - `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭；v1.7 2026-11-29 只同步 §16.2 终态② 为两步）：行为/AC 定义保留；不再新增/改 AC；§17 表为历史状态，不作 current release evidence。

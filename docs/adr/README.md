@@ -1,7 +1,7 @@
 # ADR / addendum index
 
 > **记录索引，非现行政策。** 现行政策以 [宪法](../../.specify/memory/constitution.md) 和 [AGENTS](../../AGENTS.md) 为准。
-> 当前树保留 40 个 ADR（39 current + 1 proposed：0044）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
+> 当前树保留 40 个 ADR（全部 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
 
 ## ADR-0007 current set（人工索引）
 
@@ -58,7 +58,7 @@
 | [`0041-speckit-author-workbench.md`](0041-speckit-author-workbench.md) | 0041 — Spec Kit 作者工作台：标准布局、可提交产物、workflow 内同模型独立 B | **ACCEPTED 2026-12-19（human approved；B PASS at d0fae77）** |
 | [`0042-inv44-multi-group-release.md`](0042-inv44-multi-group-release.md) | 0042 — INV-44 多组订单组级库存释放（ACCEPTED） | **ACCEPTED 2026-12-19（human 批准；contract B 重开轮 PASS at 8d75879）** |
 | [`0043-gov-speckit-pilot-hardening.md`](0043-gov-speckit-pilot-hardening.md) | 0043 — GOV-SPECKIT-FLOW-02：Clarify 确认、前置自查与范围检查 | **ACCEPTED 2026-12-20（B SCOPED-PASS at a37861e；human accepted；Release R1）** |
-| [`0044-seckill-reconcile-repair.md`](0044-seckill-reconcile-repair.md) | 0044 — Seckill S4 自动对账与安全修复（PROPOSED） | **PROPOSED 2026-12-20（Clarify Q1–Q5 closed；契约 B 复审中）** |
+| [`0044-seckill-reconcile-repair.md`](0044-seckill-reconcile-repair.md) | 0044 — Seckill S4 自动对账与安全修复（ACCEPTED） | **ACCEPTED 2026-12-20（human approved Spec+ADR）** |
 | [`0045-governance-speckit-realign.md`](0045-governance-speckit-realign.md) | 0045 — GOV-SPECKIT-REALIGN-01：回到 Spec Kit 原生流程、收缩自建 SDD 层 | **ACCEPTED 2026-12-20；独立复核 PASS at c68e9b3；Release GOV-SPECKIT-REALIGN-01-R1** |
 
 ## 当前治理决策（人工提示）

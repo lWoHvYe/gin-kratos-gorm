@@ -41,7 +41,7 @@
   - `redis_db`：有 key 的 Redis != available（方向由 log reason 区分）；
   - `redis_missing`：Redis 明确返回 `redis.Nil`。
 - 修复分支 log 必须含字段：`activity_id`、`observed`、`target`、`reason`；`reason` 为 `redis_gt_available` / `redis_lt_available` / `missing_stock_key`；`target` 为当次 Inventory available。missing 时 `observed` 为 null/`"missing"`，不得为 0。
-- 读取错误/Inventory 失败/缺 bucket/非 READY/ACTIVE 只记 warn/跳过，不建 attempt、不写 Redis。
+- attempt 前的 Redis GET 读取错误/不可用、Inventory 失败、缺 bucket、非 READY/ACTIVE 只记 warn/跳过，不建 attempt、不写 Redis；pending 后 PTTL 读错则按 §3 记同一行 `FAILED`/`redis_error`。
 
 ## 3. Durable attempt 契约
 
@@ -49,7 +49,7 @@
 
 - `PENDING` 插入列：`activity_id`、`observed_redis`（missing 为 NULL）、`target_available`、`action`、`reason`、`status='PENDING'`、`started_at`。
 - 终态映射：
-  - `CAS_LOWER`：`PTTL <= 0`/PTTL 读错 → `FAILED`（`ttl_invalid`/`redis_error`，不写 Redis）；Lua 返回 1 → `SUCCEEDED`（`cas_applied`）；返回 0 → `ABANDONED`（`cas_not_applied`）；返回 -1 → `FAILED`（`ttl_invalid`）；命令错误/超时 → `FAILED`（`redis_error`）。
+  - `CAS_LOWER`：`PTTL=-2`（key 在 pending 后消失）→ `ABANDONED`（`cas_not_applied`，不写 Redis）；`PTTL=-1/0` → `FAILED`（`ttl_invalid`，不写 Redis）；PTTL 读错 → `FAILED`（`redis_error`，不写 Redis）；Lua 返回 1 → `SUCCEEDED`（`cas_applied`）；返回 0 → `ABANDONED`（`cas_not_applied`）；返回 -1 → `FAILED`（`ttl_invalid`）；命令错误/超时 → `FAILED`（`redis_error`）。
   - `CREATE_STOCK`：`SetNX` true → `SUCCEEDED`（`nx_created`）；false → `ABANDONED`（`nx_key_exists`）；错误/超时 → `FAILED`（`redis_error`）。
 - 终态更新只在 `status='PENDING'` 时生效。更新失败或进程在 Redis 写后崩溃：行保持 `PENDING`/unknown；不得用同一 attempt 再写 Redis、不得改标成功；后续周期重新读 Redis/DB，一致则不建 attempt，仍有新差异则新建 attempt（新 id）。
 - 写后读回不是契约/成功证明：不因读回低于 available 而重写、回升或翻转已确认成功态；也不推翻已确认终态。实现可不做写后读回。
@@ -58,7 +58,7 @@
 
 ### 4.1 CAS_LOWER（已有 key，old > available，opt-in）
 
-预检：`GET stock = old`；`old > available`；活动/不变量健康；`PTTL` 读取成功且 `PTTL > 0`。若 `PTTL <= 0`（-1 永久、-2 缺失、0）或 PTTL 读错：不执行 Lua，记 `FAILED`（见 §3）。
+预检：`GET stock = old`；`old > available`；活动/不变量健康；`PTTL` 读取成功且 `PTTL > 0`。若 `PTTL=-1/0` 或 PTTL 读错：不执行 Lua，记 `FAILED`（`ttl_invalid`/`redis_error`）；若 `PTTL=-2`（key 消失）：不执行 Lua，记 `ABANDONED`（`cas_not_applied`）。见 §3。
 
 Lua（单条 `EVAL`，原子执行）：
 
@@ -132,7 +132,8 @@ return 1
 | Redis GET 错误/不可用/非整数 | 0 Redis 写（不创建 key）、0 attempt；不把 missing 当 0/无限 |
 | flag off（含 missing key、old>available、old<available） | 0 Redis 写、0 attempt、report-only metric/log |
 | old < available | 值不变/不上调、0 写、0 attempt、DB 不变 |
-| old > available, PTTL=-1/0/-2/读错 | 值不变、0 Redis 写、attempt `FAILED`（或 insert 失败则无 attempt 且 0 写） |
+| old > available, PTTL=-1/0/读错 | 值不变、0 Redis 写、attempt `FAILED`（或 insert 失败则无 attempt 且 0 写） |
+| old > available, PTTL=-2（key 消失） | 值不变、0 Redis 写、attempt `ABANDONED`（`cas_not_applied`） |
 | CAS 条件不成立（观测后值变/删除） | 不覆盖、attempt `ABANDONED`、下周期重读 |
 | 缺失 key 并发创建 | 不覆盖、attempt `ABANDONED`、现有 key 保留 |
 | 缺失 key 且 meta 缺失 | 仅 stock key 创建（1 次 Redis 写）、meta 仍缺失、admission `not_warm` 拒绝、attempt `SUCCEEDED` |

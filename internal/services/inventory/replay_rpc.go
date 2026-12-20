@@ -19,3 +19,15 @@ func (s *Service) ReplayInventoryOperation(ctx context.Context, req *pb.ReplayIn
 	}
 	return &pb.Empty{}, nil
 }
+
+// ReplayInventoryOperationScoped is the warehouse-scoped recovery surface.
+// T003 scaffold: selection and summary are implemented in T005.
+func (s *Service) ReplayInventoryOperationScoped(ctx context.Context, req *pb.ReplayInventoryOperationScopedRequest) (*pb.ReplayInventoryOperationScopedResponse, error) {
+	if _, err := s.ReplayInventoryOperation(ctx, &pb.ReplayInventoryOperationRequest{
+		OperationId: req.GetOperationId(),
+		SkuIds:      req.GetSkuIds(),
+	}); err != nil {
+		return nil, err
+	}
+	return &pb.ReplayInventoryOperationScopedResponse{OperationId: req.GetOperationId()}, nil
+}

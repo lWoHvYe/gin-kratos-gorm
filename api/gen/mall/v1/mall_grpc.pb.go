@@ -1411,29 +1411,30 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	InventoryService_GetStock_FullMethodName                  = "/mall.v1.InventoryService/GetStock"
-	InventoryService_BatchGetStock_FullMethodName             = "/mall.v1.InventoryService/BatchGetStock"
-	InventoryService_Reserve_FullMethodName                   = "/mall.v1.InventoryService/Reserve"
-	InventoryService_Confirm_FullMethodName                   = "/mall.v1.InventoryService/Confirm"
-	InventoryService_Release_FullMethodName                   = "/mall.v1.InventoryService/Release"
-	InventoryService_AdminAdjustStock_FullMethodName          = "/mall.v1.InventoryService/AdminAdjustStock"
-	InventoryService_ListStocks_FullMethodName                = "/mall.v1.InventoryService/ListStocks"
-	InventoryService_ListLowStock_FullMethodName              = "/mall.v1.InventoryService/ListLowStock"
-	InventoryService_ReplayInventoryOperation_FullMethodName  = "/mall.v1.InventoryService/ReplayInventoryOperation"
-	InventoryService_AllocateOrder_FullMethodName             = "/mall.v1.InventoryService/AllocateOrder"
-	InventoryService_Restock_FullMethodName                   = "/mall.v1.InventoryService/Restock"
-	InventoryService_TccTryConfirm_FullMethodName             = "/mall.v1.InventoryService/TccTryConfirm"
-	InventoryService_TccConfirm_FullMethodName                = "/mall.v1.InventoryService/TccConfirm"
-	InventoryService_TccCancelConfirm_FullMethodName          = "/mall.v1.InventoryService/TccCancelConfirm"
-	InventoryService_TccQueryConfirm_FullMethodName           = "/mall.v1.InventoryService/TccQueryConfirm"
-	InventoryService_CheckOrderReady_FullMethodName           = "/mall.v1.InventoryService/CheckOrderReady"
-	InventoryService_AllocateSeckillStock_FullMethodName      = "/mall.v1.InventoryService/AllocateSeckillStock"
-	InventoryService_ReleaseSeckillStock_FullMethodName       = "/mall.v1.InventoryService/ReleaseSeckillStock"
-	InventoryService_GetSeckillStock_FullMethodName           = "/mall.v1.InventoryService/GetSeckillStock"
-	InventoryService_HoldSeckillStock_FullMethodName          = "/mall.v1.InventoryService/HoldSeckillStock"
-	InventoryService_ReleaseSeckillHold_FullMethodName        = "/mall.v1.InventoryService/ReleaseSeckillHold"
-	InventoryService_CreateSeckillReservation_FullMethodName  = "/mall.v1.InventoryService/CreateSeckillReservation"
-	InventoryService_ReleaseSeckillReservation_FullMethodName = "/mall.v1.InventoryService/ReleaseSeckillReservation"
+	InventoryService_GetStock_FullMethodName                       = "/mall.v1.InventoryService/GetStock"
+	InventoryService_BatchGetStock_FullMethodName                  = "/mall.v1.InventoryService/BatchGetStock"
+	InventoryService_Reserve_FullMethodName                        = "/mall.v1.InventoryService/Reserve"
+	InventoryService_Confirm_FullMethodName                        = "/mall.v1.InventoryService/Confirm"
+	InventoryService_Release_FullMethodName                        = "/mall.v1.InventoryService/Release"
+	InventoryService_AdminAdjustStock_FullMethodName               = "/mall.v1.InventoryService/AdminAdjustStock"
+	InventoryService_ListStocks_FullMethodName                     = "/mall.v1.InventoryService/ListStocks"
+	InventoryService_ListLowStock_FullMethodName                   = "/mall.v1.InventoryService/ListLowStock"
+	InventoryService_ReplayInventoryOperation_FullMethodName       = "/mall.v1.InventoryService/ReplayInventoryOperation"
+	InventoryService_ReplayInventoryOperationScoped_FullMethodName = "/mall.v1.InventoryService/ReplayInventoryOperationScoped"
+	InventoryService_AllocateOrder_FullMethodName                  = "/mall.v1.InventoryService/AllocateOrder"
+	InventoryService_Restock_FullMethodName                        = "/mall.v1.InventoryService/Restock"
+	InventoryService_TccTryConfirm_FullMethodName                  = "/mall.v1.InventoryService/TccTryConfirm"
+	InventoryService_TccConfirm_FullMethodName                     = "/mall.v1.InventoryService/TccConfirm"
+	InventoryService_TccCancelConfirm_FullMethodName               = "/mall.v1.InventoryService/TccCancelConfirm"
+	InventoryService_TccQueryConfirm_FullMethodName                = "/mall.v1.InventoryService/TccQueryConfirm"
+	InventoryService_CheckOrderReady_FullMethodName                = "/mall.v1.InventoryService/CheckOrderReady"
+	InventoryService_AllocateSeckillStock_FullMethodName           = "/mall.v1.InventoryService/AllocateSeckillStock"
+	InventoryService_ReleaseSeckillStock_FullMethodName            = "/mall.v1.InventoryService/ReleaseSeckillStock"
+	InventoryService_GetSeckillStock_FullMethodName                = "/mall.v1.InventoryService/GetSeckillStock"
+	InventoryService_HoldSeckillStock_FullMethodName               = "/mall.v1.InventoryService/HoldSeckillStock"
+	InventoryService_ReleaseSeckillHold_FullMethodName             = "/mall.v1.InventoryService/ReleaseSeckillHold"
+	InventoryService_CreateSeckillReservation_FullMethodName       = "/mall.v1.InventoryService/CreateSeckillReservation"
+	InventoryService_ReleaseSeckillReservation_FullMethodName      = "/mall.v1.InventoryService/ReleaseSeckillReservation"
 )
 
 // InventoryServiceClient is the client API for InventoryService service.
@@ -1452,6 +1453,8 @@ type InventoryServiceClient interface {
 	ListLowStock(ctx context.Context, in *ListLowStockRequest, opts ...grpc.CallOption) (*StockList, error)
 	// Explicit recovery for a permanently failed inventory operation.
 	ReplayInventoryOperation(ctx context.Context, in *ReplayInventoryOperationRequest, opts ...grpc.CallOption) (*Empty, error)
+	// Warehouse-scoped explicit recovery; old clients keep ReplayInventoryOperation.
+	ReplayInventoryOperationScoped(ctx context.Context, in *ReplayInventoryOperationScopedRequest, opts ...grpc.CallOption) (*ReplayInventoryOperationScopedResponse, error)
 	// Read-only warehouse allocation for checkout preview. It never reserves
 	// stock; Order/Reserve still own the durable allocation.
 	AllocateOrder(ctx context.Context, in *AllocateOrderRequest, opts ...grpc.CallOption) (*AllocateOrderReply, error)
@@ -1566,6 +1569,16 @@ func (c *inventoryServiceClient) ReplayInventoryOperation(ctx context.Context, i
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Empty)
 	err := c.cc.Invoke(ctx, InventoryService_ReplayInventoryOperation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *inventoryServiceClient) ReplayInventoryOperationScoped(ctx context.Context, in *ReplayInventoryOperationScopedRequest, opts ...grpc.CallOption) (*ReplayInventoryOperationScopedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReplayInventoryOperationScopedResponse)
+	err := c.cc.Invoke(ctx, InventoryService_ReplayInventoryOperationScoped_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1728,6 +1741,8 @@ type InventoryServiceServer interface {
 	ListLowStock(context.Context, *ListLowStockRequest) (*StockList, error)
 	// Explicit recovery for a permanently failed inventory operation.
 	ReplayInventoryOperation(context.Context, *ReplayInventoryOperationRequest) (*Empty, error)
+	// Warehouse-scoped explicit recovery; old clients keep ReplayInventoryOperation.
+	ReplayInventoryOperationScoped(context.Context, *ReplayInventoryOperationScopedRequest) (*ReplayInventoryOperationScopedResponse, error)
 	// Read-only warehouse allocation for checkout preview. It never reserves
 	// stock; Order/Reserve still own the durable allocation.
 	AllocateOrder(context.Context, *AllocateOrderRequest) (*AllocateOrderReply, error)
@@ -1784,6 +1799,9 @@ func (UnimplementedInventoryServiceServer) ListLowStock(context.Context, *ListLo
 }
 func (UnimplementedInventoryServiceServer) ReplayInventoryOperation(context.Context, *ReplayInventoryOperationRequest) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReplayInventoryOperation not implemented")
+}
+func (UnimplementedInventoryServiceServer) ReplayInventoryOperationScoped(context.Context, *ReplayInventoryOperationScopedRequest) (*ReplayInventoryOperationScopedResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReplayInventoryOperationScoped not implemented")
 }
 func (UnimplementedInventoryServiceServer) AllocateOrder(context.Context, *AllocateOrderRequest) (*AllocateOrderReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method AllocateOrder not implemented")
@@ -2006,6 +2024,24 @@ func _InventoryService_ReplayInventoryOperation_Handler(srv interface{}, ctx con
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(InventoryServiceServer).ReplayInventoryOperation(ctx, req.(*ReplayInventoryOperationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InventoryService_ReplayInventoryOperationScoped_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplayInventoryOperationScopedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InventoryServiceServer).ReplayInventoryOperationScoped(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InventoryService_ReplayInventoryOperationScoped_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InventoryServiceServer).ReplayInventoryOperationScoped(ctx, req.(*ReplayInventoryOperationScopedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2304,6 +2340,10 @@ var InventoryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReplayInventoryOperation",
 			Handler:    _InventoryService_ReplayInventoryOperation_Handler,
+		},
+		{
+			MethodName: "ReplayInventoryOperationScoped",
+			Handler:    _InventoryService_ReplayInventoryOperationScoped_Handler,
 		},
 		{
 			MethodName: "AllocateOrder",

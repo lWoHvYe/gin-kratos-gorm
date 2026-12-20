@@ -245,6 +245,8 @@ service InventoryService {
   rpc ListLowStock (ListLowStockRequest) returns (StockList);
   // Explicit recovery for a permanently failed inventory operation.
   rpc ReplayInventoryOperation (ReplayInventoryOperationRequest) returns (Empty);
+  // Warehouse-scoped explicit recovery; old clients keep ReplayInventoryOperation.
+  rpc ReplayInventoryOperationScoped (ReplayInventoryOperationScopedRequest) returns (ReplayInventoryOperationScopedResponse);
   // Read-only warehouse allocation for checkout preview. It never reserves
   // stock; Order/Reserve still own the durable allocation.
   rpc AllocateOrder (AllocateOrderRequest) returns (AllocateOrderReply);
@@ -350,6 +352,20 @@ message ListLowStockRequest {
 message ReplayInventoryOperationRequest {
   string operation_id = 1;
   repeated int64 sku_ids = 2;
+}
+message ReplayInventoryOperationScopedRequest {
+  string operation_id = 1;
+  repeated int64 sku_ids = 2;
+  repeated int64 warehouse_ids = 3;
+}
+message ReplayInventoryOperationScopedResponse {
+  string operation_id = 1;
+  string status = 2;
+  int32 total_items = 3;
+  int32 succeeded_items = 4;
+  int32 failed_items = 5;
+  int32 skipped_items = 6;
+  int32 retryable_items = 7;
 }
 message RestockRequest {
   string order_no = 1;

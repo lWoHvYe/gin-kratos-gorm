@@ -2,11 +2,11 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **PROPOSED 2026-12-20**（待 human Spec/ADR 批准） |
+| Status | **ACCEPTED 2026-12-20**（human approved Spec+ADR；Release pending） |
 | Change ID | `AI-TURN-ACTION-01` |
 | Tier | R3 高风险：权限/审批、AI 写安全入口、状态机/并发 |
 | Date | 2026-12-20 |
-| Deciders | human（待批准）；lead |
+| Deciders | human（2026-12-20 approved Spec+ADR）；lead |
 | Related | [SPEC-0032](../../specs/0032-ai-turn-action-protocol/spec.md)、SPEC-0006、SPEC-0007、ADR-0004 §4/§5、ADR-0019、ADR-0020 |
 
 ## 背景

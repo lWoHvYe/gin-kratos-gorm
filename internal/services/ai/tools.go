@@ -643,12 +643,17 @@ type campaignDraftOutput struct {
 func newCampaignDraftTool() (tool.BaseTool, error) {
 	return utils.InferTool("draft_campaign",
 		"Build a DRAFT campaign + promotion rule from a few numbers. This never writes to the database; an admin must review and save it.",
-		func(_ context.Context, in campaignDraftInput) (campaignDraftOutput, error) {
+		func(ctx context.Context, in campaignDraftInput) (campaignDraftOutput, error) {
 			out, err := buildCampaignDraft(in)
-			if err == nil {
-				metrics.AIToolCalls.WithLabelValues("draft_campaign", "ok").Inc()
+			if err != nil {
+				return campaignDraftOutput{}, err
 			}
-			return out, err
+			if _, err := publishCampaignAction(ctx, &out); err != nil {
+				metrics.AIToolCalls.WithLabelValues("draft_campaign", "error").Inc()
+				return campaignDraftOutput{}, err
+			}
+			metrics.AIToolCalls.WithLabelValues("draft_campaign", "ok").Inc()
+			return out, nil
 		})
 }
 

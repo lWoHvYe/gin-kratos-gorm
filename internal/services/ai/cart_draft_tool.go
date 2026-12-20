@@ -84,7 +84,6 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 				out.Items = append(out.Items, item)
 				out.TotalCent += item.PriceCent * int64(item.Quantity)
 			}
-			publishDraft(ctx, out)
 			if drafts != nil {
 				uid, ok := userIDFromContext(ctx)
 				if !ok || uid == 0 {
@@ -93,6 +92,7 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 				if err := drafts.Save(ctx, out.DraftID, uid, out); err != nil {
 					return cartDraft{}, err
 				}
+				publishActionDraft(ctx, out.DraftID, turnActionCartDraft, out)
 			}
 			metrics.AIToolCalls.WithLabelValues("draft_cart", "ok").Inc()
 			return out, nil

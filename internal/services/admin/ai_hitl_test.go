@@ -20,11 +20,12 @@ import (
 // and binding.
 type fakeHitlAI struct {
 	pb.AIServiceClient
-	state   string
-	aborts  int
-	checks  int
-	resumes int
-	reasons []string
+	state     string
+	aborts    int
+	checks    int
+	resumes   int
+	reasons   []string
+	lastStart *pb.StartCampaignDraftRequest
 }
 
 func (f *fakeHitlAI) CheckCampaignDraft(context.Context, *pb.ResumeCampaignDraftRequest, ...grpc.CallOption) (*pb.Empty, error) {
@@ -104,5 +105,36 @@ func TestConfirmCampaignDraftAbortsWhenSaveFailsAndRetries(t *testing.T) {
 	if !strings.Contains(second.Body.String(), `"checkpoint_state":"SAVED"`) ||
 		!strings.Contains(second.Body.String(), `"checkpoint_closed":true`) {
 		t.Fatalf("retry body = %s", second.Body.String())
+	}
+}
+
+func (f *fakeHitlAI) StartCampaignDraft(_ context.Context, in *pb.StartCampaignDraftRequest, _ ...grpc.CallOption) (*pb.CampaignDraftReply, error) {
+	f.lastStart = in
+	return &pb.CampaignDraftReply{CheckpointId: "cp-1", DraftJson: `{"campaign":{},"rule":{}}`}, nil
+}
+
+func TestStartCampaignDraftForwardsTurnAndActionOnly(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	manager := testManager(t)
+	ai := &fakeHitlAI{}
+	engine := NewEngine(nil, manager, &Clients{
+		AI: ai, Promotion: &fakePromotionClient{},
+		Identity: &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}},
+	}, true)
+	token, _, err := manager.Generate(1, []string{"admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/v1/ai/campaign-draft",
+		strings.NewReader(`{"turn_id":"turn-9","action_id":"act-9"}`))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("start status = %d body = %s", rec.Code, rec.Body.String())
+	}
+	if ai.lastStart == nil || ai.lastStart.GetTurnId() != "turn-9" || ai.lastStart.GetActionId() != "act-9" || ai.lastStart.GetUserId() != 1 {
+		t.Fatalf("forwarded start = %+v", ai.lastStart)
 	}
 }

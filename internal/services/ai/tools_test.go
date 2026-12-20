@@ -167,7 +167,10 @@ func TestCampaignDraftIsNeverPersisted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := runTool(t, tl, context.Background(), `{"name":"满 300 减 30","type":"THRESHOLD","threshold_cent":30000,"discount_cent":3000,"days":7,"budget_cent":100000}`)
+	ctx := withUserID(context.Background(), 7)
+	ctx = withTurnID(ctx, "campaign-tool-turn")
+	ctx = withTurnActionStore(ctx, newMemoryTurnActionStore())
+	out, err := runTool(t, tl, ctx, `{"name":"满 300 减 30","type":"THRESHOLD","threshold_cent":30000,"discount_cent":3000,"days":7,"budget_cent":100000}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +180,7 @@ func TestCampaignDraftIsNeverPersisted(t *testing.T) {
 	if !strings.Contains(out, "不会写入数据库") {
 		t.Fatalf("missing no-write note: %s", out)
 	}
-	if _, err := runTool(t, tl, context.Background(), `{"type":"PERCENT","percent":150}`); err == nil {
+	if _, err := runTool(t, tl, ctx, `{"type":"PERCENT","percent":150}`); err == nil {
 		t.Fatal("expected percent validation error")
 	}
 }

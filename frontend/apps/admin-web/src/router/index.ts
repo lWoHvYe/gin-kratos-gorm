@@ -22,6 +22,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'inventory', name: 'inventory', component: () => import('@/views/catalog/InventoryView.vue') },
       { path: 'users', name: 'users', component: () => import('@/views/UsersView.vue') },
       { path: 'ai/quality', name: 'ai-quality', component: () => import('@/views/AiQualityView.vue') },
+      { path: 'ai/chat', name: 'ai-chat', component: () => import('@/views/ai/AiChatView.vue') },
       { path: 'promotions/campaigns', name: 'campaigns', component: () => import('@/views/promotions/CampaignsView.vue') },
       { path: 'promotions/draft', name: 'campaign-draft', component: () => import('@/views/promotions/CampaignDraftView.vue') },
       { path: 'promotions/rules', name: 'promotions', component: () => import('@/views/promotions/PromotionsView.vue') },

@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/id"
 	"gin-kratos-gorm/internal/platform/metrics"
 
 	"github.com/cloudwego/eino/schema"
@@ -57,6 +58,8 @@ type Service struct {
 	breaker    *circuitBreaker
 	rag        RAGSearcher
 	drafts     CartDraftWriter
+	turns      turnStore
+	actions    turnActionStore
 	orders     orderClient
 	afterSales afterSalesClient
 	inventory  inventoryClient
@@ -92,6 +95,8 @@ func NewService(ctx context.Context, cfg Config, provider ProviderConfig, d deps
 	svc.cache = cache
 	svc.rag = d.RAG
 	svc.drafts = d.Drafts
+	svc.turns = newRedisTurnStore(cache)
+	svc.actions = newRedisTurnActionStore(cache)
 	svc.orders = d.Orders
 	svc.afterSales = d.AfterSales
 	svc.inventory = d.Inventory
@@ -154,6 +159,34 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 	ctx, cancel := context.WithTimeout(stream.Context(), s.cfg.Timeout)
 	defer cancel()
 
+	turnID := id.Event()
+	if s.turns == nil {
+		result = "error"
+		return status.Error(codes.Unavailable, "assistant is temporarily unavailable")
+	}
+	acquired, err := s.turns.Acquire(ctx, req.GetUserId(), sessionID, turnID, s.cfg.Timeout+5*time.Second)
+	if err != nil {
+		result = "error"
+		s.log.Warn("ai turn acquire failed", "user_id", req.GetUserId(), "error", err)
+		return status.Error(codes.Unavailable, "assistant is temporarily unavailable")
+	}
+	if !acquired {
+		result = "conflict"
+		return status.Error(codes.Aborted, "a chat turn is already in progress for this session")
+	}
+	cleanupBase := context.WithoutCancel(stream.Context())
+	defer func() {
+		releaseCtx, releaseCancel := context.WithTimeout(cleanupBase, time.Second)
+		defer releaseCancel()
+		if err := s.turns.Release(releaseCtx, req.GetUserId(), sessionID, turnID); err != nil {
+			s.log.Warn("ai turn release failed", "user_id", req.GetUserId(), "error", err)
+		}
+	}()
+	sendEvent := func(ev *pb.AIChatEvent) error {
+		ev.TurnId = turnID
+		return stream.Send(ev)
+	}
+
 	if s.breaker != nil && !s.breaker.Allow() {
 		result = "circuit_open"
 		return status.Error(codes.Unavailable, "assistant is temporarily unavailable")
@@ -201,6 +234,8 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 	// select another user's data.
 	ctx = withUserID(ctx, req.GetUserId())
 	ctx, draftSink := withDraftSink(ctx)
+	ctx = withTurnID(ctx, turnID)
+	ctx = withTurnActionStore(ctx, s.actions)
 
 	history, err := s.sessions.Load(ctx, req.GetUserId(), sessionID)
 	if err != nil {
@@ -239,7 +274,7 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 		result = "error"
 		s.breaker.Failure()
 		s.log.Warn("ai stream failed", "user_id", req.GetUserId(), "error", err)
-		_ = stream.Send(&pb.AIChatEvent{Type: "error", Error: "assistant is temporarily unavailable"})
+		_ = sendEvent(&pb.AIChatEvent{Type: "error", Error: "assistant is temporarily unavailable"})
 		return nil
 	}
 	defer out.Close()
@@ -254,7 +289,7 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 			result = "error"
 			s.breaker.Failure()
 			s.log.Warn("ai stream recv failed", "user_id", req.GetUserId(), "error", recvErr)
-			_ = stream.Send(&pb.AIChatEvent{Type: "error", Error: "assistant stream interrupted"})
+			_ = sendEvent(&pb.AIChatEvent{Type: "error", Error: "assistant stream interrupted"})
 			return nil
 		}
 		if chunk == nil {
@@ -262,10 +297,7 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 		}
 		if chunk.Role == schema.Tool {
 			if chunk.ToolName != "" {
-				_ = stream.Send(&pb.AIChatEvent{Type: "tool", Tool: chunk.ToolName})
-			}
-			if s.drafts == nil && chunk.ToolName == "draft_cart" && strings.HasPrefix(strings.TrimSpace(chunk.Content), "{") {
-				_ = stream.Send(&pb.AIChatEvent{Type: "draft", DraftJson: chunk.Content})
+				_ = sendEvent(&pb.AIChatEvent{Type: "tool", Tool: chunk.ToolName})
 			}
 			continue
 		}
@@ -277,7 +309,7 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 			continue
 		}
 		answer.WriteString(chunk.Content)
-		if err := stream.Send(&pb.AIChatEvent{Type: "delta", Delta: chunk.Content}); err != nil {
+		if err := sendEvent(&pb.AIChatEvent{Type: "delta", Delta: chunk.Content}); err != nil {
 			result = "canceled"
 			return err
 		}
@@ -286,15 +318,42 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 	if answer.Len() == 0 {
 		result = "error"
 		s.breaker.Failure()
-		_ = stream.Send(&pb.AIChatEvent{Type: "error", Error: "empty assistant response"})
+		_ = sendEvent(&pb.AIChatEvent{Type: "error", Error: "empty assistant response"})
+		return nil
+	}
+	if actionDraftCount(ctx) > 1 {
+		result = "error"
+		s.breaker.Failure()
+		_ = sendEvent(&pb.AIChatEvent{Type: "error", Error: "assistant produced more than one action; no action is available"})
+		return nil
+	}
+	if ctx.Err() != nil {
+		result = "canceled"
+		return ctx.Err()
+	}
+	commitCtx, commitCancel := context.WithTimeout(cleanupBase, 2*time.Second)
+	committed, commitErr := s.turns.Commit(commitCtx, req.GetUserId(), sessionID, req.GetAdmin(), turnID, 30*time.Minute)
+	commitCancel()
+	if commitErr != nil {
+		result = "error"
+		s.log.Warn("ai turn commit failed", "user_id", req.GetUserId(), "error", commitErr)
+		_ = sendEvent(&pb.AIChatEvent{Type: "error", Error: "assistant is temporarily unavailable"})
+		return status.Error(codes.Unavailable, "assistant is temporarily unavailable")
+	}
+	if !committed {
+		result = "canceled"
+		_ = sendEvent(&pb.AIChatEvent{Type: "error", Error: "chat turn is no longer active"})
 		return nil
 	}
 	s.breaker.Success()
-	if err := s.sessions.Append(ctx, req.GetUserId(), sessionID,
+	appendCtx, appendCancel := context.WithTimeout(cleanupBase, 3*time.Second)
+	appendErr := s.sessions.Append(appendCtx, req.GetUserId(), sessionID,
 		&schema.Message{Role: schema.User, Content: message},
-		&schema.Message{Role: schema.Assistant, Content: answer.String()}); err != nil {
+		&schema.Message{Role: schema.Assistant, Content: answer.String()})
+	appendCancel()
+	if appendErr != nil {
 		// A failed history write must not fail a delivered answer.
-		s.log.Warn("ai session append failed", "user_id", req.GetUserId(), "error", err)
+		s.log.Warn("ai session append failed", "user_id", req.GetUserId(), "error", appendErr)
 	}
 	s.log.Info("ai chat", "user_id", req.GetUserId(), "session_id", sessionID, "admin", req.GetAdmin(),
 		"provider", s.cfg.Provider, "model", s.cfg.Model, "prompt_version", promptVersion,
@@ -303,16 +362,13 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 		// Attribution is sent with the completed answer so the storefront can
 		// show which explicit preferences were applied; it is omitted when the
 		// profile is empty or the user is an admin.
-		_ = stream.Send(&pb.AIChatEvent{Type: "attribution", AttributionJson: string(attribution)})
+		_ = sendEvent(&pb.AIChatEvent{Type: "attribution", AttributionJson: string(attribution)})
 	}
-	raw := draftSink.take()
-	if len(raw) == 0 && s.drafts != nil {
-		raw, _ = s.drafts.PopRecent(ctx, req.GetUserId())
+	raw, actionID, actionType, actionN := draftSink.take()
+	if actionN == 1 && len(raw) > 0 {
+		_ = sendEvent(&pb.AIChatEvent{Type: "draft", DraftJson: string(raw), ActionId: actionID, ActionType: actionType})
 	}
-	if len(raw) > 0 {
-		_ = stream.Send(&pb.AIChatEvent{Type: "draft", DraftJson: string(raw)})
-	}
-	return stream.Send(&pb.AIChatEvent{Type: "done"})
+	return sendEvent(&pb.AIChatEvent{Type: "done"})
 }
 
 // recordUsage persists the token counters and exposes metrics. It runs after a

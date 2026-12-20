@@ -197,10 +197,13 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @description Successful admin Chat turn id (server-issued) */
+                        turn_id: string;
+                        /** @description Campaign draft action id from that turn */
+                        action_id: string;
                     };
                 };
             };

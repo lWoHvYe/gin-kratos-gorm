@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { adminApi, ApiError, type PromotionEvaluation } from '@mall/api'
 import { formatMoney } from '@mall/utils'
 
+const router = useRouter()
 const form = reactive({
   name: '满 300 减 30',
   threshold: 30000,
@@ -78,24 +80,11 @@ async function runPreview(): Promise<void> {
   }
 }
 
-async function startHitl(): Promise<void> {
-  error.value = ''
-  hitlLoading.value = true
-  try {
-    const reply = await adminApi.ai.startCampaignDraft({
-      name: form.name, type: 'THRESHOLD', threshold_cent: form.threshold,
-      discount_cent: form.discount, days: form.days, budget_cent: form.budget,
-      per_user_limit: form.perUser,
-    })
-    checkpoint.value = reply.checkpoint_id
-    checkpointState.value = 'INTERRUPTED' 
-    hitlDraft.value = JSON.parse(reply.draft_json) as { campaign: Record<string, unknown>; rule: Record<string, unknown> }
-    ElMessage.success('已生成 ADK 审核 checkpoint，可预览后确认')
-  } catch (err) {
-    error.value = err instanceof ApiError || err instanceof Error ? err.message : '创建 ADK 草案失败'
-  } finally {
-    hitlLoading.value = false
-  }
+function startHitl(): void {
+  // v1 no longer accepts a campaign Start without the matching admin Chat
+  // turn/action. Send the operator to the new AI assistant instead of
+  // continuing to post legacy fields.
+  void router.push('/ai/chat')
 }
 
 async function confirmHitl(): Promise<void> {
@@ -179,7 +168,7 @@ async function save(): Promise<void> {
             <div class="actions">
               <el-button type="primary" :loading="loading" @click="runPreview">试算</el-button>
               <el-button type="success" :loading="loading" :disabled="!preview || !confirmed" @click="save">直接保存 DRAFT</el-button>
-              <el-button type="warning" :loading="hitlLoading" @click="startHitl">ADK 生成草案</el-button>
+              <el-button type="warning" :loading="hitlLoading" @click="startHitl">AI 助手生成草案</el-button>
               <el-button type="success" :loading="hitlLoading" :disabled="!hitlDraft || !confirmed" @click="confirmHitl">ADK 确认保存</el-button>
               <el-button :disabled="!checkpoint" @click="abortHitl">标记 FAILED</el-button>
               <span v-if="checkpointState" class="state">state: {{ checkpointState }}</span>

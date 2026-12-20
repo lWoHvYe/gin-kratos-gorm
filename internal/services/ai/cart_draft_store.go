@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -27,15 +28,20 @@ func NewCartDraftWriter(cache redis.UniversalClient) CartDraftWriter {
 
 type storedCartDraft struct {
 	UserID int64           `json:"user_id"`
+	TurnID string          `json:"turn_id"`
 	Draft  json.RawMessage `json:"draft"`
 }
 
 func (w *redisCartDraftWriter) Save(ctx context.Context, draftID string, userID int64, draft any) error {
+	turnID, ok := turnIDFromContext(ctx)
+	if !ok {
+		return fmt.Errorf("cart draft requires a turn id")
+	}
 	raw, err := json.Marshal(draft)
 	if err != nil {
 		return err
 	}
-	body, err := json.Marshal(storedCartDraft{UserID: userID, Draft: raw})
+	body, err := json.Marshal(storedCartDraft{UserID: userID, TurnID: turnID, Draft: raw})
 	if err != nil {
 		return err
 	}
@@ -57,6 +63,26 @@ func (w *redisCartDraftWriter) PopRecent(ctx context.Context, userID int64) ([]b
 	return raw, true
 }
 
+func (s *Service) requireCartDraftTurn(ctx context.Context, stored storedCartDraft) error {
+	if stored.TurnID == "" {
+		return apperr.NotFound("cart draft not found")
+	}
+	if s.turns == nil {
+		return apperr.Unavailable("turn state is unavailable", nil)
+	}
+	marker, ok, err := s.turns.Done(ctx, stored.TurnID)
+	if errors.Is(err, errTurnStateCorrupt) {
+		return apperr.Conflict("cart draft turn state is invalid")
+	}
+	if err != nil {
+		return apperr.Unavailable("turn state is unavailable", err)
+	}
+	if !ok || marker.UserID != stored.UserID {
+		return apperr.NotFound("cart draft not found")
+	}
+	return nil
+}
+
 func (s *Service) GetCartDraft(ctx context.Context, req *pb.GetCartDraftRequest) (*pb.CartDraftReply, error) {
 	if req.GetUserId() <= 0 || req.GetDraftId() == "" {
 		return nil, apperr.Invalid("draft_id and user_id are required")
@@ -69,15 +95,21 @@ func (s *Service) GetCartDraft(ctx context.Context, req *pb.GetCartDraftRequest)
 		return nil, apperr.NotFound("cart draft not found")
 	}
 	raw, err := s.cache.Get(ctx, key).Bytes()
+	if err == redis.Nil {
+		return nil, apperr.NotFound("cart draft not found or expired")
+	}
 	if err != nil {
-		if err == redis.Nil {
-			return nil, apperr.NotFound("cart draft not found or expired")
-		}
-		return nil, apperr.Internal("load cart draft", err)
+		return nil, apperr.Unavailable("load cart draft", err)
 	}
 	var stored storedCartDraft
-	if err := json.Unmarshal(raw, &stored); err != nil || stored.UserID != req.GetUserId() {
+	if err := json.Unmarshal(raw, &stored); err != nil {
+		return nil, apperr.Conflict("cart draft is invalid; regenerate it")
+	}
+	if stored.UserID != req.GetUserId() {
 		return nil, apperr.NotFound("cart draft not found")
+	}
+	if err := s.requireCartDraftTurn(ctx, stored); err != nil {
+		return nil, err
 	}
 	return &pb.CartDraftReply{DraftJson: string(stored.Draft)}, nil
 }
@@ -94,12 +126,21 @@ func (s *Service) CompleteCartDraft(ctx context.Context, req *pb.CompleteCartDra
 		return nil, apperr.NotFound("cart draft not found")
 	}
 	raw, err := s.cache.Get(ctx, key).Bytes()
-	if err != nil {
+	if err == redis.Nil {
 		return nil, apperr.NotFound("cart draft not found or expired")
 	}
+	if err != nil {
+		return nil, apperr.Unavailable("load cart draft", err)
+	}
 	var stored storedCartDraft
-	if err := json.Unmarshal(raw, &stored); err != nil || stored.UserID != req.GetUserId() {
+	if err := json.Unmarshal(raw, &stored); err != nil {
+		return nil, apperr.Conflict("cart draft is invalid; regenerate it")
+	}
+	if stored.UserID != req.GetUserId() {
 		return nil, apperr.NotFound("cart draft not found")
+	}
+	if err := s.requireCartDraftTurn(ctx, stored); err != nil {
+		return nil, err
 	}
 	if err := s.cache.Set(ctx, "ai:cart:done:"+req.GetDraftId(), fmt.Sprintf("%d", req.GetUserId()), cartDraftTTL).Err(); err != nil {
 		return nil, apperr.Internal("complete cart draft", err)

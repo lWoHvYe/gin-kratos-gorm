@@ -17079,16 +17079,21 @@ func (x *OpsBriefReply) GetExceptionLinks() []string {
 }
 
 type StartCampaignDraftRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
-	ThresholdCent int64                  `protobuf:"varint,4,opt,name=threshold_cent,json=thresholdCent,proto3" json:"threshold_cent,omitempty"`
-	DiscountCent  int64                  `protobuf:"varint,5,opt,name=discount_cent,json=discountCent,proto3" json:"discount_cent,omitempty"`
-	Percent       int32                  `protobuf:"varint,6,opt,name=percent,proto3" json:"percent,omitempty"`
-	Days          int32                  `protobuf:"varint,7,opt,name=days,proto3" json:"days,omitempty"`
-	BudgetCent    int64                  `protobuf:"varint,8,opt,name=budget_cent,json=budgetCent,proto3" json:"budget_cent,omitempty"`
-	PerUserLimit  int32                  `protobuf:"varint,9,opt,name=per_user_limit,json=perUserLimit,proto3" json:"per_user_limit,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Legacy draft fields 2-9 are not inputs to the Chat-originated v1 path;
+	// they must be ignored by the server and are never a fallback.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Type          string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	ThresholdCent int64  `protobuf:"varint,4,opt,name=threshold_cent,json=thresholdCent,proto3" json:"threshold_cent,omitempty"`
+	DiscountCent  int64  `protobuf:"varint,5,opt,name=discount_cent,json=discountCent,proto3" json:"discount_cent,omitempty"`
+	Percent       int32  `protobuf:"varint,6,opt,name=percent,proto3" json:"percent,omitempty"`
+	Days          int32  `protobuf:"varint,7,opt,name=days,proto3" json:"days,omitempty"`
+	BudgetCent    int64  `protobuf:"varint,8,opt,name=budget_cent,json=budgetCent,proto3" json:"budget_cent,omitempty"`
+	PerUserLimit  int32  `protobuf:"varint,9,opt,name=per_user_limit,json=perUserLimit,proto3" json:"per_user_limit,omitempty"`
+	// Required v1 action identity: the successful admin Chat turn and its action.
+	TurnId        string `protobuf:"bytes,10,opt,name=turn_id,json=turnId,proto3" json:"turn_id,omitempty"`
+	ActionId      string `protobuf:"bytes,11,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17184,6 +17189,20 @@ func (x *StartCampaignDraftRequest) GetPerUserLimit() int32 {
 		return x.PerUserLimit
 	}
 	return 0
+}
+
+func (x *StartCampaignDraftRequest) GetTurnId() string {
+	if x != nil {
+		return x.TurnId
+	}
+	return ""
+}
+
+func (x *StartCampaignDraftRequest) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
 }
 
 type CampaignDraftReply struct {
@@ -17642,19 +17661,24 @@ func (x *AIFeedbackRequest) GetUserId() int64 {
 
 type AIChatEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// type is one of: delta, tool, done, error, attribution.
+	// type is one of: delta, tool, done, error, attribution, draft.
 	Type  string `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
 	Delta string `protobuf:"bytes,2,opt,name=delta,proto3" json:"delta,omitempty"`
 	Tool  string `protobuf:"bytes,3,opt,name=tool,proto3" json:"tool,omitempty"`
 	Error string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
-	// draft_json is set when type=draft (currently a cart draft).
+	// draft_json is set when type=draft (cart draft or campaign draft action).
 	DraftJson string `protobuf:"bytes,5,opt,name=draft_json,json=draftJson,proto3" json:"draft_json,omitempty"`
 	// attribution_json is set when type=attribution. It lists the explicit,
 	// user-scoped preference fields that shaped this answer; it never contains
 	// another user's data or raw prompt text.
 	AttributionJson string `protobuf:"bytes,6,opt,name=attribution_json,json=attributionJson,proto3" json:"attribution_json,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Server-issued turn identity; identical on every event of the same turn.
+	TurnId string `protobuf:"bytes,7,opt,name=turn_id,json=turnId,proto3" json:"turn_id,omitempty"`
+	// action_id/action_type identify the one turn-scoped action draft, if any.
+	ActionId      string `protobuf:"bytes,8,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	ActionType    string `protobuf:"bytes,9,opt,name=action_type,json=actionType,proto3" json:"action_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AIChatEvent) Reset() {
@@ -17725,6 +17749,27 @@ func (x *AIChatEvent) GetDraftJson() string {
 func (x *AIChatEvent) GetAttributionJson() string {
 	if x != nil {
 		return x.AttributionJson
+	}
+	return ""
+}
+
+func (x *AIChatEvent) GetTurnId() string {
+	if x != nil {
+		return x.TurnId
+	}
+	return ""
+}
+
+func (x *AIChatEvent) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *AIChatEvent) GetActionType() string {
+	if x != nil {
+		return x.ActionType
 	}
 	return ""
 }
@@ -19463,7 +19508,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\ato_unix\x18\t \x01(\x03R\x06toUnix\x12!\n" +
 	"\fgenerated_at\x18\n" +
 	" \x01(\x03R\vgeneratedAt\x12'\n" +
-	"\x0fexception_links\x18\v \x03(\tR\x0eexceptionLinks\"\x9d\x02\n" +
+	"\x0fexception_links\x18\v \x03(\tR\x0eexceptionLinks\"\xd3\x02\n" +
 	"\x19StartCampaignDraftRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -19474,7 +19519,10 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x04days\x18\a \x01(\x05R\x04days\x12\x1f\n" +
 	"\vbudget_cent\x18\b \x01(\x03R\n" +
 	"budgetCent\x12$\n" +
-	"\x0eper_user_limit\x18\t \x01(\x05R\fperUserLimit\"X\n" +
+	"\x0eper_user_limit\x18\t \x01(\x05R\fperUserLimit\x12\x17\n" +
+	"\aturn_id\x18\n" +
+	" \x01(\tR\x06turnId\x12\x1b\n" +
+	"\taction_id\x18\v \x01(\tR\bactionId\"X\n" +
 	"\x12CampaignDraftReply\x12#\n" +
 	"\rcheckpoint_id\x18\x01 \x01(\tR\fcheckpointId\x12\x1d\n" +
 	"\n" +
@@ -19510,7 +19558,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x16\n" +
 	"\x06rating\x18\x02 \x01(\x05R\x06rating\x12\x18\n" +
 	"\acomment\x18\x03 \x01(\tR\acomment\x12\x17\n" +
-	"\auser_id\x18\x04 \x01(\x03R\x06userId\"\xab\x01\n" +
+	"\auser_id\x18\x04 \x01(\x03R\x06userId\"\x82\x02\n" +
 	"\vAIChatEvent\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x14\n" +
 	"\x05delta\x18\x02 \x01(\tR\x05delta\x12\x12\n" +
@@ -19518,7 +19566,11 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x05error\x18\x04 \x01(\tR\x05error\x12\x1d\n" +
 	"\n" +
 	"draft_json\x18\x05 \x01(\tR\tdraftJson\x12)\n" +
-	"\x10attribution_json\x18\x06 \x01(\tR\x0fattributionJson\"2\n" +
+	"\x10attribution_json\x18\x06 \x01(\tR\x0fattributionJson\x12\x17\n" +
+	"\aturn_id\x18\a \x01(\tR\x06turnId\x12\x1b\n" +
+	"\taction_id\x18\b \x01(\tR\bactionId\x12\x1f\n" +
+	"\vaction_type\x18\t \x01(\tR\n" +
+	"actionType\"2\n" +
 	"\x15ReconciliationRequest\x12\x19\n" +
 	"\brun_date\x18\x01 \x01(\tR\arunDate\"x\n" +
 	"\x11ReconciliationRun\x12\x18\n" +

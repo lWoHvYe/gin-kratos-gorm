@@ -24,6 +24,9 @@ type aiEvent struct {
 	Error           string `json:"error,omitempty"`
 	DraftJSON       string `json:"draft_json,omitempty"`
 	AttributionJSON string `json:"attribution_json,omitempty"`
+	TurnID          string `json:"turn_id,omitempty"`
+	ActionID        string `json:"action_id,omitempty"`
+	ActionType      string `json:"action_type,omitempty"`
 }
 
 // ProxyAIStream forwards assistant events as SSE. It reads the first event
@@ -40,6 +43,7 @@ func ProxyAIStream(c *gin.Context, stream AIEventStream) {
 		return
 	}
 
+	lastTurnID := first.GetTurnId()
 	c.Header("Content-Type", "text/event-stream")
 	c.Header("Cache-Control", "no-cache")
 	c.Header("Connection", "keep-alive")
@@ -62,20 +66,25 @@ func ProxyAIStream(c *gin.Context, stream AIEventStream) {
 	}
 
 	handle := func(ev *pb.AIChatEvent) bool {
+		turnID := ev.GetTurnId()
+		if turnID != "" {
+			lastTurnID = turnID
+		}
 		switch ev.GetType() {
 		case "delta":
-			return write(aiEvent{Type: "delta", Delta: ev.GetDelta()})
+			return write(aiEvent{Type: "delta", Delta: ev.GetDelta(), TurnID: turnID})
 		case "tool":
-			return write(aiEvent{Type: "tool", Tool: ev.GetTool()})
+			return write(aiEvent{Type: "tool", Tool: ev.GetTool(), TurnID: turnID})
 		case "draft":
-			return write(aiEvent{Type: "draft", DraftJSON: ev.GetDraftJson()})
+			return write(aiEvent{Type: "draft", DraftJSON: ev.GetDraftJson(), TurnID: turnID,
+				ActionID: ev.GetActionId(), ActionType: ev.GetActionType()})
 		case "attribution":
-			return write(aiEvent{Type: "attribution", AttributionJSON: ev.GetAttributionJson()})
+			return write(aiEvent{Type: "attribution", AttributionJSON: ev.GetAttributionJson(), TurnID: turnID})
 		case "error":
-			write(aiEvent{Type: "error", Error: ev.GetError()})
+			write(aiEvent{Type: "error", Error: ev.GetError(), TurnID: turnID})
 			return false
 		case "done":
-			write(aiEvent{Type: "done"})
+			write(aiEvent{Type: "done", TurnID: turnID})
 			return false
 		}
 		return true
@@ -89,7 +98,7 @@ func ProxyAIStream(c *gin.Context, stream AIEventStream) {
 			return
 		}
 		if recvErr != nil {
-			write(aiEvent{Type: "error", Error: "assistant stream interrupted"})
+			write(aiEvent{Type: "error", Error: "assistant stream interrupted", TurnID: lastTurnID})
 			return
 		}
 		if ev == nil {

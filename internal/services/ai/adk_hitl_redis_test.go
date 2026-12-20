@@ -23,7 +23,41 @@ func newHitlTestService(t *testing.T) (*Service, *redis.Client) {
 	client := redis.NewClient(&redis.Options{Addr: addr})
 	t.Cleanup(func() { _ = client.Close() })
 	svc := &Service{cfg: Config{Enabled: true}, cache: client, log: testLogger()}
+	svc.turns = newRedisTurnStore(client)
+	svc.actions = newRedisTurnActionStore(client)
 	return svc, client
+}
+
+// seedHitlCampaignAction creates a real successful admin Chat turn and its
+// exact campaign action record for HITL tests. New tests exercise Chat end to
+// end; this helper keeps the existing state-machine scenarios focused.
+func seedHitlCampaignAction(t *testing.T, svc *Service, uid int64) (turnID, actionID string) {
+	t.Helper()
+	ctx := context.Background()
+	turnID = "hitl-turn-" + time.Now().Format("150405.000000000")
+	ok, err := svc.turns.Acquire(ctx, uid, "hitl-test-session", turnID, time.Minute)
+	if err != nil || !ok {
+		t.Fatalf("acquire turn: ok=%v err=%v", ok, err)
+	}
+	if ok, err := svc.turns.Commit(ctx, uid, "hitl-test-session", true, turnID, 30*time.Minute); err != nil || !ok {
+		t.Fatalf("commit turn: ok=%v err=%v", ok, err)
+	}
+	_ = svc.turns.Release(ctx, uid, "hitl-test-session", turnID)
+	ctx = withUserID(ctx, uid)
+	ctx = withTurnID(ctx, turnID)
+	ctx = withTurnActionStore(ctx, svc.actions)
+	out, err := buildCampaignDraft(campaignDraftInput{
+		Name: "失败重试活动", Type: "THRESHOLD", ThresholdCent: 10000, DiscountCent: 1000, Days: 7,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	actionID, err = publishCampaignAction(ctx, &out)
+	if err != nil {
+		t.Fatalf("publish campaign action: %v", err)
+	}
+	t.Cleanup(func() { _ = svc.cache.Del(context.Background(), turnDoneKey(turnID), turnActionKey(actionID)).Err() })
+	return turnID, actionID
 }
 
 func draftRequestFromOutput(t *testing.T, uid int64, checkpointID, raw string) *pb.ResumeCampaignDraftRequest {
@@ -80,9 +114,9 @@ func TestHitlSaveFailureThenFailedThenRetry(t *testing.T) {
 	svc, client := newHitlTestService(t)
 	ctx := context.Background()
 	const uid = int64(4242)
+	turnID, actionID := seedHitlCampaignAction(t, svc, uid)
 	started, err := svc.StartCampaignDraft(ctx, &pb.StartCampaignDraftRequest{
-		UserId: uid, Name: "失败重试活动", Type: "THRESHOLD",
-		ThresholdCent: 10000, DiscountCent: 1000, Days: 7,
+		UserId: uid, TurnId: turnID, ActionId: actionID,
 	})
 	if err != nil {
 		t.Fatalf("start draft: %v", err)

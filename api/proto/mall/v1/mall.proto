@@ -1599,6 +1599,8 @@ message OpsBriefReply {
 }
 message StartCampaignDraftRequest {
   int64 user_id = 1;
+  // Legacy draft fields 2-9 are not inputs to the Chat-originated v1 path;
+  // they must be ignored by the server and are never a fallback.
   string name = 2;
   string type = 3;
   int64 threshold_cent = 4;
@@ -1607,6 +1609,9 @@ message StartCampaignDraftRequest {
   int32 days = 7;
   int64 budget_cent = 8;
   int32 per_user_limit = 9;
+  // Required v1 action identity: the successful admin Chat turn and its action.
+  string turn_id = 10;
+  string action_id = 11;
 }
 message CampaignDraftReply {
   string checkpoint_id = 1;
@@ -1652,17 +1657,22 @@ message AIFeedbackRequest {
 }
 
 message AIChatEvent {
-  // type is one of: delta, tool, done, error, attribution.
+  // type is one of: delta, tool, done, error, attribution, draft.
   string type = 1;
   string delta = 2;
   string tool = 3;
   string error = 4;
-  // draft_json is set when type=draft (currently a cart draft).
+  // draft_json is set when type=draft (cart draft or campaign draft action).
   string draft_json = 5;
   // attribution_json is set when type=attribution. It lists the explicit,
   // user-scoped preference fields that shaped this answer; it never contains
   // another user's data or raw prompt text.
   string attribution_json = 6;
+  // Server-issued turn identity; identical on every event of the same turn.
+  string turn_id = 7;
+  // action_id/action_type identify the one turn-scoped action draft, if any.
+  string action_id = 8;
+  string action_type = 9;
 }
 
 message ReconciliationRequest {

@@ -86,23 +86,60 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *pb.StartCampaignD
 	if uid <= 0 {
 		return nil, apperr.Unauthenticated("user id is required")
 	}
-	out, err := buildCampaignDraft(campaignDraftInput{
-		Name: req.GetName(), Type: req.GetType(),
-		ThresholdCent: req.GetThresholdCent(), DiscountCent: req.GetDiscountCent(),
-		Percent: req.GetPercent(), Days: req.GetDays(),
-		BudgetCent: req.GetBudgetCent(), PerUserLimit: req.GetPerUserLimit(),
-	})
-	if err != nil {
-		return nil, apperr.Invalid("draft: %v", err)
+	turnID := strings.TrimSpace(req.GetTurnId())
+	actionID := strings.TrimSpace(req.GetActionId())
+	if turnID == "" || actionID == "" {
+		return nil, apperr.Invalid("campaign draft must reference an admin chat turn and action")
 	}
-	payload, err := json.Marshal(out)
+	if s.turns == nil || s.actions == nil {
+		return nil, apperr.Unavailable("turn action state is not configured", nil)
+	}
+	marker, ok, err := s.turns.Done(ctx, turnID)
 	if err != nil {
-		return nil, apperr.Internal("encode draft", err)
+		if errors.Is(err, errTurnStateCorrupt) {
+			return nil, apperr.Conflict("campaign draft turn state is invalid")
+		}
+		return nil, apperr.Unavailable("read campaign draft turn", err)
+	}
+	if !ok || marker.UserID != uid || !marker.Admin {
+		return nil, apperr.NotFound("campaign draft action not found")
+	}
+	rec, ok, err := s.actions.Load(ctx, actionID)
+	if err != nil {
+		if errors.Is(err, errTurnStateCorrupt) {
+			return nil, apperr.Conflict("campaign draft action is invalid")
+		}
+		return nil, apperr.Unavailable("read campaign draft action", err)
+	}
+	if !ok || rec.OwnerID != uid || !rec.Admin || rec.ActionType != turnActionCampaign {
+		return nil, apperr.NotFound("campaign draft action not found")
+	}
+	if rec.TurnID != turnID {
+		return nil, apperr.Conflict("campaign draft action does not belong to this turn")
+	}
+	if rec.State != turnActionProposed {
+		return nil, apperr.Conflict("campaign draft action was already used")
+	}
+	var out campaignDraftOutput
+	if len(rec.Payload) == 0 || json.Unmarshal(rec.Payload, &out) != nil || rec.DraftHash == "" || draftOutputHash(&out) != rec.DraftHash {
+		return nil, apperr.Conflict("campaign draft payload does not match its reviewed hash")
+	}
+	// Claim before creating the checkpoint: concurrent Start calls can create
+	// at most one checkpoint, and a crash after the claim fails closed.
+	claimed, err := s.actions.Claim(ctx, actionID)
+	if err != nil {
+		if errors.Is(err, errTurnStateCorrupt) {
+			return nil, apperr.Conflict("campaign draft action is invalid")
+		}
+		return nil, apperr.Unavailable("claim campaign draft action", err)
+	}
+	if !claimed {
+		return nil, apperr.Conflict("campaign draft action was already used")
 	}
 	checkpointID := fmt.Sprintf("%d-%s", uid, id.Event())
 	store := &redisCheckpointStore{cache: s.cache}
 	runner := adk.NewRunner(ctx, adk.RunnerConfig{
-		Agent: &draftReviewAgent{payload: payload}, CheckPointStore: store,
+		Agent: &draftReviewAgent{payload: rec.Payload}, CheckPointStore: store,
 	})
 	iter := runner.Run(ctx, []adk.Message{schema.UserMessage("review campaign draft")}, adk.WithCheckPointID(checkpointID))
 	interrupted := false
@@ -123,16 +160,16 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *pb.StartCampaignD
 		return nil, apperr.Internal("campaign draft did not interrupt", fmt.Errorf("no interrupt event"))
 	}
 	if err := s.cache.Set(ctx, "ai:hitl:owner:"+checkpointID, uid, hitlTTL).Err(); err != nil {
-		return nil, apperr.Internal("store hitl owner", err)
+		return nil, apperr.Unavailable("store hitl owner", err)
 	}
 	meta, _ := json.Marshal(map[string]string{
 		"campaign_code": out.Campaign.Code, "rule_code": out.Rule.Code, "state": "INTERRUPTED",
-		"draft_hash": draftOutputHash(&out),
+		"draft_hash": rec.DraftHash, "turn_id": turnID, "action_id": actionID,
 	})
 	if err := s.cache.Set(ctx, "ai:hitl:meta:"+checkpointID, meta, hitlTTL).Err(); err != nil {
-		return nil, apperr.Internal("store hitl draft binding", err)
+		return nil, apperr.Unavailable("store hitl draft binding", err)
 	}
-	return &pb.CampaignDraftReply{CheckpointId: checkpointID, DraftJson: string(payload)}, nil
+	return &pb.CampaignDraftReply{CheckpointId: checkpointID, DraftJson: string(rec.Payload)}, nil
 }
 
 func draftOutputHash(out *campaignDraftOutput) string {
@@ -172,7 +209,7 @@ func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkp
 		return apperr.NotFound("checkpoint not found or expired")
 	}
 	if err != nil {
-		return apperr.Internal("read hitl owner", err)
+		return apperr.Unavailable("read hitl owner", err)
 	}
 	if owner != uid {
 		return apperr.Forbidden("checkpoint belongs to another admin")
@@ -182,7 +219,7 @@ func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkp
 		return apperr.NotFound("reviewed draft binding not found or expired")
 	}
 	if err != nil {
-		return apperr.Internal("read hitl draft binding", err)
+		return apperr.Unavailable("read hitl draft binding", err)
 	}
 	var binding map[string]string
 	if err := json.Unmarshal(raw, &binding); err != nil || binding["draft_hash"] == "" || binding["campaign_code"] == "" || binding["rule_code"] == "" {
@@ -194,8 +231,11 @@ func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkp
 	if binding["state"] == "SAVED" {
 		return nil
 	}
+	if binding["turn_id"] == "" || binding["action_id"] == "" {
+		return apperr.Conflict("reviewed draft has no turn action binding; restart the draft")
+	}
 	if exists, err := s.cache.Exists(ctx, "ai:hitl:cp:"+checkpointID).Result(); err != nil {
-		return apperr.Internal("read hitl checkpoint", err)
+		return apperr.Unavailable("read hitl checkpoint", err)
 	} else if exists == 0 {
 		return apperr.NotFound("checkpoint not found or expired")
 	}
@@ -258,7 +298,7 @@ func (s *Service) transitionDraftState(ctx context.Context, checkpointID, from, 
 	result, err := hitlStateTransitionCAS.Run(ctx, s.cache,
 		[]string{"ai:hitl:meta:" + checkpointID}, from, to, reason).Int64()
 	if err != nil {
-		return apperr.Internal("transition hitl state", err)
+		return apperr.Unavailable("transition hitl state", err)
 	}
 	switch result {
 	case 0, 1:
@@ -278,7 +318,7 @@ func (s *Service) readDraftState(ctx context.Context, checkpointID string) (map[
 		return nil, apperr.NotFound("reviewed draft binding not found or expired")
 	}
 	if err != nil {
-		return nil, apperr.Internal("read hitl state", err)
+		return nil, apperr.Unavailable("read hitl state", err)
 	}
 	var meta map[string]string
 	if err := json.Unmarshal(raw, &meta); err != nil {
@@ -352,7 +392,7 @@ func (s *Service) ResumeCampaignDraft(ctx context.Context, req *pb.ResumeCampaig
 
 func (s *Service) closeDraftCheckpoint(ctx context.Context, checkpointID string) error {
 	if err := s.cache.Del(ctx, "ai:hitl:cp:"+checkpointID).Err(); err != nil {
-		return apperr.Internal("close hitl checkpoint", err)
+		return apperr.Unavailable("close hitl checkpoint", err)
 	}
 	return nil
 }
@@ -372,7 +412,7 @@ func (s *Service) AbortCampaignDraft(ctx context.Context, req *pb.AbortCampaignD
 		return nil, apperr.NotFound("checkpoint not found or expired")
 	}
 	if err != nil {
-		return nil, apperr.Internal("read hitl owner", err)
+		return nil, apperr.Unavailable("read hitl owner", err)
 	}
 	if owner != uid {
 		return nil, apperr.Forbidden("checkpoint belongs to another admin")

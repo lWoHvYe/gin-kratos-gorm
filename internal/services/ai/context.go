@@ -19,9 +19,40 @@ func userIDFromContext(ctx context.Context) (int64, bool) {
 	return id, ok && id > 0
 }
 
+// turnIDKey carries the server-issued turn into tool/draft code. It is never
+// derived from model arguments.
+type turnIDKey struct{}
+
+func withTurnID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, turnIDKey{}, id)
+}
+
+func turnIDFromContext(ctx context.Context) (string, bool) {
+	id, ok := ctx.Value(turnIDKey{}).(string)
+	return id, ok && id != ""
+}
+
+// turnActionStoreKey gives the campaign tool access to the server-owned action
+// record store created for this Chat request.
+type turnActionStoreKey struct{}
+
+func withTurnActionStore(ctx context.Context, store turnActionStore) context.Context {
+	return context.WithValue(ctx, turnActionStoreKey{}, store)
+}
+
+func turnActionStoreFromContext(ctx context.Context) turnActionStore {
+	store, _ := ctx.Value(turnActionStoreKey{}).(turnActionStore)
+	return store
+}
+
+// draftSink holds at most one action-bearing proposal for the current turn.
+// publishActionDraft is called only after the proposal record is persisted.
 type draftSink struct {
-	mu   sync.Mutex
-	data []byte
+	mu         sync.Mutex
+	data       []byte
+	actionID   string
+	actionType string
+	actionN    int
 }
 
 type draftSinkKey struct{}
@@ -31,7 +62,7 @@ func withDraftSink(ctx context.Context) (context.Context, *draftSink) {
 	return context.WithValue(ctx, draftSinkKey{}, s), s
 }
 
-func publishDraft(ctx context.Context, v any) {
+func publishActionDraft(ctx context.Context, actionID, actionType string, v any) {
 	s, ok := ctx.Value(draftSinkKey{}).(*draftSink)
 	if !ok || s == nil {
 		return
@@ -42,16 +73,31 @@ func publishDraft(ctx context.Context, v any) {
 	}
 	s.mu.Lock()
 	s.data = raw
+	s.actionID = actionID
+	s.actionType = actionType
+	s.actionN++
 	s.mu.Unlock()
 }
 
-func (s *draftSink) take() []byte {
-	if s == nil {
-		return nil
+func actionDraftCount(ctx context.Context) int {
+	s, ok := ctx.Value(draftSinkKey{}).(*draftSink)
+	if !ok || s == nil {
+		return 0
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := s.data
-	s.data = nil
-	return out
+	return s.actionN
+}
+
+// take returns this turn's draft payload and metadata. The caller must treat
+// actionN > 1 as a failed turn; no last-wins action is exposed.
+func (s *draftSink) take() (data []byte, actionID, actionType string, actionN int) {
+	if s == nil {
+		return nil, "", "", 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	data, actionID, actionType, actionN = s.data, s.actionID, s.actionType, s.actionN
+	s.data, s.actionID, s.actionType, s.actionN = nil, "", "", 0
+	return data, actionID, actionType, actionN
 }

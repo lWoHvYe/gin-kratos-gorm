@@ -61,6 +61,8 @@ func TestGoldenAssistantTurns(t *testing.T) {
 func runAgent(t *testing.T, runner agentRunner, msg string) string {
 	t.Helper()
 	ctx := withUserID(context.Background(), 7)
+	ctx = withTurnID(ctx, "eval-turn")
+	ctx = withTurnActionStore(ctx, newMemoryTurnActionStore())
 	stream, err := runner.Stream(ctx, []*schema.Message{{Role: schema.User, Content: msg}})
 	if err != nil {
 		t.Fatal(err)

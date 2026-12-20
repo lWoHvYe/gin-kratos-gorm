@@ -604,11 +604,22 @@ paths:
       tags:
       - ai
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required:
+              - turn_id
+              - action_id
+              properties:
+                turn_id:
+                  type: string
+                  description: Successful admin Chat turn id (server-issued)
+                action_id:
+                  type: string
+                  description: Campaign draft action id from that turn
+              additionalProperties: false
       responses:
         '200':
           description: Checkpoint and draft JSON

@@ -246,7 +246,7 @@ export const adminApi = {
     latestOpsBrief: () => adminGet<OpsBrief>('/ai/ops/latest'),
     opsFeedback: (payload: { rating: 1 | -1; day?: string; comment?: string }) =>
       adminPost<{ saved: boolean }>('/ai/ops/feedback', payload),
-    startCampaignDraft: (payload: Record<string, unknown>) =>
+    startCampaignDraft: (payload: { turn_id: string; action_id: string }) =>
       adminPost<{ checkpoint_id: string; draft_json: string }>('/ai/campaign-draft', payload),
     confirmCampaignDraft: (checkpoint: string, payload: { campaign: unknown; rule: unknown; confirm: boolean }) =>
       adminPost<{ campaign: { id: number }; rule: { id: number }; checkpoint_closed: boolean; checkpoint_state?: string }>(
@@ -306,3 +306,77 @@ export const adminApi = {
 
 export { api as http, admin }
 export type { AdminUser, AfterSale, Brand, Campaign, Category, Order, Product, PromotionEvaluation, PromotionRule, Refund, SeckillActivity, SeckillStock, Shipment, Sku, Stock }
+
+export interface AdminAIChatEvent {
+  type: string
+  delta?: string
+  tool?: string
+  error?: string
+  draft_json?: string
+  attribution_json?: string
+  turn_id?: string
+  action_id?: string
+  action_type?: string
+}
+
+export function parseAdminAIChatChunk(buffer: string): { events: AdminAIChatEvent[]; rest: string } {
+  const blocks = buffer.split('\n\n')
+  const rest = blocks.pop() ?? ''
+  const events: AdminAIChatEvent[] = []
+  for (const block of blocks) {
+    const data = block
+      .split('\n')
+      .filter(line => line.startsWith('data:'))
+      .map(line => line.slice(5).trim())
+      .join('\n')
+    if (!data) continue
+    try {
+      events.push(JSON.parse(data) as AdminAIChatEvent)
+    } catch {
+      // Ignore malformed SSE frames; the server sends one JSON object per event.
+    }
+  }
+  return { events, rest }
+}
+
+/** Stream an admin Chat turn over the existing admin BFF SSE endpoint. */
+export async function streamAdminAIChat(
+  input: { session_id: string; message: string },
+  onEvent: (event: AdminAIChatEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+  }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  let response: Response
+  try {
+    response = await fetch(`${baseURL()}/api/admin/v1/ai/chat`, {
+      method: 'POST', headers, body: JSON.stringify(input), signal,
+    })
+  } catch (err) {
+    if (signal?.aborted) throw err
+    throw new ApiError(err instanceof Error ? err.message : 'assistant request failed', 'INTERNAL')
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as ApiErrorBody | null
+    throw new ApiError(body?.message || 'assistant is temporarily unavailable', body?.code || 'INTERNAL',
+      response.status, body?.request_id || '')
+  }
+  const reader = response.body?.getReader()
+  if (!reader) throw new ApiError('assistant stream unavailable', 'INTERNAL', response.status)
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const parsed = parseAdminAIChatChunk(buffer)
+    buffer = parsed.rest
+    for (const event of parsed.events) {
+      onEvent(event)
+      if (event.type === 'done' || event.type === 'error') return
+    }
+  }
+}

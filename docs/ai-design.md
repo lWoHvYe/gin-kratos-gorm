@@ -304,3 +304,11 @@ preamble before `tool_calls` and end the streamed turn early. Tool events and a
 final delta are still sent over SSE, but token-by-token assistant deltas are
 lost. A tool-aware streaming adapter is the long-term fix; correctness was
 prioritized for the Phase 5 gate.
+
+## AI Turn/Action protocol v1 (2026-12-20)
+
+SPEC-0032 / ADR-0050 add the bounded P3-1 protocol. An accepted Chat turn has a server-issued `turn_id` on every AI/SSE event; the same `(user, session)` cannot run two turns at once. A turn has one atomic terminal commit (active-lease check, then done), and failed/cancelled turns never append partial history or make a confirmable action. Only a current-turn action sink may emit a draft; the old per-user `PopRecent` cross-turn replay is retired (SPEC-0007 `AC-AIC-10` superseded at Release).
+
+`draft_cart` records its generating turn; the existing confirm endpoints accept it only while that turn is done. Admin campaign HITL must come from the same successful admin Chat turn: its `draft_campaign` tool stores an action record (owner/admin/turn/draft hash/exact payload), and `StartCampaignDraft` accepts only `turn_id` + `action_id`, verifies the server-stored payload/hash and consumes the action atomically before creating a checkpoint. Legacy direct Start fields are not a fallback.
+
+The admin-web AI assistant page (`/admin/ai/chat`) uses the existing admin `/api/admin/v1/ai/chat` SSE, displays the campaign action and calls the existing Start/confirm/abort routes with the same IDs. The old `CampaignDraftView` ADK direct-Start button only redirects to the assistant; manual preview/save remains. This protocol adds no AI write tool/RPC, DB schema, migration, background scanner or new business action type.

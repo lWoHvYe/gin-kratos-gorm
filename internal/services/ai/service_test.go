@@ -62,8 +62,11 @@ func (f *fakeChatStream) RecvMsg(any) error            { return io.EOF }
 
 func newTestService(t *testing.T, a agentRunner, sessions *fakeSessions, limit limiter) *Service {
 	t.Helper()
-	return New(Config{Enabled: true, Timeout: time.Second},
+	svc := New(Config{Enabled: true, Timeout: time.Second},
 		a, sessions, limit, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	svc.turns = newMemoryTurnStore()
+	svc.actions = newMemoryTurnActionStore()
+	return svc
 }
 
 func TestChatStreamsDeltasAndPersistsTurn(t *testing.T) {
@@ -158,7 +161,7 @@ func TestChatRejectsExhaustedTokenBudget(t *testing.T) {
 	}
 }
 
-func TestChatEmitsDraftEventFromDraftCartTool(t *testing.T) {
+func TestChatDoesNotEmitDraftFromToolJSONWithoutActionSink(t *testing.T) {
 	draft := `{"type":"cart_draft","draft_id":"d1","items":[],"total_cent":0}`
 	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{
 		schema.ToolMessage(draft, "", schema.WithToolName("draft_cart")),
@@ -174,7 +177,7 @@ func TestChatEmitsDraftEventFromDraftCartTool(t *testing.T) {
 			draftEvent = ev
 		}
 	}
-	if draftEvent == nil || draftEvent.GetDraftJson() != draft {
-		t.Fatalf("draft event = %+v", stream.events)
+	if draftEvent != nil {
+		t.Fatalf("legacy direct tool JSON draft must not be emitted without a turn action sink: %+v", draftEvent)
 	}
 }

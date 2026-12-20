@@ -1,6 +1,6 @@
 # Quickstart / Validation — Inventory Replay 仓粒度选择
 
-**Change**: `INV-REPLAY-WAREHOUSE-01` (SPEC-0031)  
+**Change**: `INV-REPLAY-WAREHOUSE-01` (SPEC-0031)
 **Contract**: [contracts/replay-scope.md](contracts/replay-scope.md)
 
 ## Prerequisites

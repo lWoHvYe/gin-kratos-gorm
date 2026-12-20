@@ -9,14 +9,14 @@
 
 ## Technical Context
 
-**Language/Version**: Go 1.27.0（toolchain go1.27.5）；Protocol Buffers / gRPC；Bash CLI 入口（`cmd/inventory`）  
-**Primary Dependencies**: 现有 `internal/services/inventory` replay/operation 协议、`api/gen/mall/v1` gRPC 生成代码、Gin Admin BFF、MySQL；`protoc` 36.2（proto 重生成）；不新增第三方依赖  
-**Storage**: MySQL `inventory_operations`、`inventory_operation_items`、`inventory_stocks`、`inventory_ledger`、`outbox_events`；**无迁移**，无新表/列  
-**Testing**: Go tests；真实 MySQL（`TEST_MYSQL_DSN`，inventory 包）集成测试；`-race`；Admin handler `httptest`/fake client；`go test`、`make proto-guard`、`governance_check.py`  
-**Target Platform**: Linux server（Go services）+ macOS 本地测试；Admin 通过 `/api/admin/v1` HTTP 入口与 gRPC 调用 Inventory  
-**Project Type**: Backend services / gRPC API / Admin HTTP BFF / CLI  
-**Performance Goals**: 不新增可量化的性能目标；选择在既有单个 operation 的行锁事务内 O(items) 完成，无额外查询  
-**Constraints**: 旧 `ReplayInventoryOperation` 请求/语义不变；selection 不允许 silent ignore；已选 `DONE` 整单 `CONFLICT` 零重置；未匹配 `NOT_FOUND` 零重置；无 schema/state/event/scanner；不改 Order/Payment/AfterSales  
+**Language/Version**: Go 1.27.0（toolchain go1.27.5）；Protocol Buffers / gRPC；Bash CLI 入口（`cmd/inventory`）
+**Primary Dependencies**: 现有 `internal/services/inventory` replay/operation 协议、`api/gen/mall/v1` gRPC 生成代码、Gin Admin BFF、MySQL；`protoc` 36.2（proto 重生成）；不新增第三方依赖
+**Storage**: MySQL `inventory_operations`、`inventory_operation_items`、`inventory_stocks`、`inventory_ledger`、`outbox_events`；**无迁移**，无新表/列
+**Testing**: Go tests；真实 MySQL（`TEST_MYSQL_DSN`，inventory 包）集成测试；`-race`；Admin handler `httptest`/fake client；`go test`、`make proto-guard`、`governance_check.py`
+**Target Platform**: Linux server（Go services）+ macOS 本地测试；Admin 通过 `/api/admin/v1` HTTP 入口与 gRPC 调用 Inventory
+**Project Type**: Backend services / gRPC API / Admin HTTP BFF / CLI
+**Performance Goals**: 不新增可量化的性能目标；选择在既有单个 operation 的行锁事务内 O(items) 完成，无额外查询
+**Constraints**: 旧 `ReplayInventoryOperation` 请求/语义不变；selection 不允许 silent ignore；已选 `DONE` 整单 `CONFLICT` 零重置；未匹配 `NOT_FOUND` 零重置；无 schema/state/event/scanner；不改 Order/Payment/AfterSales
 **Scale/Scope**: 单 Inventory operation 的 item 集合（既有 bounded operation）；本 change 仅改 Inventory replay API + Admin 转发 + CLI 参数 + 对应文档/契约
 
 ## Constitution Check
@@ -92,7 +92,7 @@ specs/README.md                               # index/authority mapping at Relea
 
 - Scoped input validation first: trim `operation_id`; empty/invalid or non-positive SKU/warehouse IDs → `INVALID_ARGUMENT`. Dedupe SKU/warehouse filters. This is scoped-interface input validation; old RPC semantics do not gain it (old unknown SKU still `NOT_FOUND`).
 - Then load operation under the existing `FOR UPDATE` lock. Operation not found → `NOT_FOUND`.
-- No `warehouse_ids` (with valid IDs) => same selection algorithm as legacy SKU-only / no-filter selection; old legacy path's `NO SKU`/`no replayable` behavior unchanged. With `warehouse_ids`: filter operation items by SKU (if supplied) and warehouse (if supplied); every supplied filter term must appear in the matched set and the matched set must be non-empty, otherwise `NOT_FOUND`; do not silently ignore a term.
+- No `warehouse_ids` (with valid IDs) => same candidate item set as legacy SKU-only / no-filter selection, but the scoped interface uses the scoped error precedence. Old RPC/CLI helpers keep their base per-SKU existence→DONE→status order (regression-tested with `[1,999]`). With `warehouse_ids`: filter operation items by SKU (if supplied) and warehouse (if supplied); every supplied filter term must appear in the matched set and the matched set must be non-empty, otherwise `NOT_FOUND`; do not silently ignore a term.
 - Precedence override for overlapping conditions: input invalid → operation missing → selector unmatched → resolved range contains `DONE` → unknown item state. So a request with both an unmatched selector and a selected `DONE` is `NOT_FOUND`, not `CONFLICT`.
 - Matched range containing any `DONE` => `CONFLICT` before reset. `DONE` in an unselected warehouse does not block. A warehouse-only selection that includes a `DONE` item for another SKU conflicts unless `sku_ids` narrows it.
 - On success reset only matched `FAILED_PERMANENT`/`MISSING` items: counters decrement matching item, `status=PENDING`, `attempts=0`, `last_error=''`. Selected `PENDING` items are already pending; existing `runOperationLocal` resumes all pending items (unchanged protocol). A `MISSING` item may become `MISSING` again after the protocol; the response reports `PARTIAL`/skipped rather than claiming success.
@@ -101,7 +101,7 @@ specs/README.md                               # index/authority mapping at Relea
 
 ### D3 — verification
 
-- Real MySQL tests around `applyInventoryOperation` + scoped replay: W1 missing/failed, W2 DONE, select W1; with blocker cleared → summary `SUCCEEDED` + W1 DONE; with blocker still missing → OK + `PARTIAL`/skipped (not SUCCEEDED); warehouse-only/intersection; duplicate selectors; empty/unmatched intersection; DONE in selection → CONFLICT with all state & side-effect counters unchanged (including non-first DONE); unknown selection → NOT_FOUND zero reset; invalid/nonpositive and precedence; invalid item later in the set gives no partial reset; default old tests unchanged; repeated success call has no double action; PENDING advance semantics.
+- Real MySQL tests around `applyInventoryOperation` + scoped replay: W1 missing/failed, W2 DONE, select W1; with blocker cleared → summary `SUCCEEDED` + W1 DONE; with blocker still missing → OK + `PARTIAL`/skipped (not SUCCEEDED); warehouse-only/intersection; duplicate selectors; empty/unmatched intersection; DONE in selection → CONFLICT with all state & side-effect counters unchanged (including non-first DONE); unknown selection → NOT_FOUND zero reset; invalid/nonpositive and precedence; invalid item later in the set gives no partial reset; legacy `[1,999]` old-rpc/CLI CONFLICT vs scoped NOT_FOUND regression; default old tests unchanged; repeated success call has no double action; PENDING advance semantics.
 - Admin tests: handler tests for new scoped route (summary JSON, scoped RPC request, strict unknown field rejection, `warehouse_ids` on legacy route rejected); old route unchanged; actual in-process Admin→gRPC→Inventory connection test (at least the generated client call path) and UNIMPLEMENTED returns error with zero old-RPC calls. Generated OpenAPI/TS types updated.
 - Proto guard `make proto-guard`; no schema migration. Test command details in `quickstart.md`.
 - Red seam: add test first while contract scaffold delegates to old SKU-only behavior; capture the exact failing target assertion (W1 blocked by W2 DONE or missing outcome summary); record commit + exit. Post-implementation run same-head true seam twice; `-race`; negative & concurrency.

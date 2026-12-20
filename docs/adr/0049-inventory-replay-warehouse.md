@@ -6,7 +6,7 @@
 | Change ID | `INV-REPLAY-WAREHOUSE-01` |
 | Tier | R3 高风险：库存重放/并发/操作员接口 |
 | Date | 2026-12-20 |
-| Deciders | human（待批准） |
+| Deciders | human（2026-12-20 approved Spec+ADR） |
 | Related | [SPEC-0031](../../specs/0031-inventory-replay-warehouse/spec.md)、[SPEC-0028](../../specs/0028-inventory/spec.md) §3.2 / §8 G4 / `INV-AC-08`、[high-risk-review](../../docs/guides/high-risk-review.md) |
 
 ## 背景
@@ -27,7 +27,7 @@ Inventory 的 `ReplayInventoryOperation(operation_id, sku_ids)` 是显式恢复�
 
 1. **New scoped RPC，不改旧请求。** 新增 additive `ReplayInventoryOperationScoped(ReplayInventoryOperationScopedRequest) returns (ReplayInventoryOperationScopedResponse)`，请求字段 `operation_id=1`、`sku_ids=2`、`warehouse_ids=3`；响应是 operation 摘要：`operation_id`, `status`, `total_items`, `succeeded_items`, `failed_items`, `skipped_items`, `retryable_items`。旧 `ReplayInventoryOperation` / `ReplayInventoryOperationRequest` 的字段、`Empty` 响应和行为完全不变。
 2. **Admin/CLI 的独立 scoped 入口。** 旧 Admin 路由 `/inventory/operations/:operationId/replay` 与新路由 `/replay-scoped` 分开：旧路由保持旧 `sku_ids`/旧 RPC/旧响应；新路由严格 JSON（未知/拼错字段 → `INVALID_ARGUMENT`、零 downstream 调用）并调用 scoped RPC 返回摘要。新 BFF 的旧 replay 路由也拒绝未知字段，避免 `warehouse_ids` 被旧解析器忽略。旧 Admin BFF 没有新路由 → 404，不能用旧路由承载新选择。CLI 新增 `-warehouses` 并使用新的 scoped service 方法；旧 `-skus` / 无选项行为不变。CLI 记录 summary。
-3. **选择规则与错误优先级。** scoped 输入先校验/去重：trim `operation_id`、所有相关 ID 必须为正，否则 `INVALID_ARGUMENT`；旧 RPC 的输入校验不变。之后操作不存在 → `NOT_FOUND`；给了 `warehouse_ids` 时匹配集合是 `sku_ids` 与 `warehouse_ids` 的交集，任一提供的过滤项未参与任何匹配（包括整体为空）→ `NOT_FOUND`；匹配集合包含任一 `DONE` → `CONFLICT`；匹配成功后只把匹配的 `FAILED_PERMANENT`/`MISSING` 重置为 `PENDING`（扣对应 counters、attempts=0、清 last_error）。被选的 `PENDING` 项仍为 pending；既有 `runOperationLocal` 仍运行 operation 中所有 pending item，选择不改变既有 operation 协议。
+3. **选择规则与错误优先级。** scoped 输入先校验/去重：trim `operation_id`、所有相关 ID 必须为正，否则 `INVALID_ARGUMENT`；旧 RPC 的输入校验与逐 SKU 错误顺序不变（先检查该 SKU 存在、DONE、状态，再进入下一个 SKU；例如 `[1,999]` 且 SKU1/W2 DONE 仍为 `CONFLICT`）。scoped 接口在操作不存在 → `NOT_FOUND`；任一提供的 SKU/仓库过滤项未参与任何匹配（包括整体为空）→ `NOT_FOUND`；匹配集合包含任一 `DONE` → `CONFLICT`；匹配成功后只把匹配的 `FAILED_PERMANENT`/`MISSING` 重置为 `PENDING`（扣对应 counters、attempts=0、清 last_error）。被选的 `PENDING` 项仍为 pending；既有 `runOperationLocal` 仍运行 operation 中所有 pending item，选择不改变既有 operation 协议。scoped 的 `[1,999]` 场景按 unmatched 优先为 `NOT_FOUND`，与 legacy 入口的 `CONFLICT` 是刻意区分的。
 4. **事务/并发。** selection 和 reset 必须在同一个既有 `withLocalTxRetry` 事务和 `loadOperationTx(..., true)` 的 `FOR UPDATE` 锁下完成；不引入新的锁、重试、状态或迁移。拒绝路径必须不修改 operation/items/counters/stock/ledger/outbox。竞争请求在拿到锁后重新读取，若新状态使选择包含 DONE 则 `CONFLICT`；不得第二次执行库存动作。
 5. **Fail-closed 混合版本。** 不向旧请求加字段，因为旧服务端会忽略未知 proto 字段，从而把新选择当成旧的 SKU 全仓范围，可能扩大重放。新增 scoped RPC 使尚未升级的 Inventory 服务端返回 `UNIMPLEMENTED`；旧 Admin BFF 不注册 scoped 路由，新请求得到 404。Admin/CLI 不得在得到 `UNIMPLEMENTED` 时悄悄回退到旧 RPC；Admin new route 严格解析 JSON。部署顺序：Inventory 支持 scoped RPC 后，Admin BFF/操作者才使用 `warehouse_ids`。旧的 Admin/CLI 调用继续走旧 RPC。
 6. **Scoped outcome，不把接受等同成功。** scoped 成功响应必须返回 operation 摘要：`summary.Retryable>0` → `UNAVAILABLE`；`summary.Failed>0` → `FAILED_PRECONDITION`；否则 OK + 摘要。只有 operation 实际 `SUCCEEDED` 时才可标 `SUCCEEDED`；只剩 skipped（如取消缺预留再次 `MISSING`）时返回 OK + `status=PARTIAL` + skipped 数，不得假报成功。旧 RPC 的 `Empty`/nil 行为不变。

@@ -883,7 +883,7 @@ func (s *Service) loadOperationTx(ctx context.Context, tx *sql.Tx, operationID s
 // ReplayInventoryOperation is the explicit recovery path for permanently failed
 // or missing items. It never resets a DONE item: stock already moved must not be
 // applied twice. There is intentionally no background scanner.
-func (s *Service) replayOperation(ctx context.Context, operationID string, skus, warehouseIDs []int64) (operationSummary, error) {
+func (s *Service) replayOperation(ctx context.Context, operationID string, skus, warehouseIDs []int64, scoped bool) (operationSummary, error) {
 	operationID = strings.TrimSpace(operationID)
 	if operationID == "" {
 		return operationSummary{}, apperr.Invalid("operation_id is required")
@@ -894,7 +894,16 @@ func (s *Service) replayOperation(ctx context.Context, operationID string, skus,
 		if err != nil {
 			return err
 		}
-		selected, err := selectReplayItems(op, skus, warehouseIDs)
+		var selected []*operationItem
+		if scoped {
+			selected, err = selectReplayItems(op, skus, warehouseIDs)
+		} else {
+			// Old RPC/CLI behavior: validate each supplied SKU in list order
+			// (existence → DONE → status) before moving to the next SKU. The
+			// scoped interface's unmatched-before-DONE precedence must not
+			// change the observable errors of the legacy entry points.
+			selected, err = selectLegacyReplayItems(op, skus)
+		}
 		if err != nil {
 			return err
 		}
@@ -987,10 +996,57 @@ func validateScopedReplayIDs(skus, warehouseIDs []int64) error {
 	return nil
 }
 
-// selectReplayItems resolves the two optional filters against the loaded
-// operation. With no warehouse filter it reproduces the legacy SKU-only (or
-// all non-DONE SKU) selection exactly. With a warehouse filter every supplied
-// filter term must participate in at least one matched item.
+// selectLegacyReplayItems preserves the old ReplayInventoryOperation/CLI
+// selection and per-SKU error order exactly. Do not merge it with the scoped
+// helper: the scoped interface intentionally checks all supplied filters for
+// a match before checking DONE.
+func selectLegacyReplayItems(op *operation, skus []int64) ([]*operationItem, error) {
+	skus = uniqueReplayIDs(skus)
+	if len(skus) == 0 {
+		seen := make(map[int64]struct{}, len(op.items))
+		for _, item := range op.items {
+			if item.status == itemStatusDone {
+				continue
+			}
+			if _, ok := seen[item.skuID]; ok {
+				continue
+			}
+			seen[item.skuID] = struct{}{}
+			skus = append(skus, item.skuID)
+		}
+	}
+	if len(skus) == 0 {
+		return nil, apperr.Conflict("inventory operation has no replayable items")
+	}
+	selected := make([]*operationItem, 0, len(op.items))
+	for _, sku := range skus {
+		items := op.itemsForSKU(sku)
+		if len(items) == 0 {
+			return nil, apperr.NotFound(fmt.Sprintf("sku %d is not part of operation %s", sku, op.id))
+		}
+		for _, item := range items {
+			if item.status == itemStatusDone {
+				return nil, apperr.Conflict(fmt.Sprintf("sku %d already completed in warehouse %d; replay would double-apply stock",
+					sku, item.warehouseID))
+			}
+		}
+		for _, item := range items {
+			switch item.status {
+			case itemStatusPending, itemStatusFailedPermanent, itemStatusMissing:
+			default:
+				return nil, apperr.Conflict(fmt.Sprintf("sku %d in warehouse %d is in unknown item status %s", sku, item.warehouseID, item.status))
+			}
+		}
+		selected = append(selected, items...)
+	}
+	return selected, nil
+}
+
+// selectReplayItems resolves the two optional filters for the scoped interface.
+// With no warehouse filter it produces the same candidate items as legacy for
+// non-overlapping inputs; scoped error precedence (all supplied filters match
+// before DONE) applies. With a warehouse filter every supplied filter term
+// must participate in at least one matched item.
 func selectReplayItems(op *operation, skus, warehouseIDs []int64) ([]*operationItem, error) {
 	skus = uniqueReplayIDs(skus)
 	warehouseIDs = uniqueReplayIDs(warehouseIDs)

@@ -46,9 +46,34 @@ func seedReplayWarehouseW1Ready(t *testing.T, db *sql.DB, orderNo string) {
 type replayWarehouseSnapshot struct {
 	status                            string
 	total, succeeded, failed, skipped int
+	version                           int64
 	w1, w2                            string
+	attemptsW1, attemptsW2            int
+	lastErrorW1, lastErrorW2          string
+	stockW1Exists, stockW2Exists      int
+	stockW1OnHand, stockW1Reserved    int64
+	stockW2OnHand, stockW2Reserved    int64
 	ledgerW1, ledgerW2                int
 	releasedW1, releasedW2            int
+	allLedger, allOutbox              int
+}
+
+func replayWarehouseStockState(t *testing.T, db *sql.DB, warehouseID int64) (exists int, onHand, reserved int64) {
+	t.Helper()
+	if err := db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(on_hand), 0), COALESCE(SUM(reserved), 0)
+		FROM inventory_stocks WHERE sku_id = 1 AND warehouse_id = ?`, warehouseID).Scan(&exists, &onHand, &reserved); err != nil {
+		t.Fatal(err)
+	}
+	return exists, onHand, reserved
+}
+
+func replayWarehouseItemDetails(t *testing.T, db *sql.DB, operationID string, warehouseID int64) (attempts int, lastError string) {
+	t.Helper()
+	if err := db.QueryRow(`SELECT attempts, last_error FROM inventory_operation_items
+		WHERE operation_id = ? AND sku_id = 1 AND warehouse_id = ?`, operationID, warehouseID).Scan(&attempts, &lastError); err != nil {
+		t.Fatal(err)
+	}
+	return attempts, lastError
 }
 
 func takeReplayWarehouseSnapshot(t *testing.T, db *sql.DB, orderNo, operationID string) replayWarehouseSnapshot {
@@ -59,8 +84,21 @@ func takeReplayWarehouseSnapshot(t *testing.T, db *sql.DB, orderNo, operationID 
 		w1: operationItemRowAt(t, db, operationID, 1, 1),
 		w2: operationItemRowAt(t, db, operationID, 1, 2),
 	}
+	if err := db.QueryRow(`SELECT version FROM inventory_operations WHERE operation_id = ?`, operationID).Scan(&s.version); err != nil {
+		t.Fatal(err)
+	}
+	s.attemptsW1, s.lastErrorW1 = replayWarehouseItemDetails(t, db, operationID, 1)
+	s.attemptsW2, s.lastErrorW2 = replayWarehouseItemDetails(t, db, operationID, 2)
+	s.stockW1Exists, s.stockW1OnHand, s.stockW1Reserved = replayWarehouseStockState(t, db, 1)
+	s.stockW2Exists, s.stockW2OnHand, s.stockW2Reserved = replayWarehouseStockState(t, db, 2)
 	s.ledgerW1, s.releasedW1 = replayWarehouseActionCounts(t, db, orderNo, 1)
 	s.ledgerW2, s.releasedW2 = replayWarehouseActionCounts(t, db, orderNo, 2)
+	if err := db.QueryRow(`SELECT COUNT(*) FROM inventory_ledger WHERE order_no = ?`, orderNo).Scan(&s.allLedger); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM outbox_events`).Scan(&s.allOutbox); err != nil {
+		t.Fatal(err)
+	}
 	return s
 }
 
@@ -473,6 +511,24 @@ func TestReplaySameSKUWarehouseScopePendingItemsContinue(t *testing.T) {
 	}
 }
 
+func waitForReplayLockWaiters(t *testing.T, db *sql.DB, want int) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		var waiting int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM performance_schema.data_lock_waits`).Scan(&waiting); err != nil {
+			t.Fatalf("observe data_lock_waits: %v", err)
+		}
+		if waiting >= want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %d blocked replay callers; saw %d data_lock_waits", want, waiting)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestReplaySameSKUWarehouseScopeConcurrent(t *testing.T) {
 	db := seckillTestDB(t)
 	const orderNo = "ORD-REPLAY-WH-CONCURRENT"
@@ -510,7 +566,7 @@ func TestReplaySameSKUWarehouseScopeConcurrent(t *testing.T) {
 		}()
 	}
 	close(start)
-	time.Sleep(150 * time.Millisecond)
+	waitForReplayLockWaiters(t, db, 2)
 	if err := lockTx.Commit(); err != nil {
 		t.Fatal(err)
 	}
@@ -578,6 +634,41 @@ func TestReplaySameSKUWarehouseScopeNoFiltersUsesLegacy(t *testing.T) {
 	})
 	if !apperr.IsCode(err, apperr.CodeConflict) {
 		t.Fatalf("scoped replay with no filters err = %v, want legacy CONFLICT", err)
+	}
+	after := takeReplayWarehouseSnapshot(t, db, orderNo, operationID)
+	assertReplayWarehouseSnapshotSame(t, after, before)
+}
+
+func TestReplayLegacyUnknownSkuAfterDoneKeepsConflictPrecedence(t *testing.T) {
+	db := seckillTestDB(t)
+	const orderNo = "ORD-REPLAY-LEGACY-ORDER"
+	svc, operationID := seedReplayWarehouseFixture(t, db, orderNo)
+	before := takeReplayWarehouseSnapshot(t, db, orderNo, operationID)
+
+	// Base behavior: process SKU 1 first, see W2 DONE, return CONFLICT before
+	// ever validating the later unknown SKU 999. Both old entry paths keep it.
+	_, err := svc.ReplayInventoryOperation(context.Background(), &pb.ReplayInventoryOperationRequest{
+		OperationId: operationID, SkuIds: []int64{1, 999},
+	})
+	if !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("legacy RPC unknown SKU after DONE err = %v, want CONFLICT", err)
+	}
+	if err := svc.ReplayInventoryOperationForCLI(context.Background(), operationID, []int64{1, 999}); !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("legacy CLI unknown SKU after DONE err = %v, want CONFLICT", err)
+	}
+
+	// The new scoped contract instead applies unmatched-selector precedence.
+	_, err = svc.ReplayInventoryOperationScoped(context.Background(), &pb.ReplayInventoryOperationScopedRequest{
+		OperationId: operationID, SkuIds: []int64{1, 999}, WarehouseIds: []int64{1},
+	})
+	if !apperr.IsCode(err, apperr.CodeNotFound) {
+		t.Fatalf("scoped unknown SKU after DONE err = %v, want NOT_FOUND", err)
+	}
+	_, err = svc.ReplayInventoryOperationScoped(context.Background(), &pb.ReplayInventoryOperationScopedRequest{
+		OperationId: operationID, SkuIds: []int64{1, 999},
+	})
+	if !apperr.IsCode(err, apperr.CodeNotFound) {
+		t.Fatalf("scoped no-filter unknown SKU after DONE err = %v, want NOT_FOUND", err)
 	}
 	after := takeReplayWarehouseSnapshot(t, db, orderNo, operationID)
 	assertReplayWarehouseSnapshotSame(t, after, before)

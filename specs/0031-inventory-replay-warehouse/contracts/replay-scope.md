@@ -1,7 +1,7 @@
 # Contract — Inventory Replay 仓粒度选择
 
-**Change**: `INV-REPLAY-WAREHOUSE-01` (SPEC-0031)  
-**Canonical**: [SPEC-0028 §3.2 / §4 \(INV-AC-08\)](../../0028-inventory/spec.md)  
+**Change**: `INV-REPLAY-WAREHOUSE-01` (SPEC-0031)
+**Canonical**: [SPEC-0028 §3.2 / §4 \(INV-AC-08\)](../../0028-inventory/spec.md)
 **ADR**: [0049](../../../docs/adr/0049-inventory-replay-warehouse.md)
 
 ## 1. gRPC surface (additive)
@@ -63,7 +63,7 @@ New Admin path: `POST /api/admin/v1/inventory/operations/:operationId/replay-sco
 1. `operation_id` is trimmed; empty is invalid.
 2. Deduplicate `sku_ids` and `warehouse_ids`; all IDs must be positive. Scoped interface validation is first and returns `INVALID_ARGUMENT` for invalid input. (Old RPC semantics are untouched; it never gains this scoped validation.)
 3. Load the operation under the existing lock. Missing operation → `NOT_FOUND`.
-4. If `warehouse_ids` is empty (with valid inputs) → same selection algorithm as legacy: SKU filter (or all non-DONE SKUs if omitted), each selected SKU's all warehouse items, any DONE → conflict.
+4. If `warehouse_ids` is empty (with valid inputs) → same candidate item set as legacy selection: SKU filter (or all non-DONE SKUs if omitted), each selected SKU's all warehouse items, any DONE → conflict. Scoped error precedence from §4 still applies (for example a supplied SKU list `[1,999]` where SKU1 has DONE returns `NOT_FOUND`, while the legacy old RPC/CLI preserve their base per-SKU order and return `CONFLICT`).
 5. If `warehouse_ids` is non-empty:
    - Resolve items where `(no sku_ids OR item.sku_id in sku_ids)` AND `item.warehouse_id in warehouse_ids`.
    - Each supplied SKU and warehouse must participate in at least one matched item; no term may be silently ignored. If there is no match (or an unmatched term) → `NOT_FOUND` before mutation.
@@ -78,12 +78,14 @@ For scoped input, the deterministic precedence is:
 
 1. malformed input / empty operation id / non-positive id → `INVALID_ARGUMENT` (no DB lock needed)
 2. operation does not exist → `NOT_FOUND`
-3. warehouse-scoped selection has an unmatched supplied SKU/warehouse (or no item matches) → `NOT_FOUND`
+3. the scoped selection has an unmatched supplied SKU (and, when a warehouse filter is present, an unmatched supplied warehouse / no item) → `NOT_FOUND`
 4. resolved selection contains any `DONE` → `CONFLICT`
 5. unknown item state → `CONFLICT`
 6. execution outcome errors: retryable → `UNAVAILABLE`; failed items remain → `FAILED_PRECONDITION`
 
 A request with both an unmatched selector and a DONE item is `NOT_FOUND` because (3) precedes (4). Invalid input takes precedence over operation not found. Each selection-rejection error is returned before any item reset; for executed results, the summary response below makes success/PARTIAL/error distinguishable.
+
+**Legacy exception:** the old RPC and old CLI helper do NOT use the new scoped precedence. They preserve the base per-SKU order over the supplied SKU list: existence → DONE → item status → next SKU. Thus the same `sku_ids=[1,999]` on an operation with SKU1/W2 DONE is `CONFLICT` on the old RPC/CLI and `NOT_FOUND` on the scoped interface. This is intentional and covered by a regression test.
 
 | Condition | Error / response | Side effects |
 |---|---|---|

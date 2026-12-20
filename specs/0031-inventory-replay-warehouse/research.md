@@ -37,7 +37,7 @@
 
 - Scoped validation first: trim `operation_id`; empty/invalid or non-positive SKU/warehouse ID => `INVALID_ARGUMENT`; dedupe both filters. Old RPC does not gain this validation.
 - Then load operation under `FOR UPDATE`; missing => `NOT_FOUND`.
-- No `warehouse_ids` (valid inputs) => exact legacy selection algorithm (including SKU-only choices and no-filter defaults).
+- No `warehouse_ids` (valid inputs) => same candidate items as legacy (SKU-only choices/no-filter defaults); scoped error precedence applies. The old RPC/CLI keep base per-SKU order; regression `[1,999]` old CONFLICT vs scoped NOT_FOUND.
 - With `warehouse_ids`: eligible = items matching SKU filter (if given) AND warehouse filter; each supplied SKU and warehouse must participate in at least one match; no match/unmatched term => `NOT_FOUND`; matched range contains any `DONE` => `CONFLICT` before reset. A DONE in an unselected warehouse does not block; a warehouse-only selection containing another SKU's DONE conflicts unless SKU filter narrows.
 - Precedence: invalid input → operation missing → unmatched selector → DONE conflict → unknown item state → execution outcome. A request with both unmatched selector and DONE is `NOT_FOUND`. This is an observable contract; test it.
 - Reset only matched `FAILED_PERMANENT`/`MISSING`: decrement matching counter, status `PENDING`, `attempts=0`, last_error clear. `PENDING` remains pending; existing `runOperationLocal` then processes all pending items (unchanged protocol). A `MISSING` item may stay `MISSING` after replay. `DONE` remains untouched.

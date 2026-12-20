@@ -8,7 +8,7 @@ import (
 
 // ReplayInventoryOperationForCLI keeps the one-shot CLI entrypoint stable.
 func (s *Service) ReplayInventoryOperationForCLI(ctx context.Context, operationID string, skus []int64) error {
-	summary, err := s.replayOperation(ctx, operationID, skus, nil)
+	summary, err := s.replayOperation(ctx, operationID, skus, nil, false)
 	if err != nil {
 		return err
 	}
@@ -18,7 +18,7 @@ func (s *Service) ReplayInventoryOperationForCLI(ctx context.Context, operationI
 // ReplayInventoryOperation is the gRPC/admin recovery surface over the same
 // explicit replay. Completed items are never replayed.
 func (s *Service) ReplayInventoryOperation(ctx context.Context, req *pb.ReplayInventoryOperationRequest) (*pb.Empty, error) {
-	summary, err := s.replayOperation(ctx, req.GetOperationId(), req.GetSkuIds(), nil)
+	summary, err := s.replayOperation(ctx, req.GetOperationId(), req.GetSkuIds(), nil, false)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (s *Service) replayInventoryOperationScoped(ctx context.Context, operationI
 	if err := validateScopedReplayIDs(skus, warehouseIDs); err != nil {
 		return operationSummary{}, err
 	}
-	summary, err := s.replayOperation(ctx, operationID, skus, warehouseIDs)
+	summary, err := s.replayOperation(ctx, operationID, skus, warehouseIDs, true)
 	if err != nil {
 		return summary, err
 	}

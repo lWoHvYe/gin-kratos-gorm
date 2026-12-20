@@ -5,8 +5,8 @@
 id: SPEC-0002
 title: 支付结算与履约准入
 status: approved         # v1.13.2 gate record（post-apply review；人类 2026-12-02 批准）
-version: 1.13.2
-updated_at: 2026-12-02
+version: 1.13.3
+updated_at: 2026-12-20
 owner: Product Owner
 change_id: SPEC0002-GATE-RECORD-01
 parent_change_id: SPEC0002-AC-COVERAGE-RETIRE-01   # v1.13.1；更早父 PAY-OPS-MANUAL-02/PAY-SETTLE-01
@@ -15,22 +15,29 @@ approved_at: 2026-12-02
 domain: payment
 supersedes: []
 superseded_by: null
-adr: [0007]
+adr: [0007, 0042, 0046]
+partial_merged_from: SPEC-0024
+partial_merge_approved_by: human
+partial_merge_approved_at: 2026-12-20
+release: INV-44-MULTI-01-R1
 ---
 
-# SPEC-0002 — 支付结算与履约准入（P0，v1.13.2 approved — SHADOW→ON Gate record）
+# SPEC-0002 — 支付结算与履约准入（P0，v1.13.3 approved — 含 v1.13.2 SHADOW→ON Gate record）
+
+> **2026-12-20 delta merge 已批准（human）**：§3 INV-44 的 SPEC-0024 现行语义已合入；v1.13.3 于 2026-12-20 获 human 批准（来源 SPEC-0024/ADR-0042 为 2026-12-19 批准）。
+
 
 | 项 | 值 |
 |---|---|
-| 版本 | v1.13.2（approved：新增 §5.9.1 SHADOW→ON Gate record；替代已退役 ledger 的 gate 记录；默认 BLOCK；不改 AC/INV/行为；人类 2026-12-02 批准） |
-| 日期 | 2026-12-02 |
-| change_id | **`SPEC0002-GATE-RECORD-01`**（v1.13.2；Parent `SPEC0002-AC-COVERAGE-RETIRE-01`；更早父 `PAY-OPS-MANUAL-02`/`PAY-SETTLE-01` 历史） |
-| 状态 | **已批准（approved v1.13.2）**：人类 2026-12-02 批准 gate record；不是 Release PASS，不声称 AC-VERIFIED |
-| 位置 | `specs/`：v1.13.2 新增 §5.9.1 Gate record；v1.13 改 AC-62/S20/§5.7/§5.10；§15.1 由审查者更新；不改 AC/INV 其他正文；release 实现不变 |
+| 版本 | v1.13.3（2026-12-20 canonical delta merge：按已批准 SPEC-0024/ADR-0042 更新 §3 INV-44 现行语义/指针；不改本 Spec AC/INV 状态、不复制跨模块 AC）；v1.13.2 为 approved SHADOW→ON Gate record（2026-12-02）
+| 日期 | 2026-12-20 |
+| change_id | **`SPEC0002-GATE-RECORD-01`**（v1.13.2；Parent `SPEC0002-AC-COVERAGE-RETIRE-01`；更早父 `PAY-OPS-MANUAL-02`/`PAY-SETTLE-01` 历史）；v1.13.3 为 `INV-44-MULTI-01` canonical merge annotation |
+| 状态 | **v1.13.3 已批准（human 2026-12-20，delta merge）**；v1.13.2 gate record 为 2026-12-02 批准；来源 SPEC-0024 已 human 2026-12-19 批准，Release `INV-44-MULTI-01-R1`；不是新 Release PASS，不声称本 Spec AC-VERIFIED |
+| 位置 | `specs/`：v1.13.3 只改 §3 INV-44、§11/§13 记录与顶部指针；v1.13.2 新增 §5.9.1 Gate record；§15.1 不因此改动 |
 | 作者 | Product Owner |
 | 下游 | System Architect（只接收本文件与 QC 报告，不接收口头补充） |
 | 依据 | `AGENTS.md` §4；`specs/0001-fulfillment-quantity-split/spec.md` **v1.6**（`f1f7af1`；2026-11-28 approved，同日标 historical；AC-27/AC-27A/§16.2/§16.3；v1.7 同批）；`docs/adr/0007-payment-settlement-admission.md` Rev 2.3（latest）；`docs/adr/0007-amd1-addendum-ac50-nowaybill.md` **0.6（2026-11-26 C-5 ACCEPTED；R4 审查对象为 0.4；0.6 为 errata）**；`docs/collab/qc-reports/QC-PAY-SETTLE-01-AC50-NOWB.md` **R4/R5/R6**；`docs/lead/PAY-AC50-REVIEW-01/plan.md`（`d2149c0`）；ADR-0007 A-09/A-10 + §5.9.1 Gate record（旧 ledger 已退役）；`migrations/order/0016_settlement_admission.sql`、`0017_refund_batch_ledger.sql`、`migrations/aftersales/0010_settlement_protocol.sql` |
-| 范围 | H1/H2 批准的业务口径：首次支付、结算、取消竞态、库存就绪、发货准入、退款统一准入、缺货、收货；v1.8 增加 P-04/P-05/P-06、TCC Σ、历史队列 `COMPENSATING`、`order.settled` shadow；v1.9 增加零元售后闭环；v1.10 将退役机器门禁前置替换为 K-6 人工门禁；**v1.11 只增加 AC-50 准入复核决定（`REVIEW_REQUIRED`）及其 TCC/零元/legacy 处理语义与影响分析**；**v1.12 只同步 SPEC-0001 v1.6 与 ADR Addendum 0.6 引用**；**v1.13 把人工放弃改为 NOWB abandon / AC-62 释放两步，并补 AC-69/71 的 abandon 后禁止 re-arm 子句；不改 release 实现/其他 AC** |
+| 范围 | H1/H2 批准的业务口径：首次支付、结算、取消竞态、库存就绪、发货准入、退款统一准入、缺货、收货；v1.8 增加 P-04/P-05/P-06、TCC Σ、历史队列 `COMPENSATING`、`order.settled` shadow；v1.9 增加零元售后闭环；v1.10 将退役机器门禁前置替换为 K-6 人工门禁；**v1.11 只增加 AC-50 准入复核决定（`REVIEW_REQUIRED`）及其 TCC/零元/legacy 处理语义与影响分析**；**v1.12 只同步 SPEC-0001 v1.6 与 ADR Addendum 0.6 引用**；**v1.13 把人工放弃改为 NOWB abandon / AC-62 释放两步，并补 AC-69/71 的 abandon 后禁止 re-arm 子句；不改 release 实现/其他 AC**；**v1.13.3 仅按 ADR-0046/0047 合入 SPEC-0024 对 INV-44 的现行多组语义/指针，不新增/删除/重编号 AC，不改 §15 状态；跨模块 AC 见 SPEC-0018 §13 / SPEC-0028 §4** |
 
 > 本文件只定义业务边界、状态所有权、业务不变量与验收标准（EARS）。**不定义**表结构、事件名、RPC 形态、事务边界、重试算法或开关实现；这些由 Architect 在 ADR 中设计并接受本文件验收。
 
@@ -140,7 +147,7 @@ adr: [0007]
 | INV-41 | **收货来源与守卫**：签收/收货事实只能来自承运商签收事件或用户确认；`CREATED/CANCELLED` 运单不得确认收货；已确认后的争议不回滚收货事实（SPEC-0001 P-07） | `CREATED` 可确认收货；争议回滚收货 |
 | INV-42 | **退款申请不丢失**：任何退款来源必须先留下以全局唯一 `refund_id` 标识的可恢复申请/任务；执行失败可重试；同一 `refund_id` 重复提交幂等；具体驱动机制由 ADR 定义 | 先打款后记录；失败后申请消失；同一申请出现两条记录 |
 | INV-43 | **先准入后打款（组级）**：组级退款（售后/TCC 补偿/缺货）未得到 `PRE_SHIP_REVOKED` 或 `POST_SHIP_ALLOWED` 前不得调用支付退款；支付级退款（非生效捕获/超少付/取消）是 capture correction，不经组许可，只受 Payment captured 上限约束 | 组级未准入先退款；支付级退款被错误要求组许可 |
-| INV-44 | **组退款后的库存处置有主**：未离仓组的预留由 Inventory 释放（`HELD` 直接释放，`CONFIRMED` 走基线 `CancelConfirm` 的补偿释放）；已离仓组的退货回库按 SPEC-0001 INV-03；释放/回库失败必须重试并告警；释放后 `available ≤ on_hand` 且行数量守恒（SPEC-0001 INV-17），不得超卖或重复退款 | 退款后预留无人处理；释放失败静默；释放后超卖 |
+| INV-44 | **组退款后的库存处置有主**：未离仓组的预留由 Inventory 释放（`HELD` 直接释放，`CONFIRMED` 走基线 `CancelConfirm` 的补偿释放）；已离仓组的退货回库按 SPEC-0001 INV-03；释放/回库失败必须重试并告警；释放后 `available ≤ on_hand` 且行数量守恒（SPEC-0001 INV-17），不得超卖或重复退款。**多组现行语义（2026-12-20 自 SPEC-0024/ADR-0042 合入）**：单组（含单组多 warehouse）保持 `order_reservation_full`；`>1` 组的四个 PRE 来源（TCC/system_zero/system_shortage/aftersale）由 Order 在其已持久化 admission 事务内发出一条 `group_reservation_full`（仅触发组；`release_id=rr:<refund_id>`），Inventory 只释放触发组、不碰其他组；同 refund 幂等权威是 `order_refund_admissions` PK(refund_id)+订单锁+terminal replay（outbox 非账本），单组 order-scope 的 order-level guard 保留；legacy_24h 多组仍不释放（`LEGACY-24H-MULTI-01` follow-up）；Order 侧契约见 [SPEC-0018 §13](../0018-order-lifecycle/spec.md)，Inventory 侧见 [SPEC-0028 §3.4](../0028-inventory/spec.md)，来源 AC 按 owner 分别合入，本 Spec 不复制跨模块 AC | 退款后预留无人处理；释放失败静默；释放后超卖；多组退款只释放整单/不释放/释放别组 |
 | **INV-45** | **准入不可逆与承诺释放纪律**：组级准入一旦给出 `PRE_SHIP_REVOKED/POST_SHIP_ALLOWED`，该组 permit 终态不可恢复；退款承诺只能因“打款前 `REJECTED/CANCELLED`”或“`FAILED_PERMANENT`/人工放弃且取得人工授权”而 `RESERVED→RELEASED`；释放只释放额度，不恢复 permit；禁止 worker/重试/脚本静默释放 | 把 `REVOKED` 改回 `CONSUMED`；后台自动释放承诺导致额度虚增；把释放当作退款完成 |
 | **INV-46** | **历史支付解析收敛**：`PAID` 且生效支付为空的订单，必须先以 Payment 事实解析；唯一候选=`SUCCEEDED` 且 `captured == pay_cent`；零元单（**无任何已捕获 intent**）=`zero:<order_no>`；`pay_cent=0` 但有捕获时不得 zero，按 AC-40 保留的第二、三条/AC-39 支付级+人工队列；0/多候选进 `legacy_payment_resolution`，24h 到期必须离开 `OPEN/RESOLVING`（进入 `COMPENSATING` 或终态）；有捕获无离仓→先 `COMPENSATING`（撤 permit/CancelIfCreated/INV-44 释放，先持久化 `refund_applications(PENDING)`，Payment.Refund 最后）全部成功后→`EXPIRED_REFUND`（不写 `CANCELLED`）、有离仓→`EXPIRED_FINANCE`；补偿失败保持 `COMPENSATING`；不得猜测、不得按 0 额度、不得无限期 `OPEN` | 猜 `payment_no`；把无生效支付当 0 额度；把零元有捕获当零元单；队列长期 `OPEN`；用 `EXPIRED_FINANCE` 冒充已退款 |
 | **INV-47** | **行级额度、商品/运费组成与责任唯一**：每笔组级退款同时满足“行级 ≤ 行剩余可退额”和“合计 ≤ 订单 captured 剩余”（INV-24 双层）；金额拆为商品 + 可退运费；责任与可退运费只由 AfterSales / 缺货事实产出，Order 只校验与计算；`UNDETERMINED` 商品照退、运费挂起 ≤168h；后置补退同组、累计退运费 ≤ 用户实付运费 | 只查组总额不查行；Order 自行判责；商品退款被运费判定阻塞；补退新建案件或超退运费 |
@@ -149,6 +156,8 @@ adr: [0007]
 | **INV-50** | **零元售后闭环不经过 Payment**：`pay_cent=0` 且无任何已捕获 intent 的订单，普通售后/退货/取消/缺货只释放预留或回库，不调用 Payment；零元退款申请以 `source=system_zero`、`amount=0` 形成 Order 执行事实，终态 `DONE`；AfterSales 投影为 `REFUNDED` 且 `amount_state=CONSUMED`、`effective_amount_cent=0`、`refunded_cent=0`、`refund_no=''`；不得用正金额退款、不得写 `orders.status=REFUNDED`、不得在订单未 `PAID` 时伪造已退款 | 零元售后调用 Payment；产生正金额退款；把零元申请停在 `ACTIVE`/失败；把未 `PAID` 订单写成已退款；新增第二套退款状态 |
 | **INV-51** | **准入复核决定有界且自动不可收敛（v1.11）**：无法按 AC-50 合法分支判定的组级准入，**在持久化路径**（普通售后/TCC/legacy 组级）SHALL 以 `REVIEW_REQUIRED` 持久记录到唯一权威载体 `order_refund_admissions`（`state` 保持 `PENDING_REMOTE`；发起方按 AC-69 分路径镜像），并立即终止自动路径：不写 PRE/POST、不调用 `Payment.Refund/RefundBatch`、不释放承诺、不恢复/改写许可、不关闭组、不改订单生命周期与组退款进度。**零元路径除外**：零元不持久化 `REVIEW_REQUIRED`、不写 admission/S19，只返回冲突 + 告警 + 人工队列（AC-67）。同一 `refund_id` 的自动重试 SHALL 幂等返回同一裁决且不再探测；只有受控人工 re-arm（真实 S6 证据 + 授权 + 审计）或经 AC-62/D-24 授权释放后以新 `refund_id` 重新申请才能继续。`REVIEW_REQUIRED` SHALL 在固定 SLA 内被人工处置并升级，SHALL NOT 长期无主 | 把“无运单”当已取消写 PRE；自动重探把复核决定洗成 PRE/POST；自动释放/自动退款；worker 删除或改写复核记录；要求普通售后新建 `refund_applications` 行（双写）；把零元纳入持久化复核；复核决定长期无 owner/SLA |
 | **INV-52** | **准入分类不使用取消副作用（v1.11）**：部分金额等需要区分“已离仓/未离仓”的准入 SHALL 只用 Order 自有事实（S3/S5/S9）或显式批准的只读事实查询；SHALL NOT 先取消 `CREATED` 运单再据其结果返回 `PARTIAL_REFUND_REQUIRES_FULL_GROUP`（AC-50 部分金额分支“不得改动运单”）。不可判定时 SHALL 记 `REVIEW_REQUIRED`，不得默认 PRE/POST、不得默认整组退款 | 用 `CancelIfCreated` 的取消效果分类；部分金额请求先改运单再拒绝；把不可判定当合法分支放行 |
+
+> **INV-44 多组 delta merge（2026-12-20，ADR-0046/0047）**：已将已批准且经 `reviewer-inv44-code-01`（2026-12-19）验收的 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的现行语义补入上方 INV-44 并给出 canonical 指针。Order 侧行为/AC 合入 [SPEC-0018 §13](../0018-order-lifecycle/spec.md)（`INV44-AC-1/2/4/5`），Inventory 侧合入 [SPEC-0028 §3.4/§4](../0028-inventory/spec.md)（`INV44-AC-3/4/6`）；本 Spec 不复制跨模块 AC，不改 AC 状态、不标 historical、不新增 supersession history。
 
 ---
 
@@ -938,6 +947,12 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 3. **能力边界**：人工 replay 只修 `aftersale.completed` 组投影，不能驱动 `order_refund_admissions`；admission 的收敛只能走 re-arm（终态①）；abandon（终态②）不收敛 admission（保持 `REVIEW_REQUIRED/PENDING_REMOTE`），只停止自动重试；AC-62/D-24 释放只处理额度。
 4. 不登记 AC-61/62 整体；`AC-27-LIVE-01` 另立；AC-27/27A 仍按台账 ruling 6 = AC-REF；不 presets AC-VERIFIED。
 
+**v1.13.3 / INV-44 多组 canonical merge（2026-12-20，ADR-0046/0047）**：
+
+1. 不废止 v1.13.2 的任何 INV/AC；只在 §3 INV-44 保留原高层不变量并补充现行多组 group-scope 语义/canonical 指针（来源 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)，Release `INV-44-MULTI-01-R1`，human 2026-12-19 批准；`INV44-AC-1..6` 已验证，reviewer-inv44-code-01 2026-12-19）。不改 AC 正文、§15 状态或任何 `supersedes`/`historical`。
+2. Order 侧行为/AC 见 [SPEC-0018 §13](../0018-order-lifecycle/spec.md)；Inventory 侧见 [SPEC-0028 §3.4/§4](../0028-inventory/spec.md)；本 Spec 不复制跨模块 AC。
+3. `legacy_24h` 多组仍不释放（`LEGACY-24H-MULTI-01`，owner lead/2026-12-31）；old `order_reservation_full` missing-reservation metric gap 未关闭。
+
 ---
 
 ## 12. 数据兼容、上线与回滚
@@ -1048,6 +1063,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | **v1.12（approved，`SPEC-0002-REF-SYNC-01`）** | 2026-11-29 | 只同步 SPEC-0001 引用 v1.5（`4215b3c`）→ v1.6（`f1f7af1`；historical 2026-11-28）与 ADR addendum 0.5→0.6（`ACCEPTED`）：更新 §依据、§11（新增 v1.12 关系块 + §11.3 版本时点）、§15.2 注；关闭 `SPEC-0002-REF-SYNC-01`（0001 §16.2）；同步 `AC50-OUTCOME-SPEC-SYNC` 的关闭（0001 v1.6 §16.5）；不改 AC/INV/行为/§15 表 | 仅引用/版本元数据；无 schema/代码/AC 状态变化；独立审查 PASS（B-1 闭环）+ 人类 2026-11-29 批准 |
 | **v1.13（approved，`PAY-OPS-MANUAL-02`）** | 2026-11-29 | AC-62 第 2 条 + S20 ③/§5.7/§5.10 改为 **NOWB abandon / AC-62 释放两步**；AC-69/71 补 abandon 后禁止 re-arm；同步 SPEC-0001 v1.7 §16.2 终态②；ADR `0007-amd1-addendum-ops-manual.md` 1.0；不改 AC/INV 其他正文/§15 表（release 实现不变） | 仅契约措辞/边界；无代码/schema/迁移；独立审查 PASS（B-1…B-4 闭环）+ 人类 2026-11-29 批准 |
 | **v1.13.2（approved，`SPEC0002-GATE-RECORD-01`）** | 2026-12-02 | 新增 §5.9.1 SHADOW→ON Gate record（reviewer/exact HEAD/五方终态/Director 批准/result/check_refs）；替代已退役 ledger 的 gate 记录；默认 BLOCK；Gate record 由审查者写、人类批准；Release record 另写 | 仅状态/门禁记录；无 schema/代码/AC 状态变化；人类 2026-12-02 批准 |
+| **v1.13.3（canonical merge annotation，2026-12-20）** | 2026-12-20 | 按 ADR-0046/0047 合入已批准 SPEC-0024/ADR-0042 的 INV-44 多组现行语义/指针：§3 INV-44 保留原不变量并补 group scope 现行行为与 canonical 指针；新增 §11 v1.13.3 关系块与本节记录；不改 AC 正文/§15 状态/§5/§6/§12/§14；不复制跨模块 AC | 来源 AC 按 owner 合入 SPEC-0018 §13（INV44-AC-1/2/4/5）与 SPEC-0028 §4（INV44-AC-3/4/6）；SPEC-0001 §16.2 gap closed；未 supersede 旧 AC |
 
 
 ---

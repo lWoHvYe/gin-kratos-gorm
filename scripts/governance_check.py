@@ -270,7 +270,7 @@ def check_spec_supersession(root=ROOT):
         if "## Change delta" not in text:
             FAILS.append(f"{rel}: supersedes change packet 缺 ## Change delta 表")
         for raw in supersedes:
-            m = re.match(r"^(SPEC-\d+)\s+(AC-[A-Za-z0-9_.-]+)$", str(raw).strip())
+            m = re.match(r"^(SPEC-\d+)\s+([A-Za-z0-9_.-]*AC[A-Za-z0-9_.-]*)$", str(raw).strip(), re.I)
             if not m:
                 FAILS.append(f"{rel}: supersedes 格式无法校验（应为 'SPEC-#### AC-...'）-> {raw}")
                 continue

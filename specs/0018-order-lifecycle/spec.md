@@ -2,21 +2,27 @@
 id: SPEC-0018
 title: order lifecycle（下单 saga / 过期 / action policy）
 status: approved
-version: 1.1.0
-updated_at: 2026-12-13
+version: 1.2.0
+updated_at: 2026-12-20
 owner: lead
 change_id: SPEC-BACKFILL-ORDER-01
 approved_by: human（2026-12-13 batch backfill apply）
 approved_at: 2026-12-13
 base: a5a6715
 backfill: true
-adr: []                   # 无新 ADR；决策沿用 ADR-0005/0007/0027
+adr: [0042, 0046]         # backfill 沿用 ADR-0005/0007/0027；2026-12-20 merge 沿用 ADR-0042/0046
+partial_merged_from: SPEC-0024
+partial_merge_approved_by: human
+partial_merge_approved_at: 2026-12-20
+release: INV-44-MULTI-01-R1
 domain: order
 ---
 
 # SPEC-0018 — order lifecycle（as-is module contract，backfilled）
 
-> 本 Spec 只回填 **SPEC-0001/0002/0016 未覆盖的 order 切片**：下单 DTM saga、过期扫描触发、服务端 action 列表。不复制原 Spec 的 AC/状态；冲突以原 Spec/ADR 为准。不是 Release PASS，不声称 AC-VERIFIED。
+> 本 Spec 回填 **SPEC-0001/0002/0016 未覆盖的 order 切片**：下单 DTM saga、过期扫描触发、服务端 action 列表；2026-12-20 起另含从 SPEC-0024 合入的 §13 refund-release producer（`INV44-AC-1/2/4/5` 已验证）。冲突以原 Spec/ADR 为准；不声称所有 AC-VERIFIED。
+
+> **2026-12-20 delta merge**：已将 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的 Order 侧多组 group-scope 行为与 `INV44-AC-1/2/4/5` 合入 §13（状态转录自 reviewer-inv44-code-01 2026-12-19）；Inventory 侧见 SPEC-0028。旧单组语义不变；其他 AC 状态未改。2026-12-20 human 已批准该 partial merge。
 
 ## 1. 目标/非目标
 
@@ -141,6 +147,7 @@ domain: order
 - SPEC-0001 §6.6/E5/P-17 + ADR-0005 §5.3：付款前重校验/`next_preview`。
 - SPEC-0002 AC-46：取消 CAS/唯一胜者；本 Spec 的过期 worker 只调用该路径。
 - SPEC-0001 INV-19/§6.1–6.4、SPEC-0017/ADR-0027：组数/金额/quote 权威。
+- [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（2026-12-20 merged，ADR-0042）：INV-44 多组 release request 的 Order producer 契约见 §13；Inventory 侧见 SPEC-0028 §3.4/§4。
 
 ## 12. Module contract addendum（backfill 2026-12-13）
 
@@ -161,6 +168,7 @@ domain: order
 | `order_allocation_snapshots/decisions` | Order allocation | Fulfillment/BFF | 0001/0018 |
 | `order_refund_sequences` | Order admission | internal | 0002 |
 | `refund_release_receipts` | Order release ack consumer | Inventory/ops | 0002 AC-62 |
+| refund release request（`shop.inventory.refund_release_requested.v1` outbox） | Order `AdmitRefund`（同 tx） | Inventory/ops | 0018 §13；0002 INV-44 |
 | `order_status_logs` | Order write tx | audit/BFF | 0018 |
 | `order_reconciliation_runs/diffs` | Order recon worker | Admin BFF | 0018/0002 AC-61 |
 | `pricing_confirmation_tasks` | Order settlement tx + `RunPricingConfirmationWorker` | Order worker（调用 Pricing） | non-goal/infra；0018 |
@@ -192,6 +200,7 @@ domain: order
 | `shop.refund.executed/failed.v1` | Payment | Order | durable | 0016 |
 | `shop.refund.correction_requested.v1` | Payment | Order | durable | 0016 |
 | `shop.inventory.refund_release_completed.v1` | Inventory | Order | durable | 0002 |
+| `shop.inventory.refund_release_requested.v1` | Order `AdmitRefund`（同 tx outbox） | Inventory refund-release consumer | outbox | 0018 §13 / 0028 §3.4 |
 
 ### 12.3 Idempotency/concurrency
 
@@ -205,6 +214,7 @@ domain: order
 | AC-62 release | release_id/refund_id unique |
 | refund execute | `(case_id, command_id)` |
 | outbox | same tx + event id |
+| multi-group refund release request | `order_refund_admissions` PK(`refund_id`) + 订单锁 + terminal replay；`release_id=rr:<refund_id>` correlation；outbox 不是幂等账本 |
 
 ### 12.4 Interface/read model
 
@@ -281,3 +291,64 @@ domain: order
 | `REFUND_CASE_CAS` | concurrent execute | retry read/reconcile |
 | `EVENT_OUT_OF_ORDER` | projection before prerequisite | retry/durable; no state overwrite |
 | `BATCH_STATE_INVALID` / `BATCH_SUM_MISMATCH` | refund batch invalid | reject whole batch |
+
+## 13. Refund release request producer（INV-44 多组，merged from SPEC-0024 2026-12-20）
+
+> **delta merge（2026-12-20，ADR-0046）**：本节承接已批准并已验收的 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的 Order 侧现行行为与 `INV44-AC-1/2/4/5`；Inventory 侧见 [SPEC-0028 §3.4/§4](../0028-inventory/spec.md)。来源 AC 的 `已验证` 状态转录自 `reviewer-inv44-code-01`（2026-12-19），并非本 canonical 新增验收；其他 AC 状态未改。
+
+### 13.1 边界与所有权
+
+- Order 是 release request 的持久 producer：在 `AdmitRefund` 事务内写 `shop.inventory.refund_release_requested.v1` outbox（`release_id=rr:<refund_id>`）；Inventory 是释放/补偿确认的唯一执行者，Order 不写 `stock_reservations`。
+- [SPEC-0002 §3 INV-44](../0002-payment-settlement-admission/spec.md) 的高层不变量保持不变（未离仓组的预留由 Inventory 释放，失败重试并告警）；本节只补多组 group-scope 的 Order producer 契约。
+
+### 13.2 行为
+
+**scope 选择矩阵（`group_count` × 来源）**
+
+| `group_count` | 来源 | PRE 准入结果 | Order 行为 |
+|---|---|---|---|
+| 1 | tcc / system_zero / system_shortage / aftersale | `PRE_SHIP_REVOKED` | 保持 `order_reservation_full`，可覆盖该单组订单的全部 warehouse items；不改 scope |
+| 1 | legacy_24h | 既有 legacy 路径 | 保持既有单组 order-scope/worker 行为，不改 |
+| >1 | tcc / system_zero / system_shortage / aftersale | `PRE_SHIP_REVOKED` | 新增 `group_reservation_full`，仅触发组 Gx；一次 refund admission 至多一条 |
+| >1 | legacy_24h | — | 不在本轮：`legacy_resolution_worker.go` 的 `errLegacyCompensationBlocked` 保持，不写 release；follow-up `LEGACY-24H-MULTI-01` |
+| 任意 | 任意 | POST / REVIEW_REQUIRED / 非终态 | 不发 release（现有规则不变） |
+| 任意 | unsupported | — | `refundReleaseSource` 拒绝并使 admission 事务回滚，不写 |
+
+**多组 group-scope 前置条件（同时满足；不满足 fail-closed，不得退回 order scope 或猜测释放）**：
+
+- `group_count > 1`，触发组 Gx 存在且其 order items 非空、完整（覆盖该组全部 items，不得只取部分）；
+- Gx items 全部同 warehouse，且该 warehouse 等于 Gx.warehouse_id；
+- `refund_id` 对应的 `order_refund_admissions` 是本次持锁准入写入的 `PRE_SHIP_REVOKED` 终态；
+- 不释放 POST/已离仓组，不释放同订单其他组的预留。
+
+**事件字段与作用域**：`release_scope=group_reservation_full`、`group_count=1`（请求覆盖组数，不是订单总组数）、`group_no=Gx`、`covered_group_nos=[Gx]`、`release_id=rr:<refund_id>`；items 仅来自 Gx、非空、全部同 warehouse。Producer 在事务内验证组存在、items 完整且 warehouse=Gx.warehouse_id、admission 为 PRE 终态；Inventory 不跨库校验 group→warehouse，只校验事件自洽（见 SPEC-0028 §3.4）。
+
+**单组是旧语义保护区**：单组订单（包括单组内多 warehouse 的 fixtures/历史数据）永远不进入 group scope；`order_reservation_full` 的整单语义与既有校验保持。
+
+**幂等/并发/所有权**：
+
+1. `release_id=rr:<refund_id>` 是确定性 correlation key；outbox 不是幂等账本。group scope 同 refund 幂等由 `order_refund_admissions.refund_id` PK、订单锁与 terminal replay 保证：`AdmitRefund` 在同一事务只在该 refund 从 PENDING→terminal PRE 的路径调用 append；重放/并发同 refund 返回已有 terminal admission，不重新 append；outbox 清理后同 refund 重放也不得再 append。
+2. 单组 `order_reservation_full` 保留现有 `hasOrderReleaseEventTx(order)` 订单级 guard；**多组 group scope 不使用 order-level guard**，同订单不同组各自按 refund_id 独立请求。
+3. 同组不同 refund_id 的新 PRE admission 允许产生新的 group-scope 请求（Inventory 对已 `RELEASED` 的组是 no-op）；承诺为同 refund_id 至多一次、真实释放次数至多一次，不以“跨 refund_id 最多一次”作为承诺。
+4. 多组并发退款：G1/G2 各自请求互不吞、互不误释放；Inventory 串行化每个 (order,sku,warehouse) 的释放（见 SPEC-0028 §3.4）。
+
+**上线/回滚（Order 侧责任）**：先全量部署能识别并正确执行 `group_reservation_full` 的 Inventory consumer 并确认旧实例退出，再部署会写 group scope 的 Order producer；无 feature flag。一旦 Order producer 可能写出 group scope，不得先把 Inventory consumer 回滚到不识别 group scope 的版本；正确顺序是先停/回滚 Order producer 并确认无新 group-scope、outbox 无未发布/在途/DLQ 未处理，才能回滚 consumer。group-scope outbox 是已提交 admission 的 durable 请求，不得 purge。完整回滚/停止条件见 SPEC-0028 §7 与 SPEC-0024 §6。
+
+**非目标/保留 follow-up**：不改变退款金额/许可/运单/Payment 路径；不改 `AC-27/AC-27A` 关闭谓词；不做生产回填/scan worker；`legacy_24h` 多组不释放（`LEGACY-24H-MULTI-01`，owner lead，expiry 2026-12-31）。
+
+### 13.3 AC（merged from SPEC-0024；状态转录自 reviewer，不由作者重写）
+
+| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
+|---|---|---|---|---|
+| INV44-AC-1 多组 PRE：Order 为触发组产生唯一 `group_reservation_full`，仅含该组 items；不产生 order-scope 请求 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-2 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为，不回归 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestAdmitRefundSingleGroupEmitsImmediately`、`TestAdmitRefundSystemZeroWritesOrderLevelRelease`、`TestAdmitRefundRemoteAdmissionPreWritesOrderLevelRelease` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-4（Order 段）同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发退款各产生至多一条 group-scope 请求 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupConcurrentRefundsWriteGroupScopedReleases`、`TestMultiGroupRefundReplayAfterOutboxCleanupDoesNotAppend` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-5 POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupZeroRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope`、`TestMultiGroupPostDoesNotWriteReleaseOutbox`、`TestMultiGroupReviewRequiredDoesNotWriteReleaseOutbox`；`internal/services/order/legacy_resolution_worker_test.go`：`TestLegacy24hMultiGroupStaysBlockedWithoutRelease` | reviewer-inv44-code-01 2026-12-19 |
+
+> 来源：SPEC-0024 §3 的 `INV44-AC-1/2/4/5`（Order 相关部分）；Inventory 相关 `INV44-AC-3/4/6` 见 SPEC-0028 §4。未改变其他 AC 状态。
+
+### 13.4 Known gaps / follow-up
+
+- `LEGACY-24H-MULTI-01`：legacy_24h 多组释放仍不处理（owner lead，expiry 2026-12-31）；不得把本 merge 当作已解决。
+- Reviewer 非阻断 N1：`group has no items` fail-closed 子例实际先在 quota 检查被拒，未命中 `loadGroupReleaseItems` 空 items 分支，保留 follow-up；不改变 AC 判定。
+- Old `order_reservation_full` missing-reservation metric gap（owner Developer，expiry 2026-12-31）不在本次 merge 关闭；不得声称已解决。

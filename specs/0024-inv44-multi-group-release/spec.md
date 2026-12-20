@@ -3,9 +3,9 @@ id: SPEC-0024
 title: INV-44 多组订单组级库存释放
 status: approved
 version: 1.0.0
-updated_at: 2026-12-19
+updated_at: 2026-12-20
 owner: lead
-supersedes: []
+supersedes: ["SPEC-0028 INV-AC-13"]
 superseded_by: null
 adr: [0042]
 change_id: INV-44-MULTI-01
@@ -15,11 +15,30 @@ approved_at: 2026-12-19
 
 # Feature Specification: INV-44 多组订单组级库存释放
 
-> **权威分类（2026-12-20，ADR-0046）**：本文件是 change packet，不是 canonical；待合入目标为 [SPEC-0002](../0002-payment-settlement-admission/spec.md) INV-44、[SPEC-0018](../0018-order-lifecycle/spec.md)、[SPEC-0001](../0001-fulfillment-quantity-split/spec.md) §16.2 gap 与 Inventory 新 canonical。Delta merge 仍 pending；owner lead / expiry 2026-12-31（与 specs/README.md 的 inventory 登记一致）。
+> **权威分类（2026-12-20，ADR-0046）**：本文件是 change packet，已于 **2026-12-20 merged**：Order 侧行为/AC 合入 [SPEC-0018 §13](../0018-order-lifecycle/spec.md)；Inventory 侧行为/AC 合入 [SPEC-0028 §3.4/§4](../0028-inventory/spec.md)；[SPEC-0002 §3 INV-44](../0002-payment-settlement-admission/spec.md) 更新现行语义/指针（不复制跨模块 AC）；[SPEC-0001 §16.2](../0001-fulfillment-quantity-split/spec.md) 的 `INV-44-MULTI-01` gap 标 closed。本文件保留为 change packet / 审计历史，不再作为唯一长期权威。
+
+## Change delta
+
+| operation | canonical reference | 变化 | 结果 |
+|---|---|---|---|
+| ADDED | SPEC-0018 §13 / INV44-AC-1 | Order 多组 PRE 为触发组产生唯一 `group_reservation_full`，仅含该组 items，不产生 order-scope 请求 | merged 2026-12-20；已验证（reviewer-inv44-code-01 2026-12-19） |
+| ADDED | SPEC-0018 §13 / INV44-AC-2 | 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为 | merged 2026-12-20；已验证 |
+| ADDED | SPEC-0028 §3.4/§4 / INV44-AC-3 | Inventory 只释放触发组预留，同订单其他组不变且可独立释放 | merged 2026-12-20；已验证 |
+| ADDED | SPEC-0018 §13（Order 段）/ SPEC-0028 §3.4/§4（Inventory 段）/ INV44-AC-4 | 同 `refund_id` 重放不重复 append；不同组并发释放各一次，无跨组影响 | merged 2026-12-20；已验证 |
+| ADDED | SPEC-0018 §13 / INV44-AC-5 | POST/REVIEW 不发 release；四类 PRE 来源走同一 group-scope 路径；legacy_24h 多组不写并保留 follow-up | merged 2026-12-20；已验证 |
+| ADDED | SPEC-0028 §3.4/§4 / INV44-AC-6 | group-scope 非法/缺失/数量不符/多 warehouse/组不匹配按校验矩阵 permanent→DLQ，不静默成功 | merged 2026-12-20；已验证 |
+| MODIFIED | SPEC-0002 §3 INV-44 | 保留原高层不变量，追加多组 group-scope 现行语义与 SPEC-0018/SPEC-0028 canonical 指针；不复制跨模块 AC | merged 2026-12-20 |
+| MODIFIED | SPEC-0001 §16.2 `INV-44-MULTI-01` | `[DEFERRED]` gap 标 `CLOSED`（SPEC-0024 delta merge）；原文与历史 AC 状态保留 | closed/merged 2026-12-20 |
+| MODIFIED | SPEC-0028 §7/§8 G7、顶部状态 | G7 由 pending 改 closed；记录已合入；其它 gaps 不变 | merged 2026-12-20 |
+| MODIFIED | specs/README.md canonical inventory | SPEC-0024 行 merge 状态 `merged 2026-12-20`；0002/0018/0028 备注同步；保留 change packet 历史 | merged 2026-12-20 |
+
+| MODIFIED (AC supersession) | SPEC-0028 §4.1 / `INV-AC-13` | 原候选 AC 被 group-scope AC 替代，标 historical 并指向 INV44-AC-3/4/6 | merged 2026-12-20（human approved） |
+
+> `supersedes: ["SPEC-0028 INV-AC-13"]`：原 `INV-AC-13` 与合并后的 group-scope AC 重叠，标 historical 并在 SPEC-0028 §4.1 指向 `INV44-AC-3/4/6`；`INV-AC-12` 的 Inventory 旧 `order_reservation_full` 行为仍保留为未验证候选，不 supersede。旧单组语义保留。
 
 **Feature Branch**: `0024-inv44-multi-group-release`  
 **Created**: 2026-12-19  
-**Status**: Approved v1.0.0（human 2026-12-19 批准；contract B 重开轮 PASS at 8d75879）
+**Status**: Approved v1.0.0（human 2026-12-19 批准；contract B 重开轮 PASS at 8d75879）；canonical merged 2026-12-20
 **Input**: open-work P2-10 / SPEC-0001 §16.2 `INV-44-MULTI-01`；继承 [SPEC-0002 INV-44](../0002-payment-settlement-admission/spec.md) 与 [ADR-0007 §5.7](../../docs/adr/0007-payment-settlement-admission.md)，不修改 SPEC-0002 的既有 AC/INV。
 
 ## 0. 目标 / 非目标
@@ -189,7 +208,7 @@ approved_at: 2026-12-19
 
 - 2026-12-19：code B 第 2 轮 **PASS**（`reviewer-inv44-code-01`，head `ce8d9e1`；R1 B1 与 N1–N5 复核）。按 reviewer 报告，§3 的 INV44-AC-1..6 写为「已验证」并由 `reviewer-inv44-code-01 2026-12-19` 记录。
 - Reviewer 非阻断 N1（`group has no items` fail-closed 子例实际先在 quota 检查被拒，未命中 `loadGroupReleaseItems` 空 items 分支）保留为 follow-up；不改变 AC 判定。
-- **Release 未执行**：等待 human 合入/Release 裁决；全仓不是 production Release。
+- **Release 未执行**：等待 human 合入/Release 裁决；全仓不是 production Release。（2026-12-19 原文保留；2026-12-20 human 已批准 canonical delta merge）
 
 ## 13. Release record
 
@@ -202,3 +221,7 @@ approved_at: 2026-12-19
 | AC | INV44-AC-1..6 **已验证**（reviewer-inv44-code-01，2026-12-19）；code B 第 2 轮 PASS at `ce8d9e1` |
 | known_limitation | N1：`group has no items` fail-closed 子例先在 quota 检查被拒，未命中 `loadGroupReleaseItems` 空 items 分支；生产历史 group↔warehouse 审计未做；seam 不是 NATS/网络/DLQ broker；完整 CI/lint 未在 ce8d9e1 重跑；`LEGACY-24H-MULTI-01` 与 old order-scope missing-reservation metric 仍 follow-up；`human_spot_check` not_run；**不是 production Release** |
 | rollback | 回退 `90a77b8..ce8d9e1` 的 code/tests 与相关 docs 提交；无 schema migration，SPEC-0002 AC/INV 未改；ADR/Release record 不删，必要时新 ADR supersede |
+
+## 14. Canonical delta merge record（2026-12-20）
+
+按 ADR-0046/0047 与 human 已批准的 SPEC-0024/ADR-0042 执行 delta merge：Order 侧合入 SPEC-0018 §13，Inventory 侧合入 SPEC-0028 §3.4/§4，SPEC-0002 §3 INV-44 更新现行语义/指针，SPEC-0001 §16.2 `INV-44-MULTI-01` 标 closed。`supersedes` = `["SPEC-0028 INV-AC-13"]`；`INV-AC-13` 标 historical 并指向 `INV44-AC-3/4/6`（AC supersession history 见 SPEC-0028 §4.1）。`INV-AC-12` 保持未验证。上面的 §13 Release record 保留为 2026-12-19 的发布历史，不回写其原始内容。

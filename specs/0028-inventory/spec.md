@@ -2,7 +2,7 @@
 id: SPEC-0028
 title: inventory — as-is canonical module contract
 status: approved
-version: 0.1.1
+version: 0.1.2
 updated_at: 2026-12-20
 owner: lead
 approved_by: human
@@ -12,14 +12,19 @@ domain: inventory
 change_id: INVENTORY-CANONICAL-01
 base: fb5ff55
 backfill: true
-adr: ["0005", "0007", "0042", "0048"]
+adr: ["0005", "0007", "0042", "0046", "0048"]
+partial_merged_from: SPEC-0024
+partial_merge_approved_by: human
+partial_merge_approved_at: 2026-12-20
 ---
 
 # SPEC-0028 — inventory（as-is canonical，approved / backfill）
 
-> **approved 2026-12-20（human）**：本文件按 `docs/guides/spec-backfill.md` 从 HEAD `fb5ff55` 的代码/迁移/测试/ADR 回填；2026-12-20 的 `INVENTORY-CANONICAL-FIX-01` 已修复 G2/G3/G4（代码+测试）并由 [ADR-0048](../../docs/adr/0048-inventory-allocation-as-is-amendment.md)（**ACCEPTED 2026-12-20**）修正 G5 的 ADR-0005 条款。`specs/README.md` 已于 2026-12-20 登记为 inventory canonical；19 条 `INV-AC-*` 仍全部 `未验证`（只能由独立审查者改写）。
+> **approved 2026-12-20（human）**：本文件按 `docs/guides/spec-backfill.md` 从 HEAD `fb5ff55` 的代码/迁移/测试/ADR 回填；2026-12-20 的 `INVENTORY-CANONICAL-FIX-01` 已修复 G2/G3/G4（代码+测试）并由 [ADR-0048](../../docs/adr/0048-inventory-allocation-as-is-amendment.md)（**ACCEPTED 2026-12-20**）修正 G5 的 ADR-0005 条款。`specs/README.md` 已于 2026-12-20 登记为 inventory canonical；合入 SPEC-0024 后，INV-AC-13 为 `historical`，其余 18 条 `INV-AC-*` 仍 `未验证`（只能由独立审查者改写）。
 >
 > 来源：`internal/services/inventory/**`（含测试）、`migrations/inventory/**`、`cmd/inventory/main.go`、`api/proto/mall/v1/mall.proto` §InventoryService、SPEC-0001/0002/0018/0024、ADR-0005/0007/0042。研究记录/未决见同目录 [research.md](research.md)。
+
+> **2026-12-20 delta merge（ADR-0046）**：已将 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的 Inventory 侧 group-scope 行为与 `INV44-AC-3/4/6` 合入 §3.4/§4（状态转录自 `reviewer-inv44-code-01` 2026-12-19）；Order 侧见 [SPEC-0018 §13](../0018-order-lifecycle/spec.md)。原 `INV-AC-13` 与合入后的 group-scope AC 重叠，已标 `historical`，`superseded_by` 见 §4.1；其余 18 条 `INV-AC-*` 仍 `未验证`。G7 已 closed，其他 gaps 保留。2026-12-20 human 已批准该 SPEC-0024 partial merge。
 
 ## 1. 目标 / 非目标
 
@@ -28,7 +33,7 @@ adr: ["0005", "0007", "0042", "0048"]
 **非目标**：
 - 不重定义 order 生命周期/取消（SPEC-0018）、支付结算与退款准入（SPEC-0002）、退款执行（SPEC-0016）、售后流程（SPEC-0023）、拆量价格/报价（SPEC-0017/ADR-0027）；不复制其 AC。
 - 不定义 catalog 读模型内部实现（只消费 `inventory.stock.changed.v1`）；不定义 gateway/admin BFF 鉴权。
-- 不改 proto、表、开关或 DTM 参数；不补行为、不承诺 0024 尚未合入的 0001/0002/0018 文本。
+- 不改 proto、表、开关或 DTM 参数；本节已含 2026-12-20 从 SPEC-0024 合入的 group-scope 行为；不定义 Order producer 的组/仓库校验实现，不复述其 AC。
 
 ## 2. 边界、owner、上下游
 
@@ -87,10 +92,10 @@ adr: ["0005", "0007", "0042", "0048"]
 - `CreateSeckillReservation(activity, order_no, sku, qty, ref_no)`：要求 hold ledger 存在、bucket `held>=qty`；插入 `stock_reservations`（`HELD`，warehouse 取桶的 warehouse）和 `seckill_order_stock`（`HELD`）；**不再增加** `inventory_stocks.reserved`、不写 RESERVE ledger/事件（它把资格 hold 转成订单预留；普通 Confirm 才扣库存）。既有同订单/SKU 预留直接返回；mapping 已 HELD 视作已转换。`ReleaseSeckillReservation` 只接受 `HELD` 秒杀预留，转 `RELEASED` 并把 held 还回桶/普通库存（由 mapping 决定）。
 - **Confirm/Cancel 与秒杀**：普通 Confirm 找到 `seckill_order_stock`（按 order+sku）时调用 `confirmSeckillMapping`：mapping 已 CONFIRMED no-op；否则要求 HELD、bucket `held>=q`，`held-=q, sold+=q`、mapping `CONFIRMED`、seckill ledger `SELL`（ref=order_no）。普通 `Confirm` 仍照常扣 `inventory_stocks.on_hand/reserved` 并写 `CONFIRM` ledger / `shop.inventory.confirmed.v1`。Cancel/`cancelReservationTx` 对秒杀 mapping：HELD → `releaseSeckillMapping`（held 回 available）；CONFIRMED → `cancelSeckillConfirmed`（open bucket：`sold-=q, available+=q`；RELEASED bucket：`inventory_stocks.on_hand+=q` 并写 `RESTOCK` ledger/`stock.changed`）；随后 CAS 预留到 `RELEASED`。mapping 已 `RELEASED` no-op；已 `CONFIRMED` 的 `releaseSeckillMapping` 返回 `CONFLICT`；`ReleaseSeckillHold` 对已转换 mapping no-op。已关闭桶的 held 释放会归还普通 `inventory_stocks.reserved` 并写 `RELEASE` ledger、`released` 事件、`stock.changed`（closed-bucket 路径 `normalWritten` 防重复记账）。**AS-IS 未验证**：`AllocateSeckillStock/ReleaseSeckillStock/HoldSeckillStock/ReleaseSeckillHold/CreateSeckillReservation/ReleaseSeckillReservation` 无直接测试；只有 cancel/release 分支的集成测试。本模块假设单仓（默认 W1）秒杀。
 
-### 3.4 退款释放请求（INV-44，SPEC-0024 / ADR-0042）
+### 3.4 退款释放请求（INV-44，SPEC-0024 / ADR-0042；2026-12-20 delta merge）
 
-- 消费 `shop.inventory.refund_release_requested.v1`（durable `inventory-refund-release`，MaxDeliver 20 / AckWait 30s / HandlerTimeout 30s）。**legacy_24h 例外**：`handleRefundReleaseEvent` 在通用校验前把 legacy_24h 直接路由到 ack 路径，因此不受下列 `group_count`/`covered_group_nos` 校验约束（其 schema 只要求 `group_count>0`）。其余事件两种 scope 要求 `group_count==1`；`covered_group_nos` 非空时必须恰为 `[group_no]`（否则 permanent/DLQ，不释放）。`order_reservation_full` 是旧单组/多仓语义：quantity 只作 audit input；item 逐项执行，`HELD` 用 `Release`、`CONFIRMED` 用 `TccCancelConfirm`（权威 quantity 来自预留）、`RELEASED` 与缺预留行 no-op（旧缺失 metric gap 保留）；未知状态/非法 payload = permanent；第一项 retryable 失败返回错误不 ACK，已释放项保持释放，重投跳过。`legacy_24h` 来源：所有 item + `inventory.refund_release_completed.v1` ack 在**一个** tx 内；部分失败全部回滚；permanent 失败写 best-effort `FAILED` ack 后再 DLQ。
-- `group_reservation_full`（多组 PRE 组级）：`group_count` 必须为 1；`covered_group_nos` 若出现必须恰为 `[group_no]`；items 非空、全部同 warehouse；**先只读校验全部 item** 再执行（后项缺失/数量不符不能留下前项已释放）：缺预留行或 `reservation.quantity != item.quantity` → permanent（不调用 Release/Confirm）；`RELEASED` no-op；`HELD` 用 `Release`、`CONFIRMED` 用 `TccCancelConfirm`（使用 reservation 权威 quantity）。Inventory 不能跨库验证 order 的 group→warehouse，Producer 负责；Inventory 只校验事件自洽。
+- 消费 `shop.inventory.refund_release_requested.v1`（durable `inventory-refund-release`，MaxDeliver 20 / AckWait 30s / HandlerTimeout 30s）。**legacy_24h 例外**：`handleRefundReleaseEvent` 在通用校验前把 legacy_24h 直接路由到 ack 路径，因此不受下列 `group_count`/`covered_group_nos` 校验约束（其 schema 只要求 `group_count>0`）。其余事件两种 scope 要求 `group_count==1`：`order_reservation_full` 的 `covered_group_nos` 非空时必须恰为 `[group_no]`；`group_reservation_full` 必须恰为 `[group_no]`（缺失/长度≠1/不匹配→permanent/DLQ，不释放）。`order_reservation_full` 是旧单组/多仓语义：quantity 只作 audit input；item 逐项执行，`HELD` 用 `Release`、`CONFIRMED` 用 `TccCancelConfirm`（权威 quantity 来自预留）、`RELEASED` 与缺预留行 no-op（旧缺失 metric gap 保留）；未知状态/非法 payload = permanent；第一项 retryable 失败返回错误不 ACK，已释放项保持释放，重投跳过。`legacy_24h` 来源：所有 item + `inventory.refund_release_completed.v1` ack 在**一个** tx 内；部分失败全部回滚；permanent 失败写 best-effort `FAILED` ack 后再 DLQ。
+- `group_reservation_full`（多组 PRE 组级，2026-12-20 自 SPEC-0024 合入）：只释放触发组 `group_no` 的预留，同订单其他组预留/状态不变，之后可独立释放。`group_count` 必须为 1（请求覆盖组数，不是订单总组数）；`covered_group_nos` 必须恰为 `[group_no]`；items 非空、全部同 warehouse、无重复 `(sku,warehouse)`；空 items/多 warehouse/重复 sku/`covered_group_nos` 不为 `[group_no]`/`group_count != 1` → validator/permanent→DLQ。**先只读校验全部 item** 再执行（后项缺失/数量不符不能留下前项已释放）：缺预留行或 `reservation.quantity != item.quantity` → permanent→DLQ（不调用 Release/Confirm）；`RELEASED` no-op；`HELD` 用 `Release`、`CONFIRMED` 用 `TccCancelConfirm`（使用 reservation 权威 quantity）；未知 scope/schema/永久数据不一致 → permanent→DLQ，不猜测。不同组并发释放各一次、无跨组影响；同 refund 重放不重复释放。Inventory 不能跨库验证 order 的 group→warehouse，Producer 负责；Inventory 只校验事件自洽。
 - 幂等权威是 Order 的 `order_refund_admissions`（refund_id PK + 锁 + terminal replay），不是可 prune 的 outbox；group scope 每个 refund admission 至多一条。`release_id=rr:<refund_id>` 是 correlation；同组不同 refund_id 再发时 Inventory 的 `RELEASED` 状态是 no-op。`group_reservation_full` 不走 order-level guard；单组 `order_reservation_full` 保留旧订单级 guard。
 
 ### 3.5 回库、管理、低库存、ledger 归档
@@ -104,9 +109,11 @@ adr: ["0005", "0007", "0042", "0048"]
 
 - 三个 durable consumer：`order.cancelled`（`inventory-order-cancelled`）、`inventory.compensation.requested.v1`（`inventory-compensation`）、`inventory.confirm.requested.v1`（`inventory-confirm`）。cancel/compensation payload 的 item 缺 `warehouse_id` → `consumer.Permanent`（不得回退 W1）；confirm payload 的 item 自 `INVENTORY-CANONICAL-FIX-01` 起携带 `warehouse_id` 并按它构造 `pb.OrderItem`，缺失 → `consumer.Permanent`（不按 W1 猜测、无副作用；旧 producer 的缺失 payload 被显式拒绝）。非法 sku/qty 项跳过；空订单/空 items 返回 nil；json 非法 → permanent。cancel/compensation 走 `applyInventoryOperation(CANCEL)`（同一 TCC cancel 路径，缺失预留是 `MISSING` 不早退）；confirm 走 `applyInventoryOperation(CONFIRM)`（不释放库存）。有 `PENDING` 时返回 error 触发重投；终态 `PARTIAL` 可 ACK（per-item 持久记录/事件，不整批重试）。
 
-## 4. AC（候选；状态全部 `未验证`，只能由独立审查者改写）
+## 4. AC（18 条 `INV-AC-*` 候选/未验证 + 1 条 historical + 表末 `INV44-AC-*` 已转录已验证）
 
 > 作者仅给出可判定候选与真实 check refs（原始引用核对存在于 `fb5ff55`；`INVENTORY-CANONICAL-FIX-01` 新增引用在当前工作树）。`未验证` 不代表 fail；是尚未经独立审查。没有测试的条款以 code oracle 记录并在 §8 标 gap，**不得**因有 oracle 改状态。
+
+> **2026-12-20 delta merge**：以下表末 3 行 `INV44-AC-3/4/6` 由 [SPEC-0024](../0024-inv44-multi-group-release/spec.md) 合入，`已验证` 状态/check refs 转录自 `reviewer-inv44-code-01` 2026-12-19，不是作者新验收。原 `INV-AC-13` 与合并后的 group-scope AC 重叠，已标 `historical` 并在 §4.1 AC supersession history 指向新 AC；`INV-AC-12` 的 Inventory 旧 `order_reservation_full` 行为仍由它作为未验证候选覆盖，不 supersede；其余 18 条 `INV-AC-*` 仍 `未验证`。Inventory 侧行为见 §3.4，Order 侧见 SPEC-0018 §13。
 
 | AC | 行为 | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
 |---|---|---|---|---|---|
@@ -122,13 +129,24 @@ adr: ["0005", "0007", "0042", "0048"]
 | INV-AC-10 | 秒杀 mapping/桶取消：确认取消回到 open bucket（sold→available）；closed bucket 的 HELD 释放归还普通 reserved 并写 ledger/事件；已有订单 mapping 的资格释放不双重计入；并发释放只生效一次；closed bucket 一次 ledger | 未验证 | test | `internal/services/inventory/seckill_integration_test.go::TestCancelConfirmedReturnsUnitToOpenBucket`, `internal/services/inventory/seckill_integration_test.go::TestReleaseHeldAfterBucketClosedReturnsNormalReserved`, `internal/services/inventory/seckill_integration_test.go::TestQualificationReleaseDoesNotDoubleCreditConvertedOrder`, `internal/services/inventory/seckill_integration_test.go::TestConcurrentReleaseDoesNotDoubleCredit`, `internal/services/inventory/seckill_integration_test.go::TestReleaseTxClosedSeckillWritesOneLedger` | — |
 | INV-AC-11 | 秒杀 RPC：按 activity_id 幂等分配（参数不同 CONFLICT），从普通 reserved 划出桶并写 seckill/inventory ledger；ReleaseSeckillStock 只还 available、不动 held/sold；Hold/ReleaseHold 按 ref_no 幂等；CreateSeckillReservation 要求 hold ledger 且不再加普通 reserved，写预留+mapping；ReleaseSeckillReservation 只放 HELD | 未验证 | oracle（无直接测试） | oracle `internal/services/inventory/seckill.go`（无直接测试；RPC 见行为列） | — |
 | INV-AC-12 | 旧 `order_reservation_full`：HELD→Release、CONFIRMED→TccCancelConfirm、RELEASED/缺预留 no-op、quantity 仅 audit；未知状态/permanent 不吞；部分失败不 ACK、重投不多扣；legacy_24h item+ack 同 tx，部分失败回滚，permanent 写 FAILED ack | 未验证 | test | `internal/services/inventory/refund_release_integration_test.go::TestRefundReleaseConsumerReleasesHeldOnce`, `internal/services/inventory/refund_release_integration_test.go::TestRefundReleaseConsumerMultiWarehouse`, `internal/services/inventory/refund_release_integration_test.go::TestRefundReleasePartialFailureDoesNotAck`, `internal/services/inventory/refund_release_integration_test.go::TestLegacy24hReleaseAckInSameTransaction`, `internal/services/inventory/refund_release_integration_test.go::TestLegacy24hReleasePermanentFailureWritesFailedAck`, `internal/services/inventory/refund_release_integration_test.go::TestLegacy24hReleasePartialFailureRollsBack`, `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerRejectsInvalidGroupCount`, `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerAcceptsSingleGroupCoveredAudit` | — |
-| INV-AC-13 | 多组 `group_reservation_full`：只释放触发仓；全部 item 先只读校验（后项缺失/quantity 不符/多仓/covered 不匹配→permanent，无副作用）；RELEASED no-op；HELD→Release、CONFIRMED→TccCancelConfirm 用权威 quantity；不同组并发各一次、不碰兄弟仓；同 refund 重放不重复 | 未验证 | test | `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerGroupScopeReleasesOnlyTriggeringWarehouse`, `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerGroupScopeValidatesAllItemsBeforeAnyMutation`, `internal/services/inventory/refund_release_integration_test.go::TestRefundReleaseConsumerGroupScopeConcurrentGroups`, `internal/integration/inv44_multi_group_release_test.go::TestINV44MultiGroupRefundReleaseSeam` | — |
+| INV-AC-13 | 多组 `group_reservation_full`：只释放触发仓；全部 item 先只读校验（后项缺失/quantity 不符/多仓/covered 不匹配→permanent，无副作用）；RELEASED no-op；HELD→Release、CONFIRMED→TccCancelConfirm 用权威 quantity；不同组并发各一次、不碰兄弟仓；同 refund 重放不重复 | historical | test | `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerGroupScopeReleasesOnlyTriggeringWarehouse`, `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerGroupScopeValidatesAllItemsBeforeAnyMutation`, `internal/services/inventory/refund_release_integration_test.go::TestRefundReleaseConsumerGroupScopeConcurrentGroups`, `internal/integration/inv44_multi_group_release_test.go::TestINV44MultiGroupRefundReleaseSeam` | — |
 | INV-AC-14 | Restock：SELLABLE 只加 `on_hand`+`RESTOCK` ledger+stock.changed，DAMAGED 只写 `DAMAGED` ledger（不加库存）；同 `RET:` 键重放幂等；跨仓缺/错授权或无 AfterSales 客户端则 FAILED_PRECONDITION，合法授权才入目标仓 | 未验证 | test; oracle | `internal/services/inventory/restock_auth_integration_test.go::TestAC16CrossWarehouseRestockRequiresAuthorization`; oracle `internal/services/inventory/restock.go::Restock` | — |
 | INV-AC-15 | 消费者：cancel/compensation 以事件精确 warehouse 走 CANCEL（HELD 释放、CONFIRMED 回库），缺 warehouse→permanent；confirm 事件 item 携带 `warehouse_id` 并按该仓走 CONFIRM（同 SKU 其他仓不变），缺 `warehouse_id`→permanent 且无副作用；invalid item 跳过；confirm 不释放库存；合法重复投递不重复扣，retryable→error，终态 PARTIAL 可 ACK；NATS durable 订阅存在 | 未验证 | test | `internal/services/inventory/cancel_consumer_test.go::TestOrderCancelledCompensatesHeldAndConfirmed`, `internal/services/inventory/cancel_consumer_test.go::TestOrderCancelledMissingWarehouseFailsClosed`, `internal/services/inventory/compensation_consumer_test.go::TestCompensationHandlerRetriesAndSkipsInvalidItems`, `internal/services/inventory/confirm_consumer_test.go::TestConfirmHandlerAcksTerminalPartial`, `internal/services/inventory/confirm_consumer_test.go::TestConfirmHandlerRejectsLegacyPayloadWithoutWarehouse`, `internal/services/inventory/confirm_consumer_nats_integration_test.go::TestConfirmConsumerMultiSKUOperation`, `internal/services/inventory/confirm_consumer_nats_integration_test.go::TestConfirmConsumerNATS`, `internal/services/inventory/canonical_fix_integration_test.go::TestConfirmConsumerUsesEventWarehouse`, `internal/services/inventory/canonical_fix_integration_test.go::TestConfirmConsumerMissingWarehouseRejectedWithoutMutation`, `internal/services/order/inventory_confirm_warehouse_integration_test.go::TestQueueInventoryConfirmPersistsWarehouseID` | — |
 | INV-AC-16 | 过期扫描每分钟扫 HELD 且 expires_at≤NOW(3)、按 expires_at、LIMIT 100，带 `order_no, sku_id, warehouse_id, quantity` 逐条按精确仓 `Release`（幂等、失败只 warn 不中断）；main 已挂载 | 未验证 | test; oracle | `internal/services/inventory/canonical_fix_integration_test.go::TestExpiryReleasesExpiredWarehouseNotSiblingW1`, `internal/services/inventory/canonical_fix_integration_test.go::TestExpiryReleasesExpiredWarehouseWithNoW1Row`; oracle `internal/services/inventory/worker.go::RunExpiry`, `internal/services/inventory/worker.go::expireOnce`, `internal/services/inventory/repo.go::releaseTx`, `cmd/inventory/main.go` | — |
 | INV-AC-17 | AllocateOrder 只读预览：单仓可满足不拆；两仓按量拆≤2 行；总量不足/需 3 仓/整单>3 组→FAILED_PRECONDITION + 详情；同一 snapshot 输出确定；split 开关关闭保持单仓；配置仓优先级生效；availability 含 0 可用仓；不写 reservation | 未验证 | test | `internal/services/inventory/allocation_integration_test.go::TestAC01AllocateOrderSingleWarehouse`, `internal/services/inventory/allocation_integration_test.go::TestAC02AllocateOrderQuantitySplit`, `internal/services/inventory/allocation_integration_test.go::TestAC06AllocateOrderInsufficientTotal`, `internal/services/inventory/allocation_integration_test.go::TestAC07AllocateOrderRejectsThirdWarehouse`, `internal/services/inventory/allocation_integration_test.go::TestAllocateOrderRejectsMoreThanThreeGroups`, `internal/services/inventory/allocation_integration_test.go::TestAllocateOrderIsDeterministic`, `internal/services/inventory/allocation_integration_test.go::TestAC02AllocateOrderQuantitySplitDisabledStaysSingleWarehouse`, `internal/services/inventory/allocation_integration_test.go::TestAllocateOrderUsesConfiguredWarehousePriority`, `internal/services/inventory/allocation_integration_test.go::TestAllocateOrderAvailabilityIncludesZeroStockWarehouse` | — |
 | INV-AC-18 | 事件/outbox 契约：reservation 事件确定性 id `inv-<event_type>-<res_no>` 截 64；operation aggregate id `invop:<sha256[:32]>` ≤64；每次终态转换/item_failed 事件一次且与进度同 tx（Replay 后可重发）；stock.changed/操作完成/失败 payload 字段与 `fail`/`completed` topic 按当前 writer；未知 event_type 由 outbox 校验 fail-closed | 未验证 | test; oracle | `internal/services/inventory/service_test.go::TestEventIDDeterministicAndBounded`, `internal/services/inventory/operations_test.go::TestOperationAggregateIDFitsOutboxColumn`; oracle `internal/services/inventory/repo.go::appendEvent`, `internal/services/inventory/operations.go::appendOperationTerminalEvent`, `internal/platform/outbox/outbox.go::Append` | — |
 | INV-AC-19 | 管理/归档：AdminAdjustStock 校验+正 delta 建行/upsert、负 delta 不得低于 reserved、ADJUST ledger+adjusted 事件同 tx；ListStocks/ListLowStock 分页/阈值/排序；ledger archive 只移动超过 180 天的旧行并由 metrics 暴露 | 未验证 | test; oracle | `internal/services/inventory/ledger_archive_integration_test.go::TestArchiveLedgerMovesOnlyOldRows`; oracle `internal/services/inventory/admin.go::AdminAdjustStock`, `internal/services/inventory/restock.go::ListStocks`, `internal/services/inventory/lowstock.go::ListLowStock`, `internal/services/inventory/ledger_metrics.go::RunLedgerMetrics`, `internal/services/inventory/ledger_archive.go::archiveLedgerOnce` | — |
+| INV44-AC-3 | Inventory 只释放触发组的预留；同订单其他组的预留/状态不变，G2 后续可独立释放 | 已验证 | test | `internal/services/inventory/refund_release_consumer_test.go`：`TestRefundReleaseHandlerGroupScopeReleasesOnlyTriggeringWarehouse`、`TestRefundReleaseHandlerGroupScopeConfirmedUsesMatchingQuantity`；`internal/integration/inv44_multi_group_release_test.go`：`TestINV44MultiGroupRefundReleaseSeam` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-4 | （Inventory 段）不同组并发释放各一次，无跨组影响；同 refund 重放不重复释放 | 已验证 | test | `internal/services/inventory/refund_release_integration_test.go`：`TestRefundReleaseConsumerGroupScopeConcurrentGroups` | reviewer-inv44-code-01 2026-12-19 |
+| INV44-AC-6 | group-scope 的非法/缺失/数量不符/多 warehouse/组不匹配按 SPEC-0024 §5 矩阵 permanent→DLQ，不静默成功 | 已验证 | test | `internal/services/inventory/refund_release_consumer_test.go`：`TestRefundReleaseHandlerGroupScopeRejectsMissingAndQuantityMismatch`、`TestRefundReleaseHandlerGroupScopeValidatesAllItemsBeforeAnyMutation`、`TestRefundReleaseHandlerGroupScopeReleasedIsNoOp`；`internal/platform/events/refund_release_test.go`：`TestRefundReleaseContractRejectsInvalidGroupScope` | reviewer-inv44-code-01 2026-12-19 |
+
+
+### 4.1 AC supersession history
+
+| 被替代 AC | 状态 | superseded_by | release | 审查者/日期 |
+|---|---|---|---|---|
+| INV-AC-13 | historical | INV44-AC-3, INV44-AC-4, INV44-AC-6 | INV-44-MULTI-01-R1 | reviewer-inv44-code-01 / 2026-12-19 |
+
 
 ## 5. 接口 / 事件 / schema
 
@@ -152,7 +170,7 @@ adr: ["0005", "0007", "0042", "0048"]
 - 多组释放的滚动顺序（SPEC-0024）仍是：先全量部署能接受 `group_reservation_full` 的 Inventory consumer，再部署 Order producer；无 feature flag。一旦 producer 可写 group scope，**不得先把 consumer 回滚到不认识 group scope 的版本**；正确回滚是 producer 先停/回滚并确认 outbox/在途/DLQ 处理完。group-scope outbox 不得 purge；旧 consumer 误拒后恢复新 consumer，按 DLQ 重放。
 - G3 的 confirm 事件增加 `warehouse_id` 的滚动顺序：先部署 Order producer（旧 Inventory consumer 会忽略未知字段），再部署 Inventory consumer（新 consumer 对缺失 `warehouse_id` 的 confirm 事件返回 `consumer.Permanent`，不回退 W1）。回滚顺序相反：先把 Inventory consumer 退回能接受旧 payload 的版本，再退回 Order producer；否则旧 producer 发出的缺失 warehouse 事件会被新 consumer 永久拒绝进 DLQ。已发出的旧 payload 需按 DLQ 处理后再滚动，不得静默 W1 重放。
 - `legacy_24h` 多组未释放（`LEGACY-24H-MULTI-01`，owner lead/2026-12-31）与本 backfill 无关，不在本 canonical 解决。
-- 0024 的 delta 合并、`specs/README.md` 的 inventory canonical 登记均为批准后的独立动作，作者未改其它 canonical/README。
+- 2026-12-20 已执行 SPEC-0024 delta merge（ADR-0046）：Inventory 侧行为与 `INV44-AC-3/4/6` 合入本 canonical §3.4/§4，Order 侧进 SPEC-0018 §13，SPEC-0002 INV-44 更新指针，SPEC-0001 §16.2 gap closed；`specs/README.md` 的 inventory canonical 与 merged 状态已登记。
 
 ## 8. 已知缺口 / 未决（owner lead，expiry 2026-12-31，除非另注）
 
@@ -164,13 +182,13 @@ adr: ["0005", "0007", "0042", "0048"]
 | G4 | **FIXED 2026-12-20（`INVENTORY-CANONICAL-FIX-01`，独立复审 PASS 2026-12-20）**：原 Replay 只按 SKU 的 `op.item(sku,0)` 选第一项。修后按 SKU 选全部 `(sku,warehouse)` item；任一 item `DONE`→整请求 `CONFLICT` 不重置；否则重置该 SKU 全部非 DONE 的 `FAILED_PERMANENT`/`MISSING` item；`sku_ids` 去重，未给时选含非 DONE item 的 SKU（去重）。测试：`TestReplaySameSKUMultiWarehouseReplaysAllItems`、`TestReplaySameSKUWithoutSelectionReplaysAllWarehouseItems`、`TestReplaySameSKUDoneInAnyWarehouseConflicts`。残余：SKU-only API 在同 SKU 有 DONE item 时不能单独重放其他仓失败 item（`CONFLICT`），需后续 warehouse 粒度选择。AC-08 状态仍 `未验证`。 | lead / 2026-12-31 |
 | G5 | **[ADR-0048](../../docs/adr/0048-inventory-allocation-as-is-amendment.md)（ACCEPTED 2026-12-20）**：human 2026-12-20 决定以代码为 as-is 权威，另写新 ADR 修正 ADR-0005 §5.2。ADR-0048 记录：候选按 `(business_priority_rank, available desc, warehouse_id)` 排序；双仓按候选顺序先填靠前仓；`comparePlans` 依次比使用仓数→拆量 SKU 数（独立判据）→filled 仓数→最高优先级已用仓分得量（非“单仓最大分配量”）→优先级向量→可用量向量→warehouse_id 向量；有界 DFS 无记忆化（节点≤20000、1.5s）；≤36 方案/SKU 由候选≤8 且仅枚举≤2 仓蕴含；错误详情字段差异也已记录。ADR-0005/0047 正文未改；ADR-0048 的 Release record 见其正文。 | lead / 2026-12-31 |
 | G6 | 高风险项直接测试缺口：GetStock NOT_FOUND/default、ListStocks/ListLowStock、AdminAdjustStock、Restock（SELLABLE/DAMAGED 无库存变化、重放幂等）、秒杀 Allocate/Release/Hold/Create RPC、`TccTryConfirm`/`TccQueryConfirm` 只读、真实 DTM barrier 重放、planner 预算耗尽 `UNAVAILABLE`、ledger metrics/长循环、`refund_release` 的 legacy missing-reservation metric。以上 AC 仅为 oracle/间接测试，不得据此声称已验证（G2/G3/G4 新增的真实 MySQL 回归测试见 §4 AC-08/15/16，但状态仍 `未验证`）。 | lead / 2026-12-31 |
-| G7 | 既有 0001/0002/0018/0024 与 inventory 的边界尚未做 delta merge：SPEC-0024 §3 的 INV44-AC-1..6 已由其独立审查确认（reviewer-inv44-code-01，仅 0024 的 scope），但 0024 仍为 pending change packet；SPEC-0001 §16.2 的 `INV-44-MULTI-01` 记录仍按当时状态；本 canonical 已于 2026-12-20 登记 `specs/README.md`；0024 delta merge 仍 pending。旧 `order_reservation_full` missing-reservation metric gap 仍 owner Developer/2026-12-31，未关闭。 | lead / 2026-12-31 |
+| G7 | **CLOSED 2026-12-20（SPEC-0024 delta merge，ADR-0046）**：Inventory 侧行为与 `INV44-AC-3/4/6` 已合入本 canonical §3.4/§4，Order 侧见 SPEC-0018 §13，SPEC-0002 §3 INV-44 指针已更新，SPEC-0001 §16.2 `INV-44-MULTI-01` 标 closed，`specs/README.md` 标 merged 2026-12-20。原记录保留：「既有 0001/0002/0018/0024 与 inventory 的边界尚未做 delta merge：SPEC-0024 §3 的 INV44-AC-1..6 已由其独立审查确认（reviewer-inv44-code-01，仅 0024 的 scope），但 0024 仍为 pending change packet；SPEC-0001 §16.2 的 `INV-44-MULTI-01` 记录仍按当时状态；本 canonical 已于 2026-12-20 登记 `specs/README.md`；0024 delta merge 仍 pending。」旧 `order_reservation_full` missing-reservation metric gap 仍 owner Developer/2026-12-31，未关闭。 | lead / 2026-12-31（closed 2026-12-20） |
 | G8 | 无后台 replay 扫描器（设计如此，仅显式 Replay）；单仓假设的秒杀仍存在（`CreateSeckillReservation` 用 W1 预查/缺省）；`AdminAdjustStock` 的正 delta 可建新行与旧文档“只能外部 provisioning”不一致（以代码为准）。 | lead / 2026-12-31 |
-| G9 | 体量已接近 guide 的拆分阈值（>20 AC / >5 页）：当前 19 AC。若独立审查认为超页，建议按 core reservation+operations、seckill substock、refund-release、restock/admin+allocation 拆 canonical 子模块并把空白写 gap；human 2026-12-20 已接受 single-file waiver（记录在 `.tmp/review/INVENTORY-CANONICAL-01/HUMAN-DECISIONS.md`）。 | lead / 2026-12-31 |
+| G9 | 体量已接近 guide 的拆分阈值（>20 AC / >5 页）：当前 22 行 AC（18 未验证 `INV-AC-*` + 1 historical + 3 `INV44-AC-*` verified）。若独立审查认为超页，建议按 core reservation+operations、seckill substock、refund-release、restock/admin+allocation 拆 canonical 子模块并把空白写 gap；human 2026-12-20 已接受 single-file waiver（记录在 `.tmp/review/INVENTORY-CANONICAL-01/HUMAN-DECISIONS.md`）。 | lead / 2026-12-31 |
 
 ## 9. ADR / 回填置信度 / 来源
 
-- **ADR**：沿用 ADR-0005（拆量/选仓/只读预览与预算；其 §5.2 的候选排序/双仓分配/方案比较/记忆化条款由 [ADR-0048](../../docs/adr/0048-inventory-allocation-as-is-amendment.md) **ACCEPTED 2026-12-20** 按代码 as-is 修正）、ADR-0007（结算前 `CheckOrderReady`、INV-44 owner、无事务内远程释放）、ADR-0042（多组 group scope 释放/校验/上线回滚）。ADR-0048 已于 2026-12-20 获 human 批准（ACCEPTED）。
+- **ADR**：沿用 ADR-0005（拆量/选仓/只读预览与预算；其 §5.2 的候选排序/双仓分配/方案比较/记忆化条款由 [ADR-0048](../../docs/adr/0048-inventory-allocation-as-is-amendment.md) **ACCEPTED 2026-12-20** 按代码 as-is 修正）、ADR-0007（结算前 `CheckOrderReady`、INV-44 owner、无事务内远程释放）、ADR-0042（多组 group scope 释放/校验/上线回滚）。ADR-0048 已于 2026-12-20 获 human 批准（ACCEPTED）。2026-12-20 的 SPEC-0024 delta merge 依 [ADR-0046](../../docs/adr/0046-spec-authority-delta-merge.md) / [ADR-0047](../../docs/adr/0047-spec-delta-history-check.md)。
 - **置信度**：主流程（Reserve/Confirm/Release、整单 operation、TCC、退款释放、秒杀 mapping cancel）从代码 + 集成测试高；无直接测试/文档落后/边界漂移项为中低，按上文 gaps 单列。`未验证` 只是未经过独立审查，不代表代码失败。
 - **输入来源**：
   - 代码：`internal/services/inventory/{service,repo,tcc,operations,allocation,seckill,refund_release_consumer,restock,admin,lowstock,batch_stock,worker,ready,ledger_archive,ledger_metrics,replay_rpc,consumer,confirm_consumer,compensation_consumer}.go`；`cmd/inventory/main.go`；`api/proto/mall/v1/mall.proto`；`internal/platform/{outbox,events,consumer,mq,config}`（只引用）。
@@ -185,8 +203,19 @@ adr: ["0005", "0007", "0042", "0048"]
 | release_id | `INVENTORY-CANONICAL-FIX-01-R1` |
 | approved_by | human |
 | approved_at | 2026-12-20 |
-| scope | inventory as-is canonical v0.1.1（包含 G2/G3/G4 缺陷修复后的当前行为、19 条 INV-AC、状态所有权/接口/schema/异常恢复/known gaps）；G5 由 ADR-0048 修正 |
-| AC | 19 条 `INV-AC-*` 仍 `未验证`（未由审查者标已验证；不伪报）；独立契约复审 review-inventory-canonical PASS（2026-12-20） |
+| scope | inventory as-is canonical v0.1.2（包含 G2/G3/G4 缺陷修复后的当前行为、18 条未验证 INV-AC + 1 historical、状态所有权/接口/schema/异常恢复/known gaps；2026-12-20 合入 SPEC-0024 Inventory 侧行为与 `INV44-AC-3/4/6`）；G5 由 ADR-0048 修正 |
+| AC | 18 条 `INV-AC-*` 仍 `未验证`；`INV-AC-13` historical（superseded）；`INV44-AC-3/4/6` 为 SPEC-0024 已验证状态的转录（reviewer-inv44-code-01 2026-12-19）；独立契约复审 review-inventory-canonical PASS（2026-12-20） |
 | review | 独立复审 PASS；`governance_check` PASS；inventory 全包真 MySQL+NATS 测试及 `-race` PASS（见 .tmp review；不提交） |
-| known_limitation | G4 SKU-only replay 残余：同 SKU 任一仓 DONE 时整请求 CONFLICT（human 接受）；G6 覆盖缺口、G1 文档落后、G7 0024 merge pending、G8 staging限制仍未关闭；G9 单文件 waiver 已接受；AC 未验证 |
+| known_limitation | G4 SKU-only replay 残余：同 SKU 任一仓 DONE 时整请求 CONFLICT（human 接受）；G6 覆盖缺口、G1 文档落后、G8 staging限制仍未关闭（G7 已于 2026-12-20 由 SPEC-0024 merge closed）；G9 单文件 waiver 已接受；18 条 `INV-AC-*` 未验证，1 条 historical |
 | rollback | 新 ADR supersede 本 canonical 并保留历史；不得静默回退到已修复的 G2/G3/G4 旧缺陷语义 |
+
+## 11. SPEC-0024 canonical delta merge record（2026-12-20）
+
+| 项 | 值 |
+|---|---|
+| source | [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042，human 2026-12-19） |
+| rule | ADR-0046 / ADR-0047；spec-guide §6 |
+| merged | 2026-12-20 |
+| this canonical | §3.4（Inventory group-scope 行为）、§4 表末 `INV44-AC-3/4/6`（状态转录自 reviewer-inv44-code-01 2026-12-19）、§7 滚动顺序、§8 G7 closed |
+| other canonical | SPEC-0018 §13（Order producer）；SPEC-0002 §3 INV-44 指针；SPEC-0001 §16.2 `INV-44-MULTI-01` closed |
+| supersedes | `INV-AC-13` → `INV44-AC-3/4/6`（见 §4.1 AC supersession history）；`INV-AC-12` 保持未验证、不 supersede |

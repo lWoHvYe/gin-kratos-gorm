@@ -2,19 +2,19 @@
 
 一个 domain/capability 只有一份 canonical active Spec；SPEC-0025 等 change packet 是 change 记录，不是第二份长期权威。状态/版本以本索引为准；AC 状态以 canonical Spec 验收表为准；Release 记录在 Spec/ADR；旧 ledger 已退役。
 
-> **Spec 权威（2026-12-20，ADR-0046）**：一个 domain/capability 一份 canonical spec（长期行为权威）；`specs/<id>/` 的新 feature spec 是 change packet/delta。修改已有 domain 行为必须从 canonical spec 起步，Release 时合并回 canonical 并把旧条款标 `historical / superseded by ...`；不能只在新 change 的 Release record 宣称替代。当前显式登记：**seckill canonical = SPEC-0004（v1.1.0，已合入 SPEC-0025 的 SECK-AC-1..9），SPEC-0025 是已合入的 change packet/历史记录**；SPEC-0005..0011 等 backfill 模块 spec 继续作为各自 domain canonical 直到显式替代。变更前三问见 [spec-guide §6](../docs/guides/spec-guide.md)。
+> **Spec 权威（2026-12-20，ADR-0046）**：一个 domain/capability 一份 canonical spec（长期行为权威）；`specs/<id>/` 的新 feature spec 是 change packet/delta。修改已有 domain 行为必须从 canonical spec 起步，Release 时合并回 canonical 并把旧条款标 `historical / superseded by ...`；不能只在新 change 的 Release record 宣称替代。当前显式登记：**seckill canonical = SPEC-0004（v1.1.0，已合入 SPEC-0025 的 SECK-AC-1..9），SPEC-0025 是已合入的 change packet/历史记录**；**SPEC-0024 已于 2026-12-20 合入 SPEC-0018 §13、SPEC-0028 §3.4/§4 与 SPEC-0002 §3 INV-44（Order/Inventory AC 按 owner 分列），保留为 change packet/历史**；SPEC-0005..0011 等 backfill 模块 spec 继续作为各自 domain canonical 直到显式替代。变更前三问见 [spec-guide §6](../docs/guides/spec-guide.md)。
 
 | ID | Title | Status | Version | Authority path | Owner | Supersedes | ADR |
 |---|---|---|---|---|---|---|---|
 | SPEC-0001 | 多仓按数量拆行、选仓优先级与承运商签收 | historical (QC delta closed 2026-11-28) | 1.7 | [specs/0001-fulfillment-quantity-split/spec.md](0001-fulfillment-quantity-split/spec.md) | Product Owner | 无 | ADR-0005 |
-| SPEC-0002 | 支付结算与履约准入 | approved | 1.13.2 | [specs/0002-payment-settlement-admission/spec.md](0002-payment-settlement-admission/spec.md) | Product Owner | 无 | ADR-0007 / Amd1 |
-| SPEC-0024 | INV-44 多组订单组级库存释放 | approved change packet 1.0.0 (human 2026-12-19; contract B PASS; merge pending) | 1.0.0 | [specs/0024-inv44-multi-group-release/spec.md](0024-inv44-multi-group-release/spec.md) | lead | 无 | ADR-0007 + ADR-0042（ACCEPTED） |
+| SPEC-0002 | 支付结算与履约准入 | approved | 1.13.3 | [specs/0002-payment-settlement-admission/spec.md](0002-payment-settlement-admission/spec.md) | Product Owner | 无 | ADR-0007 / Amd1 |
+| SPEC-0024 | INV-44 多组订单组级库存释放 | approved change packet 1.0.0 (human 2026-12-19; contract B PASS; merged 2026-12-20) | 1.0.0 | [specs/0024-inv44-multi-group-release/spec.md](0024-inv44-multi-group-release/spec.md) | lead | 无 | ADR-0007 + ADR-0042（ACCEPTED） |
 | SPEC-0025 | Seckill S4 自动对账与安全修复 | approved change packet 1.0.0 (human 2026-12-20; SECKILL-S4-RECONCILE-01; merged into SPEC-0004) | 1.0.0 | [specs/0025-seckill-reconcile-repair/spec.md](0025-seckill-reconcile-repair/spec.md) | lead | SPEC-0004 §3.4/AC-SECK-11（partial） | ADR-0017 + ADR-0044（ACCEPTED） + ADR-0046 |
 | SPEC-0026 | Spec Kit 原生流程回归 | approved governance change 1.0.0 (GOV-SPECKIT-REALIGN-01; not product canonical) | 1.0.0 | [specs/0026-gov-speckit-realign/spec.md](0026-gov-speckit-realign/spec.md) | lead | 无 | ADR-0045 |
 | SPEC-0027 | 告警规则 Firing Coverage 完整化 | approved change packet 1.0.0 (human 2026-12-20; ALERT-COVERAGE-01-R1; merge pending) | 1.0.0 | [specs/0027-alert-firing-coverage/spec.md](0027-alert-firing-coverage/spec.md) | lead | 无 | 无 ADR |
 
 - `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭；v1.7 2026-11-29 只同步 §16.2 终态② 为两步）：行为/AC 定义保留；不再新增/改 AC；§17 表为历史状态，不作 current release evidence。
-- `SPEC-0002` 为 active；AC 状态以本 Spec §15 为准。**2026-11-30 `SPEC0002-AC-COVERAGE-RETIRE-01`：人类选择选项1；仅工具引用清理（`ac-coverage.tsv` → §15 + 台账），v1.13.1 approved（R2 PASS；人类 2026-11-30 批准）；不改 AC/INV/addendum/行为，作为 v1.13 冻结基线的引用修正例外。** **2026-11-29 `SPEC0002-CUT-01`：v1.13 冻结为最终基线，T5 只补证据（`EVIDENCE-READY`+`TEST-GAP`）；新范围进新 spec，不回填 0002**（见 [scope-cut.md](0002-payment-settlement-admission/history/scope-cut.md)）。v1.13（2026-11-29 批准）把人工放弃改为 NOWB abandon / AC-62 释放两步；AC-62/69/71 仍“有引用”；v1.12 引用同步不变。
+- `SPEC-0002` 为 active；AC 状态以本 Spec §15 为准。**2026-11-30 `SPEC0002-AC-COVERAGE-RETIRE-01`：人类选择选项1；仅工具引用清理（`ac-coverage.tsv` → §15 + 台账），v1.13.1 approved（R2 PASS；人类 2026-11-30 批准）；不改 AC/INV/addendum/行为，作为 v1.13 冻结基线的引用修正例外。** **2026-11-29 `SPEC0002-CUT-01`：v1.13 冻结为最终基线，T5 只补证据（`EVIDENCE-READY`+`TEST-GAP`）；新范围进新 spec，不回填 0002**（见 [scope-cut.md](0002-payment-settlement-admission/history/scope-cut.md)）。v1.13（2026-11-29 批准）把人工放弃改为 NOWB abandon / AC-62 释放两步；AC-62/69/71 仍“有引用”；v1.12 引用同步不变。**v1.13.3（2026-12-20）只做 SPEC-0024 INV-44 多组 delta merge 的语义补充/指针，不改 §15 AC 状态。**
 - `specs/sdd-struct-align-01` 为 historical，不进入本 index，不再作为当前证据。
 - 新工作 `specs/<feature>/`：`spec.md`、`plan.md`、`tasks.md` 及 `research/data-model/contracts/quickstart/checklists` 是 Spec Kit 主体，提交并保留结构；AC 检查引用写各 Spec 验收表；evidence/review 放 `.tmp/review/<change_id>/`（不提交）。默认流程见 [spec-guide](../docs/guides/spec-guide.md)。
 - legacy `docs/specs/` 重定向已删除；无 active Spec。
@@ -26,10 +26,10 @@
 
 | Capability | Canonical spec | 状态 | 备注 |
 |---|---|---|---|
-| payment-settlement-admission | [SPEC-0002](0002-payment-settlement-admission/spec.md) | canonical（frozen） | 业务准入/支付结算边界；v1.13.2 冻结；refund 执行已由 0016 接管。仅**同一 capability 的修正**才谈解冻/升版；新 capability/新范围按原规则开新 canonical（在表中登记），不回填 0002 |
+| payment-settlement-admission | [SPEC-0002](0002-payment-settlement-admission/spec.md) | canonical（frozen） | 业务准入/支付结算边界；v1.13.3（2026-12-20 合入 SPEC-0024 的 INV-44 多组语义/指针；§15 AC 状态未改）；refund 执行已由 0016 接管。仅**同一 capability 的修正**才谈解冻/升版；新 capability/新范围按原规则开新 canonical（在表中登记），不回填 0002 |
 | seckill | [SPEC-0004](0004-seckill/spec.md) | canonical | v1.1.0；已合入 SPEC-0025 的 SECK-AC-1..9，旧 AC-SECK-11 historical |
 | catalog | [SPEC-0005](0005-catalog/spec.md) | canonical | backfill baseline |
-| inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.1.1 2026-12-20；G2/G3/G4 修复，G5 由 ADR-0048 修正；19 AC 未验证 |
+| inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.1.2 2026-12-20；G2/G3/G4 修复，G5 由 ADR-0048 修正；G7 closed（SPEC-0024 merge）；18 条 INV-AC 未验证 + 1 historical（INV-AC-13）+ INV44-AC-3/4/6 已验证转录 |
 | ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | canonical | `domain: ai` 只是粗分类；这是独立 capability |
 | ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | canonical | 独立 capability |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | canonical | 独立 capability |
@@ -40,7 +40,7 @@
 | payment-settlement | [SPEC-0015](0015-payment-settlement/spec.md) | canonical | task/MarkPaid/TCC |
 | refund-orchestrator | [SPEC-0016](0016-refund-orchestrator/spec.md) | canonical | 统一退款领域；0012/0014 已 historical |
 | pricing | [SPEC-0017](0017-pricing/spec.md) | canonical | approved 1.0，代码待实现 |
-| order-lifecycle | [SPEC-0018](0018-order-lifecycle/spec.md) | canonical | order saga/过期/action policy |
+| order-lifecycle | [SPEC-0018](0018-order-lifecycle/spec.md) | canonical | v1.2.0；order saga/过期/action policy；2026-12-20 合入 SPEC-0024 Order 侧 §13（INV44-AC-1/2/4/5） |
 | identity | [SPEC-0019](0019-identity/spec.md) | canonical | backfill baseline |
 | cart | [SPEC-0020](0020-cart/spec.md) | canonical | backfill baseline |
 | gateway | [SPEC-0021](0021-gateway/spec.md) | canonical | public BFF |
@@ -51,7 +51,7 @@
 
 | Spec | Canonical 目标 | Merge 状态 | 备注 |
 |---|---|---|---|
-| [SPEC-0024](0024-inv44-multi-group-release/spec.md) | SPEC-0002 INV-44 + SPEC-0018 + SPEC-0001 §16.2 gap + SPEC-0028 | **pending** | owner lead / expiry 2026-12-31；INV-44 多组释放；合入前需确认 0002/0018/0001 的对应条款与 SPEC-0028 边界，不静默归并 |
+| [SPEC-0024](0024-inv44-multi-group-release/spec.md) | SPEC-0002 §3 INV-44 + SPEC-0018 §13 + SPEC-0001 §16.2 gap + SPEC-0028 §3.4/§4 | **merged 2026-12-20** | 保留为 change packet/history；Release `INV-44-MULTI-01-R1`；INV44-AC-1/2/4/5 → SPEC-0018 §13，3/4/6 → SPEC-0028 §4（已验证转录自 reviewer-inv44-code-01 2026-12-19）；SPEC-0001 gap closed |
 | [SPEC-0025](0025-seckill-reconcile-repair/spec.md) | SPEC-0004 | **merged 2026-12-20** | 保留为 change packet/history |
 | [SPEC-0026](0026-gov-speckit-realign/spec.md) | — | n/a | 治理 change record（ADR-0045/0046），非产品 capability canonical |
 | [SPEC-0027](0027-alert-firing-coverage/spec.md) | observability/alerts（无 canonical） | **pending** | owner lead / expiry 2026-12-31；下一个 alert change 前先建立 canonical；本文件先留为 change packet |
@@ -107,7 +107,7 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0018 | order-lifecycle | approved v1.1.0（backfill addendum 2026-12-13；AC 有引用/未验证） | [specs/0018-order-lifecycle/spec.md](0018-order-lifecycle/spec.md) | lead |
+| SPEC-0018 | order-lifecycle | approved v1.2.0（backfill addendum 2026-12-13；AC 有引用/未验证；2026-12-20 合入 SPEC-0024 Order 侧） | [specs/0018-order-lifecycle/spec.md](0018-order-lifecycle/spec.md) | lead |
 | SPEC-0019 | identity | approved 1.0.0（backfill；human 2026-12-13；AC 保守） | [specs/0019-identity/spec.md](0019-identity/spec.md) | lead |
 | SPEC-0020 | cart | approved 1.0.0（backfill；human 2026-12-13；AC 保守） | [specs/0020-cart/spec.md](0020-cart/spec.md) | lead |
 | SPEC-0021 | gateway | approved 1.0.0（backfill；human 2026-12-13；AC 保守） | [specs/0021-gateway/spec.md](0021-gateway/spec.md) | lead |

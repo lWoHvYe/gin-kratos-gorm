@@ -110,10 +110,10 @@ change_id: ALERT-COVERAGE-01
 
 | AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
 |---|---|---|---|---|
-| AC-ALERT-1 23/23 条 alert 规则在 `alerts_test.yml` 有至少一个正向 firing assertion | 未验证 | test | 待新增（见 plan/tasks） | — |
-| AC-ALERT-2 6 条当前缺失规则各自有正确的 `for` 时序、severity、summary 的 firing test | 未验证 | test | 待新增（见 plan/tasks） | — |
-| AC-ALERT-3 结构 registry 覆盖 23/23 条规则，缺失/多余登记或预期漂移会失败 | 未验证 | test | 待新增（见 plan/tasks） | — |
-| AC-ALERT-4 任一规则无正向 firing test 时，告警检查失败并列出规则名 | 未验证 | test | 待新增（见 plan/tasks） | — |
-| AC-ALERT-5 告警规则语义（表达式、阈值、for、severity、summary）零变更 | 未验证 | contract | `git diff` check refs | — |
-| AC-ALERT-6 `docs/ops.md` 覆盖数字/清单/运行命令已更新，不再写 9 of 15 或其余 6 条未测 | 未验证 | contract | `docs/ops.md` | — |
-| AC-ALERT-7 `REQUIRE_PROMTOOL=1 make alerts-check` 本地/CI 通过，pinned v2.54.1 | 未验证 | test | 待新增（见 plan/tasks） | — |
+| AC-ALERT-1 23/23 条 alert 规则在 `alerts_test.yml` 有至少一个正向 firing assertion | 已验证 | test | `deploy/compose/observability/alerts_test.yml`；`scripts/check-alerts.sh` | alert-coverage-reviewer-01 / 2026-12-20 |
+| AC-ALERT-2 6 条当前缺失规则各自有正确的 `for` 时序、severity、summary 的 firing test | 已验证 | test | `deploy/compose/observability/alerts_test.yml` | alert-coverage-reviewer-01 / 2026-12-20 |
+| AC-ALERT-3 结构 registry 覆盖 23/23 条规则，缺失/多余登记或预期漂移会失败 | 已验证 | test | `scripts/check-alerts.sh` | alert-coverage-reviewer-01 / 2026-12-20 |
+| AC-ALERT-4 任一规则无正向 firing test 时，告警检查失败并列出规则名 | 已验证 | test | `scripts/check-alerts.sh` | alert-coverage-reviewer-01 / 2026-12-20 |
+| AC-ALERT-5 告警规则语义（表达式、阈值、for、severity、summary）零变更 | 已验证 | contract | `deploy/compose/observability/alerts.yml`（diff empty） | alert-coverage-reviewer-01 / 2026-12-20 |
+| AC-ALERT-6 `docs/ops.md` 覆盖数字/清单/运行命令已更新，不再写 9 of 15 或其余 6 条未测 | 已验证 | contract | `docs/ops.md` | alert-coverage-reviewer-01 / 2026-12-20 |
+| AC-ALERT-7 `REQUIRE_PROMTOOL=1 make alerts-check` 本地/CI 通过，pinned v2.54.1 | 已验证 | test | `scripts/check-alerts.sh`；`.github/workflows/alerts.yml` | alert-coverage-reviewer-01 / 2026-12-20 |

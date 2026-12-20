@@ -2,39 +2,39 @@
 
 > 非规范；冲突以宪法/AGENTS 为准。目标：把已有代码的模块补成**可判定的模块 Spec**，让 Spec Kit 能在 brownfield 上按 feature 使用。
 >
-> **状态快照：2026-12-13（核对 HEAD `96ba285`）。** 本文件是回填**计划/清单**的主视图，不是模块行为契约：模块状态以 [specs/README.md](../../specs/README.md) 与各 `specs/<id>/spec.md` 为准；本文件不写 AC/Release，也不得据此声称已验证。
+> **状态快照：2026-12-20（核对 HEAD `2f694c5`）。** 本文件是回填**计划/完成记录**的非规范视图，不是模块行为契约：canonical 归属/状态以 [specs/README.md](../../specs/README.md) 的 canonical inventory 与各 `specs/<id>/spec.md` 为准（ADR-0046/47）；本文件不写 AC/Release，也不得据此声称已验证。
 
 ## 1. 模型
 
 - 全仓 Spec = `specs/` 下**多份模块/feature Spec**，不是一份大文档。
 - 一个模块 = 一个**变更边界 + owner**，不是文件夹/包。
 - 模块 Spec 是 as-is 基线；本次 change 是 delta。
-- `specs/<module>/spec.md` 是 canonical；plan/tasks 可保留并提交。
+- 一个 capability 只有一份 canonical（长期行为权威，见 specs/README canonical inventory）；新 feature 的 `specs/<id>/spec.md` 是 change packet，Release 时合回 canonical 并把旧条款标 `historical / superseded`（ADR-0046/47）；plan/tasks 可保留并提交。
 - 模块过大（>20 AC / >5 页）拆成子模块；过小合并到所属域。
 
 ## 2. 模块清单（当前仓库）
 
-> 2026-12-12 核对：`specs/README.md` 已登记 0004/0005/0006–0011（backfill approved）、0013/0015/0016/0017/0018，以及 historical 0001/0012/0014。原 Pilot 1/2 已完成，不再作为待办。
+> 2026-12-20 按 [specs/README.md](../../specs/README.md) canonical inventory 核对：除明确缺口 observability/alerts 外，当前 inventory 所列 capability 均已有 canonical（0019–0023 于 2026-12-13 approved backfill；0024/0025/0029/0031 已合并为 change packet）。原 Pilot 1/2 已完成，不再作为待办。Go/测试文件数为 2026-12-20 核对（`internal/services/<服务>/**` 下非 `_test.go`/`_test.go` 文件数，仅规模参考）。
 
 | 服务 | Go/测试 | 风险 | 现有 Spec/ADR | 回填状态 |
 |---|---:|---|---|---|
-| order | 50/90（prod/test 文件） | 高 | SPEC-0002/0001/0018、ADR-0007/0005 | **部分覆盖/不足**：0018 只有 11 AC/3 切片且明确不复制 0001/0002/0016；无 order 模块级状态/事件/接口/异常总表。需 as-is audit，不等于已回填 |
-| payment | 14/33（prod/test 文件） | 高 | SPEC-0002/0013/0015/0016、ADR-0007 | **有引用覆盖，不足**：0013/0015 已加 2026-12-13 addenda；0016 REFUND-API-01 已于 2026-12-13 批准；TCC replay 在 0002；AC 仍多为有引用，需独立审计 |
-| aftersales | 20/17 | 高 | SPEC-0002/0001/0016、ADR-0007/0005 | **部分覆盖**：退款/准入/回库边界散在 0001/0002/0016；无独立 as-is 模块 Spec，需审计后再定 |
-| inventory | 36/17 | 高 | SPEC-0028（2026-12-20 approved canonical，v0.2.0；含 SPEC-0024/0031 增量）；ADR-0005/0007/0042/0048/0049 | **已完成回填**（canonical）；AC/known gaps 见 SPEC-0028 §4/§8 |
-| fulfillment | 14/7 | 高 | SPEC-0030（2026-12-20 approved canonical，v1.0.0）；ADR-0005/0007/0014/0026 | **已完成回填**（canonical）；20 条 FULFILL-AC 仍 `未验证`；SPEC-0001 仅 historical，SPEC-0002 保留 Order 侧规则 |
-| seckill | 12/3 | 高 | SPEC-0004（backfill approved 1.0.0） | 已完成（Pilot 1） |
-| ai | 41/17 | 中高 | SPEC-0006–0011（backfill approved 1.0.0） | 已完成（6 个模块，2026-12-03 baseline） |
-| catalog | 8/4 | 中 | SPEC-0005（backfill approved 1.0.0） | 已完成（Pilot 2） |
-| pricing | 14/4 | 中 | SPEC-0017（approved 1.0；代码待实现） | 契约已覆盖；不是回填候选 |
-| **cart** | 5/2 | 中 | 无 active Spec | **下一批候选（状态/幂等/选中）** |
-| **identity** | 4/1 | **高（认证/权限）** | 无 active Spec | **下一批首选（安全）** |
-| gateway | 21/4 | 中高 | 无 active Spec | 候选（BFF 路由/契约边界，勿复制领域 AC） |
-| admin | 19/5 | 中 | 无 active Spec | 候选（内部 CRUD/BFF，优先级最低） |
+| order | 50/91 | 高 | SPEC-0018 v1.2.0（canonical；含 2026-12-13 addendum 与 2026-12-20 SPEC-0024 Order 侧 merge）、SPEC-0002（Order 侧规则）/0001（historical）、ADR-0007/0005 | **canonical 已建立**：§12 addendum 已补 ownership/event matrix/接口/异常；AC 仍有 `有引用`/`未验证`，不等于已验证（旧 “11 AC/3 切片、无模块总表、需 as-is audit” 口径已过时） |
+| payment | 14/33 | 高 | SPEC-0002 v1.13.3（canonical frozen）、SPEC-0013 v1.1、SPEC-0015 v1.1、SPEC-0016 v1.1、ADR-0007 | **canonical 已建立**：0013/0015 addenda 与 0016 REFUND-API-01 已 applied（2026-12-13）；AC 多为 `有引用`，部分 `未验证`/`historical`；仍不声称“已审计/已验证”，gap 见 0013 §7、0015 §7；0002 §15.2 的 fulfillment-specific 7 条 AC 已 historical/superseded by SPEC-0030 |
+| aftersales | 11/19 | 高 | SPEC-0023 v1.0.0（canonical，2026-12-13 approved）、跨边界 SPEC-0002/0016、ADR-0007 | **已完成回填（canonical baseline）**：after-sale lifecycle 独立 Spec 已 approved 1.0.0；AC 保守（`有引用`/`未验证`），known gaps 见 SPEC-0023 §7 |
+| inventory | 19/20 | 高 | SPEC-0028（2026-12-20 approved canonical，v0.2.0；含 SPEC-0024/0031/0029 增量）；ADR-0005/0007/0042/0048/0049 | **已完成回填**（canonical）；AC/known gaps 见 SPEC-0028 §4/§8 |
+| fulfillment | 8/8 | 高 | SPEC-0030（2026-12-20 approved canonical，v1.0.0）；ADR-0005/0007/0014/0026 | **已完成回填**（canonical）；20 条 FULFILL-AC 仍 `未验证`；SPEC-0002 的 7 条 fulfillment-specific 旧 AC 已 `historical`（§4.1）；SPEC-0001 仅 historical，SPEC-0002 保留 Order 侧规则 |
+| seckill | 9/5 | 高 | SPEC-0004 v1.1.0（canonical；2026-12-20 合入 SPEC-0025） | 已完成（Pilot 1）；S4 自动对账已合入（SECK-AC-1..9 已验证）；S4 的 HA/load/WAF/k6/runbook 仍开放，见 open-work P2-6 |
+| ai | 24/25 | 中高 | SPEC-0006–0011（backfill approved 1.0.0） | 已完成（6 个模块，2026-12-03 baseline） |
+| catalog | 4/4 | 中 | SPEC-0005（backfill approved 1.0.0） | 已完成（Pilot 2） |
+| pricing | 10/5 | 中 | SPEC-0017（approved 1.0；代码待实现） | 契约已覆盖；不是回填候选 |
+| **cart** | 3/3 | 中 | SPEC-0020（canonical；approved 1.0.0，2026-12-13 backfill） | **已完成回填**（baseline；AC 保守，未验证/有引用） |
+| **identity** | 4/5 | **高（认证/权限）** | SPEC-0019（canonical；approved 1.0.0，2026-12-13 backfill） | **已完成回填**（baseline；AC 保守，未验证/有引用） |
+| gateway | 17/7 | 中高 | SPEC-0021（canonical；approved 1.0.0，2026-12-13 backfill） | **已完成回填**（BFF 边界；AC 保守） |
+| admin | 16/10 | 中 | SPEC-0022（canonical；approved 1.0.0，2026-12-13 backfill） | **已完成回填**（内部 BFF；AC 保守） |
 
-> 选择原则：**高风险 + 无 active Spec + 边界清晰 + 可在一轮内完成 + 不与现有 Spec 争权威**。identity 风险按“认证/权限”上调为高；cart 次之；gateway/admin 只写 BFF 边界与所有权，不重复 order/payment 的领域 AC。
+> 选择原则（历史）：**高风险 + 无 active Spec + 边界清晰 + 可在一轮内完成 + 不与现有 Spec 争权威**。2026-12-13 后 identity/cart/gateway/admin/aftersales 均已有 canonical，当前不再有“下一批候选”（见 §7.1）。
 
-**覆盖率（2026-12-13）**：已回填 seckill/catalog/AI×6（SPEC-0004–0011）；order/payment 为**有引用覆盖但未完成 as-is 契约审计**（0001/0002/0013/0015/0016/0018 只覆盖切片/feature，不等于完整模块 Spec）；全部核心模块已有 Spec：order/payment addenda、identity/cart/gateway/admin/aftersales approved 1.0.0（backfill，2026-12-13）；seckill/catalog/AI 已有 backfill。后续按 known gaps/AC 提升处理。order/payment addenda 已 applied，但 AC 仍保守。
+**覆盖率（2026-12-20，按 [specs/README.md](../../specs/README.md) canonical inventory）**：除明确缺口 observability/alerts 外，当前 inventory 所列 capability 均已有 canonical：seckill/catalog/AI×6（SPEC-0004–0011）、order-lifecycle（SPEC-0018）、payment（SPEC-0002/0013/0015/0016）、inventory（SPEC-0028 v0.2.0）、fulfillment（SPEC-0030 v1.0.0）、identity/cart/gateway/admin/aftersales（SPEC-0019–0023，2026-12-13 approved 1.0.0）。**回填 baseline 不等于 AC 已验证**：多数 AC 仍是 `有引用`/`未验证`，known gaps 未关闭；order/payment addenda 已 applied，SPEC-0002 的 7 条 fulfillment-specific AC 已 `historical`（SPEC-0030 §4.1）。SPEC-0024/0025/0029/0031 已并入 canonical，仅作 change packet；observability/alerts 仍无 canonical（SPEC-0027 merge pending）。
 
 ## 3. 回填流程
 
@@ -80,7 +80,7 @@ backfill: <confidence/unknown decisions>
 
 - 模块 Spec 必须有 owner；无 owner 不进入“已覆盖”。
 - 任何触碰模块的 change 必须更新对应 Spec/AC；check ref 失效时 AC 降级。
-- `specs/README.md` 维护模块索引：module -> spec -> owner -> status。
+- `specs/README.md` 维护 canonical inventory：capability -> canonical spec -> status；change packet 单独列出（ADR-0046/47）。
 - 每季度抽样：Spec 行为 vs 代码/测试；漂移项进 known gap，不静默。
 - 过程材料（evidence/review）仍 `.tmp`；模块 Spec/plan/tasks 提交。
 
@@ -121,18 +121,15 @@ backfill: <confidence/unknown decisions>
 - 找不到 owner；
 - 回填后第一次 change 仍需重写 Spec。
 
-## 7.1 下一批回填建议（2026-12-12）
+## 7.1 后续（2026-12-20：回填候选已完成）
 
-按“高风险 + 无 active Spec + 边界清晰 + 一轮可完成”排序：
+原 2026-12-12 的“下一批候选”identity/cart/gateway/admin/aftersales 均已有 canonical Spec（SPEC-0019–0023，approved 1.0.0，2026-12-13），不再是待回填项；当前不排“下一批回填”。
 
-1. **identity（首选，安全）**：4 Go / 1 test，无 active Spec。契约应写清登录/刷新/登出、JWT 声明与过期、密码与 secret 处理、用户/角色/权限的**唯一写者**、失败/锁定/审计；AC 必须有越权/过期/重放负例。这是生产 Release 前最值得先补的高风险缺口；预计 0.5–1 人日 + 独立审查。
-2. **cart（次选，状态）**：5 Go / 2 test，无 active Spec。契约应写清购物车行/选中/数量合并/幂等键/价格与库存校验/清理；AC 用 `AddItem`/`GetCart`/`ClearSelected` 的现有测试做 check ref；与 checkout/pricing 的边界写清，不复制它们的 AC。
-3. **gateway（BFF 边界）**：21 Go / 4 test，无 active Spec。只写路由/鉴权透传/错误映射/上游所有权/契约检查（`make contract-check` 可作 oracle），不重复 order/payment 领域 AC；若发现路由与 spec 冲突，先记 known gap。
-4. **admin（内部 BFF）**：19 Go / 5 test，无 active Spec。CRUD/权限/审核入口；优先级最低，等 identity 的权限模型定稿后做，避免双写权限规则。
+- identity（SPEC-0019）、cart（SPEC-0020）、gateway（SPEC-0021）、admin（SPEC-0022）、aftersales（SPEC-0023）：回填 baseline 已 approved，AC 保守（`有引用`/`未验证`），known gaps 见各 Spec，需按 owner/expiry 复核与验证。
+- inventory（SPEC-0028 v0.2.0）与 fulfillment（SPEC-0030 v1.0.0）已是 canonical；fulfillment 20 条 FULFILL-AC 全部 `未验证`。
+- observability/alerts 仍无 canonical（SPEC-0027 是 pending change packet）；下一个 alert change 前先建立 canonical。
 
-另：**aftersales 先审计再决定**。现有 0001/0002/0016/ADR-0005 覆盖退款/准入/回库边界，但 `aftersales` 还有退货/回库 worker、S9 状态与 settlement 细节散在多处；若审计发现无单一 owner，按模块补 as-is Spec，不要直接新增行为。
-
-退出条件与 §7 相同：独立审查 PASS、AC 有 check ref 或标未验证、每个未知项有 owner/expiry；回填后第一次 change 能直接复用 Spec。
+以上只是计划视图，不构成 AC/Release 结论；是否关闭/验证以 [specs/README.md](../../specs/README.md) 与 canonical Spec 为准。
 
 ## 8. 不做
 

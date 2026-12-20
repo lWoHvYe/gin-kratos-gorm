@@ -1,6 +1,6 @@
 # Open work — 剩余工作总览（快照，非权威）
 
-> **快照**：2026-12-19 整理。上次完整快照：2026-12-11；本次按来源重新核对，并把已完成/已关闭/已失效项从主表移出（见 §5）。2026-12-19 核对时 `main` 与 `origin/main` 为 0 ahead / 0 behind；本次整理 commit 生成后需重新确认。
+> **快照**：2026-12-20 整理（核对至 2026-12-20 16:48 Asia/Shanghai；HEAD `2f694c5`）。上次完整快照：2026-12-11；2026-12-19 曾整理。本次按来源核对 2026-12-20 的 canonical merge，并把已完成/已关闭/已失效项从主表移出（见 §5）。2026-12-20 本次编辑前 `main` 相对 `origin/main` 为 **16 ahead / 0 behind**（本地领先、未推送；`git status --short` 为空）；本次文档修改尚未提交/推送，交付时需再确认。
 >
 > **本文件是视图，不是状态权威。** AC 状态以各 active Spec 的验收状态表为准（[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md)；[SPEC-0013](../specs/0013-payment-core/spec.md)/[0015](../specs/0015-payment-settlement/spec.md)/[0016](../specs/0016-refund-orchestrator/spec.md) 见各自 Spec）；[SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md) 为历史裁决记录；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准；AI/P0–P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
 >
@@ -14,6 +14,7 @@
 - **AI**：Phase 1–5/7 done；6/8/9 partial；Phase 10 deferred；AI 模块 Spec/ADR baseline 已批准。2026-11-29 `AI-READY-UAT-01`：生产就绪 = UAT；#1–#5 hardening 与 6/8/9 作观察项，不等于 Release。
 - **UAT**：`UAT-RELEASE-2026-12-13-02` 为最近 UAT Release；仅 UAT，**不是生产 Release**；生产 blockers 见 §1 P0-4。
 - **治理**：`GOV-SPECKIT-REALIGN-01`（ADR-0045）已执行，回到 Spec Kit 原生默认流程并收缩自建工具；旧 `GOV-SPECKIT-FLOW-01/02` 的记录仅作历史。见 AGENTS.md / docs/guides/spec-guide.md / docs/guides/high-risk-review.md。
+- **Spec 权威**：ADR-0046（domain-canonical Living Spec + change packet）与 ADR-0047（delta/AC 历史结构约定）已于 2026-12-20 ACCEPTED；canonical 归属以 [specs/README.md](../specs/README.md) 的 canonical inventory 为准。当前已登记 inventory canonical SPEC-0028 v0.2.0、fulfillment canonical SPEC-0030 v1.0.0（20 AC 未验证）、seckill canonical SPEC-0004 v1.1.0（并入 SPEC-0025）；SPEC-0024 已 merged（Release `INV-44-MULTI-01-R1`）。
 
 ## 1. P0 — 人类/收尾
 
@@ -25,9 +26,9 @@
 
 | # | 事项 | 来源 | 状态 | 下一步 |
 |---|---|---|---|---|
-| P1-1R | **SPEC-0002 残余证据（AC-58 因果边 / F/B 12 条）** | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md) | T5、AC-62/69/71 已收口；AC-58 仍 **有引用**；F/B 12 条与 AC-58 因果边尚未全覆盖（按源 owner/expiry） | 按 owner/expiry 跟踪；T5 收口不替代这些剩余项 |
+| P1-1R | **SPEC-0002 §15 残余口径复核（原 AC-58 / “F/B 12 条”）** | [SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md)、[SPEC-0030 §4.1](../specs/0030-fulfillment/spec.md) | 2026-12-20 更正：**AC-58 已 `historical`**（superseded by SPEC-0030 FULFILL-AC-11；映射见 §4.1 / SPEC-0002 §15.2/§15.3），不再是 current `有引用`；AC-21/22/35/37/57/58/59 共 7 条 fulfillment-specific 旧 AC 已 historical。旧“F/B 12 条”在本文件外无来源，**需复核**：§15.2 现余 8 条（AC-14/28/29/30 已验证，AC-25/27/31/32 有引用） | 复核“F/B 12 条”原来源与残余范围（标注需复核，不得照旧）；T5 收口不替代这些剩余项 |
 | P1-7 | **生产 refund cutover** | [SPEC-0016 §9](../specs/0016-refund-orchestrator/spec.md) / Release record | UAT only；flag 默认关 | 生产 flag on/drain + split TRUNCATE + E2E + 生产 Release record（归 P0-4） |
-| P1-8 | **Payment refund AC 残余** | SPEC-0013 §7/§10、SPEC-0015 §7/§10 | C1/C2、C7/C8 缺口已关闭（`PAY-IDEM-EVIDENCE-01`、`PAY-C7C8-01`；AC-C7/C8 已验证）；C1/C2 AC 仍 **有引用**；S3/S4 仍 **有引用** + known gap；C4/C5 仍 gap（owner lead/2026-12-31） | S3/S4 证据与 C4/C5 收口；不再把 C7/C8 当 gap |
+| P1-8 | **Payment refund AC 残余** | SPEC-0013 §7/§10、SPEC-0015 §7/§10 | 2026-12-20 核对仍成立：gap C1/C2/C3 已关闭（`PAY-IDEM-EVIDENCE-01`、`PAY-C7C8-01`；AC-C7/C8 已验证）；AC-C1/C2 仍 **有引用**；AC-S3/S4 仍 **有引用** + known gap；gap C4/C5 仍开放（owner lead/2026-12-31） | S3/S4 证据与 gap C4/C5 收口；不再把 C7/C8 当 gap |
 | P1-5 | **AI hardening #2：浏览器 E2E** | [ai-hardening-review](ai-hardening-review.md) | 观察项；UAT 已有 handler/Redis 测试 | 补 Playwright E2E（可选） |
 | P1-6 | **AI Phase 6 剩余：指标 + 质量 + rollback** | [ai-roadmap](ai-roadmap.md) Phase 6 | rollback drill 已做（`AI-RAG-LIVE-01`）；指标/质量仍 UAT 观察 | 指标按 UAT 适度；`ai-rag-live-check` 硬化 backlog |
 
@@ -46,9 +47,8 @@
 | P2-3 | **AI hardening #3：Phase 8 cross-user/no-memory eval** | ai-hardening-review | benchmark 一个 prompt family | 多 prompt family + 无记忆/跨用户 |
 | P2-4 | **AI hardening #4：Phase 9 异常解释** | ai-hardening-review | HMAC/links/feedback 已做；解释有限 | 取消/退款异常解释 |
 | P2-5 | **AI hardening #5：真 GitHub CI 跑一次** | ai-hardening-review | 未跑 | 真实 CI run |
-| P2-6 | **Seckill S4** | [seckill-design](seckill-design.md) | S3 实现；S4 in progress | HA/load/WAF/自动对账；k6/chaos/runbook |
+| P2-6 | **Seckill S4** | [SPEC-0004 §3.4/§4.1](../specs/0004-seckill/spec.md)、[SPEC-0025](../specs/0025-seckill-reconcile-repair/spec.md)、[seckill-design](seckill-design.md) | **自动对账切片已完成**：SPEC-0025 已 merged into SPEC-0004（v1.1.0；Release `SECKILL-S4-RECONCILE-01-R1`；SECK-AC-1..9 已验证；旧 AC-SECK-11 historical）。S4 未全清：**HA/load/WAF/k6/chaos/runbook 仍开放**（SPEC-0025 非目标/known limitations） | 按 seckill-design 补 HA/负载/WAF/k6/runbook；不得把整个 S4 标为完成 |
 | P2-7 | **Frontend C-end** | [frontend-plan](frontend-plan.md) | 缺货选择/退款进度已收口（`D01-SHORTAGE-C-END`）；支付状态同步/售后创建 UI 仍有缺口 | 支付状态同步；其余按 frontend-plan follow-ups |
-| P2-10 | **`INV-44-MULTI-01`** | [SPEC-0024](../specs/0024-inv44-multi-group-release/spec.md) | pilot in flight：SPEC-0024 1.0.0 approved / ADR-0042 ACCEPTED；contract B PASS；plan/tasks 下一步 | 2 组订单组级释放；验收/状态见 SPEC-0024 |
 | P2-12 | **HA/Ambient 落地** | [production-ha](production-ha.md)、[istio-ambient](istio-ambient.md) | 目标/opt-in runbook | 确认当前部署状态；按需启用 |
 
 ### 3.1 来源已删除，需重新立案确认
@@ -73,11 +73,21 @@
 | P3-10 | **`EARS-25/26-01`（AC-25/26 Gherkin）** | SPEC-0001 §16.2 | DEFERRED（PO） |
 | P3-12 | **`M-9`/`T-3` 等 §16.1 DEFERRED** | SPEC-0001 §16.1 | 历史/文档债 |
 | P3-15 | **`adr-0005-deviation-register` 残余项** | [implementation-archive](archive/implementation-2026/adr-0005-deviation-register.md) | 每项有 owner/expiry |
-| P3-16 | **`LEGACY-24H-MULTI-01`** | [SPEC-0024](../specs/0024-inv44-multi-group-release/spec.md) §2/§9 | 本 change 不纳入；legacy_24h 多组仍不写 release；owner lead，expiry 2026-12-31 |
+| P3-16 | **`LEGACY-24H-MULTI-01`** | [SPEC-0018 §13](../specs/0018-order-lifecycle/spec.md) / [SPEC-0028](../specs/0028-inventory/spec.md)（SPEC-0024 §2/§9 为已合入 change packet） | 仍开放：legacy_24h 多组仍不写 release（SPEC-0024 merge 不解决）；owner lead，expiry 2026-12-31 |
 
-## 5. 2026-12-19 整理移出（已完成/已关闭/已失效，不再作为 open）
+## 5. 整理移出（已完成/已关闭/已失效，不再作为 open）
 
-- **P0-1 推送**：2026-12-19 核对时 `main...origin/main` = 0/0；旧快照的 push 待办已清。最新治理 commit 的 CI 未在本地确认；UAT 记录的 CI success 属于当日 candidate；本次整理 commit 还未推送。
+**2026-12-20 新增（canonical / 治理 / merge）：**
+
+- **P2-10 `INV-44-MULTI-01`**：已 merged（2026-12-20）into SPEC-0018 §13（Order 侧 INV44-AC-1/2/4/5，verified）、SPEC-0028 §3.4/§4（Inventory 侧 INV44-AC-3/4/6，verified）与 SPEC-0002 §3 INV-44 指针（Release `INV-44-MULTI-01-R1`；SPEC-0024 保留为 change packet）。不再是 pilot in flight。
+- **inventory canonical**：SPEC-0028 approved v0.2.0（2026-12-20）；G2/G3/G4 已修复，G5 由 ADR-0048 修正（ACCEPTED 2026-12-20），G4 由 SPEC-0031/ADR-0049 关闭，G7 closed by SPEC-0024 merge；AC/known gaps 见 SPEC-0028。
+- **fulfillment canonical**：SPEC-0030 approved v1.0.0（2026-12-20；Release `FULFILLMENT-CANONICAL-01-R1`，as-is；20 条 FULFILL-AC 全部 `未验证`）。SPEC-0002 的 7 条 fulfillment-specific 旧 AC（AC-21/22/35/37/57/58/59）已 `historical`（映射见 SPEC-0030 §4.1 / SPEC-0002 §15.2）；SPEC-0002 整体未被替代，Order 侧规则保留。
+- **治理 / canonical 政策**：ADR-0046（Spec 权威：domain-canonical Living Spec + change packet）与 ADR-0047（delta / AC 历史状态约定）均 ACCEPTED 2026-12-20（Release `GOV-SPEC-AUTHORITY-01-R1` / `GOV-SPEC-AUTHORITY-02-R1`）。
+- **Seckill S4 自动对账**：SPEC-0025 已 merged into SPEC-0004（v1.1.0；Release `SECKILL-S4-RECONCILE-01-R1`；SECK-AC-1..9 已验证；旧 AC-SECK-11 historical）。S4 的 HA/load/WAF/k6/runbook 仍开放，保留在 §3 P2-6。
+
+**此前整理（保留）：**
+
+- **P0-1 推送**：2026-12-19 核对时 `main...origin/main` = 0/0；**2026-12-20 复核 main 领先 origin/main 16 commits（未推送）**，见顶部快照。最新治理 commit 的 CI 未在本地确认；UAT 记录的 CI success 属于当日 candidate；本次整理 commit 还未推送。
 - **P0-2 治理草案**：已批准为 v4.1.0；v5.0.0 未生效，草案留档。
 - **P0-3 T5（PAY-SETTLE）**：已解冻；`PAY-T5-01` 补 E/T 证据；AC-62/69/71 已验证；AC-61 已验证（waiver）。
 - **P1-1 的已完成部分**：T5/AC-62/69/71/T5 收口已完成；残余见 §2 的 P1-1R。
@@ -95,7 +105,8 @@
 
 - 全仓不是 production Release；UAT 12-13-02 PASS 仅 UAT；生产 refund cutover、production secrets、Alertmanager receiver/on-call、production Release record 仍缺。
 - `SPEC-0001` 是 historical；AC-27/27A 不作为当前 release evidence；AC-27 NOWB/LIVE 是 waiver，不是自动收敛。
-- Payment：AC-C1/C2 等仍有 `有引用` 行（即使 gap 已关闭）；S3/S4、C4/C5 仍有缺口（owner lead/2026-12-31）；不得写“全 Payment verified”。
+- fulfillment-specific 旧 AC（SPEC-0002 AC-21/22/35/37/57/58/59）已 `historical`/superseded by SPEC-0030（2026-12-20）；不得再称 AC-58 current `有引用`。SPEC-0030 的 20 条 FULFILL-AC 全部 `未验证`。
+- Payment：AC-C1/C2 等仍有 `有引用` 行（即使 gap 已关闭）；AC-S3/S4 仍有 `有引用`，gap C4/C5 仍开放（owner lead/2026-12-31）；不得写“全 Payment verified”。
 - AI 的 benchmark 与 hardening #2–#5 是观察项；生产就绪按 `AI-READY-UAT-01` = UAT，不等于全仓 Release。
 - `docs/implementation/` 与历史 evidence 已移出当前树；当前只保留 [ADR-0005 偏差登记](archive/implementation-2026/adr-0005-deviation-register.md)；其余历史材料见 git history。`scope-cut` 在 SPEC-0002 history。
 
@@ -103,6 +114,7 @@
 
 | 要核对什么 | 看哪里 |
 |---|---|
+| canonical 归属/状态 | [specs/README.md](../specs/README.md) canonical inventory（ADR-0046/47） |
 | AC 状态 | 各 active Spec 验收表（0002 §15/§15.2；0013/0015/0016 各自）；0001 §16–17 仅历史 |
 | 运行/裁决/冻结 | 代码/接口契约、Spec/ADR 的 Release/Gate record、相关 ADR |
 | AI 进度 | [ai-roadmap](ai-roadmap.md) 表；[ai-hardening-review](ai-hardening-review.md) §Remaining |
@@ -121,6 +133,6 @@ git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD
 ## 8. 建议顺序（不替代来源）
 
 1. P0-4：生产 refund cutover、secret、Alertmanager receiver/on-call、production Release record；P1-7 是其中一项。
-2. P1-8 的 S3/S4 与 C4/C5；P1-1R 的 AC-58/F-B 残余。
-3. P2 的 AI hardening #2–#5、Seckill S4、Frontend 支付状态、HA/Ambient，以及 P3 deferred/文档债。
-4. **完整 pilot**：2026-12-20 完成 SPEC-0027 / `ALERT-COVERAGE-01-R1`（P3-8）；后续可从剩余项选下一个独立、可复跑的项；不要选缺少权威来源的 §3.1 两项。
+2. P1-8 的 S3/S4 与 C4/C5（按 SPEC-0013 §7 / SPEC-0015 §7 核对）；P1-1R 原 AC-58 已 historical，残余“F/B 12 条”需按 §15.2 复核。
+3. P2 的 AI hardening #2–#5、Seckill S4 剩余 HA/load/WAF/k6/runbook、Frontend 支付状态、HA/Ambient，以及 P3 deferred/文档债。
+4. **完整 pilot**：2026-12-20 完成 SPEC-0027 / `ALERT-COVERAGE-01-R1`（P3-8）与 INV-44（P2-10）合并；后续可从剩余项选下一个独立、可复跑的项；不要选缺少权威来源的 §3.1 两项。

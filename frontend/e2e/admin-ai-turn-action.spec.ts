@@ -35,4 +35,3 @@ test('admin chat turn creates a campaign action and completes HITL', async ({ pa
   await page.getByRole('button', { name: 'AI 助手生成草案', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/ai\/chat/)
 })
-

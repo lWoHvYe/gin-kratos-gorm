@@ -181,3 +181,24 @@ func TestChatDoesNotEmitDraftFromToolJSONWithoutActionSink(t *testing.T) {
 		t.Fatalf("legacy direct tool JSON draft must not be emitted without a turn action sink: %+v", draftEvent)
 	}
 }
+
+type recentDraftWriter struct{ fakeDraftWriter }
+
+func (*recentDraftWriter) PopRecent(context.Context, int64) ([]byte, bool) {
+	return []byte(`{"type":"cart_draft","draft_id":"old-turn-draft"}`), true
+}
+
+func TestChatDoesNotEmitPreviousTurnRecentDraft(t *testing.T) {
+	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "hello"}}},
+		&fakeSessions{}, fakeLimiter{allowed: true})
+	svc.drafts = &recentDraftWriter{}
+	stream := &fakeChatStream{ctx: context.Background()}
+	if err := svc.Chat(&pb.AIChatRequest{UserId: 7, SessionId: "recent-draft", Message: "hi"}, stream); err != nil {
+		t.Fatal(err)
+	}
+	for _, ev := range stream.events {
+		if ev.GetType() == "draft" {
+			t.Fatalf("current Chat emitted a previous turn's recent draft: %+v", ev)
+		}
+	}
+}

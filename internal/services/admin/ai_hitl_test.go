@@ -2,16 +2,19 @@ package admin
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
@@ -136,5 +139,82 @@ func TestStartCampaignDraftForwardsTurnAndActionOnly(t *testing.T) {
 	}
 	if ai.lastStart == nil || ai.lastStart.GetTurnId() != "turn-9" || ai.lastStart.GetActionId() != "act-9" || ai.lastStart.GetUserId() != 1 {
 		t.Fatalf("forwarded start = %+v", ai.lastStart)
+	}
+}
+
+type startAIGRPCServer struct {
+	pb.UnimplementedAIServiceServer
+	got *pb.StartCampaignDraftRequest
+	err error
+}
+
+func (s *startAIGRPCServer) StartCampaignDraft(_ context.Context, in *pb.StartCampaignDraftRequest) (*pb.CampaignDraftReply, error) {
+	s.got = in
+	if s.err != nil {
+		return nil, s.err
+	}
+	return &pb.CampaignDraftReply{CheckpointId: "cp-grpc", DraftJson: `{"campaign":{},"rule":{}}`}, nil
+}
+
+func startAIGRPCServerForTest(t *testing.T, srv *startAIGRPCServer) pb.AIServiceClient {
+	t.Helper()
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := grpc.NewServer()
+	pb.RegisterAIServiceServer(server, srv)
+	go func() { _ = server.Serve(lis) }()
+	t.Cleanup(server.Stop)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	conn, err := grpc.DialContext(ctx, lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	return pb.NewAIServiceClient(conn)
+}
+
+func TestStartCampaignDraftAdminToGRPCActualSeam(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	manager := testManager(t)
+	srv := &startAIGRPCServer{}
+	client := startAIGRPCServerForTest(t, srv)
+	engine := NewEngine(nil, manager, &Clients{
+		AI: client, Promotion: &fakePromotionClient{},
+		Identity: &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}},
+	}, true)
+	token, _, err := manager.Generate(1, []string{"admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/admin/v1/ai/campaign-draft",
+			strings.NewReader(`{"turn_id":"turn-grpc","action_id":"action-grpc"}`))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := post(); rec.Code != http.StatusOK {
+		t.Fatalf("admin->grpc start = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if srv.got.GetTurnId() != "turn-grpc" || srv.got.GetActionId() != "action-grpc" || srv.got.GetUserId() != 1 {
+		t.Fatalf("gRPC server got = %+v", srv.got)
+	}
+	for _, tc := range []struct {
+		err  error
+		want int
+	}{
+		{status.Error(codes.InvalidArgument, "bad"), http.StatusBadRequest},
+		{status.Error(codes.NotFound, "missing"), http.StatusNotFound},
+		{status.Error(codes.AlreadyExists, "consumed"), http.StatusConflict},
+	} {
+		srv.err = tc.err
+		if rec := post(); rec.Code != tc.want {
+			t.Fatalf("%v mapped to %d, want %d: %s", tc.err, rec.Code, tc.want, rec.Body.String())
+		}
 	}
 }

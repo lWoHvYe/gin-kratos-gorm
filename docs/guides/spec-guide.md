@@ -56,7 +56,10 @@
 - **每个 domain/capability 只有一个 canonical spec**，是长期行为权威（如 seckill = SPEC-0004；当前权威归属表见 [specs/README.md 的 Canonical inventory](../../specs/README.md)）。`specs/<id>/spec.md` 新建的 feature/change packet 是本次 change 的 delta/历史记录，不是第二份长期权威。
 - **修改已有行为的 change 必须从 canonical spec 起步**：在 change spec 明示受影响的 canonical spec 和条款/AC；clarify、plan、implement 都针对该基线，不能只在新建目录写新行为而让旧 canonical spec 继续声称相反规则。
 - **Release 时执行 delta merge**：把批准后的行为/AC 合入 canonical spec；被替换的旧条款/AC 标为 `historical` 并写 `superseded by <spec/AC>`，保留旧原文和旧状态为历史。新 change packet 写 `supersedes`，被部分替代的 canonical spec 写明确指针，`specs/README.md` 的当前权威映射同步更新；不能只在 Release record 里声称替代。
+- **change packet 的最小 delta 表**（不是普通行为全文的重写，也不是 DSL）：在 change spec 开头写 `## Change delta`，逐行给 `operation ∈ ADDED/MODIFIED/REMOVED | canonical reference | 变化 | 结果`；Release 后把结果标为 `merged <release>` 并指向 canonical 的当前条款。没有 delta 表而只靠 prose/`supersedes` 的 change packet 不满足结构要求。
+- **partial AC supersession 必须有历史映射**：在 canonical 的 AC 表后面加 `### AC supersession history` 小表：`被替代 AC | 状态 | superseded_by | release | 审查者/日期`。旧 AC 行本身标 `historical`；`superseded_by` 指向当前 AC/条款，旧原文保留。新的 `supersedes: ["SPEC-0004 AC-SECK-11"]` 必须与这张表互为指针，不能只写在任一侧。`supersedes` 仅支持单行 JSON-ish 列表（如示例），不要用 YAML block list。
+- 现有 `scripts/governance_check.py` 做轻量结构检查：`supersedes` 的目标 spec/AC 存在、旧 AC 标 `historical`、存在对应 AC history 映射、change packet 有 `## Change delta` 小节、canonical inventory 链接存在、pending merge 有 owner/expiry。`superseded_by` 只校验非空，不校验语义目标；语义仍由 reviewer/human 判断。检查只认这些表/字段，不解析自然语言。
 - **change packet 保留为可审计历史**，plan/tasks 是它的派生品；不要用多个 feature spec 当当前行为真相。partial supersede 也必须显式关联。
-- **不新增自动 gate**：reviewer/human 在规范 review 与 Release 时核对 canonical merge、旧条款 historical 标记、索引和 `supersedes` 链接。
+- **结构可自动检查，语义仍需 reviewer/human**：ADR-0047 有限修订 ADR-0046 的“不新增自动 gate”仅允许现有 governance_check 对上述结构字段 fail；不新增 workflow/角色/状态，canonical merge 正确性仍由 review/Release 核对。
 
 官方把 flow-forward / flow-back / living spec / constitution-only 的保留选择留给团队并明确 flow-forward 的碎片化风险；本仓明确选择以上模式，不靠默认推定。若未来要改用 flow-forward 等模型，须人类书面决定并更新本指南。参考：[Persisting specifications](https://github.com/github/spec-kit/blob/main/docs/how-to/persisting-specs.md)、[Evolving specifications](https://github.com/github/spec-kit/blob/main/docs/how-to/evolving-specs.md)、[community discussion #152](https://github.com/github/spec-kit/discussions/152)。

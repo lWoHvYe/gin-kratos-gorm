@@ -110,6 +110,14 @@ release: SECKILL-S4-RECONCILE-01-R1
 | SECK-AC-8 Redis < DB available（Q1 A）：只 metric/log 报告，0 次 Redis 写/不上调；不进入 repair attempt、不写 durable attempt 行；DB bucket/ledger 不变 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:683 TestReconcileRedisBelowAvailableReportOnly | code-review-seckill-0025 / 2026-12-20 |
 | SECK-AC-9 Q5 A 开关默认关闭：未 opt-in 时（含 missing key）0 次 Redis 写、只 report-only；显式 opt-in 才进入 attempt；关闭开关回到 report-only，DB bucket/ledger 不变 | 已验证 | test | internal/platform/config/seckill_reconcile_test.go:9 TestSeckillReconcileRepairFlag; internal/services/seckill/reconcile_integration_test.go:1338 TestReconcileRepairFlagDefaultOff | code-review-seckill-0025 / 2026-12-20 |
 
+
+### 4.2 AC supersession history
+
+| 被替代 AC | 状态 | superseded_by | release | 审查者/日期 |
+|---|---|---|---|---|
+| AC-SECK-11 | historical | SECK-AC-1..9 | `SECKILL-S4-RECONCILE-01-R1` | code-review-seckill-0025 / 2026-12-20 |
+
+
 ## 5. 状态所有权
 
 | 状态/数据 | 唯一写入方 | 说明 |

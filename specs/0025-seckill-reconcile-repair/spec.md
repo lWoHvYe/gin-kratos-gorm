@@ -24,6 +24,14 @@ change_id: SECKILL-S4-RECONCILE-01
 
 > **2026-12-20 canonical merge**：本 change 的现行对账行为与 SECK-AC-1..9 已合入 domain canonical [SPEC-0004 §3.4/§4.1](../0004-seckill/spec.md)；本目录保留为 change packet/历史证据，不再作为唯一长期权威。
 
+## Change delta
+
+| operation | canonical reference | 变化 | 结果 |
+|---|---|---|---|
+| MODIFIED | SPEC-0004 §3.4 / AC-SECK-11 | 对账从 report-only 改为 opt-in 自动对账/修复；旧 AC 被 SECK-AC-1..9 替代 | merged 2026-12-20；旧 AC `historical`（见 §4.2） |
+| ADDED | SPEC-0004 §4.1 / SECK-AC-1..9 | 报告→pending→CAS/NX；leader/锁；TTL/并发/fail-closed；missing-key stock-only NX | merged 2026-12-20（已验证） |
+| REMOVED | AC-SECK-11 的“只告警，不自动修” | 当前行为不再 report-only；原文只保留 historical | superseded by SECK-AC-1..9 |
+
 ## 0. 目标 / 非目标
 
 **目标**

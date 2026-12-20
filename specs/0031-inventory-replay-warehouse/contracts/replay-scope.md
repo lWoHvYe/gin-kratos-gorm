@@ -83,7 +83,7 @@ For scoped input, the deterministic precedence is:
 5. unknown item state → `CONFLICT`
 6. execution outcome errors: retryable → `UNAVAILABLE`; failed items remain → `FAILED_PRECONDITION`
 
-A request with both an unmatched selector and a DONE item is `NOT_FOUND` because (3) precedes (4). Invalid input takes precedence over operation not found. Each error is returned before any item reset; for executed results, the summary response below makes success/PARTIAL/error distinguishable.
+A request with both an unmatched selector and a DONE item is `NOT_FOUND` because (3) precedes (4). Invalid input takes precedence over operation not found. Each selection-rejection error is returned before any item reset; for executed results, the summary response below makes success/PARTIAL/error distinguishable.
 
 | Condition | Error / response | Side effects |
 |---|---|---|

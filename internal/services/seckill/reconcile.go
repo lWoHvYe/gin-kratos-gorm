@@ -229,7 +229,7 @@ func (s *Service) reconcileActivity(ctx context.Context, id int64) {
 		metrics.SeckillReconcileMismatch.WithLabelValues("invariant").Inc()
 		s.log.Error("seckill bucket invariant violated", "activity_id", id,
 			"total", stock.GetTotal(), "available", stock.GetAvailable(),
-			"held", stock.GetHeld(), "sold", stock.GetSold())
+			"held", stock.GetHeld(), "sold", stock.GetSold(), "reason", "invariant")
 		return
 	}
 	if s.cache == nil {
@@ -272,12 +272,18 @@ func (s *Service) reconcileActivity(ctx context.Context, id int64) {
 		pttl, pttlErr := s.cache.PTTL(ctx, stockKey).Result()
 		switch {
 		case pttlErr != nil:
+			s.log.Error("seckill reconcile stock PTTL read failed", "activity_id", id,
+				"error", pttlErr, "reason", reconcileResultRedisError)
 			s.finishAttempt(ctx, attemptID, reconcileStatusFailed, reconcileResultRedisError)
 			return
 		case pttl == -2:
+			s.log.Warn("seckill reconcile stock key disappeared before CAS", "activity_id", id,
+				"reason", "key_disappeared")
 			s.finishAttempt(ctx, attemptID, reconcileStatusAbandoned, reconcileResultCasRejected)
 			return
 		case pttl <= 0:
+			s.log.Error("seckill reconcile stock PTTL invalid", "activity_id", id,
+				"reason", reconcileResultTTLInvalid, "pttl", pttl)
 			s.finishAttempt(ctx, attemptID, reconcileStatusFailed, reconcileResultTTLInvalid)
 			return
 		}

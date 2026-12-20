@@ -158,3 +158,15 @@ Task: "T021 [P] Makefile test-integration seckill reconcile block"
 - 测试不是可选；负例断言 error 分类之外的副作用（0 Redis 写、attempt 行状态/数量、DB snapshot、无 Hold/Release），多活动扫描负例覆盖非首项；SKIP 不算 PASS；证据不提交，放 `.tmp/review/SECKILL-S4-RECONCILE-01/`。
 - 不提前修改 SPEC-0004 AC-SECK-11 或自标 AC/Release；不创建/扩展 ignore 文件、不整理目录、不做无关重构；发现无关问题记 follow-up。
 - 若计划/范围或 AC 产生双权威、diff 越出 plan 的改动范围或命中 stop condition，停止并回 Spec/ADR。
+
+## Phase 7: Convergence
+
+> 来源：HEAD `81d97d7` 代码/测试现状的 converge 评估。下列为已有实现但 spec/data-model/tasks 要求的验证或报告细节尚未覆盖的缺口；不改已有任务，不重复已通过测试的场景。
+
+- [x] T025 补齐 missing-key 修复链路的报告/顺序/insert 失败验证：在 `TestReconcileMissingKeyStockOnlyNX` 断言 metric `redis_missing` 与结构化日志字段 `activity_id`、`observed`（null/missing，不得为 0）、`target`、`reason=missing_stock_key`；用 eventRecorder 断言 log → pending INSERT commit → SetNX 的顺序；注入 `insertPending` 失败时 stock key 仍缺失、0 Redis 写、无 attempt 行；用多活动 fixture 把 missing 目标放在非首项并确认命中 missing 分支而非被更早 guard 拒绝 per SECK-AC-1 / SECK-AC-7 / tasks T015-T016 (partial)
+- [x] T026 补齐 missing-key NX 的 TTL 与写后不翻转验证：断言 `SetNX` 创建 key 的 PTTL 符合共享 `warmupTTLFor` 规则（`end_at-now+2h`，`<=0` clamp 到 `2h`）；创建后模拟合法 admission 将 stock 读回为低于 available，下一周期只报告 `redis_lt_available`、不重写/不上调、不新建 attempt，已确认的 `SUCCEEDED`/`nx_created` 行不被翻转；同时 seed 资格数据并断言资格行不变 per SECK-AC-7 / tasks T015 (partial)
+- [x] T027 补齐 missing-key 的 `SetNX` 错误/超时分支：用 `reconcileRedis.setNXErr` 注入错误，断言同一 pending attempt 终态 `FAILED`/`redis_error`、不标成功、`SetNX` 仅调用一次、不重试/不写其他 key；真实 Redis 下 key 仍缺失（`redis_error` 路径与 `ABANDONED`/`nx_key_exists` 区分） per SECK-AC-7 / tasks T016 (partial)
+- [x] T028 补齐 unknown/放弃分支与下一周期重试验证：注入 finish 失败且 Redis 仍与 DB 不一致（如 `evalErr` + `setFinishErr`），断言旧 attempt 行保持 `PENDING`/unknown、不被改标成功或重用；清除注入后下一周期为仍存在的差异新建不同 id 的 attempt 并完成修复，旧行仍为 `PENDING`；另补 `beforeEval` 删除 key 时 Lua 返回 0 → `ABANDONED`/`cas_not_applied`、不覆盖、0 写 per SECK-AC-6 / SECK-AC-3 / tasks T013 (partial)
+- [x] T029 补齐 AC-5 fail-closed 负例矩阵：扫描后经 Inventory stub hook 将活动改为 PAUSED/ENDED 或删除，验证 fresh 重读命中目标 guard 后 0 Redis 写/0 attempt；Inventory NotFound（缺失 stock bucket）；bucket 负值（如 available=-1 且 total 之和相等）与既有 invariant broken 用例断言 metric `invariant` incremented 及 error log 字段 `activity_id/total/available/held/sold`；Redis GET 返回非整数值；多活动扫描把上述负例放非首项；每例断言 0 Redis 写、0 attempt、DB snapshot 不变、无 Hold/Release per SECK-AC-5 / tasks T017 (partial)
+- [x] T030 补齐 Redis<available 的 flag-off 与日志字段验证：`TestReconcileRedisBelowAvailableReportOnly` 在 flag on 与 flag off 两种情况下均断言 metric `redis_db`、日志字段 `activity_id/observed/target/reason=redis_lt_available`、Redis 值不变/不上调、0 Redis 写、无 attempt 行、DB snapshot 不变 per SECK-AC-8 / tasks T017 (partial)
+- [x] T031 补齐 data-model 报告/日志模型缺口：`seckill bucket invariant violated` error log 增加 `reason=invariant`；pending 后 PTTL 读取错误与 `PTTL=-1/0` 分支增加含 `activity_id,error`（或 `ttl_invalid` 原因）的 error log；`PTTL=-2` 分支增加 warn log；补测试断言上述日志存在且不改变 Redis/attempt 终态 per plan:data-model 报告/日志模型 / tasks T011-T012 (partial)

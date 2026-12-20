@@ -1096,6 +1096,29 @@ func TestReconcileLowerRedisKeepsTTL(t *testing.T) {
 					Action: reconcileActionCASLower, Reason: reconcileReasonRedisGt,
 					Status: wantStatus, ResultReason: wantReason,
 				}})
+				if tc.name == "key disappears before pttl -2" {
+					rec, ok := findLogByMessage(ts.logs, "seckill reconcile stock key disappeared before CAS")
+					if !ok {
+						t.Fatalf("missing key-disappeared warn log: %+v", ts.logs.all())
+					}
+					if got := logAttrInt(t, rec, "activity_id"); got != id {
+						t.Fatalf("key-disappeared log activity_id = %d, want %d", got, id)
+					}
+					if reason, ok := rec.attrs["reason"].(string); !ok || reason != "key_disappeared" {
+						t.Fatalf("key-disappeared log reason = %v, want key_disappeared", rec.attrs["reason"])
+					}
+				} else {
+					rec, ok := findLogByMessage(ts.logs, "seckill reconcile stock PTTL invalid")
+					if !ok {
+						t.Fatalf("missing PTTL invalid error log: %+v", ts.logs.all())
+					}
+					if got := logAttrInt(t, rec, "activity_id"); got != id {
+						t.Fatalf("PTTL invalid log activity_id = %d, want %d", got, id)
+					}
+					if reason, ok := rec.attrs["reason"].(string); !ok || reason != reconcileResultTTLInvalid {
+						t.Fatalf("PTTL invalid log reason = %v, want %s", rec.attrs["reason"], reconcileResultTTLInvalid)
+					}
+				}
 				if after := env.snapshot(t, id); !reflect.DeepEqual(before, after) {
 					t.Fatalf("DB snapshot changed: before=%+v after=%+v", before, after)
 				}

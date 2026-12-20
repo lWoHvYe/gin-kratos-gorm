@@ -92,8 +92,8 @@ backfill: <confidence/unknown decisions>
 - 范围：秒杀库存预留/发布/过期/DLQ/对账；不含 order/payment 全链路。
 - 输入：`internal/services/seckill/**`、3 个测试、相关 ADR/ops。
 - 输出：`specs/0004-seckill/spec.md`（as-is + AC + 状态所有权 + 未知项）；必要时 ADR。
-- 估算：discovery 2–3h；Spec 2–3h；契约 B 1–2h；合计 **0.5–1.5 人日**。
-- 退出：Spec 契约 B PASS；AC 均有 check ref 或标未验证；未知项有 owner/expiry。
+- 估算：discovery 2–3h；Spec 2–3h；独立审查 1–2h；合计 **0.5–1.5 人日**。
+- 退出：Spec 独立审查 PASS；AC 均有 check ref 或标未验证；未知项有 owner/expiry。
 
 ### Pilot 2 — catalog（中）
 
@@ -101,7 +101,7 @@ backfill: <confidence/unknown decisions>
 - 范围：商品/SKU 读模型、游标、库存投影消费；不含 inventory 写入。
 - 输入：`internal/services/catalog/**`、4 个测试、`stock_consumer.go`/`stock_projection`。
 - 输出：`specs/0005-catalog/spec.md`；如涉及跨服务投影，补 ADR 或明确“无 ADR + 理由”。
-- 估算：discovery 1–2h；Spec 1–2h；契约 B 1h；合计 **0.5–1 人日**。
+- 估算：discovery 1–2h；Spec 1–2h；独立审查 1h；合计 **0.5–1 人日**。
 - 退出：同上；与 inventory/order 的边界写清。
 
 ### 共同指标
@@ -109,7 +109,7 @@ backfill: <confidence/unknown decisions>
 - 模块 Spec 页数/AC 数；
 - AC 有 check ref 比例；
 - 未知/歧义决策数；
-- 契约 B blocker 数；
+- 独立审查 blocker 数；
 - 实际耗时 vs 估算；
 - 回填后第一次 change 的 spec 复用情况。
 
@@ -125,14 +125,14 @@ backfill: <confidence/unknown decisions>
 
 按“高风险 + 无 active Spec + 边界清晰 + 一轮可完成”排序：
 
-1. **identity（首选，安全）**：4 Go / 1 test，无 active Spec。契约应写清登录/刷新/登出、JWT 声明与过期、密码与 secret 处理、用户/角色/权限的**唯一写者**、失败/锁定/审计；AC 必须有越权/过期/重放负例。这是生产 Release 前最值得先补的高风险缺口；预计 0.5–1 人日 + 契约 B。
+1. **identity（首选，安全）**：4 Go / 1 test，无 active Spec。契约应写清登录/刷新/登出、JWT 声明与过期、密码与 secret 处理、用户/角色/权限的**唯一写者**、失败/锁定/审计；AC 必须有越权/过期/重放负例。这是生产 Release 前最值得先补的高风险缺口；预计 0.5–1 人日 + 独立审查。
 2. **cart（次选，状态）**：5 Go / 2 test，无 active Spec。契约应写清购物车行/选中/数量合并/幂等键/价格与库存校验/清理；AC 用 `AddItem`/`GetCart`/`ClearSelected` 的现有测试做 check ref；与 checkout/pricing 的边界写清，不复制它们的 AC。
 3. **gateway（BFF 边界）**：21 Go / 4 test，无 active Spec。只写路由/鉴权透传/错误映射/上游所有权/契约检查（`make contract-check` 可作 oracle），不重复 order/payment 领域 AC；若发现路由与 spec 冲突，先记 known gap。
 4. **admin（内部 BFF）**：19 Go / 5 test，无 active Spec。CRUD/权限/审核入口；优先级最低，等 identity 的权限模型定稿后做，避免双写权限规则。
 
 另：**aftersales 先审计再决定**。现有 0001/0002/0016/ADR-0005 覆盖退款/准入/回库边界，但 `aftersales` 还有退货/回库 worker、S9 状态与 settlement 细节散在多处；若审计发现无单一 owner，按模块补 as-is Spec，不要直接新增行为。
 
-退出条件与 §7 相同：契约 B PASS、AC 有 check ref 或标未验证、每个未知项有 owner/expiry；回填后第一次 change 能直接复用 Spec。
+退出条件与 §7 相同：独立审查 PASS、AC 有 check ref 或标未验证、每个未知项有 owner/expiry；回填后第一次 change 能直接复用 Spec。
 
 ## 8. 不做
 
@@ -155,6 +155,6 @@ backfill: <confidence/unknown decisions>
 | ai-ops-brief | ops_brief/scheduler | 低 | 6 | SPEC-0010 approved 1.0.0 |
 
 - 顺序：写安全先于对话；对话依赖 tools/provider；RAG 依赖 catalog；knowledge 独立；ops brief 最后。
-- 每个模块 discovery -> `specs/<id>/spec.md`（as-is + AC + known gaps）-> 命中 ADR -> 契约 B -> baseline。
+- 每个模块 discovery -> `specs/<id>/spec.md`（as-is + AC + known gaps）-> 命中 ADR -> 必要时高风险独立审查 -> baseline。
 - 不把 `internal/services/ai` 当一个模块；不启动实现，除 Spec/ADR/discovery。
 - 2026-12-12 核对：6 个模块均已 approved 1.0.0（SPEC-0006–0011）；本节保留为历史计划，不再新增 AI 模块 Spec，除非出现新边界。

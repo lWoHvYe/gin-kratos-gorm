@@ -92,7 +92,7 @@ docs/services/seckill.md                          # reconciler/flag/metric/rollb
 
 ```yaml
 change_id: SECKILL-S4-RECONCILE-01
-risk: R3
+risk: high_risk
 high_risk: true
 
 outcome: >
@@ -198,7 +198,7 @@ verification:
   - negative: "invariant broken / Redis 读错或不可用 / Inventory 失败或缺失 bucket / 非 READY/ACTIVE / PTTL<=0 / CAS 条件不成立 / NX 未创建 / attempt insert 或结果更新失败 → 断言行/RPC/Redis 副作用为 0 或状态为 abandoned/failed/pending，绝不写错方向或伪造成功"
 
 deadline:
-  timebox: R3 高风险 2–3 turns，上限 4（human gate/审查等待不计）
+  timebox: 高风险 2–3 turns，上限 4（human gate/审查等待不计）
 blockers: []
 follow_ups:
   - S4 其余项（WAF/容量/k6/HA/Ambient/runbook，lead，2026-12-31；本 change 不宣称 S4 全清）

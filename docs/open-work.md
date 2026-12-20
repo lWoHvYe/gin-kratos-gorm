@@ -13,7 +13,7 @@
 - **Refund**：`REFUND-IMPLEMENT-01` UAT **RELEASED (SCOPED-PASS)**；最近 UAT 批次为 [UAT-RELEASE-2026-12-13-02](lead/UAT-RELEASE-2026-12-13-02/record.md)（candidate `6150a53`，CI success）。生产 cutover 未执行，`REFUND_ORCHESTRATOR_ENABLED` 默认关；**全仓仍 NOT production RELEASE**。
 - **AI**：Phase 1–5/7 done；6/8/9 partial；Phase 10 deferred；AI 模块 Spec/ADR baseline 已批准。2026-11-29 `AI-READY-UAT-01`：生产就绪 = UAT；#1–#5 hardening 与 6/8/9 作观察项，不等于 Release。
 - **UAT**：`UAT-RELEASE-2026-12-13-02` 为最近 UAT Release；仅 UAT，**不是生产 Release**；生产 blockers 见 §1 P0-4。
-- **治理**：`GOV-SPECKIT-FLOW-01`（ADR-0041）已 human 批准，不列入产品 open work；其约束见 AGENTS/ADR-0041。
+- **治理**：`GOV-SPECKIT-REALIGN-01`（ADR-0045）已执行，回到 Spec Kit 原生默认流程并收缩自建工具；旧 `GOV-SPECKIT-FLOW-01/02` 的记录仅作历史。见 AGENTS.md / docs/guides/spec-guide.md / docs/guides/high-risk-review.md。
 
 ## 1. P0 — 人类/收尾
 

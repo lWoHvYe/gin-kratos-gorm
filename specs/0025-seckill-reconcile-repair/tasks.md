@@ -5,7 +5,7 @@
 > **流程迁移（2026-12-20）**：GOV-SPECKIT-REALIGN-01 已删除旧的自建 workflow 和校验器；后续按 [spec-guide](../../docs/guides/spec-guide.md) 与 [high-risk-review](../../docs/guides/high-risk-review.md) 执行。旧 workflow/审查门/范围 gate 的记录仅作历史，不再作为命令入口。产品任务、AC 与范围不变。
 
 **Prerequisites**: SPEC-0025 + ADR-0044；高风险；AC 状态只由独立审查者写，本文件不预判 PASS/Release。
-**Tests**: 本仓行为变更必须有测试；R3 高风险先写核心 seam 红测试，再实现；负例必须断言副作用（0 Redis 写、attempt 行状态/数量、DB snapshot、无 Hold/Release），不能只写 `err != nil`，多活动扫描负例覆盖非首项并命中目标分支。  
+**Tests**: 本仓行为变更必须有测试；高风险先写核心 seam 红测试，再实现；负例必须断言副作用（0 Redis 写、attempt 行状态/数量、DB snapshot、无 Hold/Release），不能只写 `err != nil`，多活动扫描负例覆盖非首项并命中目标分支。
 **Format**: `- [ ] [TaskID] [P?] [Story?] Description with file path（ADR: 0044 ...；AC: ...；depends: ...；exit: ...）`
 
 ## 依赖 / 风险边界
@@ -73,7 +73,7 @@
 - [ ] T021 [P] 更新 `Makefile` 的 `test-integration`：在 seckill admission Lua 之后增加 seckill reconcile 项，使用 `TEST_MYSQL_DSN="$($PWD/scripts/test-dsn.sh "$TEST_MYSQL_DSN" seckill)" TEST_REDIS_ADDR="${TEST_REDIS_ADDR:-127.0.0.1:6379}" $(GO) test ./internal/services/seckill -run 'TestReconcile' -count=1`；不改变其他服务块、不把 SKIP 当 PASS（ADR: 0044 验证 planned；AC: AC-1..9 集成入口；depends: T019；exit: `make test-integration` 包含新块且命令路径可复跑）。
 - [ ] T022 按 [docs/guides/high-risk-review.md](../../docs/guides/high-risk-review.md) 做实现后的作者验证（独立代码审查前）：在同一环境/同一 head 运行真实 MySQL+Redis seam E2E（`TestReconcile...`）连续两次 PASS，另跑负例（invariant/read error/Inventory fail/非 READY/ACTIVE/PTTL 非法/CAS 冲突/NX 未创建/insert 或 finish 失败）、并发/leader/release 失败与 `-race`；确认 `make verify`/目标集成与 `make migrations-check` 结果，检查 diff 在 plan 的改动范围内且未触碰 out-of-scope/go.mod/go.sum/.gitignore；记录实际命令/exit/head/未覆盖/残留与 `human_spot_check` 状态到 `.tmp/review/SECKILL-S4-RECONCILE-01/A-VERIFY.md`（不提交）；不写 PASS/AC/Release（ADR: 0044 验证 planned/stop conditions；AC: AC-1..9 记录；depends: T019,T020,T021；exit: 2/2 E2E + 负例/并发/race 记录完整；命中 stop condition 立即停并回 Spec/ADR）。
 - [ ] T023 按 [docs/guides/high-risk-review.md](../../docs/guides/high-risk-review.md) 准备独立代码审查：向独立审查者提供 change_id `SECKILL-S4-RECONCILE-01`、Spec/ADR 版本、plan/tasks、analyze 报告、base/head diff、AC 列表、checks（实际命令/exit）、uncovered（生产历史不变量/多副本/全量镜像重建/S4 其余）和 human decisions（Q1–Q5 closed）；审查者写 `.tmp/review/SECKILL-S4-RECONCILE-01/CODE-REVIEW.md`（不提交，不要求旧审查任务书）。作者不得自标 AC/Release，SPEC-0004 AC-SECK-11 替代只由 Review/Release record 写清（ADR: 0044 不变量/验证；AC: 全部交接；depends: T022；exit: 审查输入完整并已送审）。
-- [ ] T024 逐条核对 `quickstart.md` 场景 1–10、`plan.md` `baseline_impact`/`stop_conditions` 与 AC→check 绑定：记录实际已跑结果、SKIP/未覆盖与 follow-ups；确认未提前修改 SPEC-0004、未触碰 forbidden_paths；只等待人类/审查者合入与 Release record，作者不自行声明生产 Release/AC 状态（ADR: 0044 全部决策/不变量；AC: 全部记录；depends: T022,T023；exit: 交付状态与未覆盖清单交 human/gate）。
+- [ ] T024 逐条核对 `quickstart.md` 场景 1–10、`plan.md` `baseline_impact`/`stop_conditions` 与 AC→check 绑定：记录实际已跑结果、SKIP/未覆盖与 follow-ups；确认未提前修改 SPEC-0004、未触碰 out_of_scope_paths；只等待人类/审查者合入与 Release record，作者不自行声明生产 Release/AC 状态（ADR: 0044 全部决策/不变量；AC: 全部记录；depends: T022,T023；exit: 交付状态与未覆盖清单交 human/gate）。
 
 ## AC→check（planned）
 

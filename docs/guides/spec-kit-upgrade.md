@@ -72,7 +72,7 @@ specify integration upgrade dsh --force
 - `.specify/templates/*.md` 是上游 1.5.1，managed delta 为 0；不要恢复旧的 4 个模板本地修改。
 - 项目规则只放在 `.specify/presets/gin-kratos-spec/**`（preset 0.5.1：spec 只追加 AC/状态所有权/ADR 约定；plan 只追加 ADR/状态/测试约束；tasks 追加测试与 ADR traceability）。项目不覆盖上游 checklist，也不维护自有 workflow/overlay。
 - GOV-SPECKIT-REALIGN-01 已收敛本地覆盖：不要重放旧 spec YAML frontmatter/Appendix A、plan 的交付合同或“不走 Phase 0/1”、tasks 垂直切片、checklist 的 author self-check 改写；保留上游 checklist 的 reviewer-owned 语义。
-- 后续规则变更优先写在 preset append / workflow overlay / docs；只有确需整文件替换才用 `.specify/templates/overrides/`，不手改 managed core。
+- 后续规则变更优先写在 preset append / docs；只有确需整文件替换才用 `.specify/templates/overrides/`，不手改 managed core。
 - 若升级后 preset 丢失，从 git 历史恢复 `.specify/presets/gin-kratos-spec`；不要改 `.dsh/skills/**` 或 `.specify/integrations/*.manifest.json`。
 
 > 项目不维护自有 workflow。GOV-SPECKIT-REALIGN-01 已移除 `gov-speckit` 及两个项目 overlay；默认使用原生命令逐步执行（见 [spec-guide.md](spec-guide.md)）。需要自动化时使用官方 `speckit`/`bugfix` workflow；高风险独立审查按 [high-risk-review.md](high-risk-review.md) 另行执行，不再由自定义 workflow 强制。若未来确需 overlay，先走治理审批并保持小增量。
@@ -92,7 +92,6 @@ rm -rf "$tmp"
 
 specify bundle list
 specify bundle update bugfix
-specify bundle validate
 ```
 
 - 如果 preset 更新会覆盖本地 append，先备份 `.specify/presets/gin-kratos-spec/`。
@@ -106,7 +105,6 @@ specify preset resolve spec-template
 specify preset resolve plan-template
 specify preset resolve tasks-template
 specify preset list
-specify bundle validate
 git diff --check
 ```
 

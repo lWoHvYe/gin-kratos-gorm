@@ -89,3 +89,7 @@ Task: "T008 更新 docs/ops.md 告警覆盖口径"
 - 所有路径相对仓库根；不改 `alerts.yml`；不改 Go 代码/迁移/proto；不提交 `.tmp` 证据。
 - 详细基线、决策与命令见 `research.md` 和 `quickstart.md`。
 - Task 格式：`- [ ] Tnnn [P?] [USx?] description with file path`；本文件无 `[P]`，因为 US1 两任务共享文件。
+
+## Post-review convergence
+
+- [x] T011 [US1] 修复 `alert-coverage-reviewer-01` 的 B1：为 `MallOutboxDeadLettered` 与 `MallAIBudgetExceeded` 各补 `eval_time: 6m`、`exp_alerts: []` 的 pending 窗口负例（原 `for: 1m` 时序下通过，`for: 0m` 临时副本突变下必须失败）；更新 `.tmp/review/ALERT-COVERAGE-01/REVIEW-FIX.md` 记录两例突变证据。不得改告警规则语义（ADR: 无；FR: FR-001/FR-002；SC: SC-001/SC-003；AC: AC-ALERT-2；depends: T004,T005；exit: 两例 `for:0m` 突变均失败，原规则测试通过）。

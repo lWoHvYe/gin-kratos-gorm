@@ -246,6 +246,9 @@ tests:
       - eval_time: 4m
         alertname: MallOutboxDeadLettered
         exp_alerts: []
+      - eval_time: 6m
+        alertname: MallOutboxDeadLettered
+        exp_alerts: []
       - eval_time: 11m
         alertname: MallOutboxDeadLettered
         exp_alerts:
@@ -274,6 +277,9 @@ tests:
         values: '0x5 1x10'
     alert_rule_test:
       - eval_time: 4m
+        alertname: MallAIBudgetExceeded
+        exp_alerts: []
+      - eval_time: 6m
         alertname: MallAIBudgetExceeded
         exp_alerts: []
       - eval_time: 11m

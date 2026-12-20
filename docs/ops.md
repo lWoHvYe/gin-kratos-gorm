@@ -551,7 +551,7 @@ make rehearse-c-migration # disposable MySQL: pre-C dumps -> migrate -> restore
 make test-migrate-runner # disposable MySQL: FAILED refusal + concurrent lease
 make fault-split-uat # UAT only: Order/NATS/Fulfillment outage recovery
 make fault-split-worker-uat # UAT only: after-sales worker restart recovery
-make alerts-check # structural check for after-sale backlog rules
+make alerts-check # structure + positive firing coverage; REQUIRE_PROMTOOL=1 in CI
 # UAT install/validation: docs/runbooks/uat-environment.md
 make concurrency-phase15 # opt-in one-unit oversell race check
 make create-split-fixture # self-seeding two-SKU split fixture (admin API)

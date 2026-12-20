@@ -42,7 +42,7 @@
 
 ## Measurability, Traceability, And Assumptions
 
-- [ ] CHK019 Can each AC be objectively verified through a repeatable command or a temporary-copy negative test? [Measurability, Spec §AC table/§SC-001–SC-007]
+- [ ] CHK019 Can each AC be objectively verified through a repeatable command or a temporary-copy negative test? [Measurability, Spec §AC table/§SC-001–SC-006]
 - [ ] CHK020 Are every AC's check refs expected to become real test/command references rather than remaining placeholders after implementation? [Traceability, Spec §AC table]
 - [ ] CHK021 Are the pinned Prometheus image, Docker/promtool dependency, and CI path triggers documented as assumptions? [Assumption, Spec §Assumptions/plan Technical Context]
 - [ ] CHK022 Is the no-ADR rationale consistent with the stated absence of runtime contract/state/migration changes? [Assumption, Spec §Assumptions]

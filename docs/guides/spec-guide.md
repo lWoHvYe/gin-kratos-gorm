@@ -53,7 +53,7 @@
 
 本仓采用 **domain-canonical Living Spec + change packet** 的混合模式（依据官方 Persisting Specifications 的 Living Spec 与 OpenSpec/社区 delta-merge 实践）：
 
-- **每个 domain/capability 只有一个 canonical spec**，是长期行为权威（如 seckill = SPEC-0004）。`specs/<id>/spec.md` 新建的 feature/change packet 是本次 change 的 delta/历史记录，不是第二份长期权威。
+- **每个 domain/capability 只有一个 canonical spec**，是长期行为权威（如 seckill = SPEC-0004；当前权威归属表见 [specs/README.md 的 Canonical inventory](../../specs/README.md)）。`specs/<id>/spec.md` 新建的 feature/change packet 是本次 change 的 delta/历史记录，不是第二份长期权威。
 - **修改已有行为的 change 必须从 canonical spec 起步**：在 change spec 明示受影响的 canonical spec 和条款/AC；clarify、plan、implement 都针对该基线，不能只在新建目录写新行为而让旧 canonical spec 继续声称相反规则。
 - **Release 时执行 delta merge**：把批准后的行为/AC 合入 canonical spec；被替换的旧条款/AC 标为 `historical` 并写 `superseded by <spec/AC>`，保留旧原文和旧状态为历史。新 change packet 写 `supersedes`，被部分替代的 canonical spec 写明确指针，`specs/README.md` 的当前权威映射同步更新；不能只在 Release record 里声称替代。
 - **change packet 保留为可审计历史**，plan/tasks 是它的派生品；不要用多个 feature spec 当当前行为真相。partial supersede 也必须显式关联。

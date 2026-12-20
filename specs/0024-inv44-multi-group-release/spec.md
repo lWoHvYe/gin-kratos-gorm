@@ -15,6 +15,8 @@ approved_at: 2026-12-19
 
 # Feature Specification: INV-44 多组订单组级库存释放
 
+> **权威分类（2026-12-20，ADR-0046）**：本文件是 change packet，不是 canonical；待合入目标为 [SPEC-0002](../0002-payment-settlement-admission/spec.md) INV-44、[SPEC-0018](../0018-order-lifecycle/spec.md)、[SPEC-0001](../0001-fulfillment-quantity-split/spec.md) §16.2 gap 与 Inventory 新 canonical。Delta merge 仍 pending；owner lead / expiry 2026-12-31（与 specs/README.md 的 inventory 登记一致）。
+
 **Feature Branch**: `0024-inv44-multi-group-release`  
 **Created**: 2026-12-19  
 **Status**: Approved v1.0.0（human 2026-12-19 批准；contract B 重开轮 PASS at 8d75879）

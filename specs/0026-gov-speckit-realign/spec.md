@@ -15,6 +15,8 @@ approved_at: 2026-12-20
 
 # Feature Specification: Spec Kit 原生流程回归
 
+> **权威分类（2026-12-20，ADR-0046）**：这是治理 change record（ADR-0045/0046），不是产品 capability canonical。
+
 **Feature Branch**: `0026-gov-speckit-realign`
 **Created**: 2026-12-20
 **Status**: Approved for implementation

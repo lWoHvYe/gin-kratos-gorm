@@ -13,6 +13,8 @@ approved_at: 2026-12-20
 
 # Feature Specification: 告警规则 Firing Coverage 完整化
 
+> **权威分类（2026-12-20，ADR-0046）**：本文件是 change packet，不是 canonical；observability/alerts 尚无 canonical。Delta merge 仍 pending；owner lead / expiry 2026-12-31。
+
 **Feature Branch**: `0027-alert-firing-coverage`  
 **Created**: 2026-12-20  
 **Status**: Approved 1.0.0

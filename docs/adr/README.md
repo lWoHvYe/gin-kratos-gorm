@@ -67,4 +67,4 @@
 - GOV-HEALTH 系列：ADR-0031、ADR-0036、ADR-0039、ADR-0040
 - GOV-SDD 补记：ADR-0038
 - skill policy：ADR-0037
-- Spec Kit 原生流程回归：ADR-0045（supersede ADR-0041 部分决策与 ADR-0043）
+- Spec Kit 原生流程回归：ADR-0045（supersede ADR-0041 部分决策与 ADR-0043 的过程校验决策；测试真实性规则保留）

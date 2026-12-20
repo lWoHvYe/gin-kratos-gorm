@@ -40,6 +40,7 @@
 - 每次确认目标是 `specs/<id>/`：可用 `.specify/feature.json`，或显式设置 `SPECIFY_FEATURE_DIRECTORY`；不要把未提交/旧 feature 指针当目标。
 - 原生 `clarify/checklist/analyze/converge` 的规则以安装的 `.dsh/skills/speckit-*/SKILL.md` 和官方文档为准。项目 preset 只能追加最小契约约定，不得覆盖 checklist 归属、Clarify 行为或 analyze/converge 的语义。
 - 普通变更不运行自建 workflow；优先使用 Spec Kit 原生命令逐步执行并 review 结果。项目不再维护 `gov-speckit`；自动编排使用官方 `speckit`/`bugfix` workflow。
+- 注意：官方 `speckit` workflow 只含 `specify → gate → plan → gate → tasks → implement`，不自动执行 clarify/checklist/analyze/converge；使用它后仍须按本指南补齐这些质量门，或直接逐步运行原生命令。
 - 缺陷入口使用已安装的 bug extension；若 bug 暴露 AC/契约变化，再按 SDD 更新 spec。不要把每个 bug 都升级成计划/流程项目。
 - 回填既有模块 Spec 用 [spec-backfill.md](spec-backfill.md)；不要全仓一次性反推。
 

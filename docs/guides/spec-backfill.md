@@ -43,8 +43,8 @@
 3. **写 Spec**：目标/非目标、行为、AC、状态所有权、接口/事件/schema、异常/恢复、兼容/回滚、未决。
 4. **AC**：每条可判定；指向 test/contract/metric/oracle；无测试标 `未验证`；新增/变更 AC + 触碰行为回归 AC。
 5. **ADR**：只在不可逆/跨服务/迁移/状态机/技术选型时写；无则写“无 ADR + 理由”；回填标 `inferred/unknown`，不编造备选。
-6. **契约 B**：审查者审 Spec/ADR；确认边界、AC、状态所有权、未决；不审实现。
-7. **进入 Spec Kit**：模块 Spec + plan/tasks；后续 change 用 `specify/plan/tasks/implement` 做 delta。
+6. **独立审查**：高风险时按 [high-risk-review.md](high-risk-review.md) 做独立审查；确认边界、AC、状态所有权、未决；审查者不审实现。
+7. **进入 Spec Kit**：模块 Spec + plan/tasks；后续 change 走 `specify → (clarify) → plan → (checklist) → tasks → analyze → implement → converge`，缺陷走官方 bug extension。
 
 ## 4. 模块 Spec 最小模板
 

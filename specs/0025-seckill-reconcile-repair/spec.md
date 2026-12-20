@@ -18,6 +18,8 @@ change_id: SECKILL-S4-RECONCILE-01
 **Status**: Draft  
 **Input**: open-work P2-6 的 **Seckill S4 自动对账切片**；来源 [seckill-design §9.3](../../docs/seckill-design.md) 与现有 [SPEC-0004 seckill](../0004-seckill/spec.md)（AC-SECK-11 当前明确“只告警，不自动修”）。
 
+> **流程迁移（2026-12-20）**：GOV-SPECKIT-REALIGN-01 已删除旧的自建 workflow 和流程校验器；本 change 后续按 [spec-guide](../../docs/guides/spec-guide.md) 与 [high-risk-review](../../docs/guides/high-risk-review.md) 执行。本文旧流程记录仅作历史，不再作为执行入口；产品决策、AC、任务与代码不变。
+
 ## 0. 目标 / 非目标
 
 **目标**
@@ -115,7 +117,7 @@ change_id: SECKILL-S4-RECONCILE-01
 - 受影响的现有代码：`internal/services/seckill/reconcile.go` 的 `reconcileOnce`（当前无修复、无 leader、无测试）；`cmd/seckill/main.go` 当前每副本启动 `RunReconciler`（需要锁/leader）。
 - 需要新增真实 Redis + MySQL 集成/并发/negative 测试；现有 `chaos_redis_test.go` 仅覆盖 admission 对 Redis 重启。不能把现有 `seckill-s*` 脚本当 unit outcome。
 - **Stop conditions**：Redis 读取错误/不可用、TTL 缺失/非法或 Inventory 无法确认权威值；DB bucket invariant 不成立；并发/CAS 或单 leader 锁无法保证不覆盖新 admission/不会泄漏锁；生产历史数据不变量未验证；计划/路径或 AC 产生双权威。发生时停，不补丁式续写。
-- `baseline` 以 implement 前捕获的 HEAD 为准；plan/tasks 若未提交，要么在 capture 前提交 `specs/0025-seckill-reconcile-repair/`，要么将其列入 `allowed_paths`（新 workflow 的 capture gate）。
+- 独立审查以精确 base/head diff 为准；implement 前先提交 `specs/0025-seckill-reconcile-repair/`（或确保它处于同一待审 diff）；不再有实现范围脚本门，范围以 plan 的改动边界、diff review 和 stop conditions 为准。
 
 ### 7.3 AC→check（planned）
 
@@ -135,8 +137,9 @@ change_id: SECKILL-S4-RECONCILE-01
 ### 7.4 开工输入与工作流
 
 - 目标 change_id：`SECKILL-S4-RECONCILE-01`；Spec 目录：`specs/0025-seckill-reconcile-repair/`。
-- Author Pre-Contract Check：`.tmp/review/SECKILL-S4-RECONCILE-01/AUTHOR-PRECHECK.md`；在 contract B 前按模板填写。
-- 使用 `gov-speckit` v0.3.0：`high_risk=true`、`contract_b_required=true`；Clarify 最终文本确认后才可 contract B；`human_spot_check` 仍待人类执行。
+- 高风险流程（迁移后）：按原生 SDD 走 clarify/plan/checklist/tasks/analyze/implement/converge；实施前和实现后各做一次独立审查，按 [high-risk-review](../../docs/guides/high-risk-review.md) 执行。
+- Clarify Q1–Q5 已 human 确认并 closed；最终 Spec/ADR 以 human 批准为准，不再使用旧的 Clarify 摘要或二次文本确认门。
+- `human_spot_check` 仍待人类执行。
 - 本轮不预判 AC 状态；AC 从「未验证」起，审查者写。
 
 ## 8. Contract / ADR linkage

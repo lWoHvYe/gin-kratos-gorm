@@ -78,6 +78,8 @@ Thumbs.db
 .specify/.workflow-install.lock
 .specify/presets/.cache/
 .specify/extensions/.cache/
+.specify/workflows/.cache/
+.specify/workflows/runs/
 
 # Frontend
 /.pnpm-store/

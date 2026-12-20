@@ -1,7 +1,9 @@
 # Implementation Plan: Seckill S4 自动对账与安全修复
 
 **Branch**: `0025-seckill-reconcile-repair` | **Date**: 2026-12-20 | **Spec**: [spec.md](./spec.md)  
-**Plan version**: 1.0.0（SPEC-0025 已过 R3 契约 B（重开轮 PASS）与 human Spec/ADR gate；机制以 ADR-0044 为准）
+**Plan version**: 1.0.0（2026-12-20；流程按 ADR-0045 迁移；机制以 ADR-0044 为准）
+
+> **流程迁移（2026-12-20）**：GOV-SPECKIT-REALIGN-01 已删除旧的自建 workflow 和流程校验器。后续按 [spec-guide](../../docs/guides/spec-guide.md) 的高风险原生路径与 [high-risk-review](../../docs/guides/high-risk-review.md) 执行；本文旧 workflow、审查门与范围 gate 的记录仅作历史，不再作为门禁或命令入口。产品范围、AC 与实现内容不变。
 
 ## Summary
 
@@ -27,14 +29,14 @@
 
 ## Constitution Check
 
-*GATE: PASS（宪法 v7.3.0；无违反、无 Complexity Tracking 项）*
+*GATE: PASS（按当前宪法 v8.0.0；无违反、无 Complexity Tracking 项）*
 
 - **I 契约**：行为/AC/状态所有权/兼容均由已批准 SPEC-0025 + ADR-0044 定义；本 change 不改 Inventory 写入所有权，不新增公开接口；迁移为 Seckill-owned additive 表。
-- **II 审查**：R3 高风险；Clarify Q1–Q5 已 human 确认并 closed；契约 B 已 PASS；后续按 workflow 生成 tasks、实现、A-Preflight、独立 code B；核心 seam 测试先红后绿。
+- **II 审查**：高风险；Clarify Q1–Q5 已 human 确认并 closed；实施前独立审查与实现后独立代码审查按 high-risk-review 执行；核心 seam 测试先红后绿。
 - **III 人类与记录**：AC 状态由审查者写；Release record 由人类/审查者流程写清 SPEC-0004 AC-SECK-11 的替代；作者不提前改 SPEC-0004 或自标 AC 状态；证据/审查材料仅放 `.tmp/review/`。
 - **IV 流程**：无治理语义变更；单 change 单 outcome；Spec Kit 主体在 `specs/0025-seckill-reconcile-repair/`；`docs/implementation/` 不承载当前 plan/tasks。
-- **V Greenfield**：不适用（非 greenfield）。
-- **VI 交付合同**：§0 给出 outcome/done_when/scope/verification/deadline；行为变更含负例/并发/故障注入；plan 不是独立 B 门。
+- **Greenfield**：不适用。
+- **交付范围**：§0 保留已批准的 outcome/done_when/scope/verification 作为范围/验收记录；行为变更含负例/并发/故障注入；这些不再新增流程门或由脚本检查。
 - 附录 B：命中 ADR-0044（跨服务库存一致性、并发/leader、状态机/迁移）；已存在且约束本 plan。
 - 附录 C：C1 幂等/事务/恢复（durable pending + CAS/NX 确认 + 单 leader + 全路径释锁）；C2/C3 Inventory 事实权威与多仓边界不被绕过；C5 不引入未批准技术栈。
 
@@ -110,7 +112,7 @@ done_when:
   - 现有 admission/expiry/DLQ/warmup 行为与既有 tests 不回归；新集成 tests 真实 MySQL+Redis 通过且 `-race` 通过；迁移检查通过
 
 scope:
-  allowed_paths:
+  change_paths:
     - specs/0025-seckill-reconcile-repair/
     - internal/services/seckill/
     - internal/platform/config/
@@ -121,9 +123,7 @@ scope:
     - deploy/k8s/charts/mall/values.yaml
     - deploy/k8s/charts/mall/templates/deployments.yaml
     - docs/services/seckill.md
-    - docs/analysis/
-    - .specify/workflows/runs/
-  forbidden_paths:
+  out_of_scope_paths:
     - migrations/inventory/
     - migrations/order/
     - migrations/payment/
@@ -152,9 +152,7 @@ scope:
     - .specify/templates/
     - .specify/presets/
     - .specify/extensions/
-    - .specify/workflows/gov-speckit/
-    - .specify/workflows/speckit/
-    - .specify/workflows/overlays/
+    - .specify/workflows/
 
 verification:
   - ac: SECK-AC-1
@@ -209,7 +207,7 @@ follow_ups:
   - SPEC-0004 AC-SECK-11 / §3.4 的替代口径由 Release record 写清（本 plan 不改原文本）
 ```
 
-> 范围说明：`specs/0025-seckill-reconcile-repair/` 是未提交 Spec Kit 产物，因此在 allowed_paths 内；`.specify/workflows/runs/` 与 `docs/analysis/` 是当前工作树既存未跟踪的运行/探查产物，仅列入 allowed_paths 以避免 implementation-base gate 把它们误判为越界，实施不得修改；若 capture 前已清理/提交，可从 allowed_paths 删除。
+> 范围说明：`specs/0025-seckill-reconcile-repair/` 纳入本次变更 diff；`change_paths`/`out_of_scope_paths` 只是改动范围说明，不再有范围脚本门。既有未跟踪的 `.specify/workflows/runs/` 与 `docs/analysis/` 不属于本 change，实施不得修改。
 
 ## ADR Constraints
 
@@ -252,7 +250,7 @@ follow_ups:
 5. **红 seam/测试先行**：先写集成测试 harness（真实 Redis + MySQL，测试内镜像 migration 建 `seckill_activities`/`seckill_reconcile_attempts` 及 Inventory 权威 fixture 表；stub Inventory client 记录调用且只实现 GetSeckillStock 读 fixture）；在旧 report-only 代码上核心测试（opt-in 下 Redis>available 应 CAS 到 available、missing 应只建 stock key）必须失败（红），记录命令/commit 到 tasks/A-verify；再实现转绿。负例断言 side-effect（0 Redis 写、attempt 行状态/数量、DB bucket/ledger snapshot、无 Hold/Release 调用），不能只断言 err==nil。
 6. **回归/兼容**：既有 `TestReserveScriptIdempotencyAndCompensation`、`TestChaosAdmissionSurvivesRedisRestart`（需要时）、`service_test.go` 保持；admission/expiry/DLQ/正常 warmup 不改；`service.go` 抽共享 warmup TTL helper 时保持现有行为不变。
 7. **部署/文档**：更新 compose/Helm env 默认 false；更新 `docs/services/seckill.md` 的 reconciler 状态、开关、metric reason（含 `redis_missing`）、durable attempt 状态、rollout/rollback；不提前修改 SPEC-0004 AC-SECK-11 或 AC 状态表。
-8. **实现后验证（workflow 后续步骤）**：`make verify` + 目标集成 `-race` + 迁移检查；A-Preflight 同环境两次 + 负例/并发；code B 独立审查；Release record 写清 SPEC-0004 AC-SECK-11 替代及验收。
+8. **实现后验证**：`make verify` + 目标集成 `-race` + 迁移检查；按 high-risk-review 做同环境两次真实 seam、负例/并发/race 的作者验证，再做独立代码审查；Release record 写清 SPEC-0004 AC-SECK-11 替代及验收。
 
 ## baseline_impact
 
@@ -266,7 +264,7 @@ follow_ups:
   - 现有 seckill tests：`reserve_redis_test.go`/`chaos_redis_test.go`/`service_test.go` 是 admission/warmup 回归，不作为新 AC evidence；当前 grep 无可清理的「reconcile 永不写 Redis」测试断言。
 - 受影响数据：新增 `mall_seckill.seckill_reconcile_attempts` 表；不修改 `seckill_activities`/`seckill_qualifications`、Inventory 任意表或 Redis meta/users/tokens/资格。
 - 不在基线内/不改：`SPEC-0004` 其他 AC/状态机、Inventory API/ledger、Order/Payment/AfterSales/Fulfillment、WAF/k6/HA/runbook、`.gitignore`、go.mod/go.sum。
-- baseline 以 implement 前 workflow 捕获的 `IMPLEMENTATION-BASE` 为准；`specs/0025-seckill-reconcile-repair/` 已在 allowed_paths，plan/tasks 可不提交也纳入。
+- 独立审查以 implement 前后准确的 base/head diff 为准；plan/tasks/spec 在 implement 前提交或纳入同一 diff。
 
 ## stop_conditions
 
@@ -299,5 +297,5 @@ follow_ups:
 - [research.md](./research.md)：现状事实、关键技术决策与备选、测试缝方案。
 - [data-model.md](./data-model.md)：新表 `seckill_reconcile_attempts`、状态机/字段/不变量、Redis key 与配置模型。
 - [contracts/reconcile-repair-contract.md](./contracts/reconcile-repair-contract.md)：leader lock、报告/attempt、CAS Lua、missing-key NX、开关/回滚的内部契约与失败矩阵。
-- [quickstart.md](./quickstart.md)：实现后验证命令、AC 场景清单、red seam/A-Preflight 与回滚演练。
+- [quickstart.md](./quickstart.md)：实现后验证命令、AC 场景清单、red seam/作者验证与回滚演练。
 - `tasks.md`：由 `/speckit-tasks` 生成（必须含 AC→check、依赖、红 seam、负例/并发/race、退出条件）。

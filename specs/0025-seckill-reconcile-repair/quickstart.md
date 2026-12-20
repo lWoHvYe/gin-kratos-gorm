@@ -4,6 +4,8 @@
 
 本文件是**实现后的验证指南**；当前尚未实现，不应声称以下场景已通过。
 
+> 流程迁移（2026-12-20）：本文件中的旧验证门名称按 [spec-guide](../../docs/guides/spec-guide.md) 与 [high-risk-review](../../docs/guides/high-risk-review.md) 的新流程理解；旧 workflow 与校验脚本已移除。
+
 ## Prerequisites
 
 - 先按 [docs/development.md](../../docs/development.md) §1 设置 repository-local caches/offline Go 环境（`.tmp/gocache`、`.tmp/modcache` 等），后续命令都在该环境运行。
@@ -76,8 +78,8 @@ make fmt-check vet test build arch dtm-contract
 3. 显式 opt-in 开启一个环境，观察 attempt 表 `SUCCEEDED/ABANDONED/FAILED/PENDING` 分布、Redis stock 与 Inventory available、无异常写。
 4. 回滚：将开关设回 false 并重新部署/重启；确认回到 report-only、DB bucket/ledger 不变；保留 attempt 表与已有行可查；无需破坏性 DB 回滚。
 
-## A-Preflight（实现后、code B 前）
+## 实现后作者验证（独立代码审查前）
 
-- 按 [docs/guides/preflight-r3-high-risk.md](../../docs/guides/preflight-r3-high-risk.md) 在**同一环境/同一 head** 连续执行真实 MySQL+Redis seam E2E 两次，另加负例/并发/race；记录实际命令/退出码/未覆盖/残留到 `.tmp/review/SECKILL-S4-RECONCILE-01/A-VERIFY.md`（不提交）。
-- 确认 diff 仅在 plan `allowed_paths` 内、`make verify` 与目标集成通过；不写 PASS/AC/Release（作者不自标）。
+- 按 [docs/guides/high-risk-review.md](../../docs/guides/high-risk-review.md) 在**同一环境/同一 head** 连续执行真实 MySQL+Redis seam E2E 两次，另加负例/并发/race；记录实际命令/退出码/未覆盖/残留到 `.tmp/review/SECKILL-S4-RECONCILE-01/A-VERIFY.md`（不提交）。
+- 确认 diff 在 plan 的改动范围内、`make verify` 与目标集成通过；不写 PASS/AC/Release（作者不自标）。
 - 未覆盖项（生产历史不变量、真实多副本部署、全量镜像重建）按 stop condition/follow-up 记录，不当作已通过。

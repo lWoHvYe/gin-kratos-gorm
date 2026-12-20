@@ -7,7 +7,7 @@
 | Tier | 治理语义变更（流程/模板/辅助工具；不改产品行为） |
 | Base | `c313715` |
 | Deciders | human 2026-12-20（方向与调整）；作者 `lead`（起草/实现） |
-| Supersedes | ADR-0041 决策 2/3/4 的 checklist 与 `gov-speckit` 限定；ADR-0043 全部决策；ADR-0030 的交付合同只在 SDD 模板/workflow 中的部分（团队工作协议本身保留） |
+| Supersedes | ADR-0041 决策 2 的 checklist 语义与决策 3/4 的 `gov-speckit` 限定；ADR-0043 决策 1/2/4（决策 3 的测试真实性规则保留并移入 high-risk-review）；ADR-0030 的交付合同只在 SDD 模板/workflow 中的部分（团队工作协议本身保留） |
 | Related | [Spec Kit 使用方式评估与调整建议](../analysis/spec-kit-usage-assessment-2026-12-20.md)、[SPEC-0026](../../specs/0026-gov-speckit-realign/spec.md) |
 
 ## 背景

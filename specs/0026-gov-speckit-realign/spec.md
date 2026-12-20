@@ -58,11 +58,11 @@ approved_at: 2026-12-20
 
 | AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
 |---|---|---|---|---|
-| GOV-AC-1 新流程文档把 Spec Kit 原生 full/short 路径设为默认；`clarify/checklist/analyze/converge` 进入默认闭环，旧“可选/lint/非 gate”规则被移除 | 有引用 | contract | `AGENTS.md` §2；`docs/guides/spec-guide.md`；`docs/guides/high-risk-review.md` | — |
-| GOV-AC-2 project preset 不再包含 checklist append；模板保留最小 AC/状态/ADR 约定，plan 不含 WIP/timebox/allowed_paths 交付合同 | 有引用 | contract | `.specify/presets/gin-kratos-spec/` | — |
-| GOV-AC-3 自建 Clarify/allowed_paths/Author Precheck/B verdict 校验器及测试被移除；`gov-speckit` 与项目 overlay 被移除，仅保留官方 workflow | 有引用 | contract | `.specify/workflows/`；`scripts/` | — |
-| GOV-AC-4 引用、AC check ref 与禁用路径检查仍可用；`governance_check` 测试通过 | 有引用 | test | `scripts/test_governance_check.py` | — |
-| GOV-AC-5 产品代码、产品 AC、迁移、proto 与现有 Release 不变；无新增产品行为 | 有引用 | contract | `git diff --stat c313715..HEAD`；本 Spec/ADR-0045 | — |
+| GOV-AC-1 新流程文档把 Spec Kit 原生 full/short 路径设为默认；`clarify/checklist/analyze/converge` 进入默认闭环，旧“可选/lint/非 gate”规则被移除 | 未验证 | contract | `AGENTS.md` §2；`docs/guides/spec-guide.md`；`docs/guides/high-risk-review.md` | — |
+| GOV-AC-2 project preset 不再包含 checklist append；模板保留最小 AC/状态/ADR 约定，plan 不含 WIP/timebox/allowed_paths 交付合同 | 未验证 | contract | `.specify/presets/gin-kratos-spec/` | — |
+| GOV-AC-3 自建 Clarify/allowed_paths/Author Precheck/B verdict 校验器及测试被移除；`gov-speckit` 与项目 overlay 被移除，仅保留官方 workflow | 未验证 | contract | `.specify/workflows/`；`scripts/` | — |
+| GOV-AC-4 引用、AC check ref 与禁用路径检查仍可用；`governance_check` 测试通过 | 未验证 | test | `scripts/test_governance_check.py` | — |
+| GOV-AC-5 产品代码、产品 AC、迁移、proto 与现有 Release 不变；无新增产品行为 | 未验证 | contract | `git diff --stat c313715..HEAD`；本 Spec/ADR-0045 | — |
 
 ## 4. 状态所有权
 
@@ -79,13 +79,13 @@ approved_at: 2026-12-20
 - `specify preset list`：preset 版本更新，checklist 不再由其提供。
 - `specify workflow list`：只列官方 `speckit`/`bugfix`；`gov-speckit` 不存在，registry 无残留条目。
 - `python3 scripts/governance_check.py` 与 `python3 scripts/test_governance_check.py`：引用的本仓文档/链接/AC ref 校验通过。
-- `git diff --check`；检索确认无活动文档引用已删除的脚本或在“Spec Kit 可选 / analyze lint / checklist author self-check”的旧规则。
+- `git diff --check`；检索确认无活动文档引用已删除的脚本或在“Spec Kit 可选 / analyze lint / checklist author self-check”的旧规则；SPEC-0025 的流程引用已迁移，且不改产品 AC/任务/代码。
 - 独立复核：由独立上下文审阅最终 diff 与规则一致性；发现 blocker 先修复。
 
 ## 6. 未决与边界
 
 - 本变更不运行产品测试（无产品代码变更）；按治理变更记录文档/工具验证即可。
-- SPEC-0025 已存在，其计划/tasks 仍可能引用旧的 `gov-speckit` 接口。该 active change 的作者需按新指南执行；`gov-speckit` 已移除，本变更不改它的产品 AC/任务/代码。
+- SPEC-0025 的流程引用已迁移到新指南（2026-12-20）；它的产品 AC/任务/代码未改。
 - 历史 ADR 中对 ADR-0041/0043 的引用仍保留；ADR-0045 supersede 本次被替代的决策。
 
 ## 7. Release record

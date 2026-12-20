@@ -189,7 +189,7 @@ partial_merge_approved_at: 2026-12-20
 
 | # | 缺口 / `[NEEDS CLARIFICATION]` | owner / expiry |
 |---|---|---|
-| G1 | `docs/services/inventory.md` 已落后于当前代码：仍称无 integration tests、无过期 sweeper、无 adjust/restock RPC、旧 `(order_no, sku_id)` 唯一键、旧 operation id/“拒绝重复 item”/单仓分配器/无运营预算等。该文档不是权威；建议在本 canonical 批准后另做文档勘误。 | lead / 2026-12-31 |
+| G1 | **CLOSED 2026-12-20**：`docs/services/inventory.md` 已按本 canonical 重写，旧漂移记录见 research §3 / git history。 | lead / 2026-12-31（closed 2026-12-20） |
 | G2 | **FIXED 2026-12-20（`INVENTORY-CANONICAL-FIX-01`，独立复审 PASS 2026-12-20）**：原缺陷 `RunExpiry` SELECT 未带 `warehouse_id`，`Release` 归一 W1，会错误释放 W1 未到期 `HELD` 或漏放 W2 过期 `HELD`。修后 `expireOnce` SELECT `order_no, sku_id, warehouse_id, quantity`，逐条按原 warehouse 调 `Release`；`TestExpiryReleasesExpiredWarehouseNotSiblingW1`、`TestExpiryReleasesExpiredWarehouseWithNoW1Row` 在真实 MySQL 覆盖 W1 不误放 / W2 正确释放。AC-16 状态仍 `未验证`。 | lead / 2026-12-31 |
 | G3 | **FIXED 2026-12-20（`INVENTORY-CANONICAL-FIX-01`，独立复审 PASS 2026-12-20）**：原 confirm payload 无 `warehouse_id`，重投默认 W1。修后 Order `queueInventoryConfirm` 为每个 item 写 `warehouse_id`；Inventory `handleConfirmRequest` 读入并构造 `pb.OrderItem.WarehouseId`。兼容策略：缺失 `warehouse_id` 的旧 payload → `consumer.Permanent`（不回退 W1、不写库）；滚动顺序见 §7。测试：`TestQueueInventoryConfirmPersistsWarehouseID`、`TestConfirmConsumerUsesEventWarehouse`、`TestConfirmConsumerMissingWarehouseRejectedWithoutMutation`、`TestConfirmHandlerRejectsLegacyPayloadWithoutWarehouse`、`TestConfirmConsumerNATS`（W2 confirm 不动 W1）。AC-15 状态仍 `未验证`。 | lead / 2026-12-31 |
 | G4 | **CLOSED 2026-12-20（SPEC-0031 / ADR-0049 / Release `INV-REPLAY-WAREHOUSE-01-R1`）**：旧 SKU-only API 的“同 SKU 有 DONE item 时不能只重放其他仓失败 item”残余限制已关闭；新增 additive `ReplayInventoryOperationScoped`（可选 `warehouse_ids`/`sku_ids`）+ Admin `/replay-scoped` + CLI `-warehouses`，按仓库缩小选择；未匹配 → `NOT_FOUND`、选中 DONE → `CONFLICT`、仅重置选中失败/缺失并返回 operation 摘要；旧 RPC/CLI 与既有行为保留。原 G4 修复历史见 §4 的 historical AC-08/supersession history 与 git history；当前覆盖见 `INV-AC-20..23`（已验证，inventory-replay-code-01 2026-12-20）。 | lead / closed 2026-12-20 |
@@ -221,7 +221,7 @@ partial_merge_approved_at: 2026-12-20
 | scope | inventory as-is canonical v0.1.2（包含 G2/G3/G4 缺陷修复后的当前行为、18 条未验证 INV-AC + 1 historical、状态所有权/接口/schema/异常恢复/known gaps；2026-12-20 合入 SPEC-0024 Inventory 侧行为与 `INV44-AC-3/4/6`）；G5 由 ADR-0048 修正 |
 | AC | 18 条 `INV-AC-*` 仍 `未验证`；`INV-AC-13` historical（superseded）；`INV44-AC-3/4/6` 为 SPEC-0024 已验证状态的转录（reviewer-inv44-code-01 2026-12-19）；独立契约复审 review-inventory-canonical PASS（2026-12-20） |
 | review | 独立复审 PASS；`governance_check` PASS；inventory 全包真 MySQL+NATS 测试及 `-race` PASS（见 .tmp review；不提交） |
-| known_limitation | G4 SKU-only replay 残余：同 SKU 任一仓 DONE 时整请求 CONFLICT（human 接受）；G6 覆盖缺口、G1 文档落后、G8 staging限制仍未关闭（G7 已于 2026-12-20 由 SPEC-0024 merge closed）；G9 单文件 waiver 已接受；18 条 `INV-AC-*` 未验证，1 条 historical |
+| known_limitation | G4 SKU-only replay 残余：同 SKU 任一仓 DONE 时整请求 CONFLICT（human 接受）；G6 覆盖缺口、G1 docs 已 closed；G8 staging限制仍未关闭（G7 已于 2026-12-20 由 SPEC-0024 merge closed）；G9 单文件 waiver 已接受；18 条 `INV-AC-*` 未验证，1 条 historical |
 | rollback | 新 ADR supersede 本 canonical 并保留历史；不得静默回退到已修复的 G2/G3/G4 旧缺陷语义 |
 
 ## 11. SPEC-0024 canonical delta merge record（2026-12-20）

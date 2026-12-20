@@ -142,7 +142,12 @@ Events for Phase 1:
 - `shop.payment.refunded.v1`
 - `shop.shipment.created.v1`
 - `shop.shipment.shipped.v1`
+- `shop.shipment.tracked.v1`
 - `shop.shipment.delivered.v1`
+- `shop.shipment.exception.v1`
+- `shop.shipment.received.v1`
+- `shop.shipment.dispute.opened.v1`
+- `shop.shipment.dispute.resolved.v1`
 - `shop.aftersale.returning.v1`
 - `shop.aftersale.received.v1`
 - `shop.aftersale.restock_pending.v1`
@@ -154,12 +159,20 @@ Events for Phase 1:
 Consumers:
 
 - inventory/pricing consume `shop.order.cancelled.v1` for durable compensation.
-- order consumes shipment created/shipped/delivered to project `ALLOCATED` /
-  `SHIPPED` / `COMPLETED`.
+- order consumes only `shop.shipment.created.v1`, `shop.shipment.shipped.v1`
+  and `shop.shipment.received.v1` to project `ALLOCATED` / `SHIPPED` /
+  `COMPLETED`; `delivered` is delivery evidence, not receipt.
+- after-sales consumes `shop.shipment.dispute.resolved.v1` (durable
+  `aftersales-dispute-refund`); only `RESOLVED_UPHELD` creates a refund-only
+  after-sale.
 - payment consumes `shop.order.refund_requested.v1`.
-- fulfillment consumes `shop.order.paid.v1` to create a shipment and
-  `shop.aftersale.refund_requested.v1` (payload `order_no`, `group_no`) to move
-  a `CREATED` parcel to `CANCELLED`.
+- fulfillment consumes `shop.order.paid.v1` / `shop.order.settled.v1` to
+  auto-create `CREATED` shipments, `shop.order.refund_admitted.v1` to probe
+  `CancelIfCreated`, and `shop.aftersale.refund_requested.v1` (payload
+  `order_no`, `group_no`) to move a `CREATED` parcel to `CANCELLED`.
+- no in-repo consumer binds `shop.shipment.tracked.v1`,
+  `shop.shipment.delivered.v1`, `shop.shipment.exception.v1` or
+  `shop.shipment.dispute.opened.v1`.
 - Split orders expose typed `Order.group_actions` (group_no + action) in
   addition to the legacy `available_actions` strings.
 - `OrderFulfillmentGroup.refund_state` is projected from a blocked permit and
@@ -174,7 +187,27 @@ Consumers:
 
 ### ADR 0005 Amendment 1 events
 
-Required fields (normative: [ADR-0005 §18.8](adr/0005-fulfillment-quantity-split.md)):
+Current fulfillment shipment payloads are defined by
+[SPEC-0030 §5.2](../specs/0030-fulfillment/spec.md) and
+`internal/platform/events/registry.go`; `outbox.Append` validates the registry
+minimum. ADR-0005 §18.8 records older field names (`track_status`,
+`occurred_at_unix`, `confirmed_at_unix`, `dispute_id`) and is history for these
+events:
+
+| Topic | Registry minimum | Current producer payload also carries |
+|---|---|---|
+| `shop.shipment.created.v1` | `shipment_no`, `order_no`, `status` | `fulfillment_group_no`, `warehouse_id`, `carrier`, `carrier_code?`, `tracking_no`, `items[]` |
+| `shop.shipment.shipped.v1` | `shipment_no`, `order_no`, `status` | `fulfillment_group_no`, `warehouse_id`, `carrier`, `tracking_no`, `items[]` |
+| `shop.shipment.tracked.v1` | `shipment_no`, `order_no`, `status` | `fulfillment_group_no?`, `carrier_code`, `tracking_no`, `event_id`, `occurred_at` |
+| `shop.shipment.delivered.v1` | `shipment_no`, `order_no`, `status` | `fulfillment_group_no?`, `carrier_code`, `tracking_no`, `source=CARRIER_DELIVERED`, `occurred_at` |
+| `shop.shipment.exception.v1` | `shipment_no`, `order_no`, `exception_type` | `fulfillment_group_no?`, `carrier_code`, `tracking_no`, `event_id`, `occurred_at` |
+| `shop.shipment.received.v1` | `shipment_no`, `order_no`, `source` | `status=RECEIVED` (no group field yet; SPEC-0030 G3) |
+| `shop.shipment.dispute.opened.v1` | `shipment_no`, `order_no` | `source=USER_CONFIRM`, `occurred_at` |
+| `shop.shipment.dispute.resolved.v1` | `shipment_no`, `order_no` | `fulfillment_group_no`, `source=<resolution>`, `status=<resolution>`, `dispute_id`, `resolved_at_unix`, `occurred_at` |
+
+There is no `shop.shipment.cancelled.v1`; cancel paths write no outbox event.
+The remaining Amendment 1 events keep the ADR fields (normative:
+[ADR-0005 §18.8](adr/0005-fulfillment-quantity-split.md)):
 
 - `shop.order.allocation_frozen.v1`: `order_no`, `allocation_hash`,
   `package_count`, `warehouse_count`, `frozen_at`.
@@ -184,14 +217,6 @@ Required fields (normative: [ADR-0005 §18.8](adr/0005-fulfillment-quantity-spli
 - `shop.order.shortage.resolved.v1`: `order_no`, `group_no`, `status`,
   `resolution`, `reason_code`, `resolved_at`, `items[]` (`line_no`, `sku_id`,
   `quantity`).
-- `shop.shipment.tracked.v1`: `shipment_no`, `order_no`, `carrier_code`,
-  `tracking_no`, `track_status`, `event_id`, `occurred_at_unix`.
-- `shop.shipment.exception.v1`: `shipment_no`, `order_no`, `exception_type`,
-  `occurred_at_unix`.
-- `shop.shipment.received.v1`: `shipment_no`, `order_no`, `source`,
-  `confirmed_at_unix`.
-- `shop.shipment.dispute.opened.v1` / `.resolved.v1`: `shipment_no`, `order_no`,
-  `dispute_id`, timestamps (resolved adds `status`).
 - `shop.aftersale.line_refunded.v1`: `after_sale_no`, `order_no`, `line_no`,
   `quantity`, `refunded_amount_cent`.
 - `shop.aftersale.completed.v1`: adds `group_no`, `effective_amount_cent`,
@@ -201,6 +226,8 @@ Consumers:
 
 - order consumes `shop.shipment.received.v1` to project a group `RECEIVED`;
   `shop.shipment.delivered.v1` is delivery evidence only.
+- after-sales consumes `shop.shipment.dispute.resolved.v1` (durable
+  `aftersales-dispute-refund`).
 - aftersales consumes `shop.order.shortage.resolved.v1` to create a system
   refund and durable refund task (`SYS-SHORTAGE:<order_no>:<group_no>`).
 - pricing consumes `shop.aftersale.completed.v1` to release promotional quota
@@ -246,8 +273,13 @@ Consumers:
 
 ## Event consumers
 
-- `fulfillment` consumes `shop.order.paid.v1` and creates a `CREATED` shipment
-  from the order items. The consumer is durable and idempotent by `order_no`.
+- `fulfillment` consumes `shop.order.paid.v1` (`fulfillment-order-paid`) and
+  `shop.order.settled.v1` (`fulfillment-order-settled`, only in the `settled`
+  switch mode) to auto-create `CREATED` shipments from order items;
+  `shop.order.refund_admitted.v1` (`fulfillment-refund-admitted`) probes
+  `CancelIfCreated`; and `shop.aftersale.refund_requested.v1`
+  (`fulfillment-aftersale-refund`) calls `CancelCreatedShipment`. All are
+  durable and idempotent (existing-row update gaps are in SPEC-0030 G14).
 - `order.paid` payload includes `items` (`sku_id`, `name`, `price_cent`,
   `quantity`, `discount_cent`).
 

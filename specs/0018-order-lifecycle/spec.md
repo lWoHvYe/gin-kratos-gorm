@@ -152,6 +152,7 @@ domain: order
 ## 12. Module contract addendum（backfill 2026-12-13）
 
 > 仅补横切 as-is 契约；0001/0002/0016 的 AC 仍是权威，不复制。AC 状态由审查者确认。
+> fulfillment 运单/事件的具体行为以 [SPEC-0030](../0030-fulfillment/spec.md) 为准（其已 supersede 0002 的 fulfillment-specific AC；SPEC-0001 仅 historical）。
 
 ### 12.1 Ownership
 
@@ -195,7 +196,9 @@ domain: order
 | `shop.refund.execute.v1` | Order refund executor | Payment | outbox | 0016 |
 | `shop.refund.case_updated.v1` | Order refund case | AfterSales, Payment | outbox | 0016 |
 | `shop.aftersale.created/completed.v1` | AfterSales | Order | durable | 0002/0016 |
-| `shop.shipment.created/shipped/received.v1` | Fulfillment | Order | durable | 0001 |
+| `shop.shipment.created/shipped/received.v1` | Fulfillment | Order | durable | SPEC-0030 §5.2（SPEC-0001 historical） |
+| `shop.shipment.dispute.resolved.v1` | Fulfillment | AfterSales | durable | SPEC-0030 §5.2 |
+| `shop.shipment.tracked/delivered/exception.v1`, `shop.shipment.dispute.opened.v1` | Fulfillment | none in repo | outbox | SPEC-0030 §5.2 |
 | `shop.payment.refunded.v1` | Payment | Order | durable | 0002 |
 | `shop.refund.executed/failed.v1` | Payment | Order | durable | 0016 |
 | `shop.refund.correction_requested.v1` | Payment | Order | durable | 0016 |

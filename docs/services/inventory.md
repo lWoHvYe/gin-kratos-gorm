@@ -1,300 +1,197 @@
 # inventory service
 
-Authoritative stock for the mall. Inventory owns the per-warehouse counters and
-the reservation state machine used by order creation/cancellation; it never
-returns physical stock for a sku it has no row for.
+> **Authority**: [SPEC-0028 — inventory as-is canonical](../../specs/0028-inventory/spec.md)
+> is the only long-term authority for this module (approved as-is v0.2.0,
+> 2026-12-20; current Release `INV-REPLAY-WAREHOUSE-01-R1`). It already merges
+> the SPEC-0024 group-scope and SPEC-0031 warehouse-scoped replay deltas; its §8
+> is the authoritative gap list. This page is a short orientation only.
+> SPEC-0001/0002 retain historical or Order-side rules, not inventory canonical.
 
-- Package: `internal/services/inventory`
-- Binary: `cmd/inventory`
-- gRPC: `:9003` (`GRPC_ADDR`), health/metrics: `:9103` (`HTTP_ADDR`)
-- Database: `mall_inventory` (`MYSQL_DSN`)
-- Events: `shop.inventory.reserved.v1`, `shop.inventory.confirmed.v1`,
-  `shop.inventory.released.v1`, `shop.inventory.operation.completed.v1`,
-  `shop.inventory.operation.failed.v1`,
-  `shop.inventory.operation.item_failed.v1`
+- Package `internal/services/inventory`; binary `cmd/inventory`
+- gRPC `:9003`, health/metrics `:9103`, database `mall_inventory`
+- Workers: outbox relay 1s, expiry sweep 1m, ledger metrics 1m, ledger archive 1h
+- `op-replay` one-shot CLI (`-operation`, `-skus`, `-warehouses`)
 
-## Data model
+## Boundaries
 
-`migrations/inventory/0001_init.sql`:
+Inventory owns physical stock counters per `(sku_id, warehouse_id)`, the
+reservation lifecycle, whole-order operation progress, seckill substock and its
+order mapping, the inventory ledger/archive, restock/admin adjustment, and the
+read-only allocation preview. It does not own orders, fulfillment, payment,
+after-sale cases or refund admission. It never manages or validates the
+`warehouses` table (no runtime query/foreign key, no warehouse admin RPC);
+`warehouse_id <= 0` defaults to warehouse 1. Catalog consumes
+`shop.inventory.stock.changed.v1` as a projection; Fulfillment does not release
+stock. Inventory validates only event self-consistency and relies on Order for
+group→warehouse ownership.
 
-- `warehouses(id, name, status)` — seeded with `id = 1`, `Main Warehouse`.
-  Requests with `warehouse_id <= 0` default to warehouse 1.
-- `inventory_stocks(id, sku_id, warehouse_id, on_hand, reserved, version)` with
-  `UNIQUE (sku_id, warehouse_id)` and a check that
-  `0 <= reserved <= on_hand`. `available = on_hand - reserved`.
-- `stock_reservations(id, reservation_no, order_no, sku_id, warehouse_id,
-  quantity, status, expires_at, ...)` with `UNIQUE (order_no, sku_id)` and a
-  unique `reservation_no`. Statuses: `HELD`, `CONFIRMED`, `RELEASED`.
-- `inventory_ledger(id, reservation_no, order_no, sku_id, warehouse_id,
-  quantity, entry_type, on_hand_after, reserved_after)` with
-  `UNIQUE (reservation_no, entry_type)`. Entry types: `RESERVE`, `CONFIRM`,
-  `RELEASE`.
-- `inventory_operations(id, operation_id, operation_type, order_no, scope_hash,
-  status, total_items, succeeded_items, failed_items, skipped_items, version,
-  ...)` with `UNIQUE (order_no, operation_type, scope_hash)`. Statuses:
-  `PENDING`, `IN_PROGRESS`, `SUCCEEDED`, `PARTIAL`.
-- `inventory_operation_items(operation_id, sku_id, quantity, status, attempts,
-  last_error, ...)` with `PRIMARY KEY (operation_id, sku_id)`. Item statuses:
-  `PENDING`, `DONE`, `FAILED_PERMANENT`, `MISSING`.
-- `outbox_events` — the standard platform outbox, relayed by `outbox.Relay`.
-- `dtm_barrier` — the DTM barrier table (also created by DTM on demand).
+## Schema and keys
 
-Stock rows are provisioned out of band, because the service exposes no
-"set stock" RPC. For local development:
+| Table | Key facts |
+|---|---|
+| `inventory_stocks` | Unique `(sku_id, warehouse_id)`; `0 <= reserved <= on_hand`; `available = on_hand - reserved`. `GetStock` on a missing row is `NOT_FOUND` (never fabricates zero). `AdminAdjustStock` with positive delta can create a row. |
+| `stock_reservations` | Unique `reservation_no`; unique `(order_no, sku_id, warehouse_id)` after `0016` (the old `(order_no, sku_id)` key was dropped). Lifecycle `HELD/CONFIRMED/RELEASED`; restock writes separate `RESTOCKED`/`DAMAGED` placeholder rows. |
+| `inventory_ledger` | Unique `(reservation_no, entry_type)`; entries `RESERVE/CONFIRM/RELEASE/RESTOCK/DAMAGED/ADJUST`; rows older than 180 days move to `inventory_ledger_archive`. |
+| `inventory_operations` / `inventory_operation_items` | Scope unique `(order_no, operation_type, scope_hash)`; items PK `(operation_id, sku_id, warehouse_id)`; item states `PENDING/DONE/FAILED_PERMANENT/MISSING`. |
+| `seckill_stocks` / `seckill_stock_ledger` / `seckill_order_stock` | Owned by Inventory; Seckill calls RPCs only. |
+| `outbox_events` | Shared outbox written in the business tx; relayed by `outbox.Relay`. |
 
-```sql
-INSERT INTO inventory_stocks (sku_id, warehouse_id, on_hand)
-VALUES (1001, 1, 100)
-ON DUPLICATE KEY UPDATE on_hand = on_hand + VALUES(on_hand);
-```
+Migrations: `0001_init`, `0004_drop_dead_barrier`, `0005`/`0006`/`0007`/`0009`
+(shared outbox retry/lease/traceparent/dead-letter archive),
+`0006_seckill_stock`, `0007_seckill_order_stock`,
+`0008_seckill_order_ref_unique`, `0012_inventory_ledger_archive`,
+`0014_remove_smoke_seed`, `0015_inventory_operations`,
+`0016_reservation_warehouse_keys`. `dtm_barrier` is not owned by Inventory.
 
-`GetStock` for an unprovisioned sku/warehouse returns `NOT_FOUND`; it does not
-fabricate a zero row.
+## Core reservation behavior
 
-## RPCs
+- **Reserve**: requires non-empty `order_no` (≤64), `sku_id > 0`, `quantity > 0`,
+  `ttl_seconds` 0→default 900s, max 86400. Idempotent by
+  `(order_no, sku_id, warehouse_id)`: `HELD`/`CONFIRMED` returns the existing
+  reservation; `RELEASED` is `CONFLICT` and never revived. The conditional
+  `UPDATE ... on_hand - reserved >= qty` prevents oversell; a missing stock row is
+  `NOT_FOUND`, insufficient is `FAILED_PRECONDITION`. Inserts the `HELD`
+  reservation, `RESERVE` ledger, `shop.inventory.reserved.v1` and
+  `shop.inventory.stock.changed.v1` in one tx. Concurrent same-key inserts roll
+  back and return the winner.
+- **Confirm**: locks `(order_no, sku_id, warehouse_id)`; non-zero request
+  quantity must match; a repeated `CONFIRMED` is a no-op and `RELEASED` is
+  `CONFLICT`. `HELD→CONFIRMED` deducts `on_hand`/`reserved`, writes `CONFIRM`
+  ledger, `shop.inventory.confirmed.v1`, `stock.changed`, and updates seckill
+  mapping where present.
+- **Release**: locks the same triple; repeated `RELEASED` is a no-op;
+  `CONFIRMED` is `CONFLICT` ("use the restock flow"). `HELD→RELEASED` decrements
+  `reserved` and writes `RELEASE` ledger + `released.v1` + `stock.changed`.
+  Seckill-mapped reservations use the seckill branch instead of double-counting
+  ordinary stock.
+- **Expiry**: `RunExpiry` runs every minute, selecting up to 100 expired `HELD`
+  rows (`expires_at <= NOW(3)`) with `order_no, sku_id, warehouse_id, quantity`
+  and releasing each at its exact original warehouse. A failure logs a warning
+  and does not stop the batch (do not reintroduce the old W1-only release bug).
+- **TCC / DTM**: `TccTryConfirm` and `TccQueryConfirm` are read-only.
+  `TccConfirm`/`TccCancelConfirm` return `UNAVAILABLE` while items are pending and
+  fail on failed items. Inside `dtm.InBranch` the whole operation is one branch
+  tx; no nested tx/savepoint. After a branch commit (including barrier replay),
+  the summary is re-read from MySQL so a stale `PARTIAL` is not reported as
+  success.
 
-All writes run in one transaction that also contains the outbox insert. When the
-call carries DTM branch metadata (`dtm.InBranch(ctx)`), the transaction is the
-DTM barrier transaction (`dtm.Branch`); otherwise a plain local transaction
-(`db.WithTx`) is used. A DTM branch replay is skipped by the barrier, which is
-why `Reserve` re-reads the committed reservation when its callback did not run.
+## Whole-order operations and replay
 
-### GetStock
+`applyInventoryOperation` takes `type ∈ {CONFIRM, CANCEL}` and items keyed by
+`(sku, warehouse)` (duplicates merged, sorted). `scope_hash = sha256` over the
+canonical `sku:warehouse:qty` list; `operation_id = inv:v2:<lowercase type>:<order_no>:<scope_hash[:32]>`.
+Same scope reuses progress; a conflicting scope/item set is `CONFLICT` before
+any stock write. In the non-DTM path each `PENDING` item runs in its own tx with
+a savepoint: success `DONE`; a missing reservation on Cancel is `MISSING` and
+does not block later items; confirm misses/permanent conflicts are
+`FAILED_PERMANENT`; transient errors stay `PENDING` and increment attempts.
+Each item stops after 8 attempts. Terminal state is `SUCCEEDED` (all `DONE`) or
+`PARTIAL` (any `FAILED_PERMANENT`/`MISSING`) and writes the terminal event once
+per transition; pending work returns `UNAVAILABLE` (NAK), while terminal
+`PARTIAL` is ACKed.
 
-Requires `sku_id > 0`; `warehouse_id` defaults to 1. Returns `on_hand`,
-`reserved` and `available = on_hand - reserved`.
+- Explicit replay only; there is no background recovery scanner.
+  `ReplayInventoryOperation(operation_id, sku_ids)` resets selected non-DONE
+  items; a selected item set containing any `DONE` item returns `CONFLICT` with
+  no resets. The additive `ReplayInventoryOperationScoped(operation_id, sku_ids,
+  warehouse_ids)` narrows selection by optional `sku_ids`/`warehouse_ids`
+  (intersection; none given preserves the legacy selection), returns
+  `NOT_FOUND` for an unmatched filter, `CONFLICT` for a selected `DONE` item,
+  and returns the operation summary (`SUCCEEDED` only when truly complete).
+  Admin exposes `/replay-scoped` (strict JSON); the CLI accepts `-warehouses`.
+  The old RPC and its empty response are unchanged.
+- `Restock` supports `SELLABLE` (adds `on_hand` and `RESTOCK` ledger) and
+  `DAMAGED` (ledger only); duplicate `RET:<restockNo[:56]>`/SKU is idempotent.
+  Cross-warehouse restock requires `restock_auth_no` and a successful
+  `AfterSales.VerifyRestockAuthorization` call (fail-closed).
+- `AdminAdjustStock` requires non-zero delta and a reason; positive delta may
+  create a stock row, negative delta is guarded by `on_hand + delta >= reserved`;
+  it writes the `ADJUST` ledger, `stock.changed.v1` and `adjusted.v1`.
+  `ListStocks`/`ListLowStock` provide the admin reads.
+- `AllocateOrder` is a read-only preview and writes no reservation/ledger.
+  With `QUANTITY_SPLIT_ENABLED=false` it is the legacy single-warehouse
+  allocator. When enabled (requires `WAREHOUSE_MODE=split`) it can split a SKU
+  across up to two warehouses (whole order ≤3 warehouses) using the configured
+  priority/available ranking and deterministic plan search; details and errors
+  are in SPEC-0028 §3.5 and ADR-0048.
 
-### AllocateOrder (read-only)
+## Seckill substock
 
-`AllocateOrder` is the phase-2 checkout preview used by the warehouse-C shadow
-path. It takes `lines[{sku_id, quantity}]` and returns one
-`{line_no, sku_id, quantity, warehouse_id}` per input line. It selects the
-lowest warehouse id that has enough available stock for the whole line
-(`on_hand - reserved`), consuming a local preview pool for repeated SKU lines.
-It does **not** create a reservation or ledger row.
+`AllocateSeckillStock`/`ReleaseSeckillStock` and the hold/reservation RPCs own
+`seckill_stocks`, its ledger and `seckill_order_stock` mapping. Confirmed
+seckill cancellation returns units to an open bucket, or restores ordinary stock
+for a closed bucket; mapping releases are idempotent. The module still assumes
+single-warehouse seckill (SPEC-0028 G8). `AllocateSeckillStock` and the
+hold/reservation RPCs still lack direct tests (G6).
 
-A line that cannot fit in one warehouse returns `FAILED_PRECONDITION`; v1 is
-line-level split only, so the checkout must split the line before payment
-rather than silently changing the quantity. Phase 2b will add quote/warehouse
-fields and per-warehouse freight.
+## Consumers and events
 
-### Reserve
+Durable consumers:
 
-Requires a non-empty `order_no` (max 64 chars), `sku_id > 0`, `quantity > 0`,
-and `0 <= ttl_seconds <= 86400`.
-
-1. Idempotency check by `(order_no, sku_id, warehouse_id)`. A `HELD` or `CONFIRMED`
-   reservation is returned unchanged (`reservation_no` and `expires_at_unix`). A
-   `RELEASED` reservation is a `CONFLICT`; reservations are never revived under
-   the same order line.
-2. Conditional decrement:
-   `UPDATE inventory_stocks SET reserved = reserved + qty, version = version + 1
-   WHERE sku_id = ? AND warehouse_id = ? AND on_hand - reserved >= qty`.
-   Zero rows means `FAILED_PRECONDITION: insufficient stock ...` when the stock
-   row exists, or `NOT_FOUND` when it does not.
-3. Insert the `HELD` reservation with `expires_at = now + ttl` (default 900s),
-   write the `RESERVE` ledger row and append
-   `shop.inventory.reserved.v1` in the same transaction.
-4. If a concurrent request wins the `(order_no, sku_id)` unique key, the
-   transaction rolls back and the winner is returned, so concurrent reservations
-   of the same order line are idempotent rather than double-counted.
-
-### Confirm
-
-Resolves the reservation by `(order_no, sku_id)`, locking it `FOR UPDATE`.
-Repeating a `CONFIRMED` confirm is a no-op. Then:
-
-- `on_hand = on_hand - qty`, `reserved = reserved - qty`, `version + 1`
-  (guarded by `on_hand >= qty AND reserved >= qty`);
-- reservation status `CONFIRMED`;
-- ledger `CONFIRM`;
-- outbox `shop.inventory.confirmed.v1`.
-
-A `RELEASED` reservation returns `CONFLICT`. If the caller sends a non-zero
-`quantity`, it must match the reservation quantity.
-
-### Release
-
-Resolves the reservation by `(order_no, sku_id)`, locking it `FOR UPDATE`.
-Repeating a `RELEASED` release is a no-op.
-
-- `HELD`: `reserved = reserved - qty`, status `RELEASED`, ledger `RELEASE`,
-  outbox `shop.inventory.released.v1`.
-- `CONFIRMED`: `CONFLICT` ("use the restock flow") — stock was already consumed,
-  so releasing it would silently add availability back.
-- Unknown reservation: `NOT_FOUND`.
-
-## Whole-order operations
-
-Multi-SKU Confirm and Cancel do not loop with "first error wins" any more. Each
-call is an operation:
-
-1. Canonicalize the item set by `sku_id`, reject duplicate/non-positive items,
-   and derive `scope_hash = sha256(sku:qty,...)` and
-   `operation_id = "inv:<type>:<order_no>:<scope_hash[:32]>"`. Confirm and
-   Cancel, or two different item sets, are different operations.
-2. Ensure `inventory_operations` and `inventory_operation_items` exist. A
-   replay with the same `(order_no, type, scope_hash)` reuses the same progress;
-   a conflicting item set is `CONFLICT` before any stock write.
-3. For non-DTM calls (consumers/direct RPC), process each `PENDING` item in its
-   own transaction with a savepoint around the business write. Success marks
-   `DONE`; a permanent failure marks `FAILED_PERMANENT`; a missing reservation
-   on Cancel marks `MISSING` and does **not** drop the remaining items. A
-   transient failure increments `attempts`/`last_error` and remains `PENDING`.
-   The handler returns an error (NAK) while any item is PENDING, so a
-   redelivery skips completed items. Terminal `PARTIAL` is Acked; permanent
-   failures are durable per-item records/events, not an endless batch retry.
-4. For a DTM branch call, the whole item set is applied in **one**
-   `dtm.Branch` transaction; any failure rolls the branch back and DTM owns the
-   retry. A later retry skips items a consumer already committed.
-5. When every item is terminal the operation becomes `SUCCEEDED` (all `DONE`)
-   or `PARTIAL` (any `FAILED_PERMANENT`/`MISSING`), and the terminal outbox
-   event is written in the same transaction as the final item/progress update.
-   Item retries stop after 8 attempts and become `FAILED_PERMANENT`.
-
-`ReplayInventoryOperation(operation_id, skus)` is the explicit recovery path for
-`FAILED_PERMANENT`/`MISSING` items: it decrements the matching counters, resets
-selected items to `PENDING` with `attempts = 0`, and re-runs the protocol. It
-refuses to replay a `DONE` item because stock already moved, and there is no
-background recovery scanner.
-
-`ReplayInventoryOperationScoped(operation_id, skus, warehouse_ids)` is the
-additive warehouse-scoped variant. It accepts optional `sku_ids` and
-`warehouse_ids` filters (both = intersection; no warehouse filter = legacy
-selection), rejects invalid IDs with `INVALID_ARGUMENT`, rejects unmatched
-filters with `NOT_FOUND`, and returns `CONFLICT` with no reset if the selected
-range contains a `DONE` item. A successful response returns the operation
-status and counters: `SUCCEEDED` only when the operation really is complete;
-skipped-only `PARTIAL` is reported explicitly. Retryable/failed remaining items
-surface `UNAVAILABLE`/`FAILED_PRECONDITION`. The old RPC and its `Empty`
-response are unchanged.
-
-The same image exposes it as a one-shot command (not a scanner):
-
-```bash
-/app/app op-replay -operation <operation_id>        # all non-DONE items
-/app/app op-replay -operation <operation_id> -skus 1001,1002
-/app/app op-replay -operation <operation_id> -warehouses 1,2
-/app/app op-replay -operation <operation_id> -skus 1001 -warehouses 2
-```
-
-## Invariants
-
-- `available = on_hand - reserved` and `0 <= reserved <= on_hand` at all times;
-  both the conditional updates and the table check enforce it.
-- `(order_no, sku_id)` is the idempotency key for the reservation lifecycle.
-- Reservation numbers are generated with `id.Reservation()`.
-- Ledger rows and outbox rows commit atomically with the stock change; an
-  outbox failure fails the branch, never a partial commit.
-
-## Outbox events
-
-| topic | event_type | aggregate |
+| Subject | Durable | Behavior |
 |---|---|---|
-| `shop.inventory.reserved.v1` | `inventory.reserved` | `stock_reservation/<reservation_no>` |
-| `shop.inventory.confirmed.v1` | `inventory.confirmed` | `stock_reservation/<reservation_no>` |
-| `shop.inventory.released.v1` | `inventory.released` | `stock_reservation/<reservation_no>` |
-| `shop.inventory.operation.completed.v1` | `inventory.operation_completed` | `inventory_operation/<hashed id>` |
-| `shop.inventory.operation.failed.v1` | `inventory.operation_failed` | `inventory_operation/<hashed id>` |
-| `shop.inventory.operation.item_failed.v1` | `inventory.operation_item_failed` | `inventory_operation/<hashed id>` |
+| `shop.order.cancelled.v1` | `inventory-order-cancelled` | Whole-order `CANCEL` operation (missing reservations are `MISSING`, not early-exit) |
+| `shop.inventory.compensation.requested.v1` | `inventory-compensation` | Same `CANCEL` operation |
+| `shop.inventory.confirm.requested.v1` | `inventory-confirm` | `CONFIRM` operation; item `warehouse_id` is required |
+| `shop.inventory.refund_release_requested.v1` | `inventory-refund-release` | Refund release (scopes below); MaxDeliver 20 |
 
-Payload:
+Payload items must carry `warehouse_id` for cancel/compensation/confirm; a
+missing `warehouse_id` is `consumer.Permanent` (never fall back to W1). Invalid
+SKU/quantity items are skipped; empty orders/items are a no-op. Pending work
+returns an error, terminal `PARTIAL` is ACKed.
 
-```json
-{
-  "reservation_no": "RSV...",
-  "order_no": "ORD...",
-  "sku_id": 1001,
-  "warehouse_id": 1,
-  "quantity": 2,
-  "status": "HELD",
-  "expires_at_unix": 1700000900,
-  "occurred_at_unix": 1700000000
-}
-```
+Produced events (same-tx outbox): `shop.inventory.reserved.v1`,
+`confirmed.v1`, `released.v1`, `stock.changed.v1`,
+`operation.completed.v1`, `operation.failed.v1`, `operation.item_failed.v1`,
+`adjusted.v1`, `refund_release_completed.v1`, plus legacy
+`refund_release_requested.v1`. Reservation payload carries `reservation_no,
+order_no, sku_id, warehouse_id, quantity, status, expires_at_unix,
+occurred_at_unix`; `stock.changed` carries `sku_id, warehouse_id, on_hand,
+reserved, available, version, changed_at`. `outbox.Append` rejects unregistered
+event types.
 
-`event_id` is deterministic (`inv-<event_type>-<reservation_no>`, capped at 64
-chars) so a replayed branch cannot double-publish.
+### Refund release scopes
 
-### Refund release request scopes (SPEC-0024)
-
-The durable `shop.inventory.refund_release_requested.v1` consumer accepts two
-`release_scope` values:
-
-- `order_reservation_full` — the legacy single-group scope. It keeps the old
-  behavior: single-group orders (including a group with legacy multi-warehouse
-  items) may release the order's items; missing reservation rows are a no-op and
-  event quantity is audit-only. The missing-reservation metric gap remains
-  deferred.
-- `group_reservation_full` — multi-group PRE refunds only. It covers one
-  triggering group/warehouse: `group_count=1`, covered groups exactly
-  `[group_no]`, items non-empty, unique by `(sku_id, warehouse_id)`, and all in
-  the same warehouse. Inventory cannot read Order's group tables, so Order
-  validates `group→warehouse`; Inventory validates event self-consistency.
-  Missing reservation, quantity mismatch, multi-warehouse items, or
-  covered/group/count mismatch are permanent failures sent to DLQ (never a
-  silent success). A `RELEASED` reservation is an idempotent no-op; `HELD` uses
-  `Release`, `CONFIRMED` uses `TccCancelConfirm` with the reservation quantity.
-
-The legacy path is intentionally unchanged; group scope is stricter. Durable
-idempotency for group scope is the Order `order_refund_admissions.refund_id`
-primary key plus its lock/terminal replay, not the prunable outbox. Rollout:
-deploy an Inventory consumer that accepts both scopes first, then the Order
-producer; rollback the producer first and never roll the consumer behind a
-producer that may still emit group scope.
-
-## DTM integration
-
-Create-order saga: `Reserve` is an action branch, `Release` is its compensation.
-Payment-confirm saga: `TccConfirm`/`TccCancelConfirm` are one branch each. All
-item writes, operation progress and `outbox.Append` use the single `*sql.Tx`
-passed to `dtm.Branch`; the service never opens a nested transaction inside a
-branch. The barrier makes branch executions idempotent by `gid + branch_id`.
-After a branch commit (including a barrier replay that skips the callback), the
-operation summary is read back from MySQL so a previous `PARTIAL` cannot be
-reported as success.
+`shop.inventory.refund_release_requested.v1` accepts `order_reservation_full`
+(legacy single-group scope; `legacy_24h` is routed to the ack path before the
+group checks) and `group_reservation_full` (multi-group PRE; only the triggering
+`group_no`). For non-legacy events `group_count` must be 1 and
+`covered_group_nos` must be exactly `[group_no]`; `group_reservation_full` also
+requires non-empty items, one warehouse, and no duplicate
+`(sku_id, warehouse_id)`. All items are validated read-only before any mutation:
+missing reservation, quantity mismatch, multi-warehouse items, or
+covered/group/count mismatch are permanent → DLQ. `RELEASED` is a no-op; `HELD`
+uses `Release`, `CONFIRMED` uses `TccCancelConfirm` with the reservation
+quantity. The durable idempotency authority is Order's
+`order_refund_admissions.refund_id` (not the prunable outbox). Rollout/rollback
+order is in SPEC-0028 §3.4/§7: deploy the consumer accepting both scopes before
+the producer; roll back the producer first.
 
 ## Configuration
 
-| env | default | purpose |
-|---|---|---|
-| `MYSQL_DSN` | local `mall` DSN | inventory database |
-| `GRPC_ADDR` | `:9000` (set `:9003`) | gRPC listen address |
-| `HTTP_ADDR` | `:9100` (set `:9103`) | health/metrics |
-| `NATS_URL` | `nats://127.0.0.1:4222` | outbox relay |
-| `ETCD_ENDPOINTS` | empty | optional configuration-center bootstrap only |
-| `DTM_ADDRESS` | `127.0.0.1:36790` | DTM server for the orchestrator; branch handling needs no client |
+| Env | Purpose |
+|---|---|
+| `MYSQL_DSN`, `NATS_URL`, `ETCD_ENDPOINTS`, `GRPC_ADDR`, `HTTP_ADDR`, `DTM_ADDRESS` | Standard service settings (`GRPC_ADDR=:9003`, `HTTP_ADDR=:9103`) |
+| `WAREHOUSE_MODE` | `off` / `shadow` / `split` (legacy `WAREHOUSE_SPLIT_ENABLED`, `WAREHOUSE_ALLOCATION_SHADOW` still map to it) |
+| `QUANTITY_SPLIT_ENABLED` | Enables the two-warehouse quantity-split allocator; requires `WAREHOUSE_MODE=split` |
+| `INVENTORY_WAREHOUSE_PRIORITY` | Comma-separated positive warehouse ids in business-priority order |
+| `AFTERSALES_ADDR` | AfterSales gRPC for cross-warehouse restock authorization (default `aftersales:9009`) |
 
-`cmd/inventory/main.go` starts `outbox.Relay` (1s interval), registers the gRPC
-serves `/healthz`, `/readyz` and `/metrics`.
+`cmd/inventory/main.go` starts the outbox relay, expiry sweep, ledger metrics
+and archive workers, four durable consumers, and the gRPC/health server.
 
 ## Build and test
 
 ```bash
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off GOFLAGS=-mod=mod \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off \
   go build ./cmd/inventory ./internal/services/inventory
-go test ./internal/services/inventory/...
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off \
+  go test ./internal/services/inventory/...
 ```
 
-Unit tests cover request validation/defaults, status-to-reply mapping, available
-math and deterministic event IDs; there are no integration tests.
-
-## Known limitations / follow-ups
-
-- No expiry sweeper: `expires_at` is recorded and returned to the order service,
-  but an expired `HELD` reservation keeps its `reserved` quantity until
-  `Release` (or the order service releases it). A scheduled
-  `SELECT ... FOR UPDATE SKIP LOCKED` sweeper, writing `RELEASE` ledger rows and
-  `shop.inventory.released.v1` events, is the natural next step.
-- No RPC to provision or adjust stock (`on_hand`); ops currently seeds rows via
-  SQL. An admin-only `AdjustStock`/`Restock` RPC is required before the
-  "restock flow" referenced by `Release` exists.
-- Reservations are per `(order_no, sku_id)`. A single order line can only ever
-  have one reservation; a released line cannot be reserved again.
-
-## Cancellation consumer
-
-The service consumes `shop.order.cancelled.v1` durably and releases each order
-line via `Release`. This is the reliable compensation path; the order service no
-longer calls inventory after committing the cancellation. Duplicate events are
-idempotent.
+The package has unit tests and many MySQL integration tests; they skip unless
+`TEST_MYSQL_DSN` is set, and the NATS consumer tests also need `TEST_NATS_URL`.
+Use the repository-local cache setup from [docs/development.md](../development.md)
+§1. See SPEC-0028 §4 for AC status and §8 for current coverage gaps (notably G5
+allocation as-is ADR-0048, G6 direct-test gaps, G8 seckill scope, G9 single-file
+waiver).

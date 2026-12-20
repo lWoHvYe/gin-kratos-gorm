@@ -8,7 +8,7 @@
 ## 1. Discovery path
 
 1. Read `docs/guides/spec-backfill.md` (- §1–§6 constraints: ≤20 AC / ≤5 pages otherwise split; AC must be decidable and have a check ref; owner required; drift control; do not invent ADR alternatives).
-2. Read `docs/services/inventory.md` as a navigation aid. Confirmed it predates the current code (see §3) and therefore did **not** use it as the authority for conflicting facts.
+2. Read `docs/services/inventory.md` as a navigation aid. It predated the current code during discovery (see §3) and was updated 2026-12-20; it was not used as authority for conflicting facts.
 3. Read all `internal/services/inventory/*.go` (production files first), `cmd/inventory/main.go`, the inventory proto service, all inventory tests, all inventory migrations.
 4. Read inventory-bearing parts of SPEC-0001/0002/0018/0024, ADR-0005/0007/0042, and the canonical index `specs/README.md` (read only; not edited).
 5. Drafted ACs from tests/oracles and flagged every untested clause instead of claiming verification.
@@ -30,7 +30,7 @@
 | Migration | `migrations/inventory/0001_init.sql`, `0004_drop_dead_barrier.sql`, `0005_outbox_retry.sql`, `0006_outbox_lease.sql`, `0006_seckill_stock.sql`, `0007_outbox_traceparent.sql`, `0007_seckill_order_stock.sql`, `0008_seckill_order_ref_unique.sql`, `0009_outbox_dead_letter_archive.sql`, `0012_inventory_ledger_archive.sql`, `0014_remove_smoke_seed.sql`, `0015_inventory_operations.sql`, `0016_reservation_warehouse_keys.sql` | schema, keys, checks |
 | Spec | SPEC-0001 (current: historical reference, not canonical), SPEC-0002 §2/§4.4/§4.6/§5.6, SPEC-0018, SPEC-0024 | ownership/readiness/release boundaries; SPEC-0002/0018/0001 remain authority for their own domains |
 | ADR | ADR-0005 §5, ADR-0007 §3.2/§5.7, ADR-0042 | allocation decision, readiness/inventory ownership, group-scope release |
-| Docs | `docs/services/inventory.md` | orientation only — known stale (§3) |
+| Docs | `docs/services/inventory.md` | was stale during discovery (§3); updated 2026-12-20 |
 
 ## 3. As-is findings recorded (not code walkthrough)
 

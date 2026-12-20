@@ -27,7 +27,7 @@ release: INV-44-MULTI-01-R1
 
 > **2026-12-20 delta merge 已批准（human）**：§3 INV-44 的 SPEC-0024 现行语义已合入；v1.13.3 于 2026-12-20 获 human 批准（来源 SPEC-0024/ADR-0042 为 2026-12-19 批准）。
 
-> **2026-12-20 fulfillment authority split（human 批准）**：本 Spec 保留 Order 支付结算、发货许可（`AuthorizeShipment`）、退款准入等 Order 侧权威，**整体未被替代**（`superseded_by: null`）；fulfillment（运单/轨迹/签收/自动确认/收货争议/取消路径/carrier）归 [SPEC-0030](../0030-fulfillment/spec.md)（as-is canonical，Release `FULFILLMENT-CANONICAL-01-R1`，human approved 2026-12-20）。本表的 fulfillment-specific 7 条旧 AC 已标 `historical`：§15.1 AC-57/58/59、§15.2 AC-21/22/35/37（原 check refs/evidence 保留；映射见 §15.2 后的 AC supersession history）；§4.2 AC-48、§5.2、§5.6 的 `SHIPMENT_CANCELLED` 条款已追加 historical/superseded 指针（当前实现为通用 `FAILED_PRECONDITION`，见 SPEC-0030 FULFILL-AC-05/G11/G2）。其他 AC 状态与正文未改；§15.3 的 AC-57/58/59 延期行仅保留为历史迁移记录。
+> **2026-12-20 fulfillment authority split（human 批准）**：本 Spec 保留 Order 支付结算、发货许可（`AuthorizeShipment`）、退款准入等 Order 侧权威，**整体未被替代**（`superseded_by: null`）；fulfillment（运单/轨迹/签收/自动确认/收货争议/取消路径/carrier）归 [SPEC-0030](../0030-fulfillment/spec.md)（as-is canonical，Release `FULFILLMENT-CANONICAL-01-R1`，human approved 2026-12-20）。本表的 fulfillment-specific 7 条旧 AC 已标 `historical`：§15.1 AC-57/58/59、§15.2 AC-21/22/35/37（原 check refs/evidence 保留；映射见 §15.2 后的 AC supersession history）；§4.4 AC-48、§5.2、§5.6 的 `SHIPMENT_CANCELLED` 条款已追加 historical/superseded 指针（当前实现为通用 `FAILED_PRECONDITION`，见 SPEC-0030 FULFILL-AC-05/G11/G2）。其他 AC 状态与正文未改；§15.3 的 AC-57/58/59 延期行仅保留为历史迁移记录。
 
 
 | 项 | 值 |
@@ -1192,6 +1192,8 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 ### 15.3 延期清单（owner / expiry / reason）
 
 > 历史从 `docs/collab/ac-coverage.tsv` 全量迁入 32 行 `DEFERRED`（C-4 归档 tsv 后不丢失；该文件已归档，本表为 current authority）。`AC-22/35/37` 属 **SPEC-0001**，已在 §15.2 补当前值行，SPEC-0001 §17 仅为历史表；12 个 baseline AC 的当前值以本 Spec §15.2 为准。`AC-28/29/30` 已由 `E2E-BASELINE-01` 移出本延期清单（AC-28/29 已验证、AC-30 已验证；见 §15.2）；`AC-35/37` 已由 `BASELINE-D3-01` 移出本延期清单（已验证；见 §15.2）；`AC-22` 已由 `AC22-DISPUTE-01` 移出本延期清单（已验证；见 §15.2）。`REVIEW-AUDIT-01` 为本 Spec D-32 的 DEFERRED 工作项（历史 tsv 未单列，此处补齐）。到期前须由 owner 交付或交人类重新裁决；附录 A v3.0 已定义延期清单格式与到期规则；本表是迁移清单。
+>
+> **2026-12-20 supersession**：AC-57/58/59 已由 [SPEC-0030](../0030-fulfillment/spec.md) superseded（§15.1 已标 `historical`）；下列三行保留为历史迁移记录，不是 current backlog。
 
 | AC | owner | expiry | reason |
 |---|---|---|---|
@@ -1211,9 +1213,9 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | AC-54 | Developer | 2026-12-31 | WP-R2 |
 | AC-55 | Developer | 2026-12-31 | WP-R2 |
 | AC-56 | Developer | 2026-12-31 | T5.2/T5.3 -race+fault: 4h/48h, restock, concurrent CAS (was orphan) |
-| AC-57 | Developer | 2026-12-31 | T5.5 baseline ADR-0005 receipt tests: cite/rerun then AC-REF (was orphan) |
-| AC-58 | Developer | 2026-12-31 | T5.5 baseline ADR-0005 dispute tests: cite/rerun then AC-REF (was orphan) |
-| AC-59 | Developer | 2026-12-31 | T5.3 fault injection: refund/receipt/stock-failure/shortage out-of-order rejection (was orphan) |
+| AC-57 | — | — | **closed/superseded 2026-12-20 → [SPEC-0030](../0030-fulfillment/spec.md)**；历史迁移记录，非 current backlog。原 reason：T5.5 baseline ADR-0005 receipt tests: cite/rerun then AC-REF (was orphan) |
+| AC-58 | — | — | **closed/superseded 2026-12-20 → [SPEC-0030](../0030-fulfillment/spec.md)**；历史迁移记录，非 current backlog。原 reason：T5.5 baseline ADR-0005 dispute tests: cite/rerun then AC-REF (was orphan) |
+| AC-59 | — | — | **closed/superseded 2026-12-20 → [SPEC-0030](../0030-fulfillment/spec.md)**；历史迁移记录，非 current backlog。原 reason：T5.3 fault injection: refund/receipt/stock-failure/shortage out-of-order rejection (was orphan) |
 | AC-60 | Developer | 2026-12-31 | WP-B2 |
 | AC-63 | Developer | 2026-12-31 | WP-B2 |
 | AC-64 | Developer | 2026-12-31 | T3 dependency: P1-T3 line/freight ledger; not Phase 0-R/T5 (was orphan) |

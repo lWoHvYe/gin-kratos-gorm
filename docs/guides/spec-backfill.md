@@ -21,8 +21,8 @@
 | order | 50/90（prod/test 文件） | 高 | SPEC-0002/0001/0018、ADR-0007/0005 | **部分覆盖/不足**：0018 只有 11 AC/3 切片且明确不复制 0001/0002/0016；无 order 模块级状态/事件/接口/异常总表。需 as-is audit，不等于已回填 |
 | payment | 14/33（prod/test 文件） | 高 | SPEC-0002/0013/0015/0016、ADR-0007 | **有引用覆盖，不足**：0013/0015 已加 2026-12-13 addenda；0016 REFUND-API-01 已于 2026-12-13 批准；TCC replay 在 0002；AC 仍多为有引用，需独立审计 |
 | aftersales | 20/17 | 高 | SPEC-0002/0001/0016、ADR-0007/0005 | **部分覆盖**：退款/准入/回库边界散在 0001/0002/0016；无独立 as-is 模块 Spec，需审计后再定 |
-| inventory | 36/17 | 高 | SPEC-0001/0002、ADR-0005/0007 | 已覆盖 |
-| fulfillment | 14/7 | 高 | SPEC-0001/0002、ADR-0005 | 已覆盖（AC-22 另立 `AC22-DISPUTE-01` plan） |
+| inventory | 36/17 | 高 | SPEC-0028（2026-12-20 approved canonical，v0.2.0；含 SPEC-0024/0031 增量）；ADR-0005/0007/0042/0048/0049 | **已完成回填**（canonical）；AC/known gaps 见 SPEC-0028 §4/§8 |
+| fulfillment | 14/7 | 高 | SPEC-0030（2026-12-20 approved canonical，v1.0.0）；ADR-0005/0007/0014/0026 | **已完成回填**（canonical）；20 条 FULFILL-AC 仍 `未验证`；SPEC-0001 仅 historical，SPEC-0002 保留 Order 侧规则 |
 | seckill | 12/3 | 高 | SPEC-0004（backfill approved 1.0.0） | 已完成（Pilot 1） |
 | ai | 41/17 | 中高 | SPEC-0006–0011（backfill approved 1.0.0） | 已完成（6 个模块，2026-12-03 baseline） |
 | catalog | 8/4 | 中 | SPEC-0005（backfill approved 1.0.0） | 已完成（Pilot 2） |

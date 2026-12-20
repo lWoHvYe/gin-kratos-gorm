@@ -41,6 +41,17 @@ Errors: invalid status, amount/line mismatch, unauthorized restock, task conflic
 
 Produced `shop.aftersale.created/completed`, refund/restock task events; consumed dispute/shortage/order/refund-case events. Same-tx outbox; consumers idempotent.
 
+### 5.1 Shipment dispute consumer（2026-12-20 补记）
+
+AfterSales consumes `shop.shipment.dispute.resolved.v1` (durable/queue
+`aftersales-dispute-refund`, MaxDeliver 10; `internal/services/aftersales/dispute_consumer.go`).
+The producer is Fulfillment ([SPEC-0030 §3.5/§5.2](../0030-fulfillment/spec.md));
+Order lifecycle and its event matrix are [SPEC-0018 §12.2](../0018-order-lifecycle/spec.md).
+Only `RESOLVED_UPHELD` creates a refund-only after-sale in review, idempotently
+via `client_request_id` (`DISPUTE:<dispute_id>`, shipment fallback);
+`RESOLVED_REJECTED` is a no-op. AfterSales does not write shipment/receipt facts
+or decide refund admission/execution.
+
 ## 6. AC
 
 | AC | behavior | check ref | status |

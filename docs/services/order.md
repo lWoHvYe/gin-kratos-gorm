@@ -161,9 +161,10 @@ branches. `MarkPaid` remains idempotent for rollback and old callers.
 pricing consume that event to release stock and unlock the coupon; the
 post-commit calls are not best-effort inline calls.
 
-Order consumes `shop.shipment.created|shipped|delivered` to move
-`PAID -> ALLOCATED -> SHIPPED -> COMPLETED` with a compare-and-set and status
-log. Duplicate events are safe.
+Order consumes `shop.shipment.created.v1`, `shop.shipment.shipped.v1` and
+`shop.shipment.received.v1` to move `PAID -> ALLOCATED -> SHIPPED -> COMPLETED`
+with a compare-and-set and status log; `delivered` is delivery evidence only.
+Duplicate events are safe.
 
 ### `GetOrder`
 
@@ -195,7 +196,7 @@ Published through the outbox relay (`outbox.Relay`, 1s tick):
 
 The order service runs durable JetStream consumers for
 `shop.shipment.created.v1`, `shop.shipment.shipped.v1` and
-`shop.shipment.delivered.v1`. They project the order state through
+`shop.shipment.received.v1`. They project the order state through
 `PAID -> ALLOCATED -> SHIPPED -> COMPLETED` using a compare-and-set and an
 append-only status log. Duplicate events are safe.
 

@@ -13,6 +13,8 @@ superseded_by: null
 adr: [0005]               # Architect 出稿后回填
 ---
 
+> **Historical（2026-12-20）**：本文件保留为 fulfillment 的历史溯源，不再作为 current coverage / AC evidence；当前 fulfillment canonical 为 [SPEC-0030](../0030-fulfillment/spec.md)（approved v1.0.0，Release `FULFILLMENT-CANONICAL-01-R1`）。
+
 # SPEC-0001 — 多仓按数量拆行、选仓优先级与承运商签收
 
 | 项 | 值 |

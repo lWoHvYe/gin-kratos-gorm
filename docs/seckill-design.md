@@ -316,6 +316,7 @@ Rules:
   ORDERED.
 - On transient DB/inventory errors, `NakWithDelay` with backoff.
 - After `MaxDeliver`, move to a dead-letter subject/stream and mark FAILED.
+- If the DLQ publish itself fails, never Term the source message: `NakWithDelay` below `MaxDeliver`; at `MaxDeliver` queue a fresh request copy and Term only the exhausted original after that succeeds. Keep the handler + DLQ budget inside `AckWait` (15s + 5s < 30s).
 - Never use an in-memory Go channel as the durable queue.
 
 Current repo uses `MALL` stream for `shop.>`; `SECKILL` is separate so a

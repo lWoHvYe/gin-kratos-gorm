@@ -2,8 +2,8 @@
 id: SPEC-0004
 title: seckill
 status: approved           # backfill baseline；人类 2026-12-02 批准
-version: 1.1.0
-updated_at: 2026-12-20
+version: 1.2.0
+updated_at: 2026-12-27
 owner: lead
 change_id: SPEC-BACKFILL-01
 approved_by: human
@@ -22,6 +22,8 @@ release: SECKILL-S4-RECONCILE-01-R1
 > 2026-12-02 human 批准的 backfill baseline（`AC-SECK-*`）。2026-12-20 v1.1.0 合入 human 已在 `SECKILL-S4-RECONCILE-01-R1`/ADR-0044 批准的 SPEC-0025 对账行为与 SECK-AC-1..9（§4.1，**已验证**）；旧 AC-SECK-11 为 `historical`。其余 backfill AC 状态仍由审查者填写，known gaps 仍开放。
 
 > **2026-12-20 delta merge**：已将 [SPEC-0025](../0025-seckill-reconcile-repair/spec.md)（Release `SECKILL-S4-RECONCILE-01-R1`，ADR-0044）的对账/修复行为与 SECK-AC-1..9 合入本 canonical spec 的 §3.4/§4.1。旧 report-only 的 AC-SECK-11 已标 `historical`；其余 seckill 行为仍以本 SPEC-0004 为 domain canonical。
+
+> **2026-12-27 v1.2.0**：同步 seckill worker 的 ACK/DLQ 现行行为（修复合入 `e8870c8`）：资格置 `ORDERED` 后才 ack；零行仅同订单 `ORDERED` 幂等成功；DLQ 写失败不得 Term（`<MaxDeliver` NakWithDelay，`==MaxDeliver` 重入队新 request）；单条 handler 15s + DLQ 5s < AckWait 30s。AC-SECK-09/12 的 check refs 指向 `worker_integration_test.go`。
 
 ## 1. 目标/非目标
 
@@ -61,7 +63,7 @@ release: SECKILL-S4-RECONCILE-01-R1
 ### 3.3 资格/下单
 
 - 资格状态：`ISSUED -> ORDERING -> ORDERED`；失败 `FAILED`；过期 `EXPIRED`；取消 `CANCELLED`。
-- worker：order 创建成功且 payment 成功后才 ack；transient 最多 5 次（NakWithDelay）；永久失败发 DLQ + 资格 `FAILED`。
+- worker：order 创建成功、payment 成功且资格置 `ORDERED` 后才 ack；资格转换 0 行仅同一 `order_no` 已 `ORDERED` 时幂等成功，其它冲突不得当成功；transient 最多 5 次（NakWithDelay）；永久失败发 DLQ + 资格 `FAILED`。DLQ 写失败不得 Term：`<MaxDeliver` NakWithDelay，`==MaxDeliver` 重新入队一条新 request（投递计数重置）；单条 handler 15s + DLQ 5s < AckWait 30s。
 - 无 payment intent 不得置 `ORDERED`。
 - `order.cancelled` 只把 `ORDERED/ORDERING` 置 `CANCELLED`；不在此 consumer 释放库存。
 
@@ -89,7 +91,7 @@ release: SECKILL-S4-RECONCILE-01-R1
 | AC-SECK-13 | `per_user_limit>1` 的多资格/多件行为未实现、未验证 | 契约检查 | 无；见 §9 Gap 1 | 未验证 |
 | AC-SECK-07 | 发布/暂停：DRAFT->READY/ACTIVE；暂停只释放未售；重放幂等 | 契约检查 | `service.go:102-178`；`scripts/seckill-s1.sh`；pause 见 §9 Gap 2 | 有引用 |
 | AC-SECK-08 | 过期：无 order_no 释放+补偿+EXPIRED；有 order_no 置 ORDERED；不重复释放 | 契约检查 | `expiry.go:34-90`；**无直接测试** | 未验证 |
-| AC-SECK-09 | worker：order+payment 成功才 ack；transient 最多 5 次；永久失败 DLQ+FAILED | test | `internal/services/seckill/worker.go:53-121`；`internal/services/seckill/worker.go:140-168`；`internal/services/seckill/worker.go:206-235`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerMarkOrderedFailureRetriesInsteadOfAck`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerMarkOrderedConflictDeadLetters`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerDLQPublishFailureDoesNotTerm`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerLastDeliveryDLQFailureRequeues`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerAlreadyOrderedRedeliveryAcks`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerHandlerBoundsMessageWithDeadline`；`scripts/seckill-s3.sh`；见 §9 Gap 2 | 有引用 |
+| AC-SECK-09 | worker：order+payment 成功且资格 ORDERED 后才 ack（0 行仅同订单 ORDERED 幂等）；transient 最多 5 次；永久失败 DLQ+FAILED；DLQ 写失败不 Term（<MaxDeliver NakWithDelay，==MaxDeliver 重入队新 request）；handler 15s + DLQ 5s < AckWait 30s | test | `internal/services/seckill/worker.go:60-117`；`internal/services/seckill/worker.go:119-166`；`internal/services/seckill/worker.go:185-213`；`internal/services/seckill/worker.go:251-272`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerMarkOrderedFailureRetriesInsteadOfAck`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerMarkOrderedConflictDeadLetters`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerDLQPublishFailureDoesNotTerm`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerLastDeliveryDLQFailureRequeues`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerAlreadyOrderedRedeliveryAcks`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerHandlerBoundsMessageWithDeadline`；`scripts/seckill-s3.sh` | 有引用 |
 | AC-SECK-10 | order.cancelled 只改 ORDERED/ORDERING -> CANCELLED，不释放库存 | 契约检查 | `consumer.go:27-40`；**无直接测试** | 未验证 |
 | AC-SECK-11 (historical) | 对账：inventory 不变量 + Redis/DB 差异告警；不自动修（旧口径，已由 §4.1 SECK-AC-1..9 替代；原文留作历史） | 契约检查 | → §4.1 SECK-AC-1..9 / SPEC-0025 | historical |
 | AC-SECK-12 | DLQ replay：operator-only；limit 1..100；仅 FAILED 非终态；成功后删消息 | 契约检查 | `dlq.go:16-70`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerDLQReplayRoundTrip` | 未验证 |
@@ -139,7 +141,7 @@ release: SECKILL-S4-RECONCILE-01-R1
 
 - Redis 不可用/未预热：fail-closed，不扣减；恢复后需 warmup。
 - DB save 失败：释放 Redis 扣减并补偿；不留悬空资格。
-- order/payment transient：Nak 重试最多 5 次；永久失败 DLQ+FAILED。
+- order/payment/资格转换 transient：NakWithDelay 重试最多 5 次；永久失败 DLQ+FAILED。DLQ 写失败不得 Term：低于 MaxDeliver 用 NakWithDelay，到 MaxDeliver 重新入队新 request；只有 DLQ 写成功才 Term。单条处理（含 DLQ 写）预算 < AckWait。
 - 过期/取消/对账：幂等；不重复释放/扣减。
 - DLQ replay：operator 触发；失败不删除消息，返回 errors。
 
@@ -154,7 +156,7 @@ release: SECKILL-S4-RECONCILE-01-R1
 | # | Gap | owner/expiry |
 |---|---|---|
 | 1 | `per_user_limit>1` 未实现/未验证；当前一用户一资格 | lead / 2026-12-31 |
-| 2 | 过期/取消/DLQ/pause 无直接单测；S1/S3 脚本需 stack（对账已由 SPEC-0025/§4.1 的集成测试覆盖） | lead / 2026-12-31 |
+| 2 | 过期/取消/pause 无直接单测；S1/S3 脚本需 stack（DLQ replay 已有 worker_integration_test.go 覆盖；对账已由 SPEC-0025/§4.1 的集成测试覆盖） | lead / 2026-12-31 |
 | 3 | 完整 Redis 自动重建未实现（仅 SPEC-0025 的 missing stock-key NX 重建已实现）；其余 fail-closed | lead / 2026-12-31 |
 | 4 | 多仓/活动结束清理 TTL 规则未定 | lead / 2026-12-31 |
 

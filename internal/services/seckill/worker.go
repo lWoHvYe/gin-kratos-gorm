@@ -16,6 +16,22 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+const (
+	// seckillWorkerMaxDeliver bounds redelivery; after it the command goes to
+	// the DLQ and the qualification is marked FAILED.
+	seckillWorkerMaxDeliver = 5
+	seckillWorkerAckWait    = 30 * time.Second
+	// The normal handler budget plus the DLQ budget stays inside AckWait so a
+	// stalled DB/RPC/DLQ write cannot trigger a concurrent redelivery of a
+	// live command (15s + 5s < 30s).
+	seckillWorkerHandlerTimeout    = 15 * time.Second
+	seckillWorkerDeadLetterTimeout = 5 * time.Second
+)
+
+// seckillWorkerRetryDelay is a variable so package tests can shorten the
+// MaxDeliver retry loop.
+var seckillWorkerRetryDelay = 5 * time.Second
+
 // RunOrderWorker consumes the durable seckill order queue. The command is
 // acknowledged only after the order exists and the qualification is ORDERED.
 // RunOrderWorker consumes the durable seckill order queue. The command is
@@ -35,13 +51,16 @@ func (s *Service) RunOrderWorker(ctx context.Context, concurrency int) {
 	}
 	_, err := s.mq.QueueSubscribe("seckill.order.requested.>", "seckill-order-worker", handler,
 		nats.Durable("seckill-order-worker"), nats.ManualAck(), nats.AckExplicit(),
-		nats.MaxAckPending(concurrency*8), nats.AckWait(30*time.Second), nats.MaxDeliver(5))
+		nats.MaxAckPending(concurrency*8), nats.AckWait(seckillWorkerAckWait), nats.MaxDeliver(seckillWorkerMaxDeliver))
 	if err != nil {
 		s.log.Error("subscribe seckill order queue", "error", err)
 	}
 }
 
 func (s *Service) handleCommand(ctx context.Context, msg *nats.Msg) {
+	ctx, cancel := context.WithTimeout(ctx, seckillWorkerHandlerTimeout)
+	defer cancel()
+
 	var cmd orderCommand
 	if err := json.Unmarshal(msg.Data, &cmd); err != nil {
 		s.log.Error("decode seckill command", "error", err)
@@ -60,34 +79,90 @@ func (s *Service) handleCommand(ctx context.Context, msg *nats.Msg) {
 		ExpireAtUnix: cmd.ExpiresAtUnix,
 	})
 	if err != nil {
-		if transient(err) && delivery(msg) < 5 {
-			_ = msg.NakWithDelay(5 * time.Second)
+		if transient(err) && delivery(msg) < seckillWorkerMaxDeliver {
+			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
 			return
 		}
-		metrics.SeckillOrderCommands.WithLabelValues("dlq").Inc()
-		s.publishDLQ(ctx, cmd, err)
-		s.failQualification(ctx, cmd, err)
-		_ = msg.Term()
+		s.deadLetter(ctx, msg, cmd, err)
 		return
 	}
 	paymentNo, payErr := s.ensurePayment(ctx, cmd, order)
 	if payErr != nil {
-		if transient(payErr) && delivery(msg) < 5 {
-			_ = msg.NakWithDelay(5 * time.Second)
+		if transient(payErr) && delivery(msg) < seckillWorkerMaxDeliver {
+			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
 			return
 		}
 		// Without a payment intent the qualification must not become ORDERED:
 		// that left an order that could never be paid and no signal beyond a
 		// log line. Fail it into the same DLQ path as an order failure.
-		metrics.SeckillOrderCommands.WithLabelValues("dlq").Inc()
-		s.publishDLQ(ctx, cmd, payErr)
-		s.failQualification(ctx, cmd, payErr)
-		_ = msg.Term()
+		s.deadLetter(ctx, msg, cmd, payErr)
 		return
 	}
-	s.markOrdered(ctx, cmd, order.GetOrderNo(), paymentNo)
+	if err := s.markOrdered(ctx, cmd, order.GetOrderNo(), paymentNo); err != nil {
+		if transient(err) && delivery(msg) < seckillWorkerMaxDeliver {
+			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
+			return
+		}
+		s.deadLetter(ctx, msg, cmd, err)
+		return
+	}
 	metrics.SeckillOrderCommands.WithLabelValues("succeeded").Inc()
 	_ = msg.Ack()
+}
+
+// deadLetter publishes the command to the DLQ before terminating the source
+// message. A failed DLQ write must not lose the command: below MaxDeliver the
+// source message is redelivered by NakWithDelay; on the last allowed delivery
+// JetStream will not redeliver the exhausted message, so a fresh copy of the
+// request is queued and only then is the original Termed. The write runs on a
+// context detached from the handler deadline, which may already have fired.
+func (s *Service) deadLetter(ctx context.Context, msg *nats.Msg, cmd orderCommand, cause error) {
+	dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), seckillWorkerDeadLetterTimeout)
+	defer cancel()
+	if err := s.publishDLQ(dctx, cmd, cause); err != nil {
+		s.log.Error("publish seckill DLQ", "activity_id", cmd.ActivityID, "error", err)
+		s.retryAfterDLQFailure(dctx, msg, cmd)
+		return
+	}
+	metrics.SeckillOrderCommands.WithLabelValues("dlq").Inc()
+	s.failQualification(dctx, cmd, cause)
+	_ = msg.Term()
+}
+
+// retryAfterDLQFailure keeps a command whose DLQ record could not be written.
+// NakWithDelay only works while JetStream still has deliveries left for this
+// message; at MaxDeliver the exhausted message is never delivered again, so a
+// new request message is published instead. If that requeue also fails the
+// original is left un-terminated in the stream for operator recovery.
+func (s *Service) retryAfterDLQFailure(ctx context.Context, msg *nats.Msg, cmd orderCommand) {
+	if delivery(msg) < seckillWorkerMaxDeliver {
+		_ = msg.NakWithDelay(seckillWorkerRetryDelay)
+		return
+	}
+	if err := s.requeueCommand(ctx, cmd); err != nil {
+		s.log.Error("requeue seckill command after DLQ failure", "activity_id", cmd.ActivityID, "error", err)
+		return
+	}
+	_ = msg.Term()
+}
+
+// requeueCommand publishes a fresh request copy after the source message has
+// exhausted MaxDeliver. It deliberately sets no Nats-Msg-Id: reusing the
+// qualification token id could be deduplicated and silently drop the retry.
+func (s *Service) requeueCommand(ctx context.Context, cmd orderCommand) error {
+	if s.mq == nil || s.mq.JS == nil {
+		return errors.New("seckill requeue: jetstream is not configured")
+	}
+	payload, err := json.Marshal(cmd)
+	if err != nil {
+		return fmt.Errorf("encode seckill requeue: %w", err)
+	}
+	msg := nats.NewMsg(fmt.Sprintf("seckill.order.requested.%d", cmd.ActivityID))
+	msg.Data = payload
+	if err := s.mq.PublishMsg(ctx, msg); err != nil {
+		return fmt.Errorf("requeue seckill request: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) ensurePayment(ctx context.Context, cmd orderCommand, order *pb.Order) (string, error) {
@@ -107,10 +182,26 @@ func (s *Service) ensurePayment(ctx context.Context, cmd orderCommand, order *pb
 	return intent.GetPaymentNo(), nil
 }
 
-func (s *Service) markOrdered(ctx context.Context, cmd orderCommand, orderNo, paymentNo string) {
-	if _, err := s.db.ExecContext(ctx, `UPDATE seckill_qualifications
-		SET status='ORDERED', order_no=?, payment_no=?, version=version+1 WHERE token_hash=? AND status IN ('ISSUED','ORDERING')`, orderNo, paymentNo, cmd.TokenHash); err != nil {
-		s.log.Error("mark qualification ordered", "activity_id", cmd.ActivityID, "error", err)
+func (s *Service) markOrdered(ctx context.Context, cmd orderCommand, orderNo, paymentNo string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE seckill_qualifications
+		SET status='ORDERED', order_no=?, payment_no=?, version=version+1 WHERE token_hash=? AND status IN ('ISSUED','ORDERING')`, orderNo, paymentNo, cmd.TokenHash)
+	if err != nil {
+		return apperr.Internal("mark qualification ordered", err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return apperr.Internal("read qualification update result", err)
+	} else if n == 0 {
+		// A redelivered command whose qualification is already ORDERED for
+		// this same order is the idempotent success case. Any other state
+		// (EXPIRED/CANCELLED/another order) is a conflict the caller must
+		// not acknowledge as success.
+		q, qerr := s.getQualification(ctx, cmd.TokenHash, cmd.UserID)
+		if qerr != nil {
+			return qerr
+		}
+		if q.status != "ORDERED" || q.orderNo != orderNo {
+			return apperr.Conflict(fmt.Sprintf("qualification %s is not ORDERED for order %s", q.status, orderNo))
+		}
 	}
 	if s.cache != nil {
 		key := fmt.Sprintf("seckill:{%d}:tokens", cmd.ActivityID)
@@ -118,6 +209,7 @@ func (s *Service) markOrdered(ctx context.Context, cmd orderCommand, orderNo, pa
 			s.log.Warn("mark redis qualification ordered", "activity_id", cmd.ActivityID, "error", err)
 		}
 	}
+	return nil
 }
 
 func (s *Service) failQualification(ctx context.Context, cmd orderCommand, cause error) {
@@ -156,20 +248,25 @@ func delivery(msg *nats.Msg) uint64 {
 	return 1
 }
 
-func (s *Service) publishDLQ(ctx context.Context, cmd orderCommand, cause error) {
+func (s *Service) publishDLQ(ctx context.Context, cmd orderCommand, cause error) error {
 	if s.mq == nil || s.mq.JS == nil {
-		return
+		return errors.New("seckill DLQ: jetstream is not configured")
 	}
 	payload, err := json.Marshal(map[string]any{
 		"command": cmd, "error": cause.Error(), "failed_at": time.Now().Unix(),
 	})
 	if err != nil {
-		return
+		return fmt.Errorf("encode seckill DLQ: %w", err)
 	}
 	msg := nats.NewMsg(fmt.Sprintf("seckill.order.dlq.%d", cmd.ActivityID))
 	msg.Data = payload
-	msg.Header.Set("Nats-Msg-Id", "dlq-"+cmd.TokenHash)
+	// Deliberately no fixed Nats-Msg-Id here: a stable dlq-<token> id is
+	// deduplicated against an earlier DLQ record for the same qualification
+	// (e.g. after an operator replay) and the publish becomes a silent
+	// success. A duplicate DLQ record is preferable to a dropped dead letter;
+	// ReplayDLQ skips terminal qualifications already.
 	if err := s.mq.PublishMsg(ctx, msg); err != nil {
-		s.log.Error("publish seckill DLQ", "activity_id", cmd.ActivityID, "error", err)
+		return fmt.Errorf("publish seckill DLQ: %w", err)
 	}
+	return nil
 }

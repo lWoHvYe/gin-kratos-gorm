@@ -89,10 +89,10 @@ release: SECKILL-S4-RECONCILE-01-R1
 | AC-SECK-13 | `per_user_limit>1` 的多资格/多件行为未实现、未验证 | 契约检查 | 无；见 §9 Gap 1 | 未验证 |
 | AC-SECK-07 | 发布/暂停：DRAFT->READY/ACTIVE；暂停只释放未售；重放幂等 | 契约检查 | `service.go:102-178`；`scripts/seckill-s1.sh`；pause 见 §9 Gap 2 | 有引用 |
 | AC-SECK-08 | 过期：无 order_no 释放+补偿+EXPIRED；有 order_no 置 ORDERED；不重复释放 | 契约检查 | `expiry.go:34-90`；**无直接测试** | 未验证 |
-| AC-SECK-09 | worker：order+payment 成功才 ack；transient 最多 5 次；永久失败 DLQ+FAILED | 契约检查 | `worker.go:44-158`；`scripts/seckill-s3.sh`；见 §9 Gap 2 | 有引用 |
+| AC-SECK-09 | worker：order+payment 成功才 ack；transient 最多 5 次；永久失败 DLQ+FAILED | test | `internal/services/seckill/worker.go:53-121`；`internal/services/seckill/worker.go:140-168`；`internal/services/seckill/worker.go:206-235`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerMarkOrderedFailureRetriesInsteadOfAck`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerMarkOrderedConflictDeadLetters`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerDLQPublishFailureDoesNotTerm`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerLastDeliveryDLQFailureRequeues`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerAlreadyOrderedRedeliveryAcks`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerHandlerBoundsMessageWithDeadline`；`scripts/seckill-s3.sh`；见 §9 Gap 2 | 有引用 |
 | AC-SECK-10 | order.cancelled 只改 ORDERED/ORDERING -> CANCELLED，不释放库存 | 契约检查 | `consumer.go:27-40`；**无直接测试** | 未验证 |
 | AC-SECK-11 (historical) | 对账：inventory 不变量 + Redis/DB 差异告警；不自动修（旧口径，已由 §4.1 SECK-AC-1..9 替代；原文留作历史） | 契约检查 | → §4.1 SECK-AC-1..9 / SPEC-0025 | historical |
-| AC-SECK-12 | DLQ replay：operator-only；limit 1..100；仅 FAILED 非终态；成功后删消息 | 契约检查 | `dlq.go:16-70`；**无直接测试** | 未验证 |
+| AC-SECK-12 | DLQ replay：operator-only；limit 1..100；仅 FAILED 非终态；成功后删消息 | 契约检查 | `dlq.go:16-70`；`internal/services/seckill/worker_integration_test.go::TestSeckillWorkerDLQReplayRoundTrip` | 未验证 |
 
 ### 4.1 对账 AC（current，2026-12-20 从 SPEC-0025 合入）
 

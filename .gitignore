@@ -80,6 +80,8 @@ Thumbs.db
 .specify/extensions/.cache/
 .specify/workflows/.cache/
 .specify/workflows/runs/
+# Bug extension reports are local workflow/evidence records (AGENTS §3), not committed.
+.specify/bugs/
 
 # Frontend
 /.pnpm-store/

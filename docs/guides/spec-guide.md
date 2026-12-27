@@ -9,7 +9,7 @@
 | 纯文档/错字/索引，不改权威行为 | 直接改 |
 | 缺陷，不改变已批 AC/契约 | 官方 bug extension：`/speckit-bug-assess → /speckit-bug-fix → /speckit-bug-test` |
 | 行为/契约变更 | 原生 SDD：`/speckit-specify → [clarify] → /speckit-plan → [checklist] → /speckit-tasks → /speckit-analyze → /speckit-implement → /speckit-converge` |
-| 高风险 | 完整原生 SDD + [high-risk-review.md](high-risk-review.md) 的两次独立审查与测试要求 |
+| 高风险 | 行为/契约变更：完整原生 SDD；已批契约内缺陷：bug extension + 实施前独立预审。两者都走 [high-risk-review.md](high-risk-review.md) 的两次独立审查与测试要求 |
 
 “方括号”是按需质量门：有实质歧义就用原生 clarify；需求复杂或高风险就用 checklist。**tasks、analyze、converge 是正式 SDD 的默认组成**，小 feature 用更短的 plan/tasks，但不要省掉闭环。
 
@@ -35,6 +35,7 @@
 - `plan.md` 是设计文档，不是交付管理表。Spec Kit 原生的 Summary / Technical Context / Constitution Check / Project Structure / tests / complexity 等按需使用。
 - `tasks.md` 保持官方依赖/阶段/并行标记；每条任务引用相关 AC/check 和 ADR 约束。测试不可省，但不要把所有高风险测试细节复制到每条任务。
 - 历史/证据/审查报告放 `.tmp/review/<change_id>/` 或 PR，不提交；不要建逐 AC evidence 矩阵。已批准 spec 是行为契约，代码/测试是实现证据。
+- **复审 PASS 的 AC 收尾**：审查者在 PASS 的同轮给出受影响 AC 的最终状态（可仍为“有引用”，须说明原因/下一步）；作者只提交，不改 AC 状态。PASS 后作者只更新 check refs 的，仍由审查者补签最终状态，不要停在“有引用”无人收尾。
 
 ## 4. Spec Kit 工作区
 

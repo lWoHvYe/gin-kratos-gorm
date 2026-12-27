@@ -29,7 +29,7 @@
 | 纯文档/错字/索引，不改权威行为 | 直接改；不进入 SDD |
 | 缺陷，且不改变既有 AC/契约 | 官方 bug extension：`/speckit-bug-assess → /speckit-bug-fix → /speckit-bug-test` |
 | 行为/契约变更 | Spec Kit 原生路径：`/speckit-specify → [clarify] → /speckit-plan → [checklist] → /speckit-tasks → /speckit-analyze → /speckit-implement → /speckit-converge` |
-| 高风险（见 §4） | 走完整原生路径，再加独立审查和领域测试要求 |
+| 高风险（见 §4） | 行为/契约变更：走完整原生路径；已批契约内缺陷：bug extension + 实施前独立预审 + 实施后独立审查 |
 
 - **Spec Kit 是默认作者工作台，不是可选草稿工具。** 不再用自建 prompt/脚本替代原生 `clarify`、`checklist`、`analyze`、`converge` 或 bug 入口。
 - 所有正式 SDD 改动必须有 `tasks`、`analyze`、`converge`；小变更用最小 plan/tasks，不要把短流程变成继续堆模板字段的理由。
@@ -45,6 +45,7 @@
 - 普通变更靠原生质量门、测试和正常 code review；高风险另做两次独立审查（实施前与代码后），见 §4。
 - 独立审查者必须是另一个上下文，不审自己；尽量只读原始 Spec/ADR/plan/tasks/diff/checks。同模型的新上下文可以。审查不改代码/正文，不给补丁。
 - AC 表：`AC | 状态 | 检查类型 | 检查引用 | 审查者/日期`；状态：未验证/有引用/已验证/historical。**只有审查者写 AC 状态**；check ref 失效必须降级，无 ref 不得写已验证。
+- 复审 PASS 时审查者同轮写出受影响 AC 的最终状态（可仍为“有引用”，须说明原因）；作者只提交，不改 AC 状态。PASS 后作者只更新 check refs 的，仍由审查者补签最终状态，不要停在“有引用”无人收尾。
 - Release record 由人类写，放 Spec/ADR；只写最终结果，不把每一轮审查、批准过程塞进 Spec。历史审查/证据放 `.tmp/review/<change_id>/` 或 PR，不提交。
 - 只提交 Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试和 Spec Kit 主体。不得提交 evidence/review/board/QC/MEMORY/threads。
 
@@ -52,8 +53,8 @@
 
 定义：资金、库存、权限/审批、跨服务状态机、迁移，以及其安全入口。
 
-- 走完整原生路径；clarify 对任何影响契约/状态/错误矩阵的歧义必须用；`checklist`、`tasks`、`analyze`、`converge` 不能跳过。
-- 实施前做一次独立契约/设计审查（终稿 Spec/ADR、plan/tasks、analyze 报告及其指向的原始材料）；实现 + converge 后做一次独立代码/测试审查。审查报告写 `.tmp/review/<change_id>/PRE-REVIEW.md` / `CODE-REVIEW.md`，不提交；无 blocker 才进入下一 human gate。
+- 行为/契约变更走完整原生路径；clarify 对任何影响契约/状态/错误矩阵的歧义必须用；`checklist`、`tasks`、`analyze`、`converge` 不能跳过。已批契约内的缺陷走 bug extension（assess → fix → test），不补 plan/tasks/analyze/converge，但 assessment + remediation 视为设计稿：仍须实施前独立预审，fix 后做独立代码/测试审查；缺陷若改 AC/契约，回完整原生路径。
+- 实施前做一次独立契约/设计审查（契约/行为变更用终稿 Spec/ADR、plan/tasks、analyze 报告及其指向的原始材料；高风险缺陷用 bug assessment + remediation）；实现后做一次独立代码/测试审查（缺陷为 fix + test）。审查报告写 `.tmp/review/<change_id>/PRE-REVIEW.md` / `CODE-REVIEW.md`，不提交；无 blocker 才进入下一 human gate。高风险预审默认不能跳过；人类书面豁免须记录。
 - 保留领域要求：核心 seam 红测试先于实现；负例断言错误分类、状态不变和 0 副作用；多 item/batch 覆盖非首项；必须命中目标分支，不以更早 guard 的拒绝假装绿；真实 seam E2E 在实现后的同一 head 连跑两次，另加负例/并发/race。核心不能靠 unit/precheck 代替；不适用写 `N/A + 理由`。
 - human 批准 Spec/ADR、合入和 Release；独立审查报告不等于 Release。人类可抽查关键 diff，记录 `reviewer_model`/`human_spot_check` 于审查报告。
 

@@ -4,7 +4,7 @@
 
 ## 1. 适用与入口
 
-**高风险** = 资金、库存、权限/审批、跨服务状态机、迁移，以及其安全入口。先走完整 Spec Kit 原生路径：`specify → [clarify] → plan → [checklist] → tasks → analyze → implement → converge`。clarify 对实质歧义必须用；不能以“高风险”为由跳过原生质量门，也不能用更多字段替代它们。
+**高风险** = 资金、库存、权限/审批、跨服务状态机、迁移，以及其安全入口。行为/契约变更先走完整 Spec Kit 原生路径：`specify → [clarify] → plan → [checklist] → tasks → analyze → implement → converge`。clarify 对实质歧义必须用；不能以“高风险”为由跳过原生质量门，也不能用更多字段替代它们。已批契约内的缺陷走官方 bug extension（`assess → fix → test`）：不补 plan/tasks/analyze/converge，但 assessment + remediation 视为设计稿，仍须 §2 的实施前独立预审，fix 后做实施后代码/测试审查；缺陷若改 AC/契约，回完整原生路径。
 
 ## 2. 两次独立审查
 
@@ -18,7 +18,7 @@
 
 - 输入：Spec/ADR、plan/tasks、analyze 报告、精确 base/head diff、测试/check refs 与运行结果；审查者独立读代码和原始材料。
 - 看：outcome 是否在 diff 中，AC→task→check 是否完整，状态/错误/重试/回滚是否一致，是否越出计划范围或半接线，测试是否命中目标分支，负例是否断言错误分类/状态不变/0 副作用，是否存在假绿或静默降级。
-- 输出：`.tmp/review/<change_id>/CODE-REVIEW.md`；给 PASS/FAIL、blocker、AC 位移与未覆盖。只有审查者能写 AC 状态；作者不得自标 PASS/AC/Release。
+- 输出：`.tmp/review/<change_id>/CODE-REVIEW.md`；给 PASS/FAIL、blocker、AC 位移与未覆盖。只有审查者能写 AC 状态；作者不得自标 PASS/AC/Release。复审 PASS 时同轮写出受影响 AC 的最终状态（可仍为“有引用”并说明原因）；作者只提交。
 
 两次审查都必须是**独立上下文**，不审自己；同模型新上下文可以。审查者尽量只读原始文件，可运行只读检查/测试；不改代码或 Spec 正文，不给补丁。记 `reviewer_model`、`human_spot_check`（若人类抽查了关键 diff）在报告里即可；不要求 B 任务书或专用机器校验文件。
 

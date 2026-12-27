@@ -65,6 +65,7 @@
 | [`0048-inventory-allocation-as-is-amendment.md`](0048-inventory-allocation-as-is-amendment.md) | 0048 — Inventory `AllocateOrder`：以代码为准修正 ADR-0005 §5.2 的分配语义 | **ACCEPTED 2026-12-20（human approved；Release INVENTORY-CANONICAL-FIX-01-R1）** |
 | [`0049-inventory-replay-warehouse.md`](0049-inventory-replay-warehouse.md) | 0049 — Inventory operation Replay 的仓粒度选择 | **ACCEPTED 2026-12-20（human approved；Release INV-REPLAY-WAREHOUSE-01-R1）** |
 | [`0050-ai-turn-action-protocol.md`](0050-ai-turn-action-protocol.md) | 0050 — AI Turn / turn-scoped Action 协议 v1 | **ACCEPTED 2026-12-20（human approved Spec+ADR；Release `AI-TURN-ACTION-01-R1`）** |
+| [`0051-bug-extension-high-risk-closeout.md`](0051-bug-extension-high-risk-closeout.md) | 0051 — 高风险缺陷 bug extension 预审、本地产物与 AC 收尾 | **ACCEPTED 2026-12-27（human approved；Release 待人类）** |
 
 ## 当前治理决策（人工提示）
 

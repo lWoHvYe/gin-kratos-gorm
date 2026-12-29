@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
+import { useRoute } from 'vue-router'
 import { adminApi, type Order } from '@mall/api'
 import { formatMoney } from '@mall/utils'
 
+const route = useRoute()
 const page = ref(1)
-const status = ref('')
+const status = ref(typeof route.query.status === 'string' ? route.query.status : '')
 const keyword = ref('')
 const query = useQuery({
   queryKey: computed(() => ['orders', page.value, status.value, keyword.value]),

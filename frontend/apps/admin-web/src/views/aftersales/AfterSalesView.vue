@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { adminApi, ApiError, type AfterSale } from '@mall/api'
 import { formatMoney } from '@mall/utils'
 
+const route = useRoute()
 const qc = useQueryClient()
 const page = ref(1)
-const status = ref('')
+const status = ref(typeof route.query.status === 'string' ? route.query.status : '')
 const query = useQuery({
   queryKey: computed(() => ['after-sales', page.value, status.value]),
   queryFn: () => adminApi.afterSales.list({ page: page.value, page_size: 20, status: status.value || undefined }),

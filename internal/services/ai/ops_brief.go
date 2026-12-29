@@ -50,11 +50,48 @@ func (s *Service) OpsBrief(ctx context.Context, req *pb.OpsBriefRequest) (*pb.Op
 	if len(reply.ExceptionLinks) == 0 && low.GetTotal() > 0 {
 		reply.ExceptionLinks = append(reply.ExceptionLinks, "/inventory?low_stock=1")
 	}
-	reply.Summary = fmt.Sprintf(
-		"过去 %d 天：订单 %d（已支付 %d，GMV %.2f 元），售后 %d（退款 %.2f 元），低库存 SKU %d。所有数字来自订单/售后/库存聚合接口。",
-		days, reply.TotalOrders, reply.PaidOrders, float64(reply.PaidCent)/100,
-		reply.AfterSales, float64(reply.RefundedCent)/100, reply.LowStock)
+	reply.ExceptionLinks = appendOpsBriefExceptionLinks(reply.ExceptionLinks, orders, after)
+	reply.Summary = formatOpsBriefSummary(days, orders, after, low)
 	return reply, nil
+}
+
+func formatOpsBriefSummary(days int, orders *pb.OrderStats, after *pb.AfterSaleStats, low *pb.StockList) string {
+	orderDetails := fmt.Sprintf("已支付 %d，GMV %.2f 元",
+		orders.GetPaidOrders(), float64(orders.GetPaidCent())/100)
+	if orders.GetCancelledOrders() > 0 {
+		orderDetails = fmt.Sprintf("已支付 %d，取消 %d，GMV %.2f 元",
+			orders.GetPaidOrders(), orders.GetCancelledOrders(), float64(orders.GetPaidCent())/100)
+	}
+	afterSaleDetails := fmt.Sprintf("退款 %.2f 元", float64(after.GetRefundedCent())/100)
+	if after.GetTotal() > 0 {
+		afterSaleDetails = fmt.Sprintf("已退款 %d 笔，退款 %.2f 元",
+			after.GetRefunded(), float64(after.GetRefundedCent())/100)
+	}
+	return fmt.Sprintf(
+		"过去 %d 天：订单 %d（%s），售后 %d（%s），低库存 SKU %d。所有数字来自订单/售后/库存聚合接口。",
+		days, orders.GetTotalOrders(), orderDetails, after.GetTotal(), afterSaleDetails, low.GetTotal())
+}
+
+func appendOpsBriefExceptionLinks(links []string, orders *pb.OrderStats, after *pb.AfterSaleStats) []string {
+	if orders.GetCancelledOrders() > 0 {
+		links = append(links, "/admin/orders?status=CANCELLED")
+	}
+	if after.GetTotal() > 0 {
+		links = append(links, "/admin/aftersales")
+		for _, state := range []struct {
+			count  int64
+			status string
+		}{
+			{after.GetRequested(), "REQUESTED"},
+			{after.GetApproved(), "APPROVED"},
+			{after.GetRefunded(), "REFUNDED"},
+		} {
+			if state.count > 0 {
+				links = append(links, "/admin/aftersales?status="+state.status)
+			}
+		}
+	}
+	return links
 }
 
 func (s *Service) LatestOpsBrief(ctx context.Context, _ *pb.Empty) (*pb.OpsBriefReply, error) {

@@ -290,26 +290,40 @@ func (s *Service) ReleaseSeckillHold(ctx context.Context, req *pb.ReleaseSeckill
 	}
 	var out *seckillStock
 	err := db.WithTx(ctx, s.db, func(tx *sql.Tx) error {
+		// The stock row is the serialization point for the bucket. Resolve all
+		// mapping rows for the qualification under that lock before consulting
+		// the RELEASE_HOLD ledger: the ledger is only meaningful when no mapping
+		// (or a single already-RELEASED mapping) exists.
+		current, err := s.getSeckillStock(ctx, tx, req.GetActivityId(), true)
+		if err != nil {
+			return err
+		}
+		mappings, err := s.seckillOrderMappingsByRef(ctx, tx, req.GetActivityId(), req.GetRefNo())
+		if err != nil {
+			return err
+		}
+		switch len(mappings) {
+		case 0:
+			// No order mapping: the qualification hold is still ours to release
+			// (or already released according to the ledger below).
+		case 1:
+			if mappings[0].status != statusReleased {
+				// HELD/CONFIRMED/unknown: a no-op would falsely prove the unit
+				// released; fail closed with zero movement.
+				return apperr.Conflict("seckill qualification mapping is not released")
+			}
+			// Exactly one RELEASED mapping: Inventory already accounted for the unit.
+			out, err = s.getSeckillStock(ctx, tx, req.GetActivityId(), false)
+			return err
+		default:
+			// More than one mapping is ambiguous even when all are RELEASED.
+			return apperr.Conflict("seckill qualification has multiple order mappings")
+		}
 		released, err := s.seckillLedgerExists(ctx, tx, req.GetActivityId(), seckillLedgerReleaseHold, req.GetRefNo())
 		if err != nil {
 			return err
 		}
 		if released {
-			out, err = s.getSeckillStock(ctx, tx, req.GetActivityId(), false)
-			return err
-		}
-		current, err := s.getSeckillStock(ctx, tx, req.GetActivityId(), true)
-		if err != nil {
-			return err
-		}
-		// A qualification converts into an order mapping atomically with the
-		// stock reservation. Once that mapping exists, order cancellation owns
-		// the release; releasing the bucket here too would double-credit it.
-		mapping, merr := s.seckillOrderMappingByRef(ctx, tx, req.GetActivityId(), req.GetRefNo())
-		if merr != nil {
-			return merr
-		}
-		if mapping != nil {
 			out, err = s.getSeckillStock(ctx, tx, req.GetActivityId(), false)
 			return err
 		}
@@ -411,18 +425,31 @@ func (s *Service) seckillOrderMapping(ctx context.Context, q rowQuerier, orderNo
 	return &m, nil
 }
 
-func (s *Service) seckillOrderMappingByRef(ctx context.Context, q rowQuerier, activityID int64, refNo string) (*seckillOrderStock, error) {
-	var m seckillOrderStock
-	err := q.QueryRowContext(ctx, `SELECT activity_id, order_no, sku_id, quantity, ref_no, status
-		FROM seckill_order_stock WHERE activity_id=? AND ref_no=? LIMIT 1`, activityID, refNo).Scan(
-		&m.activityID, &m.orderNo, &m.skuID, &m.quantity, &m.refNo, &m.status)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
+// seckillOrderMappingsByRef returns every order mapping for a qualification
+// ref. The caller holds the stock-row lock; this read deliberately takes no
+// mapping row lock so the disposition cannot invert the order-release lock
+// order. The query has no LIMIT and does not assume uk_seckill_order_ref
+// exists, because that conditional unique key can be skipped for historical
+// duplicates.
+func (s *Service) seckillOrderMappingsByRef(ctx context.Context, tx *sql.Tx, activityID int64, refNo string) ([]seckillOrderStock, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT activity_id, order_no, sku_id, quantity, ref_no, status
+		FROM seckill_order_stock WHERE activity_id=? AND ref_no=? ORDER BY id`, activityID, refNo)
 	if err != nil {
-		return nil, apperr.Internal("query seckill order by ref", err)
+		return nil, apperr.Internal("query seckill orders by ref", err)
 	}
-	return &m, nil
+	defer rows.Close()
+	var mappings []seckillOrderStock
+	for rows.Next() {
+		var m seckillOrderStock
+		if err := rows.Scan(&m.activityID, &m.orderNo, &m.skuID, &m.quantity, &m.refNo, &m.status); err != nil {
+			return nil, apperr.Internal("scan seckill order by ref", err)
+		}
+		mappings = append(mappings, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, apperr.Internal("iterate seckill orders by ref", err)
+	}
+	return mappings, nil
 }
 
 // confirmSeckillMapping commits a held seckill unit when its order is paid.

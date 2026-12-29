@@ -36,6 +36,15 @@ var (
 		Help: "Seckill stock reconciliation mismatches by reason.",
 	}, []string{"reason"})
 
+	// SeckillQualificationStale reports stuck seckill qualifications by status
+	// and whether order_no is already persisted. Detection is read-only:
+	// ORDERING rows older than 5 minutes and EXPIRING rows older than 2 minutes
+	// are counted, and no release/ACK is derived from the gauge.
+	SeckillQualificationStale = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "mall_seckill_qualification_stale",
+		Help: "Stale seckill qualifications (ORDERING >5m, EXPIRING >2m) by status and order_no presence.",
+	}, []string{"status", "order_no_present"})
+
 	OutboxPublishErrors = prometheus.NewCounter(prometheus.CounterOpts{
 		Name: "mall_outbox_publish_errors_total",
 		Help: "Outbox publish attempts that failed and will be retried.",
@@ -364,7 +373,7 @@ var (
 
 func init() {
 	prometheus.MustRegister(HTTPRequests, HTTPDuration, OutboxPublished, OutboxPublishErrors,
-		SeckillAdmissions, SeckillOrderCommands, SeckillReconcileMismatch, PaymentRefundEvents,
+		SeckillAdmissions, SeckillOrderCommands, SeckillReconcileMismatch, SeckillQualificationStale, PaymentRefundEvents,
 		PaymentCancelCASLost,
 		OutboxPending, OutboxOldestSeconds, OutboxDeadLettered, ConsumerOutcomes, AfterSaleRefundRecovery, GRPCDuration, Errors,
 		RefundCaseBacklog, RefundCaseOldestSeconds,

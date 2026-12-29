@@ -268,6 +268,12 @@ test-integration:
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" seckill)" \
 		TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
 		$(GO) test ./internal/services/seckill -run TestReconcile -count=1
+	@echo ">> seckill worker/recovery/expiry/DLQ/consumers (MySQL+NATS+Redis)"
+	TEST_REQUIRE_INTEGRATION=1 \
+		TEST_NATS_URL=$${TEST_NATS_URL:-nats://127.0.0.1:4222} \
+		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" seckill-worker)" \
+		TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
+		$(GO) test -race ./internal/services/seckill -run 'TestSeckillWorker|TestSeckillExpiry|TestSeckillQualificationRecovery|TestRecoveryDLQ|TestRecoveryPaid|TestRecoveryCancelled' -count=1
 	@echo ">> inventory seckill/compensation/ledger (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" inventory)" $(GO) test ./internal/services/inventory -run 'TestExpiry|TestCancelConfirmed|TestReleaseHeld|TestQualificationRelease|TestConcurrentRelease|TestReleaseTxClosed|TestTccCancelConfirm|TestCompensationHandler|TestConfirmConsumerNATS|TestConfirmConsumerMultiSKUOperation|TestConfirmConsumerUsesEventWarehouse|TestConfirmConsumerMissingWarehouse|TestConfirmHandler|TestOrderCancelledConsumerNATS|TestArchiveLedger|TestConfirmOperation|TestCancelOperation|TestOperationTx|TestReplayMissing|TestReplaySameSKU|TestReplayLegacyUnknownSkuAfterDoneKeepsConflictPrecedence|TestOperationRetry|TestConcurrentConfirm|TestOperationScope|TestAllocateOrder|TestAC0|TestReservationAndOperationKeysIncludeWarehouse|TestCheckOrderReadyFailsClosedOnHeld' -count=1
 	@echo ">> order settlement + shipping permits (MySQL)"
@@ -288,6 +294,12 @@ test-integration:
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" identity)" $(GO) test -race ./internal/services/identity -run 'TestRefresh|TestOld|TestLastAdmin|TestLogoutOneSession|TestExpiredRefresh|TestAuthMiddleware|TestIdentityMethod|TestAddress' -count=1
 	@echo ">> cross-service AC-58 chain (MySQL, two disposable DBs)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" chain)" $(GO) test -race ./internal/integration -run 'TestAC58' -count=1
+	@echo ">> seckill recovery cross-service convergence (MySQL+Redis+NATS, real services)"
+	TEST_REQUIRE_INTEGRATION=1 \
+		TEST_NATS_URL=$${TEST_NATS_URL:-nats://127.0.0.1:4222} \
+		TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
+		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" seckill-recovery)" \
+		$(GO) test -race ./internal/integration -run 'TestSeckillRecovery' -count=1
 
 test-race:
 	$(GO) test -race -p 1 ./internal/services/... ./internal/platform/...

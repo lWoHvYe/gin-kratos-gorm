@@ -14,6 +14,7 @@ same large guide.
 | Legacy PAID resolution queue (T2.4) | [Legacy PAID resolution queue](legacy-paid-queue.md) |
 | Metrics, dashboards, alert checks, split/after-sales observability | [Observability, metrics and alert routing](observability.md) |
 | C-migration and rollback rehearsal | [C migration rollback](c-migration-rollback.md) |
+| Seckill qualification recovery, DLQ replay and legacy audit | [Seckill qualification recovery operator runbook](seckill-qualification-recovery.md) |
 
 The moved sections keep their original heading names so old section links can
 be found. References of the form `docs/ops.md:NNN` predate this split; use the

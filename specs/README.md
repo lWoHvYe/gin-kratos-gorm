@@ -14,6 +14,7 @@
 | SPEC-0027 | 告警规则 Firing Coverage 完整化 | approved change packet 1.0.0 (human 2026-12-20; ALERT-COVERAGE-01-R1; merge pending) | 1.0.0 | [specs/0027-alert-firing-coverage/spec.md](0027-alert-firing-coverage/spec.md) | lead | 无 | 无 ADR |
 | SPEC-0031 | 库存操作 Replay 的仓粒度选择 | approved change packet 1.0.0 (human 2026-12-20; INV-REPLAY-WAREHOUSE-01-R1; merged 2026-12-20) | 1.0.0 | [specs/0031-inventory-replay-warehouse/spec.md](0031-inventory-replay-warehouse/spec.md) | lead | SPEC-0028 INV-AC-08 | ADR-0049（ACCEPTED） |
 | SPEC-0032 | AI Turn 与 turn-scoped Action 协议（P3-1 v1） | approved change packet 1.0.0 (human 2026-12-20; AI-TURN-ACTION-01-R1; merged 2026-12-20) | 1.0.0 | [specs/0032-ai-turn-action-protocol/spec.md](0032-ai-turn-action-protocol/spec.md) | lead | SPEC-0007 AC-AIC-10 | ADR-0050（ACCEPTED） |
+| SPEC-0033 | Seckill 资格与订单归属恢复协议 | approved change packet 1.0.0 (human 2026-12-29; SECKILL-ORDER-RECOVERY-01-R1; merged 2026-12-30; target audit waived by human) | 1.0.0 | [specs/0033-seckill-qualification-recovery/spec.md](0033-seckill-qualification-recovery/spec.md) | lead | SPEC-0004 §3.3/§3.4 + SECK-REC-01..10；SPEC-0028 §3.3/INV-AC-11 | ADR-0052（ACCEPTED） |
 | SPEC-0034 | AI Ops Brief 的取消与退款异常解释 | approved change packet 1.0.0 (human 2026-12-29; AI-OPS-EXPLAIN-01-R1; merged 2026-12-29) | 1.0.0 | [specs/0034-ai-ops-brief-anomaly-explanations/spec.md](0034-ai-ops-brief-anomaly-explanations/spec.md) | lead | 无 | 无新增（ADR-0023） |
 
 - `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭；v1.7 2026-11-29 只同步 §16.2 终态② 为两步）：行为/AC 定义保留；不再新增/改 AC；§17 表为历史状态，不作 current release evidence。
@@ -30,9 +31,9 @@
 | Capability | Canonical spec | 状态 | 备注 |
 |---|---|---|---|
 | payment-settlement-admission | [SPEC-0002](0002-payment-settlement-admission/spec.md) | canonical（frozen） | 业务准入/支付结算边界；v1.13.3（2026-12-20 合入 SPEC-0024 的 INV-44 多组语义/指针；§15 AC 状态除 2026-12-20 fulfillment-specific 7 条 historical 外未改）；refund 执行已由 0016 接管；**2026-12-20 fulfillment authority split（human）：fulfillment-specific 旧 AC（§15.1 AC-57/58/59、§15.2 AC-21/22/35/37）与 `SHIPMENT_CANCELLED` 条款已 historical/superseded by [SPEC-0030](0030-fulfillment/spec.md)；Order 侧权威/其余 AC 不变，整个 spec 未被替代。**仅**同一 capability 的修正**才谈解冻/升版；新 capability/新范围按原规则开新 canonical（在表中登记），不回填 0002 |
-| seckill | [SPEC-0004](0004-seckill/spec.md) | canonical | v1.1.0；已合入 SPEC-0025 的 SECK-AC-1..9，旧 AC-SECK-11 historical |
+| seckill | [SPEC-0004](0004-seckill/spec.md) | canonical | v1.3.0（2026-12-30 Release `SECKILL-ORDER-RECOVERY-01-R1`）；SPEC-0025 的 SECK-AC-1..9 已验证；旧 AC-SECK-11 historical；AC-SECK-08/09/10/12 historical → §4.3 SECK-REC-01..10 |
 | catalog | [SPEC-0005](0005-catalog/spec.md) | canonical | backfill baseline |
-| inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.2.0 2026-12-20；G2/G3/G4 修复（G4 closed by SPEC-0031），G5 由 ADR-0048 修正；G7 closed（SPEC-0024 merge）；17 条 INV-AC 未验证 + 2 historical（INV-AC-08/13）+ 4 已验证 INV-AC（20..23）+ INV44-AC-3/4/6 已验证转录 |
+| inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.3.0（2026-12-30 Release `SECKILL-ORDER-RECOVERY-01-R1`）；G2/G3/G4 修复（G4 closed by SPEC-0031），G5 由 ADR-0048 修正；G7 closed（SPEC-0024 merge）；17 条 INV-AC 未验证 + 2 historical（INV-AC-08/13）+ 4 已验证 INV-AC（20..23）+ INV44-AC-3/4/6 已验证转录；INV-AC-11 disposition 有 refs 但整体仍未验证 |
 | ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | canonical | v1.1.0（2026-12-20 合入 SPEC-0032 turn-scoped action/Start 绑定/错误映射，AI-TA-05..12 的 action-facing 约束）；`domain: ai` 只是粗分类；这是独立 capability |
 | ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | canonical | v1.1.0（2026-12-20 合入 SPEC-0032 AI Turn/turn-scoped Action、AI-TA-01..12；AC-AIC-10 historical）；独立 capability |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | canonical | 独立 capability |
@@ -62,6 +63,7 @@
 | [SPEC-0029](0029-inventory-canonical-fixes/spec.md) | SPEC-0028 | **merged 2026-12-20** | G2/G3/G4 修复 + G5；change record 保留 |
 | [SPEC-0031](0031-inventory-replay-warehouse/spec.md) | SPEC-0028 | **merged 2026-12-20** | Release `INV-REPLAY-WAREHOUSE-01-R1`；`INV-AC-08` → `INV-AC-20..23`（4 条已验证）；change packet 保留 |
 | [SPEC-0032](0032-ai-turn-action-protocol/spec.md) | SPEC-0007 + SPEC-0006 | **merged 2026-12-20** | Release `AI-TURN-ACTION-01-R1`；`AI-TA-01..12` 已验证；`AC-AIC-10` historical → `AI-TA-11`；admin Chat UI 随 change 记录保留 |
+| [SPEC-0033](0033-seckill-qualification-recovery/spec.md) | SPEC-0004 §3.3/§3.4 + AC-SECK-08/09/10/12；SPEC-0028 §3.3/INV-AC-11 disposition | **merged 2026-12-30** | Release `SECKILL-ORDER-RECOVERY-01-R1`；CODE-REVIEW R2 PASS；human 2026-12-30 waived release-target audit；AC-SECK-08/09/10/12 historical → §4.3 SECK-REC-01..10（01..09 已验证，10 有引用）；INV-AC-11 disposition 有 refs、整体仍 未验证 |
 | [SPEC-0034](0034-ai-ops-brief-anomaly-explanations/spec.md) | SPEC-0010 §3.1 / §4.1 | **merged 2026-12-29** | Release `AI-OPS-EXPLAIN-01-R1`；`AC-AIO-09..13` 已验证；旧 AC-AIO-01..08 未 supersede；admin-web status 查询随 change record 保留 |
 
 ### 明确缺口 / historical
@@ -76,7 +78,7 @@
 
 | ID | Module | Status | Path | Owner |
 |---|---|---|---|---|
-| SPEC-0004 | seckill | approved v1.1.0（backfill + 2026-12-20 SPEC-0025 partial merge） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
+| SPEC-0004 | seckill | approved v1.3.0（backfill + SPEC-0025 partial merge + 2026-12-30 SPEC-0033 recovery） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
 | SPEC-0005 | catalog | approved v1.0.0（backfill） | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |
 | SPEC-0006 | ai-tools-hitl | approved v1.0.0（backfill） | [specs/0006-ai-tools-hitl/spec.md](0006-ai-tools-hitl/spec.md) | lead |
 | SPEC-0007 | ai-chat | approved v1.0.0（backfill） | [specs/0007-ai-chat/spec.md](0007-ai-chat/spec.md) | lead |

@@ -176,12 +176,17 @@ until the single-node Kubernetes cluster is available.
 
 ## Tests
 
-Unit tests only; there are no integration tests and the test suite does not
-need MySQL, NATS, etcd or DTM.
+Tests are split into two layers:
+
+- Unit tests (`go test ./...`) need no MySQL, NATS, etcd or DTM.
+- Dependency-backed integration tests run with `make test-integration` and need
+  `TEST_MYSQL_DSN`, `TEST_NATS_URL`, and `TEST_REDIS_ADDR`. CI starts MySQL,
+  NATS JetStream, and Redis before that step.
 
 ```bash
 make test        # go test ./...
 make test-race   # go test -race over services/platform
+make test-integration  # MySQL + NATS + Redis integration tests
 make verify      # fmt + vet + test + build + arch + DTM contract
 make wire        # regenerate committed Wire injectors
 make build       # build every service into ./bin

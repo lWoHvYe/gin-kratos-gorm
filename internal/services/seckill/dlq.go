@@ -10,9 +10,12 @@ import (
 	"gin-kratos-gorm/internal/platform/apperr"
 )
 
-// ReplayDLQ re-publishes stored DLQ commands for qualifications that still
-// retain their inventory hold. It is deliberately operator-triggered; a
-// permanent failure can be retried after the upstream problem is fixed.
+// ReplayDLQ re-publishes stored DLQ commands for FAILED and ORDERING
+// qualifications. FAILED is conditionally moved to ORDERING before publishing
+// (never ISSUED), and ORDERING is left unchanged. Every other status, including
+// legacy ISSUED, is skipped without publishing or rewriting the qualification.
+// It is deliberately operator-triggered; a permanent failure can be retried
+// after the upstream problem is fixed.
 func (s *Service) ReplayDLQ(ctx context.Context, req *pb.ReplaySeckillDLQRequest) (*pb.ReplaySeckillDLQReply, error) {
 	if s.mq == nil || s.mq.JS == nil {
 		return nil, apperr.Unavailable("nats is not configured", fmt.Errorf("jetstream client is nil"))
@@ -44,20 +47,54 @@ func (s *Service) ReplayDLQ(ctx context.Context, req *pb.ReplaySeckillDLQRequest
 		}
 		cmd := envelope.Command
 		q, err := s.getQualification(ctx, cmd.TokenHash, cmd.UserID)
-		if err != nil || q.status == "CANCELLED" || q.status == "EXPIRED" || q.status == "ORDERED" {
+		if err != nil {
 			reply.Skipped++
 			continue
 		}
-		if _, err := s.db.ExecContext(ctx, `UPDATE seckill_qualifications
-			SET status='ISSUED', published_at=NULL, version=version+1 WHERE token_hash=? AND status='FAILED'`, cmd.TokenHash); err != nil {
-			errs = append(errs, fmt.Sprintf("token %s: %v", cmd.TokenHash, err))
+		switch q.status {
+		case "FAILED":
+			// Claim the row as ORDERING before publishing. A failed publish
+			// must not strand the row in a state the expiry worker can release.
+			res, err := s.db.ExecContext(ctx, `UPDATE seckill_qualifications
+				SET status='ORDERING', version=version+1 WHERE token_hash=? AND user_id=? AND status='FAILED'`,
+				cmd.TokenHash, cmd.UserID)
+			if err != nil {
+				errs = append(errs, fmt.Sprintf("token %s: %v", cmd.TokenHash, err))
+				reply.Skipped++
+				continue
+			}
+			changed, _ := res.RowsAffected()
+			if changed == 0 {
+				current, readErr := s.getQualification(ctx, cmd.TokenHash, cmd.UserID)
+				if readErr != nil || current.status != "FAILED" {
+					reply.Skipped++
+					continue
+				}
+				// The row is still FAILED (a concurrent transition may have
+				// lost a race); try the conditional claim once more.
+				res, err = s.db.ExecContext(ctx, `UPDATE seckill_qualifications
+					SET status='ORDERING', version=version+1 WHERE token_hash=? AND user_id=? AND status='FAILED'`,
+					cmd.TokenHash, cmd.UserID)
+				if err != nil {
+					errs = append(errs, fmt.Sprintf("token %s: %v", cmd.TokenHash, err))
+					reply.Skipped++
+					continue
+				}
+				if changed, _ = res.RowsAffected(); changed == 0 {
+					reply.Skipped++
+					continue
+				}
+			}
+		case "ORDERING":
+			// An ORDERING qualification is already owned by the worker path;
+			// keep its state and version untouched.
+		default:
+			// Terminal, EXPIRING, legacy ISSUED and unknown statuses are never
+			// replayed: retain the DLQ record for audit/runbook handling.
 			reply.Skipped++
 			continue
 		}
-		a := &activity{id: cmd.ActivityID, skuID: cmd.SKU, priceCent: cmd.PriceCent}
-		q.status = "ISSUED"
-		q.publishedAt.Valid = false
-		if err := s.publishQualification(ctx, q, a); err != nil {
+		if err := s.publishReplayOrderCommand(ctx, cmd); err != nil {
 			errs = append(errs, fmt.Sprintf("token %s: %v", cmd.TokenHash, err))
 			reply.Skipped++
 			continue

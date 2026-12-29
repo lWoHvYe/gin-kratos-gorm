@@ -4,10 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"os"
-	"sync"
 	"testing"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
+	"gin-kratos-gorm/internal/platform/apperr"
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 )
@@ -37,9 +37,10 @@ func seckillTestDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	// These two tables changed keys in phase 3; drop so an older test schema is
-	// rebuilt instead of silently missing warehouse_id/unique keys.
-	for _, table := range []string{"inventory_operation_items", "stock_reservations", "inventory_ledger"} {
+	// These tables changed keys across migrations; drop so an older test schema
+	// is rebuilt instead of silently missing warehouse_id/unique keys, including
+	// the conditional uk_seckill_order_ref added by migration 0008.
+	for _, table := range []string{"inventory_operation_items", "stock_reservations", "inventory_ledger", "seckill_order_stock"} {
 		if _, err := db.Exec("DROP TABLE IF EXISTS " + table); err != nil {
 			t.Fatal(err)
 		}
@@ -66,7 +67,8 @@ func seckillTestDB(t *testing.T) *sql.DB {
 			ref_no VARCHAR(64) NOT NULL, status VARCHAR(16) NOT NULL,
 			created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 			updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-			UNIQUE KEY uk_seckill_order_stock (order_no, sku_id))`,
+			UNIQUE KEY uk_seckill_order_stock (order_no, sku_id),
+			UNIQUE KEY uk_seckill_order_ref (activity_id, ref_no))`,
 		`CREATE TABLE IF NOT EXISTS seckill_stock_ledger (
 			id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, activity_id BIGINT NOT NULL,
 			delta BIGINT NOT NULL, balance_after BIGINT NOT NULL, reason VARCHAR(32) NOT NULL,
@@ -218,17 +220,18 @@ func TestQualificationReleaseDoesNotDoubleCreditConvertedOrder(t *testing.T) {
 	seedBucket(t, db, 902, 0, 1, 0, seckillStatusAllocated)
 	seedMapping(t, db, 902, "ORD-DOUBLE", statusHeld)
 	svc := &Service{db: db}
-	if _, err := svc.ReleaseSeckillHold(context.Background(), &pb.ReleaseSeckillHoldRequest{
+	_, err := svc.ReleaseSeckillHold(context.Background(), &pb.ReleaseSeckillHoldRequest{
 		ActivityId: 902, Quantity: 1, RefNo: "ORD-DOUBLE-ref",
-	}); err != nil {
-		t.Fatal(err)
+	})
+	if !apperr.IsCode(err, apperr.CodeConflict) {
+		t.Fatalf("ReleaseSeckillHold with active mapping = %v, want Conflict", err)
 	}
 	var available, held int64
 	if err := db.QueryRow(`SELECT available, held FROM seckill_stocks WHERE activity_id = 902`).Scan(&available, &held); err != nil {
 		t.Fatal(err)
 	}
 	if available != 0 || held != 1 {
-		t.Fatalf("converted hold released twice: available=%d held=%d", available, held)
+		t.Fatalf("active-mapping conflict moved stock: available=%d held=%d, want 0/1", available, held)
 	}
 	tx, err := db.BeginTx(context.Background(), nil)
 	if err != nil {
@@ -254,18 +257,33 @@ func TestConcurrentReleaseDoesNotDoubleCredit(t *testing.T) {
 	seedBucket(t, db, 903, 0, 1, 0, seckillStatusAllocated)
 	seedMapping(t, db, 903, "ORD-RACE", statusHeld)
 	svc := &Service{db: db}
-	var wg sync.WaitGroup
-	errs := make(chan error, 2)
-	wg.Add(2)
+
+	// Keep the mapping row locked so the order-release transaction cannot mark
+	// it RELEASED while ReleaseSeckillHold evaluates the disposition. Both
+	// release paths still run concurrently; ReleaseSeckillHold must observe the
+	// still-HELD mapping and return Conflict without moving stock.
+	lockTx, err := db.BeginTx(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lockedID int64
+	if err := lockTx.QueryRow(`SELECT id FROM seckill_order_stock
+		WHERE order_no = 'ORD-RACE' AND sku_id = 1 FOR UPDATE`).Scan(&lockedID); err != nil {
+		_ = lockTx.Rollback()
+		t.Fatal(err)
+	}
+	defer func() { _ = lockTx.Rollback() }()
+
+	releaseHoldErr := make(chan error, 1)
 	go func() {
-		defer wg.Done()
 		_, err := svc.ReleaseSeckillHold(context.Background(), &pb.ReleaseSeckillHoldRequest{
 			ActivityId: 903, Quantity: 1, RefNo: "ORD-RACE-ref",
 		})
-		errs <- err
+		releaseHoldErr <- err
 	}()
+
+	orderReleaseErr := make(chan error, 1)
 	go func() {
-		defer wg.Done()
 		tx, err := db.BeginTx(context.Background(), nil)
 		if err == nil {
 			_, _, err = svc.releaseSeckillMapping(context.Background(), tx, &reservation{
@@ -277,15 +295,17 @@ func TestConcurrentReleaseDoesNotDoubleCredit(t *testing.T) {
 				_ = tx.Rollback()
 			}
 		}
-		errs <- err
+		orderReleaseErr <- err
 	}()
-	wg.Wait()
-	close(errs)
-	for err := range errs {
-		if err != nil {
-			t.Fatalf("concurrent release: %v", err)
-		}
+
+	releaseErr := <-releaseHoldErr
+	if err := lockTx.Rollback(); err != nil {
+		t.Fatal(err)
 	}
+	if err := <-orderReleaseErr; err != nil {
+		t.Fatalf("order release: %v", err)
+	}
+	requireReleaseConflict(t, releaseErr)
 	var available, held int64
 	if err := db.QueryRow(`SELECT available, held FROM seckill_stocks WHERE activity_id = 903`).Scan(&available, &held); err != nil {
 		t.Fatal(err)

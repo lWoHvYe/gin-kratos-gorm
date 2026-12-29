@@ -63,23 +63,13 @@ func ensureSeckillStream(client *mq.Client) error {
 }
 
 func (s *Service) publishQualification(ctx context.Context, q *qualification, a *activity) error {
-	if s.mq == nil || s.mq.JS == nil {
-		return apperr.Unavailable("nats is not configured", fmt.Errorf("jetstream client is nil"))
-	}
 	cmd := orderCommand{
 		ActivityID: q.activityID, UserID: q.userID, SKU: a.skuID, PriceCent: a.priceCent, Quantity: 1,
 		TokenHash: q.tokenHash, AddressID: q.addressID, ReceiverName: q.receiverName,
 		ReceiverPhone: q.receiverPhone, ReceiverAddress: q.receiverAddr, ExpiresAtUnix: q.expiresAt.Unix(),
 	}
-	payload, err := json.Marshal(cmd)
-	if err != nil {
-		return apperr.Internal("encode seckill order command", err)
-	}
-	msg := nats.NewMsg(fmt.Sprintf("seckill.order.requested.%d", q.activityID))
-	msg.Data = payload
-	msg.Header.Set("Nats-Msg-Id", q.tokenHash)
-	if err := s.mq.PublishMsg(ctx, msg); err != nil {
-		return apperr.Unavailable("publish seckill order command", err)
+	if err := s.publishOrderCommand(ctx, cmd, q.tokenHash); err != nil {
+		return err
 	}
 	if _, err := s.db.ExecContext(ctx, `UPDATE seckill_qualifications SET published_at=NOW(3), version=version+1
 		WHERE token_hash=? AND published_at IS NULL`, q.tokenHash); err != nil {
@@ -87,6 +77,34 @@ func (s *Service) publishQualification(ctx context.Context, q *qualification, a 
 	}
 	q.publishedAt = sql.NullTime{Time: time.Now(), Valid: true}
 	return nil
+}
+
+// publishOrderCommand publishes one order command. A non-empty messageID is
+// used only by admission/republisher so the first publish is deduplicated.
+func (s *Service) publishOrderCommand(ctx context.Context, cmd orderCommand, messageID string) error {
+	if s.mq == nil || s.mq.JS == nil {
+		return apperr.Unavailable("nats is not configured", fmt.Errorf("jetstream client is nil"))
+	}
+	payload, err := json.Marshal(cmd)
+	if err != nil {
+		return apperr.Internal("encode seckill order command", err)
+	}
+	msg := nats.NewMsg(fmt.Sprintf("seckill.order.requested.%d", cmd.ActivityID))
+	msg.Data = payload
+	if messageID != "" {
+		msg.Header.Set("Nats-Msg-Id", messageID)
+	}
+	if err := s.mq.PublishMsg(ctx, msg); err != nil {
+		return apperr.Unavailable("publish seckill order command", err)
+	}
+	return nil
+}
+
+// publishReplayOrderCommand publishes a fresh replay request. It deliberately
+// omits the stable admission Nats-Msg-Id so JetStream dedupe cannot swallow the
+// retry, and it does not mutate the qualification row.
+func (s *Service) publishReplayOrderCommand(ctx context.Context, cmd orderCommand) error {
+	return s.publishOrderCommand(ctx, cmd, "")
 }
 
 // RunRepublisher republishes ISSUED qualifications whose first publish was lost

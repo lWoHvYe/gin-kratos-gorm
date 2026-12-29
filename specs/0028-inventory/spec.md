@@ -2,17 +2,17 @@
 id: SPEC-0028
 title: inventory — as-is canonical module contract
 status: approved
-version: 0.2.0
-updated_at: 2026-12-20
+version: 0.3.0
+updated_at: 2026-12-30
 owner: lead
 approved_by: human
 approved_at: 2026-12-20
-release: INV-REPLAY-WAREHOUSE-01-R1
+release: SECKILL-ORDER-RECOVERY-01-R1
 domain: inventory
 change_id: INVENTORY-CANONICAL-01
 base: fb5ff55
 backfill: true
-adr: ["0005", "0007", "0042", "0046", "0048", "0049"]
+adr: ["0005", "0007", "0042", "0046", "0048", "0049", "0052"]
 partial_merged_from: SPEC-0024
 partial_merge_approved_by: human
 partial_merge_approved_at: 2026-12-20
@@ -27,6 +27,8 @@ partial_merge_approved_at: 2026-12-20
 > **2026-12-20 delta merge（ADR-0046）**：已将 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的 Inventory 侧 group-scope 行为与 `INV44-AC-3/4/6` 合入 §3.4/§4（状态转录自 `reviewer-inv44-code-01` 2026-12-19）；Order 侧见 [SPEC-0018 §13](../0018-order-lifecycle/spec.md)。原 `INV-AC-13` 与合入后的 group-scope AC 重叠，已标 `historical`，`superseded_by` 见 §4.1；在本次 2026-12-20 merge 当时其余 18 条 `INV-AC-*` 为 `未验证`（后续状态见下方 INV-REPLAY merge 说明）。G7 已 closed，其他 gaps 当时保留。2026-12-20 human 已批准该 SPEC-0024 partial merge。
 
 > **2026-12-20 delta merge（SPEC-0031 / ADR-0049，Release `INV-REPLAY-WAREHOUSE-01-R1`）**：已将 warehouse-scoped Replay 行为/AC 合入：`INV-AC-08` 标 `historical` 并由 `INV-AC-20..23` 承接（§4.1），§3.2、§5 RPC 列表、§7 兼容/回滚、§8 G4 与 §10 历史记录指针、§12/§13 已更新。旧 SKU-only/无 warehouse 选择器的 Replay 文本只保留为旧入口行为与历史说明；当前能力以本节下列内容和 §3.2 新条目为准。
+
+> **2026-12-30 v0.3.0 delta merge（Release `SECKILL-ORDER-RECOVERY-01-R1`，SPEC-0033 / ADR-0052）**：`ReleaseSeckillHold` 改为在 stock-row lock 下读取 `(activity_id, ref_no)` 全部 mapping：恰好一条 `RELEASED` 成功、零 mapping 按 ledger 释放、active/unknown/duplicate mapping（即使全 RELEASED）Conflict 且 0 库存/ledger/mapping 变化；先判 mapping 再查 ledger，不依赖可能被历史重复跳过的 `uk_seckill_order_ref`。`ReleaseSeckillReservation` 的实际调用方增加 Seckill expiry 的 no-order cleanup；`CreateSeckillReservation` 仍只由 Order 调用。Release-target 审计由 human 于 2026-12-30 明确跳过；`INV-AC-11` 下方保留状态不升级为已验证，变更部分的测试证据见 §3.3/§14。
 
 ## 1. 目标 / 非目标
 
@@ -44,7 +46,7 @@ partial_merge_approved_at: 2026-12-20
 | 方向 | 对端 | 交互 |
 |---|---|---|
 | 上游 | Order | `Reserve/Confirm/Release`、TCC `TccTryConfirm/TccConfirm/TccCancelConfirm/TccQueryConfirm`、`CheckOrderReady`；DTM reserve/release branch；`shop.order.cancelled.v1`、`shop.inventory.compensation.requested.v1`、`shop.inventory.confirm.requested.v1` |
-| 上游 | Seckill / Order | Seckill 经 RPC 分配/释放子库存桶、`HoldSeckillStock`/`ReleaseSeckillHold`；`CreateSeckillReservation`/`ReleaseSeckillReservation` 的实际调用方是 Order（业务代码都不跨库写 inventory 表） |
+| 上游 | Seckill / Order | Seckill 经 RPC 分配/释放子库存桶、`HoldSeckillStock`/`ReleaseSeckillHold`；`CreateSeckillReservation` 实际调用方是 Order；`ReleaseSeckillReservation` 由 Order 的失败路径和 Seckill expiry 的 no-order cleanup 调用（业务代码都不跨库写 inventory 表） |
 | 上游 | AfterSales / Admin | `Restock`（跨仓需 `VerifyRestockAuthorization`）、`AdminAdjustStock`/`ListStocks`/`ListLowStock` |
 | 下游 | Order / Catalog | `shop.inventory.confirmed.v1`、`released.v1`、`stock.changed.v1` 投影；`CheckOrderReady` 只读 gate；`shop.inventory.refund_release_completed.v1` ack |
 | 共享 | platform | `outbox.Relay`、consumer 框架（重试/DLQ）、DTM barrier、`apperr` 错误码；`outbox_events` 由各业务 tx 写入、平台 relay 发布 |
@@ -91,7 +93,7 @@ partial_merge_approved_at: 2026-12-20
 ### 3.3 秒杀子库存（seckill substock）
 
 - 所有权：`seckill_stocks`、`seckill_stock_ledger`、`seckill_order_stock` 只由 inventory 写（Seckill 服务只调 RPC）。桶以 `activity_id` 为主键，状态 `ALLOCATED/RELEASED`；`warehouse_id` 由分配时的仓库决定；库存“分配”从 `inventory_stocks.reserved` 条件加 `quantity`（`on_hand-reserved>=q`）并写 `seckill_stocks(total=available=q)`、seckill ledger `ALLOCATE`、inventory ledger `RESERVE`、`stock.changed.v1`。同一 `activity_id` 重放且 sku/warehouse/total 相同 → 返回既有桶；参数不同 → `CONFLICT`；并发唯一键冲突读回赢家。`ReleaseSeckillStock` 只把 `available` 部分还回普通 `inventory_stocks.reserved`（`held/sold` 不动），幂等（`RELEASED` 直接返回），写 seckill ledger `RELEASE`、inventory ledger `RELEASE`、`stock.changed.v1`。
-- `HoldSeckillStock(activity, quantity, ref_no)`：以 seckill ledger `(activity_id, HOLD, ref_no)` 幂等；bucket 必须 `ALLOCATED` 且 `available>=q`；`available-=q, held+=q`，写 `HOLD` ledger。`ReleaseSeckillHold` 以 `(activity_id, RELEASE_HOLD, ref_no)` 幂等；若该资格已转成订单 mapping（`seckill_order_stock` 按 activity+ref 查）则 no-op，避免双重计入；否则 `held>=q`，open bucket 回 `available`，已 `RELEASED` 的桶把 `held` 还回普通 `inventory_stocks.reserved` 并写 inventory ledger/`stock.changed`；均写 seckill ledger。
+- `HoldSeckillStock(activity, quantity, ref_no)`：以 seckill ledger `(activity_id, HOLD, ref_no)` 幂等；bucket 必须 `ALLOCATED` 且 `available>=q`；`available-=q, held+=q`，写 `HOLD` ledger。`ReleaseSeckillHold` 在 stock-row lock 下读取 `(activity_id, ref_no)` 全部 mapping，先判 mapping 再查 `(activity_id, RELEASE_HOLD, ref_no)` ledger：零 mapping 才按 ledger 幂等释放 hold（open bucket 回 `available`；`RELEASED` 桶把 `held` 还普通 reserved 并写 inventory ledger/`stock.changed`）；恰好一条 `RELEASED` mapping 成功 no-op；任一 `HELD`/`CONFIRMED`/未知状态或多于一条 mapping（即使全 `RELEASED`）返回 Conflict（gRPC `AlreadyExists`），0 库存/ledger/mapping 变化。不得使用 `LIMIT 1`，也不得依赖可能因历史重复被条件迁移跳过的 `uk_seckill_order_ref`。
 - `CreateSeckillReservation(activity, order_no, sku, qty, ref_no)`：要求 hold ledger 存在、bucket `held>=qty`；插入 `stock_reservations`（`HELD`，warehouse 取桶的 warehouse）和 `seckill_order_stock`（`HELD`）；**不再增加** `inventory_stocks.reserved`、不写 RESERVE ledger/事件（它把资格 hold 转成订单预留；普通 Confirm 才扣库存）。既有同订单/SKU 预留直接返回；mapping 已 HELD 视作已转换。`ReleaseSeckillReservation` 只接受 `HELD` 秒杀预留，转 `RELEASED` 并把 held 还回桶/普通库存（由 mapping 决定）。
 - **Confirm/Cancel 与秒杀**：普通 Confirm 找到 `seckill_order_stock`（按 order+sku）时调用 `confirmSeckillMapping`：mapping 已 CONFIRMED no-op；否则要求 HELD、bucket `held>=q`，`held-=q, sold+=q`、mapping `CONFIRMED`、seckill ledger `SELL`（ref=order_no）。普通 `Confirm` 仍照常扣 `inventory_stocks.on_hand/reserved` 并写 `CONFIRM` ledger / `shop.inventory.confirmed.v1`。Cancel/`cancelReservationTx` 对秒杀 mapping：HELD → `releaseSeckillMapping`（held 回 available）；CONFIRMED → `cancelSeckillConfirmed`（open bucket：`sold-=q, available+=q`；RELEASED bucket：`inventory_stocks.on_hand+=q` 并写 `RESTOCK` ledger/`stock.changed`）；随后 CAS 预留到 `RELEASED`。mapping 已 `RELEASED` no-op；已 `CONFIRMED` 的 `releaseSeckillMapping` 返回 `CONFLICT`；`ReleaseSeckillHold` 对已转换 mapping no-op。已关闭桶的 held 释放会归还普通 `inventory_stocks.reserved` 并写 `RELEASE` ledger、`released` 事件、`stock.changed`（closed-bucket 路径 `normalWritten` 防重复记账）。**AS-IS 未验证**：`AllocateSeckillStock/ReleaseSeckillStock/HoldSeckillStock/ReleaseSeckillHold/CreateSeckillReservation/ReleaseSeckillReservation` 无直接测试；只有 cancel/release 分支的集成测试。本模块假设单仓（默认 W1）秒杀。
 
@@ -132,7 +134,7 @@ partial_merge_approved_at: 2026-12-20
 | INV-AC-08 | 显式 Replay：`sku_ids` 去重，未给时选含非 DONE item 的 SKU；每个 SKU 选该 SKU 的**全部** `(sku,warehouse)` item，任一 item `DONE`→整请求 `CONFLICT` 且不重置任何 item；否则只重置该 SKU 全部非 DONE 的 `FAILED_PERMANENT`/`MISSING` item 的 counters 与状态（attempts=0）；重放后操作可收敛 `SUCCEEDED`/`PARTIAL`；gRPC 与 `op-replay` CLI 共用；无后台扫描器；同 SKU 有 DONE item 时不能只重放其余仓失败 item（残余限制） | historical | test; oracle | `internal/services/inventory/operations_integration_test.go::TestReplayMissingCancelItem`, `internal/services/inventory/canonical_fix_integration_test.go::TestReplaySameSKUMultiWarehouseReplaysAllItems`, `internal/services/inventory/canonical_fix_integration_test.go::TestReplaySameSKUWithoutSelectionReplaysAllWarehouseItems`, `internal/services/inventory/canonical_fix_integration_test.go::TestReplaySameSKUDoneInAnyWarehouseConflicts`; oracle `internal/services/inventory/replay_rpc.go::ReplayInventoryOperation` | inventory-replay-code-01 / 2026-12-20 |
 | INV-AC-09 | TCC 读路径：`TccTryConfirm` 只读要求每项预留 HELD/CONFIRMED；`TccQueryConfirm` 只读；`CheckOrderReady` 只按预留状态：有 lines 时缺失→MISSING；非全 CONFIRMED→ready=false + FAILED_PRECONDITION；空 lines 时仅返回 Ready（无 MISSING、无错误）；不改库存，返回 reservation_version=max(id) | 未验证 | test | `internal/services/inventory/ready_integration_test.go::TestCheckOrderReadyFailsClosedOnHeld`, `internal/services/inventory/operations_integration_test.go::TestTccConfirmIdempotentOnAlreadyConfirmed`; oracle `internal/services/inventory/ready.go::CheckOrderReady`, `internal/services/inventory/tcc.go::TccTryConfirm`, `internal/services/inventory/tcc.go::TccQueryConfirm` | — |
 | INV-AC-10 | 秒杀 mapping/桶取消：确认取消回到 open bucket（sold→available）；closed bucket 的 HELD 释放归还普通 reserved 并写 ledger/事件；已有订单 mapping 的资格释放不双重计入；并发释放只生效一次；closed bucket 一次 ledger | 未验证 | test | `internal/services/inventory/seckill_integration_test.go::TestCancelConfirmedReturnsUnitToOpenBucket`, `internal/services/inventory/seckill_integration_test.go::TestReleaseHeldAfterBucketClosedReturnsNormalReserved`, `internal/services/inventory/seckill_integration_test.go::TestQualificationReleaseDoesNotDoubleCreditConvertedOrder`, `internal/services/inventory/seckill_integration_test.go::TestConcurrentReleaseDoesNotDoubleCredit`, `internal/services/inventory/seckill_integration_test.go::TestReleaseTxClosedSeckillWritesOneLedger` | — |
-| INV-AC-11 | 秒杀 RPC：按 activity_id 幂等分配（参数不同 CONFLICT），从普通 reserved 划出桶并写 seckill/inventory ledger；ReleaseSeckillStock 只还 available、不动 held/sold；Hold/ReleaseHold 按 ref_no 幂等；CreateSeckillReservation 要求 hold ledger 且不再加普通 reserved，写预留+mapping；ReleaseSeckillReservation 只放 HELD | 未验证 | oracle（无直接测试） | oracle `internal/services/inventory/seckill.go`（无直接测试；RPC 见行为列） | — |
+| INV-AC-11 | 秒杀 RPC：按 activity_id 幂等分配（参数不同 CONFLICT），从普通 reserved 划出桶并写 seckill/inventory ledger；ReleaseSeckillStock 只还 available、不动 held/sold；HoldSeckillStock 按 ref_no ledger 幂等；ReleaseSeckillHold 在 stock-row lock 下读全部 (activity_id, ref_no) mapping，先判 mapping 再查 RELEASE_HOLD ledger：恰好一条 RELEASED 成功、零 mapping 按 ledger 释放、active/unknown/duplicate（即使全 RELEASED）Conflict 且 0 库存/ledger/mapping 变化，不使用 LIMIT 1/不依赖条件 uk_seckill_order_ref；CreateSeckillReservation 要求 hold ledger 且不再加普通 reserved，写预留+mapping；ReleaseSeckillReservation 只放 HELD；其调用方为 Order 与 Seckill expiry cleanup | 未验证 | test; oracle | internal/services/inventory/seckill_release_disposition_integration_test.go::TestQualificationReleaseActiveOrUnknownMappingConflicts; internal/services/inventory/seckill_release_disposition_integration_test.go::TestQualificationReleaseDuplicateMappingsConflictWithoutRefIndex; internal/services/inventory/seckill_release_disposition_integration_test.go::TestQualificationReleaseSingleReleasedMappingIsNoOp; internal/services/inventory/seckill_release_disposition_integration_test.go::TestQualificationReleaseZeroMappingReleaseIsIdempotent; internal/services/inventory/seckill_integration_test.go::TestQualificationReleaseDoesNotDoubleCreditConvertedOrder; internal/services/inventory/seckill_integration_test.go::TestConcurrentReleaseDoesNotDoubleCredit; internal/integration/seckill_recovery_test.go::TestSeckillRecoveryCrossServiceExpiryInventoryDisposition; oracle internal/services/inventory/seckill.go::ReleaseSeckillHold | — |
 | INV-AC-12 | 旧 `order_reservation_full`：HELD→Release、CONFIRMED→TccCancelConfirm、RELEASED/缺预留 no-op、quantity 仅 audit；未知状态/permanent 不吞；部分失败不 ACK、重投不多扣；legacy_24h item+ack 同 tx，部分失败回滚，permanent 写 FAILED ack | 未验证 | test | `internal/services/inventory/refund_release_integration_test.go::TestRefundReleaseConsumerReleasesHeldOnce`, `internal/services/inventory/refund_release_integration_test.go::TestRefundReleaseConsumerMultiWarehouse`, `internal/services/inventory/refund_release_integration_test.go::TestRefundReleasePartialFailureDoesNotAck`, `internal/services/inventory/refund_release_integration_test.go::TestLegacy24hReleaseAckInSameTransaction`, `internal/services/inventory/refund_release_integration_test.go::TestLegacy24hReleasePermanentFailureWritesFailedAck`, `internal/services/inventory/refund_release_integration_test.go::TestLegacy24hReleasePartialFailureRollsBack`, `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerRejectsInvalidGroupCount`, `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerAcceptsSingleGroupCoveredAudit` | — |
 | INV-AC-13 | 多组 `group_reservation_full`：只释放触发仓；全部 item 先只读校验（后项缺失/quantity 不符/多仓/covered 不匹配→permanent，无副作用）；RELEASED no-op；HELD→Release、CONFIRMED→TccCancelConfirm 用权威 quantity；不同组并发各一次、不碰兄弟仓；同 refund 重放不重复 | historical | test | `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerGroupScopeReleasesOnlyTriggeringWarehouse`, `internal/services/inventory/refund_release_consumer_test.go::TestRefundReleaseHandlerGroupScopeValidatesAllItemsBeforeAnyMutation`, `internal/services/inventory/refund_release_integration_test.go::TestRefundReleaseConsumerGroupScopeConcurrentGroups`, `internal/integration/inv44_multi_group_release_test.go::TestINV44MultiGroupRefundReleaseSeam` | — |
 | INV-AC-14 | Restock：SELLABLE 只加 `on_hand`+`RESTOCK` ledger+stock.changed，DAMAGED 只写 `DAMAGED` ledger（不加库存）；同 `RET:` 键重放幂等；跨仓缺/错授权或无 AfterSales 客户端则 FAILED_PRECONDITION，合法授权才入目标仓 | 未验证 | test; oracle | `internal/services/inventory/restock_auth_integration_test.go::TestAC16CrossWarehouseRestockRequiresAuthorization`; oracle `internal/services/inventory/restock.go::Restock` | — |
@@ -257,3 +259,17 @@ partial_merge_approved_at: 2026-12-20
 | AC | `INV-AC-20..23` 已验证（reviewer `inventory-replay-code-01`，2026-12-20）；独立 code review 第二轮 PASS（C1 修复后）；checklist 30/30 by reviewer |
 | known_limitation | 未实际触发 GitHub Actions；未运行旧 Admin BFF/旧 Inventory 二进制（新路径 404/UNIMPLEMENTED 为源码/结构边界）；未执行生产滚动/权限演练；`human_spot_check=not_run`；性能目标未新增 |
 | rollback | 停用 Admin `/replay-scoped` 与 CLI `-warehouses`，退回旧 `/replay`、旧 `ReplayInventoryOperation`/CLI；`INV-AC-08` 保持 historical；不删除/不反向库存状态与 ledger；无 schema migration |
+
+## 14. Release record — SECKILL-ORDER-RECOVERY-01-R1
+
+| 项 | 值 |
+|---|---|
+| release_id | `SECKILL-ORDER-RECOVERY-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-29（SPEC-0033/ADR-0052）；2026-12-30 human 明确指示“跳过 release-target 审计，其余继续” |
+| scope | SPEC-0028 §2/§3.3/INV-AC-11：`ReleaseSeckillHold` 全量 mapping disposition（恰好一条 RELEASED 成功、零 mapping 按 ledger 释放、active/unknown/duplicate Conflict、mapping 先于 ledger、不依赖条件 `uk_seckill_order_ref`）；`ReleaseSeckillReservation` 调用方增加 Seckill expiry cleanup；`CreateSeckillReservation` 仍只由 Order 调用 |
+| independent code evidence | SPEC-0033 CODE-REVIEW R2 PASS（reviewer-seckill-code-r2，2026-12-29）；SPEC-0033 SECK-REC-05 已验证包含 all-mapping disposition 测试 |
+| tests | `internal/services/inventory/seckill_release_disposition_integration_test.go`（active/unknown/duplicate/one-RELEASED/zero mapping；真实 migration chain + 无 index duplicate fixture）；更新后的 `seckill_integration_test.go` no-double-credit/concurrent 测试；跨服务 expiry disposition |
+| AC | `INV-AC-11` 保持 `未验证`（该 AC 覆盖的旧 RPC 集合并非全部有直接测试；变更部分已有 refs）；没有把 all-mapping disposition 的测试说成整个 INV-AC-11 已验证 |
+| known_limitation | release-target 审计被 human 跳过；历史 duplicate ref / `uk_seckill_order_ref` 缺失由新 disposition fail closed 并需 audit；`CreateSeckillReservation` 不增加 RELEASE_HOLD guard（accepted residual） |
+| rollback | Inventory disposition 先于新 seckill；回滚时先停新 seckill 并处理 `ORDERING`/`EXPIRING`/pending compensation，再回滚 Inventory；Order/Inventory 事实不回滚 |

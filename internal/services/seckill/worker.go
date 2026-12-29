@@ -9,6 +9,7 @@ import (
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	"gin-kratos-gorm/internal/platform/id"
 	"gin-kratos-gorm/internal/platform/metrics"
 
 	"github.com/nats-io/nats.go"
@@ -18,7 +19,8 @@ import (
 
 const (
 	// seckillWorkerMaxDeliver bounds redelivery; after it the command goes to
-	// the DLQ and the qualification is marked FAILED.
+	// the DLQ. Only the deterministic Order-creation InvalidArgument path may
+	// additionally mark the qualification FAILED; other failures keep ORDERING.
 	seckillWorkerMaxDeliver = 5
 	seckillWorkerAckWait    = 30 * time.Second
 	// The normal handler budget plus the DLQ budget stays inside AckWait so a
@@ -72,6 +74,72 @@ func (s *Service) handleCommand(ctx context.Context, msg *nats.Msg) {
 		_ = msg.Term()
 		return
 	}
+	deterministicOrderNo := id.OrderForSeckill(cmd.TokenHash)
+	claim, err := s.claimQualificationOrdering(ctx, cmd.TokenHash, cmd.UserID, deterministicOrderNo)
+	if err != nil {
+		s.retryOrDeadLetter(ctx, msg, cmd, err, false)
+		return
+	}
+	switch claim.action {
+	case recoveryOrderingIdempotentOrdered:
+		s.ackSeckillCommand(msg)
+		return
+	case recoveryOrderingConflict:
+		s.deadLetter(ctx, msg, cmd, claim.err)
+		return
+	case recoveryOrderingLegacyFailed:
+		s.processLegacyFailedQualification(ctx, msg, cmd, deterministicOrderNo, claim.qualification)
+		return
+	default:
+		s.processOrderingQualification(ctx, msg, cmd, deterministicOrderNo, claim.qualification)
+	}
+}
+
+func (s *Service) ackSeckillCommand(msg *nats.Msg) {
+	metrics.SeckillOrderCommands.WithLabelValues("succeeded").Inc()
+	_ = msg.Ack()
+}
+
+// retryOrDeadLetter preserves the existing transient retry semantics. forceRetry
+// is used for failures whose absence of a state transition must never be
+// mistaken for a deterministic terminal outcome (for example Redis
+// compensation).
+func (s *Service) retryOrDeadLetter(ctx context.Context, msg *nats.Msg, cmd orderCommand, cause error, forceRetry bool) {
+	if cause == nil {
+		cause = errors.New("seckill worker: unresolved failure")
+	}
+	if (forceRetry || transient(cause)) && delivery(msg) < seckillWorkerMaxDeliver {
+		_ = msg.NakWithDelay(seckillWorkerRetryDelay)
+		return
+	}
+	s.deadLetter(ctx, msg, cmd, cause)
+}
+
+// processOrderingQualification drives the order/payment path for a claimed or
+// resumed ORDERING qualification. If the stored order_no conflicts with the
+// deterministic number it is resolved from Order evidence before creating an
+// Order; an untrusted conflicting value is never accepted as-is.
+func (s *Service) processOrderingQualification(ctx context.Context, msg *nats.Msg, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification) {
+	if q.orderNo != "" && q.orderNo != deterministicOrderNo {
+		order, found, err := s.lookupRecoveryOrder(ctx, deterministicOrderNo, cmd.UserID)
+		if err != nil {
+			s.retryOrDeadLetter(ctx, msg, cmd, err, false)
+			return
+		}
+		if found {
+			s.processExistingOrder(ctx, msg, cmd, deterministicOrderNo, q, order, true)
+			return
+		}
+		// A stale stored order number is not evidence that no Order exists.
+		// The deterministic read being NotFound does not resolve the conflict;
+		// fail closed and require operator auditing instead of clearing the
+		// stored evidence and creating a new Order.
+		s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+			"seckill qualification order_no %q conflicts with deterministic order %s and the deterministic Order is absent",
+			q.orderNo, deterministicOrderNo)))
+		return
+	}
+
 	order, err := s.orders.CreateSeckillOrder(ctx, &pb.CreateSeckillOrderRequest{
 		ActivityId: cmd.ActivityID, UserId: cmd.UserID, SkuId: cmd.SKU, PriceCent: cmd.PriceCent,
 		Quantity: cmd.Quantity, TokenHash: cmd.TokenHash, AddressId: cmd.AddressID,
@@ -79,35 +147,86 @@ func (s *Service) handleCommand(ctx context.Context, msg *nats.Msg) {
 		ExpireAtUnix: cmd.ExpiresAtUnix,
 	})
 	if err != nil {
+		s.handleCreateOrderError(ctx, msg, cmd, deterministicOrderNo, q, err)
+		return
+	}
+	if order == nil {
+		s.deadLetter(ctx, msg, cmd, apperr.Internal("seckill order create returned no order", errors.New("empty order response")))
+		return
+	}
+	if got := order.GetOrderNo(); got != "" && got != deterministicOrderNo {
+		s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+			"seckill order create returned order %q, want deterministic order %q", got, deterministicOrderNo)))
+		return
+	}
+	s.processExistingOrder(ctx, msg, cmd, deterministicOrderNo, q, order, true)
+}
+
+// resolveObservedQualificationWithoutOrder handles a state observed while
+// repairing a conflicting order_no before any new Order RPC. Terminal states
+// are never resurrected and EXPIRING is never worker-processed.
+func (s *Service) resolveObservedQualificationWithoutOrder(ctx context.Context, msg *nats.Msg, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification) {
+	switch q.status {
+	case recoveryStatusOrdered:
+		if q.orderNo == deterministicOrderNo {
+			s.ackSeckillCommand(msg)
+			return
+		}
+		s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+			"seckill qualification is ORDERED for order %q, not deterministic order %q", q.orderNo, deterministicOrderNo)))
+	case recoveryStatusFailed:
+		s.processLegacyFailedQualification(ctx, msg, cmd, deterministicOrderNo, q)
+	default:
+		s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf("seckill qualification status %q is not worker-processable", q.status)))
+	}
+}
+
+// handleCreateOrderError classifies a failed CreateSeckillOrder call. Order
+// authority is consulted before any failure decision: if an Order exists it is
+// persisted/projected and never FAILED. Only the create-stage gRPC
+// InvalidArgument with a successful GetOrder NotFound may enter deadLetter with
+// the conditional FAILED transition.
+func (s *Service) handleCreateOrderError(ctx context.Context, msg *nats.Msg, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification, cause error) {
+	if transient(cause) && delivery(msg) < seckillWorkerMaxDeliver {
+		_ = msg.NakWithDelay(seckillWorkerRetryDelay)
+		return
+	}
+	order, found, err := s.lookupRecoveryOrder(ctx, deterministicOrderNo, cmd.UserID)
+	if err != nil {
+		s.log.Warn("resolve seckill order after create failure", "order_no", deterministicOrderNo, "error", err)
 		if transient(err) && delivery(msg) < seckillWorkerMaxDeliver {
 			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
 			return
 		}
-		s.deadLetter(ctx, msg, cmd, err)
+		s.deadLetter(ctx, msg, cmd, cause)
 		return
 	}
-	paymentNo, payErr := s.ensurePayment(ctx, cmd, order)
-	if payErr != nil {
-		if transient(payErr) && delivery(msg) < seckillWorkerMaxDeliver {
-			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
+	if found {
+		// Existing Order (including legacy/external attempts): persist the
+		// deterministic order_no and project from Order authority; never FAILED.
+		s.processExistingOrder(ctx, msg, cmd, deterministicOrderNo, q, order, true)
+		return
+	}
+	if recoveryCreateInvalidArgument(cause) {
+		s.deadLetterInvalidArgument(ctx, msg, cmd, cause, q.version)
+		return
+	}
+	// Every other create error stays ORDERING even when GetOrder is NotFound.
+	s.deadLetter(ctx, msg, cmd, cause)
+}
+
+func (s *Service) deadLetterInvalidArgument(ctx context.Context, msg *nats.Msg, cmd orderCommand, cause error, evidenceVersion int64) {
+	s.deadLetterWithTransition(ctx, msg, cmd, cause, func(dctx context.Context) {
+		applied, err := s.failOrderingConditional(dctx, cmd.TokenHash, cmd.UserID, evidenceVersion)
+		if err != nil {
+			s.log.Error("mark seckill qualification failed after DLQ", "activity_id", cmd.ActivityID, "error", err)
 			return
 		}
-		// Without a payment intent the qualification must not become ORDERED:
-		// that left an order that could never be paid and no signal beyond a
-		// log line. Fail it into the same DLQ path as an order failure.
-		s.deadLetter(ctx, msg, cmd, payErr)
-		return
-	}
-	if err := s.markOrdered(ctx, cmd, order.GetOrderNo(), paymentNo); err != nil {
-		if transient(err) && delivery(msg) < seckillWorkerMaxDeliver {
-			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
-			return
+		if !applied {
+			s.log.Warn("seckill FAILED transition fenced by changed qualification evidence",
+				"activity_id", cmd.ActivityID, "token_hash", cmd.TokenHash)
 		}
-		s.deadLetter(ctx, msg, cmd, err)
-		return
-	}
-	metrics.SeckillOrderCommands.WithLabelValues("succeeded").Inc()
-	_ = msg.Ack()
+	})
 }
 
 // deadLetter publishes the command to the DLQ before terminating the source
@@ -116,7 +235,16 @@ func (s *Service) handleCommand(ctx context.Context, msg *nats.Msg) {
 // JetStream will not redeliver the exhausted message, so a fresh copy of the
 // request is queued and only then is the original Termed. The write runs on a
 // context detached from the handler deadline, which may already have fired.
+// The qualification state is left unchanged unless the caller supplies a
+// conditional transition (the InvalidArgument evidence path).
 func (s *Service) deadLetter(ctx context.Context, msg *nats.Msg, cmd orderCommand, cause error) {
+	s.deadLetterWithTransition(ctx, msg, cmd, cause, nil)
+}
+
+func (s *Service) deadLetterWithTransition(ctx context.Context, msg *nats.Msg, cmd orderCommand, cause error, transition func(context.Context)) {
+	if cause == nil {
+		cause = errors.New("seckill worker failure")
+	}
 	dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), seckillWorkerDeadLetterTimeout)
 	defer cancel()
 	if err := s.publishDLQ(dctx, cmd, cause); err != nil {
@@ -125,7 +253,9 @@ func (s *Service) deadLetter(ctx context.Context, msg *nats.Msg, cmd orderComman
 		return
 	}
 	metrics.SeckillOrderCommands.WithLabelValues("dlq").Inc()
-	s.failQualification(dctx, cmd, cause)
+	if transition != nil {
+		transition(dctx)
+	}
 	_ = msg.Term()
 }
 
@@ -165,7 +295,272 @@ func (s *Service) requeueCommand(ctx context.Context, cmd orderCommand) error {
 	return nil
 }
 
-func (s *Service) ensurePayment(ctx context.Context, cmd orderCommand, order *pb.Order) (string, error) {
+func (s *Service) processLegacyFailedQualification(ctx context.Context, msg *nats.Msg, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification) {
+	order, found, err := s.lookupRecoveryOrder(ctx, deterministicOrderNo, cmd.UserID)
+	if err != nil {
+		s.retryOrDeadLetter(ctx, msg, cmd, err, false)
+		return
+	}
+	if !found {
+		// Without Order evidence a legacy FAILED row is not repaired and no
+		// Order is created from it.
+		s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+			"legacy FAILED seckill qualification has no order %s", deterministicOrderNo)))
+		return
+	}
+	s.processExistingOrder(ctx, msg, cmd, deterministicOrderNo, q, order, true)
+}
+
+// ensureOrderNumberFromOrder persists the deterministic order number while the
+// qualification is ORDERING using Order evidence. A conflicting stored number
+// is repaired only from that evidence; a pre-existing FAILED row with Order
+// evidence is defensively repaired to ORDERING.
+func (s *Service) ensureOrderNumberFromOrder(ctx context.Context, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification) (*recoveryQualification, error) {
+	for attempt := 0; attempt < recoveryMaxConditionalAttempts; attempt++ {
+		switch q.status {
+		case recoveryStatusOrdering:
+			if q.orderNo == deterministicOrderNo {
+				return q, nil
+			}
+			applied, err := s.persistOrderNoConditional(ctx, q.tokenHash, q.userID, deterministicOrderNo, q.version)
+			if err != nil {
+				return nil, err
+			}
+			if applied {
+				q.orderNo = deterministicOrderNo
+				q.version++
+				return q, nil
+			}
+		case recoveryStatusOrdered:
+			if q.orderNo == deterministicOrderNo {
+				return q, nil
+			}
+			return nil, apperr.Conflict(fmt.Sprintf(
+				"seckill qualification is ORDERED for order %q, not deterministic order %q", q.orderNo, deterministicOrderNo))
+		case recoveryStatusFailed:
+			applied, err := s.repairFailedToOrderingConditional(ctx, q.tokenHash, q.userID, deterministicOrderNo, q.version)
+			if err != nil {
+				return nil, err
+			}
+			if applied {
+				q.status = recoveryStatusOrdering
+				q.orderNo = deterministicOrderNo
+				q.version++
+				return q, nil
+			}
+		case recoveryStatusCancelled:
+			if q.orderNo == deterministicOrderNo {
+				return q, nil
+			}
+			return nil, apperr.Conflict(fmt.Sprintf(
+				"seckill qualification is CANCELLED for order %q, not deterministic order %q", q.orderNo, deterministicOrderNo))
+		default:
+			return nil, apperr.Conflict(fmt.Sprintf(
+				"seckill qualification status %q cannot accept order evidence for %s", q.status, deterministicOrderNo))
+		}
+		reloaded, err := s.loadRecoveryQualification(ctx, q.tokenHash, q.userID)
+		if err != nil {
+			return nil, err
+		}
+		q = reloaded
+	}
+	return nil, apperr.Conflict("seckill qualification changed while persisting order evidence")
+}
+
+func (s *Service) handleResolutionError(ctx context.Context, msg *nats.Msg, cmd orderCommand, err error) {
+	if apperr.IsCode(err, apperr.CodeConflict) || apperr.IsCode(err, apperr.CodeNotFound) {
+		s.deadLetter(ctx, msg, cmd, err)
+		return
+	}
+	s.retryOrDeadLetter(ctx, msg, cmd, err, false)
+}
+
+// processExistingOrder projects a known existing Order. Pending Orders may
+// continue into payment preparation when allowPayment is true; terminal Order
+// states project to ORDERED/CANCELLED and never release Inventory.
+func (s *Service) processExistingOrder(ctx context.Context, msg *nats.Msg, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification, order *pb.Order, allowPayment bool) {
+	current, err := s.ensureOrderNumberFromOrder(ctx, cmd, deterministicOrderNo, q)
+	if err != nil {
+		s.handleResolutionError(ctx, msg, cmd, err)
+		return
+	}
+	switch recoveryClassifyOrder(order) {
+	case recoveryOrderStatePending:
+		switch current.status {
+		case recoveryStatusOrdered:
+			s.ackSeckillCommand(msg)
+		case recoveryStatusOrdering:
+			if allowPayment {
+				s.preparePaymentAndMarkOrdered(ctx, msg, cmd, current, deterministicOrderNo, order)
+			} else {
+				s.deadLetter(ctx, msg, cmd, apperr.Failed(fmt.Sprintf("seckill order %s is still PENDING_PAYMENT", deterministicOrderNo)))
+			}
+		case recoveryStatusCancelled:
+			s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+				"seckill qualification is CANCELLED but order %s is PENDING_PAYMENT", deterministicOrderNo)))
+		default:
+			s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+				"seckill qualification status %q cannot project pending order %s", current.status, deterministicOrderNo)))
+		}
+	case recoveryOrderStateCancelled:
+		s.resolveCancelledOrder(ctx, msg, cmd, deterministicOrderNo, current)
+	case recoveryOrderStatePaidLike:
+		s.resolvePaidOrder(ctx, msg, cmd, deterministicOrderNo, current, order)
+	default:
+		s.deadLetter(ctx, msg, cmd, apperr.Failed(fmt.Sprintf(
+			"seckill order %s has unknown status %q", deterministicOrderNo, order.GetStatus())))
+	}
+}
+
+func (s *Service) preparePaymentAndMarkOrdered(ctx context.Context, msg *nats.Msg, cmd orderCommand, q *recoveryQualification, deterministicOrderNo string, order *pb.Order) {
+	paymentNo, payErr := s.ensurePayment(ctx, cmd, order, deterministicOrderNo)
+	if payErr != nil {
+		if transient(payErr) && delivery(msg) < seckillWorkerMaxDeliver {
+			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
+			return
+		}
+		s.resolvePaymentStageFailure(ctx, msg, cmd, deterministicOrderNo, q, payErr)
+		return
+	}
+	if err := s.markOrdered(ctx, cmd, deterministicOrderNo, paymentNo); err != nil {
+		if transient(err) && delivery(msg) < seckillWorkerMaxDeliver {
+			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
+			return
+		}
+		s.resolvePaymentStageFailure(ctx, msg, cmd, deterministicOrderNo, q, err)
+		return
+	}
+	s.ackSeckillCommand(msg)
+}
+
+// resolvePaymentStageFailure resolves CreateIntent/markOrdered failures after
+// the Order exists. It never sets FAILED: Order authority decides between
+// ORDERING+DLQ, CANCELLED (after Redis compensation), ORDERED, or retry.
+func (s *Service) resolvePaymentStageFailure(ctx context.Context, msg *nats.Msg, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification, cause error) {
+	order, found, err := s.lookupRecoveryOrder(ctx, deterministicOrderNo, cmd.UserID)
+	if err != nil {
+		s.log.Warn("resolve seckill order after payment failure", "order_no", deterministicOrderNo, "error", err)
+		if transient(err) && delivery(msg) < seckillWorkerMaxDeliver {
+			_ = msg.NakWithDelay(seckillWorkerRetryDelay)
+			return
+		}
+		s.deadLetter(ctx, msg, cmd, cause)
+		return
+	}
+	if !found {
+		s.deadLetter(ctx, msg, cmd, cause)
+		return
+	}
+	current, err := s.ensureOrderNumberFromOrder(ctx, cmd, deterministicOrderNo, q)
+	if err != nil {
+		if apperr.IsCode(err, apperr.CodeConflict) || apperr.IsCode(err, apperr.CodeNotFound) {
+			s.deadLetter(ctx, msg, cmd, err)
+		} else {
+			s.retryOrDeadLetter(ctx, msg, cmd, err, true)
+		}
+		return
+	}
+	switch recoveryClassifyOrder(order) {
+	case recoveryOrderStatePending:
+		switch current.status {
+		case recoveryStatusOrdered:
+			s.ackSeckillCommand(msg)
+		case recoveryStatusOrdering:
+			s.deadLetter(ctx, msg, cmd, cause)
+		default:
+			s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+				"seckill qualification status %q has pending order %s after payment failure", current.status, deterministicOrderNo)))
+		}
+	case recoveryOrderStateCancelled:
+		s.resolveCancelledOrder(ctx, msg, cmd, deterministicOrderNo, current)
+	case recoveryOrderStatePaidLike:
+		s.resolvePaidOrder(ctx, msg, cmd, deterministicOrderNo, current, order)
+	default:
+		s.deadLetter(ctx, msg, cmd, cause)
+	}
+}
+
+// resolveCancelledOrder records CANCELLED only after the token-idempotent
+// Redis admission-mirror compensation succeeds. Compensation failure leaves
+// the qualification retryable (ORDERING/ORDERED or an already-CANCELLED row
+// whose redelivery retries compensation) and never ACKs.
+func (s *Service) resolveCancelledOrder(ctx context.Context, msg *nats.Msg, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification) {
+	if q.status == recoveryStatusCancelled {
+		if err := s.compensateErr(ctx, q.activityID, q.userID, q.tokenHash); err != nil {
+			s.retryOrDeadLetter(ctx, msg, cmd, err, true)
+			return
+		}
+		s.ackSeckillCommand(msg)
+		return
+	}
+	if q.status != recoveryStatusOrdering && q.status != recoveryStatusOrdered {
+		s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+			"seckill qualification status %q cannot project cancelled order %s", q.status, deterministicOrderNo)))
+		return
+	}
+	if err := s.compensateErr(ctx, q.activityID, q.userID, q.tokenHash); err != nil {
+		s.retryOrDeadLetter(ctx, msg, cmd, err, true)
+		return
+	}
+	applied, err := s.markCancelledFromOrderConditional(ctx, q.tokenHash, q.userID, deterministicOrderNo)
+	if err != nil {
+		s.retryOrDeadLetter(ctx, msg, cmd, err, true)
+		return
+	}
+	if !applied {
+		current, err := s.loadRecoveryQualification(ctx, q.tokenHash, q.userID)
+		if err != nil {
+			s.retryOrDeadLetter(ctx, msg, cmd, err, true)
+			return
+		}
+		if current.status == recoveryStatusCancelled {
+			s.ackSeckillCommand(msg)
+			return
+		}
+		s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+			"seckill qualification changed to %q while recording cancellation", current.status)))
+		return
+	}
+	s.ackSeckillCommand(msg)
+}
+
+// resolvePaidOrder projects ORDERED with the best-effort effective payment
+// number. An already ORDERED row is an idempotent success; terminal CANCELLED
+// rows are never resurrected.
+func (s *Service) resolvePaidOrder(ctx context.Context, msg *nats.Msg, cmd orderCommand, deterministicOrderNo string, q *recoveryQualification, order *pb.Order) {
+	if q.status == recoveryStatusOrdered {
+		s.ackSeckillCommand(msg)
+		return
+	}
+	if q.status != recoveryStatusOrdering {
+		s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+			"seckill qualification status %q cannot project paid order %s", q.status, deterministicOrderNo)))
+		return
+	}
+	paymentNo := s.recoveryPaymentNoForOrder(ctx, order, deterministicOrderNo, q.paymentNo)
+	applied, err := s.markOrderedFromOrderConditional(ctx, q.tokenHash, q.userID, deterministicOrderNo, paymentNo)
+	if err != nil {
+		s.retryOrDeadLetter(ctx, msg, cmd, err, true)
+		return
+	}
+	if applied {
+		s.ackSeckillCommand(msg)
+		return
+	}
+	current, err := s.loadRecoveryQualification(ctx, q.tokenHash, q.userID)
+	if err != nil {
+		s.retryOrDeadLetter(ctx, msg, cmd, err, true)
+		return
+	}
+	if current.status == recoveryStatusOrdered && current.orderNo == deterministicOrderNo {
+		s.ackSeckillCommand(msg)
+		return
+	}
+	s.deadLetter(ctx, msg, cmd, apperr.Conflict(fmt.Sprintf(
+		"seckill qualification changed to %q while recording paid order %s", current.status, deterministicOrderNo)))
+}
+
+func (s *Service) ensurePayment(ctx context.Context, cmd orderCommand, order *pb.Order, orderNo string) (string, error) {
 	if s.payment == nil {
 		return "", apperr.Unavailable("payment client is not configured", nil)
 	}
@@ -174,7 +569,7 @@ func (s *Service) ensurePayment(ctx context.Context, cmd orderCommand, order *pb
 		amount = cmd.PriceCent * int64(cmd.Quantity)
 	}
 	intent, err := s.payment.CreateIntent(ctx, &pb.CreateIntentRequest{
-		OrderNo: order.GetOrderNo(), UserId: cmd.UserID, AmountCent: amount, Channel: "MOCK",
+		OrderNo: orderNo, UserId: cmd.UserID, AmountCent: amount, Channel: "MOCK",
 	})
 	if err != nil {
 		return "", err
@@ -184,7 +579,9 @@ func (s *Service) ensurePayment(ctx context.Context, cmd orderCommand, order *pb
 
 func (s *Service) markOrdered(ctx context.Context, cmd orderCommand, orderNo, paymentNo string) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE seckill_qualifications
-		SET status='ORDERED', order_no=?, payment_no=?, version=version+1 WHERE token_hash=? AND status IN ('ISSUED','ORDERING')`, orderNo, paymentNo, cmd.TokenHash)
+		SET status='ORDERED', order_no=?, payment_no=?, version=version+1
+		WHERE token_hash=? AND user_id=? AND status IN ('ISSUED','ORDERING') AND (order_no='' OR order_no=?)`,
+		orderNo, paymentNo, cmd.TokenHash, cmd.UserID, orderNo)
 	if err != nil {
 		return apperr.Internal("mark qualification ordered", err)
 	}
@@ -195,11 +592,11 @@ func (s *Service) markOrdered(ctx context.Context, cmd orderCommand, orderNo, pa
 		// this same order is the idempotent success case. Any other state
 		// (EXPIRED/CANCELLED/another order) is a conflict the caller must
 		// not acknowledge as success.
-		q, qerr := s.getQualification(ctx, cmd.TokenHash, cmd.UserID)
+		q, qerr := s.loadRecoveryQualification(ctx, cmd.TokenHash, cmd.UserID)
 		if qerr != nil {
 			return qerr
 		}
-		if q.status != "ORDERED" || q.orderNo != orderNo {
+		if q.status != recoveryStatusOrdered || q.orderNo != orderNo {
 			return apperr.Conflict(fmt.Sprintf("qualification %s is not ORDERED for order %s", q.status, orderNo))
 		}
 	}
@@ -212,18 +609,6 @@ func (s *Service) markOrdered(ctx context.Context, cmd orderCommand, orderNo, pa
 	return nil
 }
 
-func (s *Service) failQualification(ctx context.Context, cmd orderCommand, cause error) {
-	s.log.Error("seckill order command failed", "activity_id", cmd.ActivityID, "token_hash", cmd.TokenHash, "error", cause)
-	if _, err := s.db.ExecContext(ctx, `UPDATE seckill_qualifications
-		SET status='FAILED', version=version+1 WHERE token_hash=? AND status IN ('ISSUED','ORDERING')`, cmd.TokenHash); err != nil {
-		s.log.Error("mark qualification failed", "error", err)
-	}
-	// Keep the inventory hold and Redis unit until the qualification expiry
-	// worker runs. This lets an operator replay a DLQ command without
-	// re-acquiring stock; a permanent failure is released by expiry.
-
-}
-
 func transient(err error) bool {
 	st, ok := status.FromError(err)
 	if !ok {
@@ -234,7 +619,11 @@ func transient(err error) bool {
 		return false
 	}
 	switch st.Code() {
-	case codes.Unavailable, codes.DeadlineExceeded, codes.ResourceExhausted, codes.Aborted:
+	// Downstream services map apperr.CodeInternal to gRPC Internal. Order and
+	// Payment creation are idempotent by token/order, so this is the remote
+	// form of the retryable local Internal branch above. Deterministic codes
+	// and Unknown stay permanent.
+	case codes.Unavailable, codes.Internal, codes.DeadlineExceeded, codes.ResourceExhausted, codes.Aborted:
 		return true
 	default:
 		return false

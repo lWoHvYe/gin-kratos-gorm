@@ -282,9 +282,6 @@ func (s *Service) getQualification(ctx context.Context, tokenHash string, userID
 	if err != nil {
 		return nil, apperr.Internal("query seckill qualification", err)
 	}
-	if q.status == "ISSUED" && !q.expiresAt.After(s.now()) {
-		q.status = "EXPIRED"
-	}
 	return &q, nil
 }
 
@@ -306,6 +303,12 @@ func (s *Service) releaseQualification(ctx context.Context, activityID int64, to
 }
 
 func (s *Service) compensate(ctx context.Context, activityID, userID int64, tokenHash string) {
+	if err := s.compensateErr(ctx, activityID, userID, tokenHash); err != nil {
+		s.log.Error("compensate seckill qualification", "activity_id", activityID, "user_id", userID, "error", err)
+	}
+}
+
+func (s *Service) compensateErr(ctx context.Context, activityID, userID int64, tokenHash string) error {
 	keys := []string{
 		fmt.Sprintf("seckill:{%d}:users", activityID),
 		fmt.Sprintf("seckill:{%d}:tokens", activityID),
@@ -313,6 +316,7 @@ func (s *Service) compensate(ctx context.Context, activityID, userID int64, toke
 		fmt.Sprintf("seckill:{%d}:meta", activityID),
 	}
 	if _, err := compensateScript.Run(ctx, s.cache, keys, userID, tokenHash).Result(); err != nil {
-		s.log.Error("compensate seckill qualification", "activity_id", activityID, "user_id", userID, "error", err)
+		return err
 	}
+	return nil
 }

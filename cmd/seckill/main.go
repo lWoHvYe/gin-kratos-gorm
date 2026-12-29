@@ -102,6 +102,7 @@ func main() {
 	workers.Go(func(ctx context.Context) { svc.RunRepublisher(ctx, 10*time.Second) })
 	workers.Go(func(ctx context.Context) { svc.RunOrderWorker(ctx, 4) })
 	workers.Go(func(ctx context.Context) { seckill.RunOrderCancelledConsumer(ctx, client, svc, logger) })
+	workers.Go(func(ctx context.Context) { seckill.RunOrderPaidConsumer(ctx, client, svc, logger) })
 	workers.Go(func(ctx context.Context) { svc.RunReconciler(ctx, 30*time.Second) })
 	gs := grpcx.NewServer(cfg, logger)
 	pb.RegisterSeckillServiceServer(gs, svc)

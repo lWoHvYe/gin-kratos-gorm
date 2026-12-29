@@ -173,9 +173,11 @@ seckill_qualifications
   activity_id
   user_id
   token_hash
-  status                 -- ISSUED, ORDERING, ORDERED, FAILED, EXPIRED
+  status                 -- ISSUED, ORDERING, ORDERED, FAILED, EXPIRING, EXPIRED, CANCELLED
   order_no
+  payment_no
   expires_at
+  version
   created_at, updated_at
   UNIQUE (activity_id, user_id)   -- first version: one attempt per user
   UNIQUE (token_hash)
@@ -314,8 +316,13 @@ Rules:
 - Publish with `Nats-Msg-Id` for broker-side deduplication.
 - Ack only after the order transaction commits and the qualification is marked
   ORDERED.
+- Claim `ORDERING` before the first Order RPC. `EXPIRING` is expiry-owned and is
+  never processed by the Worker.
 - On transient DB/inventory errors, `NakWithDelay` with backoff.
-- After `MaxDeliver`, move to a dead-letter subject/stream and mark FAILED.
+- After `MaxDeliver`, move to a dead-letter subject/stream. Mark `FAILED` only
+  for a create-stage gRPC `InvalidArgument` after successful `GetOrder`
+  NotFound, empty `order_no`, still `ORDERING`, and unchanged evidence version;
+  every other create/payment error stays `ORDERING` with the DLQ.
 - If the DLQ publish itself fails, do not Term the source message unless a replacement has been queued: `NakWithDelay` below `MaxDeliver`; at `MaxDeliver` queue a fresh request copy and Term only the exhausted original after that succeeds (if the requeue also fails, leave the original un-Termed). Keep the handler + DLQ budget inside `AckWait` (15s + 5s < 30s).
 - Never use an in-memory Go channel as the durable queue.
 
@@ -372,20 +379,29 @@ Status codes:
 
 ### 8.3 Worker creates the order
 
-1. Pull command.
-2. Check qualification/token hash/user binding.
-3. DB transaction:
-   - insert idempotency row `(token_hash)`;
-   - call order `CreateSeckillOrder` with fixed price;
-   - mark qualification ORDERING before the call, ORDERED after commit.
-4. On success publish `seckill.order.created` (outbox or direct event after
-   commit) and set order_no in Redis token hash.
-5. On failure:
+1. Pull the command and check qualification/token hash/user binding.
+2. Claim `ISSUED -> ORDERING` conditionally before the first Order RPC. Resume
+   `ORDERING`; an already `ORDERED` row for the same deterministic order is an
+   idempotent ACK.
+3. Call `Order.CreateSeckillOrder`. On success persist the deterministic
+   `order_no` while the qualification is still `ORDERING`, before preparing
+   Payment. A stored non-empty conflicting `order_no` is never trusted; resolve
+   from Order evidence or fail closed to DLQ.
+4. Create the Payment intent, then conditionally mark `ORDERED`. Reuse the same
+   Order/Payment on redelivery.
+5. Failure handling:
    - transient: NakWithDelay;
-   - permanent: release DB bucket if held, compensate Redis, mark FAILED.
+   - create-stage `InvalidArgument` + successful `GetOrder` NotFound + evidence
+     version: DLQ then conditional `FAILED`;
+   - any other create error, or a `CreateIntent`/`markOrdered` error after the
+     Order exists: keep `ORDERING`, DLQ/retry, never `FAILED`/`EXPIRED`;
+   - Order `CANCELLED`: token-idempotent Redis compensation must succeed before
+     recording `CANCELLED`/ACK; Order paid-like: project `ORDERED` with the
+     best-effort payment number.
 
-Do not hold a database transaction open across the NATS publish. Commit first,
-then publish; use the existing outbox pattern if an event is required.
+Do not hold a database transaction open across Order/Inventory/Payment calls or
+the NATS publish. Commit state first, then publish; use the existing outbox
+pattern if an event is required.
 
 ### 8.4 Client waits
 
@@ -400,7 +416,8 @@ Client polling:
 
 - 500-1000 ms with jitter;
 - exponential backoff after 10 failed polls;
-- stop immediately on ORDERED/FAILED/EXPIRED;
+- stop immediately on ORDERED/FAILED/EXPIRED/CANCELLED; `EXPIRING` is transient
+  and owned by the expiry Worker;
 - do not poll a stock endpoint at high frequency.
 
 ## 9. Consistency and failure handling
@@ -414,6 +431,11 @@ Client polling:
 5. No user can hold more than `per_user_limit` successful/active
    qualifications.
 6. Expired/failed qualifications are returned to the bucket at most once.
+7. Order is the authority for order existence and terminal state. An
+   order-existing qualification never ends in `FAILED`/`EXPIRED`; terminal
+   `EXPIRED` history is never resurrected automatically.
+8. Every `EXPIRING` final write is conditional on its captured claim `version`
+   and bounded by the 20s row budget (< 60s lease).
 
 ### 9.2 Failure matrix
 
@@ -437,7 +459,8 @@ A low-frequency worker:
 
 - compares DB bucket/ledger with Redis stock and active qualifications;
 - repairs mismatches with a ledger row and an alert;
-- expires stale qualifications (`ISSUED`/`ORDERING` older than TTL);
+- expires expired `ISSUED`/`FAILED` qualifications through the `EXPIRING`
+  claim; `ORDERING` is never scanned;
 - moves dead commands to DLQ;
 - runs on a single leader via a DB advisory lock or a Kubernetes Lease, not an
   ad-hoc Redis lock.
@@ -457,6 +480,35 @@ Policy decision required:
 
 Do not silently reuse a cancelled order's stock for a different user without a
 ledger row.
+
+### 9.5 Qualification recovery protocol (SPEC-0033 / ADR-0052)
+
+- `EXPIRING` is the expiry Worker claim, using existing `updated_at` as a 60s
+  lease and the captured `version` as the final-write fence. On NotFound it
+  resolves `seckill_activities.sku_id`, calls Inventory
+  `ReleaseSeckillReservation` (NotFound = no reservation), then the revised
+  all-mapping `ReleaseSeckillHold`, and only then compensates Redis and writes
+  `EXPIRED`.
+- Inventory `ReleaseSeckillHold` reads **all** mappings for
+  `(activity_id, ref_no)` under the stock-row lock and does not rely on the
+  conditional `uk_seckill_order_ref`: one RELEASED mapping is success, zero
+  mappings releases by ledger, and active/unknown/duplicate mappings are
+  Conflict with no stock movement.
+- `order.paid` projects only persisted matching `order_no` rows to `ORDERED`;
+  an already `ORDERED` row is a true no-op and non-empty `payment_no` is never
+  overwritten. `order.cancelled` compensates Redis before recording
+  `CANCELLED`; Inventory release remains owned by the Inventory consumer.
+- `ReplayDLQ` accepts only `FAILED`/`ORDERING`: `FAILED -> ORDERING` (never
+  `ISSUED`) before a fresh no-dedupe publish; legacy `ISSUED`, terminal and
+  `EXPIRING` rows are skipped with the DLQ retained.
+- Stale observability: `mall_seckill_qualification_stale{status,order_no_present}`
+  with `ORDERING` >5m and `EXPIRING` >2m; detection never auto-releases.
+- Release requires a target-environment read-only audit of legacy
+  `EXPIRED`+order, legacy `CANCELLED`, legacy `ISSUED`+DLQ, orphan/duplicate
+  mappings, unknown mapping status and `uk_seckill_order_ref` presence, with a
+  human accept-or-repair decision per candidate. Inventory deploys before the
+  new seckill binary; rollback stops new seckill first. Operators requeue only
+  stored commands; direct payload mutation is outside the trusted boundary.
 
 ## 10. Load control and anti-bot
 
@@ -748,8 +800,9 @@ k6 scenarios:
 4. Worker stop/restart while 100 commands are pending.
 5. NATS restart after publish before ack.
 6. MySQL latency injection during worker order creation.
-7. Assert: orders <= 100, stock never negative, no duplicate user order,
-   accepted qualification either ORDERED or explicitly RELEASED/FAILED.
+7. Assert: orders <= 100, stock never negative, no duplicate user order, no
+   order-existing qualification ends `FAILED`/`EXPIRED`, and unresolved
+   qualifications stay visible as `ORDERING`/`EXPIRING`.
 
 The load test must verify the 9,900 losers receive a fast business rejection,
 not a timeout or a 5xx.

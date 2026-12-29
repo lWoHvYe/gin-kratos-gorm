@@ -112,6 +112,12 @@ Note 12; with `云舟` saved it becomes 云舟 M3. The profile is user-scoped,
 180-day retained and clearable. Chat emits an owner-scoped `attribution` SSE
 event and the storefront shows which explicit fields shaped the answer.
 
+The benchmark harness (`cmd/ai-pref-eval`, change `AI-PREF-EVAL-01`) now reads
+`deploy/eval/pref-cases.yaml` and runs several recommendation phrasings, each
+against a no-memory baseline and with the preference saved, with an optional
+second-customer cross-user check. Unit and fake-gateway tests pass; a live
+real-model run is still pending because UAT currently runs `AI_PROVIDER=mock`.
+
 Start with a small server-side preference profile (brands/categories, budget
 range, size where relevant), not unrestricted transcript memory. Preferences are
 user-scoped, visible, editable and clearable; retention/deletion is explicit; do

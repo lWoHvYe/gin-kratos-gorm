@@ -1,0 +1,25 @@
+# Live preference A/B cases for cmd/ai-pref-eval.
+# Run with a real model provider (not AI_PROVIDER=mock) and seeded demo catalog:
+#   make ai-pref-eval
+# Optional cross-user check: set AI_PREF_EVAL_OTHER_USER / AI_PREF_EVAL_OTHER_PASSWORD
+# (or pass -other-user / -other-password) to a second customer account.
+cases:
+  - id: phone-general
+    prompt: "推荐一款手机"
+    preferred_brands: ["云舟"]
+    expect_with: "云舟 M3"
+
+  - id: phone-casual
+    prompt: "想买一部新手机，有什么推荐？"
+    preferred_brands: ["云舟"]
+    expect_with: "云舟 M3"
+
+  - id: phone-budget-4000
+    prompt: "预算 4000 元以内，推荐一款手机"
+    preferred_brands: ["云舟"]
+    expect_with: "云舟 M3"
+
+  - id: phone-daily
+    prompt: "日常使用，推荐一款手机"
+    preferred_brands: ["云舟"]
+    expect_with: "云舟 M3"

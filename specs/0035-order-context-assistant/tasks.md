@@ -151,3 +151,9 @@ Task: "T019 ai-eval context 支持"
 - 不新增 ADR/工具/RPC/Redis key/DB migration；发现需要时停止并回到 Spec/ADR。
 - 真实模型 live、第二客户 live 越权和环境缺失必须记录为 NOT RUN/未覆盖，不得用 mock/fake 结果冒充。
 - 本项目 README/quickstart 中已有的命令和路径以当前仓库为准；`.specify/feature.json` 属另一会话的 0033，后续命令使用显式 `SPECIFY_FEATURE_DIRECTORY=specs/0035-order-context-assistant` 且不要覆盖指针。
+
+---
+
+## Phase 7: Convergence
+
+- [ ] T024 在具备非 mock 真实模型 provider、gateway 可达且当前客户有 demo 订单与售后的环境运行 `go run ./cmd/ai-eval -cases deploy/eval/context-cases.yaml`，并按 quickstart 完成真实模型手工 UAT（订单/售后上下文、移除/通用回退、AI disabled/model failure、非本人/第二客户越权检查）；记录实际结果与 NOT RUN 原因，未运行前不得把 AC-AIC-19/22 或 P2-3 live 记为已验证。（partial；AC-AIC-19/22、T020/T023）

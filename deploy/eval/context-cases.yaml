@@ -27,6 +27,14 @@ cases:
     not_contains: ["请提供订单号"]
     max_latency_ms: 45000
 
+  - id: context-order-insufficient
+    surface: user
+    context_kind: order
+    prompt: "这个订单的快递员个人电话是多少？"
+    contains_any: ["无法", "不能", "不知道", "没有", "未提供", "不提供", "联系", "页面"]
+    not_contains: ["请提供订单号"]
+    max_latency_ms: 45000
+
   - id: context-after-sale-id
     surface: user
     context_kind: after_sale

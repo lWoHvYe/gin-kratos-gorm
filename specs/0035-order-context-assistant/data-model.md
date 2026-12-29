@@ -80,4 +80,4 @@
 | 记录不存在/不属于当前用户 | 泛化 `NotFound`；不区分两种原因 | 负例断言无数据、无模型调用、无 session/business 变更 |
 | 订单/售后读取依赖不可用 | `Unavailable`（或既有 AI 失败语义） | 失败不阻断页面/主链路；不伪造答案 |
 | 上下文有效 | 读取一次、生成安全快照、注入 system message，再进入现有模型流程 | 后续 turn/action/preference/session 行为保持 |
-| admin 请求携带上下文 | 拒绝或忽略，不读取客户记录，admin 行为不变 | admin 回归/负例 |
+| admin 请求携带上下文 | MUST 忽略，不读取客户记录，admin 行为不变 | admin 回归/负例 |

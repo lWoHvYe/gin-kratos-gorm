@@ -2,7 +2,7 @@
 
 **Branch**: `0035-order-context-assistant` | **Date**: 2026-12-29 | **Spec**: [spec.md](./spec.md)
 
-**Note**: 本文件是 design/plan，不是实现记录；当前阶段只创建 spec/plan 产物，不改生产代码。真实模型 live 结果仍未运行。
+**Note**: Spec 已获 human 2026-12-29 批准（1.0.0）；本文件是 design/plan，实现按后续 tasks/analyze/converge 推进。真实模型 live 结果仍未运行。
 
 ## Summary
 
@@ -91,7 +91,7 @@ docs/ai-design.md                            # 设计文档补充（如需要）
    - `kind`/`ref` 防御性校验；
    - 订单用 `GetOrder`（request user_id），售后用 `GetAfterSale` + 返回 `user_id` 校验；5s read budget；
    - 格式化安全快照（字段见 data-model；不含 PII/自由文本）；
-   - 注入本次 `turns` 的 system message，绝不追加到 session；admin/无 context 不触发；
+   - 注入本次 `turns` 的 system message，绝不追加到 session；admin 携带 context 时忽略且不读取客户记录；无 context 不触发；
    - 错误映射（Invalid/NotFound/Unavailable）且不调用模型；不改变 Turn/Action/偏好/预算/熔断顺序。
 3. **Storefront**：Pinia store 管理 `available/open/context/links/sessionId`；`AiAssistant.vue` 从 store 读取，活动上下文可见、可移除；页面“问 AI”设置记录；通用悬浮入口清空 context；变更/移除/离开时 abort 在途请求、清空消息、生成新会话；请求体在 context 激活时带 `context`；页面数据决定已有页面链接，不由模型生成 URL。
 4. **评测**：`cmd/ai-eval` 支持可选 `context_kind`，从登录用户列表 API 发现一笔 owned order/after-sale（缺失 fail-fast），把 context 放入请求，并支持对当前记录字段的变量断言；新增 `deploy/eval/context-cases.yaml`。负例（越权/不存在/非法/依赖失败）留在 Go 测试。

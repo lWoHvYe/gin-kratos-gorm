@@ -27,7 +27,7 @@
 - `user_id` 仍只由访问令牌派生；body 中任何用户身份字段均不可覆盖。`context` 不能携带任意用户 id。
 - 请求体增加 context 后仍保持 `additionalProperties: false`；OpenAPI 必须声明 context 对象及嵌套字段约束。
 - 校验失败（形状/类型/长度）在 BFF 返回 `400 invalid`；AI 服务仍做防御性校验。
-- 该字段只支持客户 Chat；admin Chat 不发送/不解析客户上下文。若 admin 请求携带 context，AI 服务拒绝或忽略，且不读取客户记录。
+- 该字段只支持客户 Chat；admin Chat 不发送/不解析客户上下文。若 admin 请求携带 context，AI 服务 MUST 忽略且不读取客户记录，admin 行为不变。
 
 ## 2. gRPC contract（additive）
 

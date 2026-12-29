@@ -65,7 +65,7 @@
 
 ### D7 — 管理端不接收客户上下文
 
-- **Decision**：admin Chat 请求中携带上下文时拒绝/忽略，admin BFF 不发送；admin agent 行为不变。管理端个案能力不在本 change。
+- **Decision**：admin Chat 请求中携带上下文时 MUST 忽略，admin BFF 不发送；admin agent 行为不变、不读取客户记录。管理端个案能力不在本 change。
 - **Rationale**：上下文只面向客户订单/售后详情页；admin agent 有独立的聚合/工具边界。
 - **Alternatives considered**：对 admin 也解析客户上下文：扩大权限面且无产品需求；不采用。
 

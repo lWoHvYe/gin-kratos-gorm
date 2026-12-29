@@ -1,12 +1,12 @@
 ---
 id: SPEC-0035
 title: 客户订单与售后上下文助手
-status: draft
-version: 0.1.0
+status: approved
+version: 1.0.0
 updated_at: 2026-12-29
 owner: lead
-approved_by: null
-approved_at: null
+approved_by: human
+approved_at: 2026-12-29
 change_id: AI-CONTEXT-ASSIST-01
 domain: ai
 supersedes: []
@@ -18,7 +18,7 @@ adr: [0001, 0020]
 
 **Feature Branch**: `0035-order-context-assistant`
 **Created**: 2026-12-29
-**Status**: Draft（author proposal; human Spec gate pending）
+**Status**: Approved 1.0.0（human 2026-12-29）
 **Input**: 2026-12-29 人类同意把“客户订单/售后上下文助手”作为 pilot sample 3。目标是把现有客户助手从独立聊天入口扩展为订单详情页、售后详情页中的只读办事助手：客户打开页面上的“问 AI”入口时自动带入当前订单/售后上下文，助手基于当前用户有权查看的记录回答状态、下一步和适用政策，并提供已有页面的跳转入口。复用现有订单、售后和政策只读能力；不新增业务写入、后台能力或长期记忆。现有客户 AI 位于 [SPEC-0007](../0007-ai-chat/spec.md)，工具与所有权约束位于 [SPEC-0006](../0006-ai-tools-hitl/spec.md)，公开 BFF 入口位于 [SPEC-0021](../0021-gateway/spec.md)。
 
 ## Change delta
@@ -123,6 +123,7 @@ adr: [0001, 0020]
 ## Assumptions
 
 - v1 只覆盖客户 storefront 的订单详情页和售后详情页；订单列表、售后列表、其他页面以及 admin Case Copilot 不在本 change 中。
+- 客户上下文只用于客户 Chat；admin Chat 即使请求携带 context 也 MUST 忽略，不读取客户记录、不进入 admin agent、不改变 admin 行为。
 - 现有客户 AI 已经提供用户归属的订单/售后只读工具与政策查询；本 change 优先复用这些能力，不新增数据源或跨服务依赖。若 plan 发现必须新增工具或 RPC，应先补 ADR 并重新评审范围。
 - 上下文是页面/会话中的临时参考，不是长期记忆；本 change 不根据上下文推断敏感属性、不建立新的用户画像。
 - 身份仍只来自服务端访问令牌；前端传入的订单/售后引用只是候选上下文，不能作为授权。

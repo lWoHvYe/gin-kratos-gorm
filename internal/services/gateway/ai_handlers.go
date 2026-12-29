@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
@@ -14,9 +15,34 @@ import (
 
 const aiStreamTimeout = 120 * time.Second
 
+const aiChatContextMaxRef = 64
+
+type aiChatContext struct {
+	Kind string `json:"kind"`
+	Ref  string `json:"ref"`
+}
+
 type aiChatRequest struct {
-	SessionID string `json:"session_id"`
-	Message   string `json:"message"`
+	SessionID string         `json:"session_id"`
+	Message   string         `json:"message"`
+	Context   *aiChatContext `json:"context"`
+}
+
+func (in aiChatRequest) pbContext() (*pb.AIChatContext, error) {
+	if in.Context == nil {
+		return nil, nil
+	}
+	kind := strings.TrimSpace(in.Context.Kind)
+	ref := strings.TrimSpace(in.Context.Ref)
+	if (kind != "order" && kind != "after_sale") || ref == "" || len(ref) > aiChatContextMaxRef || strings.ContainsAny(ref, "\r\n\t") {
+		return nil, apperr.Invalid("invalid chat context")
+	}
+	for _, r := range ref {
+		if r < 0x20 || r == 0x7f {
+			return nil, apperr.Invalid("invalid chat context")
+		}
+	}
+	return &pb.AIChatContext{Kind: kind, Ref: ref}, nil
 }
 
 // aiChat proxies the assistant's gRPC stream as SSE. user_id always comes from
@@ -36,6 +62,11 @@ func (h *handlers) aiChat(c *gin.Context) {
 		httpx.Error(c, err)
 		return
 	}
+	aiContext, err := in.pbContext()
+	if err != nil {
+		httpx.Error(c, err)
+		return
+	}
 	// The normal BFF budget is 15s; assistant streams get their own 120s
 	// context. WithoutCancel keeps trace values while dropping the short
 	// deadline, and a failed Send stops the loop when the client disconnects.
@@ -45,6 +76,7 @@ func (h *handlers) aiChat(c *gin.Context) {
 		SessionId: in.SessionID,
 		Message:   in.Message,
 		UserId:    uid,
+		Context:   aiContext,
 	})
 	if err != nil {
 		httpx.Error(c, bff.RemoteError(err))

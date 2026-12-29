@@ -237,6 +237,19 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 	ctx = withTurnID(ctx, turnID)
 	ctx = withTurnActionStore(ctx, s.actions)
 
+	var contextPrompt string
+	if !req.GetAdmin() {
+		contextPrompt, err = s.resolveChatContext(ctx, req.GetUserId(), req.GetContext())
+		if err != nil {
+			result = "error"
+			if status.Code(err) == codes.InvalidArgument {
+				result = "invalid"
+			}
+			s.log.Warn("ai chat context failed", "user_id", req.GetUserId(), "error", err)
+			return err
+		}
+	}
+
 	history, err := s.sessions.Load(ctx, req.GetUserId(), sessionID)
 	if err != nil {
 		result = "error"
@@ -255,6 +268,9 @@ func (s *Service) Chat(req *pb.AIChatRequest, stream pb.AIService_ChatServer) er
 				s.recordPreferenceUse(ctx, req.GetUserId(), sessionID, prefs)
 			}
 		}
+	}
+	if contextPrompt != "" {
+		turns = append([]*schema.Message{{Role: schema.System, Content: contextPrompt}}, turns...)
 	}
 
 	runner := s.agent

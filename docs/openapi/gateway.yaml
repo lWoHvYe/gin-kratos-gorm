@@ -797,6 +797,19 @@ paths:
               properties:
                 message: { type: string }
                 session_id: { type: string }
+                context:
+                  type: object
+                  nullable: true
+                  additionalProperties: false
+                  description: Optional customer record hint; never an authorization source. Admin requests ignore it.
+                  required: [kind, ref]
+                  properties:
+                    kind: { type: string, enum: [order, after_sale] }
+                    ref:
+                      type: string
+                      minLength: 1
+                      maxLength: 64
+                      pattern: '^[^\x00-\x1F\x7F]+$'
               additionalProperties: false
       responses:
         '200':

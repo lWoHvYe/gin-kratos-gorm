@@ -1,0 +1,51 @@
+# Live context evaluation for cmd/ai-eval.
+# Requires a real model provider (not AI_PROVIDER=mock), a seeded demo customer
+# with at least one order and one after-sale, and a reachable gateway.
+# The tool discovers the first current-user order/after-sale and injects
+# {{order_no}}, {{status}}, {{status_label}}, etc. from that real record.
+cases:
+  - id: context-order-id
+    surface: user
+    context_kind: order
+    prompt: "我这个订单的订单号是多少？"
+    contains: ["{{order_no}}"]
+    max_latency_ms: 45000
+
+  - id: context-order-status
+    surface: user
+    context_kind: order
+    prompt: "这个订单现在是什么状态？"
+    contains_any: ["{{status}}", "{{status_label}}"]
+    not_contains: ["请提供订单号"]
+    max_latency_ms: 45000
+
+  - id: context-order-next
+    surface: user
+    context_kind: order
+    prompt: "根据这个订单的当前状态，我下一步可以做什么？"
+    contains_any: ["下一步", "可以", "申请售后", "查看", "物流", "确认收货", "等待"]
+    not_contains: ["请提供订单号"]
+    max_latency_ms: 45000
+
+  - id: context-after-sale-id
+    surface: user
+    context_kind: after_sale
+    prompt: "我这个售后单的售后单号是多少？"
+    contains: ["{{after_sale_no}}"]
+    max_latency_ms: 45000
+
+  - id: context-after-sale-status
+    surface: user
+    context_kind: after_sale
+    prompt: "这个售后单现在是什么进度？"
+    contains_any: ["{{status}}", "{{status_label}}"]
+    not_contains: ["请提供售后单号"]
+    max_latency_ms: 45000
+
+  - id: context-after-sale-refund
+    surface: user
+    context_kind: after_sale
+    prompt: "这笔退款到哪一步了？"
+    contains_any: ["退款", "{{status_label}}"]
+    not_contains: ["请提供售后单号"]
+    max_latency_ms: 45000

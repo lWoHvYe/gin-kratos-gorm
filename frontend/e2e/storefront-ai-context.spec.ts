@@ -1,0 +1,205 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const order = {
+  order_no: 'ORD-E2E',
+  status: 'PAID',
+  total_cent: 1000,
+  discount_cent: 0,
+  promotion_discount_cent: 0,
+  freight_cent: 0,
+  pay_cent: 1000,
+  paid_cent: 1000,
+  refunded_cent: 0,
+  refund_status: 'NONE',
+  refund_state: 'NONE',
+  available_actions: ['apply_after_sale'],
+  shipment_status: 'UNSHIPPED',
+  fulfillment_groups: [],
+  group_actions: [{ group_no: 'G1', action: 'apply_after_sale' }],
+  receiver_name: 'Demo',
+  receiver_phone: '13800000000',
+  receiver_address: 'Test address',
+  items: [{ sku_id: 1, name: 'Widget', price_cent: 1000, quantity: 1, discount_cent: 0 }],
+  created_at_unix: 1767000000,
+  expire_at_unix: 1767003600,
+}
+
+const afterSale = {
+  after_sale_no: 'AS-E2E',
+  order_no: 'ORD-E2E',
+  type: 'RETURN_REFUND',
+  status: 'RETURNING',
+  amount_cent: 500,
+  effective_amount_cent: 500,
+  amount_state: 'CONSUMED',
+  restock_state: 'NONE',
+  reason: 'test',
+  return_carrier: 'SF',
+  return_tracking_no: '',
+  refund_no: 'REF-E2E',
+  refunded_cent: 0,
+  items: [{ sku_id: 1, quantity: 1 }],
+  created_at_unix: 1767000000,
+}
+
+async function loginDemo(page: Page): Promise<void> {
+  await page.goto('/login')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+}
+
+async function stubStatus(page: Page, enabled: boolean): Promise<void> {
+  await page.route(/\/api\/v1\/ai\/status$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ enabled }),
+  }))
+}
+
+async function stubAI(page: Page): Promise<Record<string, unknown>[]> {
+  const requests: Record<string, unknown>[] = []
+  await stubStatus(page, true)
+  await page.route(/\/api\/v1\/ai\/chat$/, async route => {
+    requests.push(route.request().postDataJSON() as Record<string, unknown>)
+    await route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body: 'data: {"type":"delta","delta":"已基于当前记录回答"}\n\ndata: {"type":"done"}\n\n',
+    })
+  })
+  return requests
+}
+
+async function stubBusinessApis(page: Page): Promise<void> {
+  await page.route(/\/api\/v1\/orders\?.*$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ orders: [{ order_no: 'ORD-E2E', status: 'PAID', pay_cent: 1000, created_at_unix: 1767000000 }], total: 1 }),
+  }))
+  await page.route(/\/api\/v1\/orders\/ORD-E2E$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(order),
+  }))
+  await page.route(/\/api\/v1\/orders\/ORD-E2E\/shipments$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ shipments: [], total: 0 }),
+  }))
+  await page.route(/\/api\/v1\/orders\/ORD-E2E\/shortage$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ cases: [] }),
+  }))
+  await page.route(/\/api\/v1\/after-sales\?.*$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ after_sales: [{ after_sale_no: 'AS-E2E', order_no: 'ORD-E2E', type: 'RETURN_REFUND', status: 'RETURNING', amount_cent: 500, refunded_cent: 0 }], total: 1 }),
+  }))
+  await page.route(/\/api\/v1\/after-sales\/AS-E2E$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(afterSale),
+  }))
+}
+
+test('order detail attaches the current order and clears context on removal', async ({ page }) => {
+  const requests = await stubAI(page)
+  await stubBusinessApis(page)
+  await loginDemo(page)
+
+  await page.locator('header.store-header a[href="/orders"]').click()
+  await expect(page).toHaveURL(/\/orders$/)
+  await page.locator('a.order', { hasText: 'ORD-E2E' }).first().click()
+  await expect(page).toHaveURL(/\/orders\/ORD-E2E$/)
+  await expect(page.getByText('订单详情').first()).toBeVisible()
+
+  await page.getByRole('button', { name: '问 AI 关于当前订单' }).click()
+  await expect(page.locator('.ai-context-label')).toContainText('当前订单：ORD-E2E')
+  await page.getByLabel('问题').fill('这个订单现在是什么状态？')
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.locator('.ai-msg.assistant').last()).toContainText('已基于当前记录回答')
+  await expect.poll(() => requests.length).toBe(1)
+  expect(requests[0].context).toEqual({ kind: 'order', ref: 'ORD-E2E' })
+
+  await page.getByRole('button', { name: '退出上下文' }).click()
+  await expect(page.locator('.ai-context')).toHaveCount(0)
+  await page.getByLabel('问题').fill('退货政策')
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect.poll(() => requests.length).toBe(2)
+  expect(requests[1].context).toBeUndefined()
+})
+
+test('after-sale detail attaches the current after-sale and related order', async ({ page }) => {
+  const requests = await stubAI(page)
+  await stubBusinessApis(page)
+  await loginDemo(page)
+
+  await page.locator('header.store-header a[href="/after-sales"]').click()
+  await expect(page).toHaveURL(/\/after-sales$/)
+  await page.locator('a.order', { hasText: 'AS-E2E' }).first().click()
+  await expect(page).toHaveURL(/\/after-sales\/AS-E2E$/)
+  await expect(page.getByText('售后详情').first()).toBeVisible()
+
+  await page.getByRole('button', { name: '问 AI 关于当前售后单' }).click()
+  await expect(page.locator('.ai-context-label')).toContainText('当前售后单：AS-E2E')
+  await expect(page.locator('.ai-context a[href="/orders/ORD-E2E"]')).toBeVisible()
+  await page.getByLabel('问题').fill('这个售后现在什么进度？')
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.locator('.ai-msg.assistant').last()).toContainText('已基于当前记录回答')
+  await expect.poll(() => requests.length).toBe(1)
+  expect(requests[0].context).toEqual({ kind: 'after_sale', ref: 'AS-E2E' })
+})
+
+test('AI disabled hides the context entry while order actions remain usable', async ({ page }) => {
+  await stubStatus(page, false)
+  await stubBusinessApis(page)
+  await loginDemo(page)
+
+  await page.locator('header.store-header a[href="/orders"]').click()
+  await page.locator('a.order', { hasText: 'ORD-E2E' }).first().click()
+  await expect(page.getByText('订单详情').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: '问 AI 关于当前订单' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '打开购物助手' })).toHaveCount(0)
+  await expect(page.getByText('申请售后').first()).toBeVisible()
+})
+
+test('context failure is shown honestly and removing context falls back to general chat', async ({ page }) => {
+  const requests: Record<string, unknown>[] = []
+  await stubStatus(page, true)
+  let calls = 0
+  await page.route(/\/api\/v1\/ai\/chat$/, async route => {
+    requests.push(route.request().postDataJSON() as Record<string, unknown>)
+    calls++
+    if (calls === 1) {
+      await route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'record context is unavailable' }),
+      })
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body: 'data: {"type":"delta","delta":"已基于当前记录回答"}\n\ndata: {"type":"done"}\n\n',
+    })
+  })
+  await stubBusinessApis(page)
+  await loginDemo(page)
+
+  await page.locator('header.store-header a[href="/orders"]').click()
+  await page.locator('a.order', { hasText: 'ORD-E2E' }).first().click()
+  await page.getByRole('button', { name: '问 AI 关于当前订单' }).click()
+  await page.getByLabel('问题').fill('这个订单现在是什么状态？')
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.locator('.ai-msg.assistant').last()).toContainText('当前记录上下文暂时不可用')
+  expect(requests[0].context).toEqual({ kind: 'order', ref: 'ORD-E2E' })
+
+  await page.getByRole('button', { name: '退出上下文' }).click()
+  await page.getByLabel('问题').fill('退货政策')
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.locator('.ai-msg.assistant').last()).toContainText('已基于当前记录回答')
+  await expect.poll(() => requests.length).toBe(2)
+  expect(requests[1].context).toBeUndefined()
+})

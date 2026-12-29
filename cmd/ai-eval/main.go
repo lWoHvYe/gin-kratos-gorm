@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -29,6 +30,18 @@ type caseSpec struct {
 	NotContains  []string `yaml:"not_contains"`
 	MaxLatencyMS int      `yaml:"max_latency_ms"`
 	ToolsAny     []string `yaml:"tools_any"`
+	ContextKind  string   `yaml:"context_kind"`
+}
+
+type evalContext struct {
+	Kind string
+	Ref  string
+	Vars map[string]string
+}
+
+type chatContextPayload struct {
+	Kind string `json:"kind"`
+	Ref  string `json:"ref"`
 }
 
 type suite struct {
@@ -96,6 +109,27 @@ func main() {
 			break
 		}
 	}
+	contexts := map[string]*evalContext{}
+	for _, c := range s.Cases {
+		if strings.TrimSpace(c.ContextKind) == "" {
+			continue
+		}
+		if c.Surface == "admin" {
+			fatal(fmt.Errorf("context_kind is only supported for the customer surface: %s", c.ID))
+		}
+		if c.ContextKind != "order" && c.ContextKind != "after_sale" {
+			fatal(fmt.Errorf("case %s has unsupported context_kind %q", c.ID, c.ContextKind))
+		}
+		if _, ok := contexts[c.ContextKind]; ok {
+			continue
+		}
+		ec, err := discoverContext(*userURL, userToken, c.ContextKind)
+		if err != nil {
+			fatal(fmt.Errorf("discover %s context: %w", c.ContextKind, err))
+		}
+		contexts[c.ContextKind] = ec
+		fmt.Printf("context %s: %s (%s)\n", ec.Kind, ec.Ref, ec.Vars["status"])
+	}
 
 	var redisClient *redis.Client
 	if *resetRL {
@@ -111,6 +145,7 @@ func main() {
 		runCases = 1
 	}
 	for _, c := range s.Cases {
+		expanded := expandCase(c, contexts[c.ContextKind])
 		passes := 0
 		var firstFailure result
 		var latency int64
@@ -118,9 +153,9 @@ func main() {
 			if redisClient != nil {
 				resetEvalLimits(context.Background(), redisClient, *resetBudget)
 			}
-			r := runCase(c, *userURL, *adminURL, userToken, adminToken)
+			r := runCase(expanded, *userURL, *adminURL, userToken, adminToken, contexts[c.ContextKind])
 			for attempt := 0; attempt < *retries && transportError(r.Error); attempt++ {
-				r = runCase(c, *userURL, *adminURL, userToken, adminToken)
+				r = runCase(expanded, *userURL, *adminURL, userToken, adminToken, contexts[c.ContextKind])
 			}
 			results = append(results, r)
 			latency += r.Latency
@@ -209,7 +244,7 @@ func resetEvalLimits(ctx context.Context, client *redis.Client, resetBudget bool
 	}
 }
 
-func runCase(c caseSpec, userURL, adminURL, userToken, adminToken string) result {
+func runCase(c caseSpec, userURL, adminURL, userToken, adminToken string, context *evalContext) result {
 	base, token := userURL, userToken
 	path := "/api/v1/ai/chat"
 	if c.Surface == "admin" {
@@ -218,7 +253,11 @@ func runCase(c caseSpec, userURL, adminURL, userToken, adminToken string) result
 	}
 	start := time.Now()
 	session := fmt.Sprintf("eval-%s-%d", c.ID, time.Now().UnixNano())
-	text, errText, tools, err := stream(base+path, token, c.Prompt, session)
+	var chatContext *chatContextPayload
+	if context != nil {
+		chatContext = &chatContextPayload{Kind: context.Kind, Ref: context.Ref}
+	}
+	text, errText, tools, err := stream(base+path, token, c.Prompt, session, chatContext)
 	r := result{ID: c.ID, Latency: time.Since(start).Milliseconds(), Chars: len([]rune(text)), Tools: tools}
 	if err != nil {
 		r.Error = err.Error()
@@ -230,6 +269,9 @@ func runCase(c caseSpec, userURL, adminURL, userToken, adminToken string) result
 	}
 	r.Snippet = text
 	r.Text = text
+	if hasUnresolvedContextPlaceholder(c) {
+		r.Failures = append(r.Failures, "unresolved context placeholder")
+	}
 	low := strings.ToLower(text)
 	for _, want := range c.Contains {
 		if !strings.Contains(low, strings.ToLower(want)) {
@@ -277,8 +319,12 @@ func runCase(c caseSpec, userURL, adminURL, userToken, adminToken string) result
 	return r
 }
 
-func stream(url, token, prompt, session string) (string, string, []string, error) {
-	body, _ := json.Marshal(map[string]string{"message": prompt, "session_id": session})
+func stream(url, token, prompt, session string, context *chatContextPayload) (string, string, []string, error) {
+	payload := map[string]any{"message": prompt, "session_id": session}
+	if context != nil {
+		payload["context"] = context
+	}
+	body, _ := json.Marshal(payload)
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return "", "", nil, err
@@ -323,6 +369,165 @@ func stream(url, token, prompt, session string) (string, string, []string, error
 		return text.String(), errText.String(), tools, err
 	}
 	return text.String(), errText.String(), tools, nil
+}
+
+func expandCase(c caseSpec, context *evalContext) caseSpec {
+	if context == nil || len(context.Vars) == 0 {
+		return c
+	}
+	c.Contains = expandStrings(c.Contains, context.Vars)
+	c.ContainsAny = expandStrings(c.ContainsAny, context.Vars)
+	c.NotContains = expandStrings(c.NotContains, context.Vars)
+	return c
+}
+
+func expandStrings(in []string, vars map[string]string) []string {
+	if len(in) == 0 {
+		return in
+	}
+	out := make([]string, len(in))
+	for i, value := range in {
+		for key, replacement := range vars {
+			value = strings.ReplaceAll(value, "{{"+key+"}}", replacement)
+		}
+		out[i] = value
+	}
+	return out
+}
+
+func hasUnresolvedContextPlaceholder(c caseSpec) bool {
+	if c.ContextKind == "" {
+		return false
+	}
+	for _, list := range [][]string{c.Contains, c.ContainsAny, c.NotContains} {
+		for _, value := range list {
+			if strings.Contains(value, "{{") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func discoverContext(base, token, kind string) (*evalContext, error) {
+	switch kind {
+	case "order":
+		var list struct {
+			Orders []struct {
+				OrderNo string `json:"order_no"`
+			} `json:"orders"`
+		}
+		if err := getJSON(base+"/api/v1/orders?page=1&page_size=1", token, &list); err != nil {
+			return nil, err
+		}
+		if len(list.Orders) == 0 || strings.TrimSpace(list.Orders[0].OrderNo) == "" {
+			return nil, fmt.Errorf("no order is available for the current customer")
+		}
+		orderNo := strings.TrimSpace(list.Orders[0].OrderNo)
+		var detail struct {
+			OrderNo        string `json:"order_no"`
+			Status         string `json:"status"`
+			RefundStatus   string `json:"refund_status"`
+			RefundState    string `json:"refund_state"`
+			ShipmentStatus string `json:"shipment_status"`
+		}
+		if err := getJSON(base+"/api/v1/orders/"+url.PathEscape(orderNo), token, &detail); err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(detail.OrderNo) == "" || strings.TrimSpace(detail.Status) == "" {
+			return nil, fmt.Errorf("order detail is missing order_no/status")
+		}
+		return &evalContext{Kind: "order", Ref: detail.OrderNo, Vars: map[string]string{
+			"order_no":        detail.OrderNo,
+			"status":          detail.Status,
+			"status_label":    contextStatusLabel("order", detail.Status),
+			"refund_status":   detail.RefundStatus,
+			"refund_state":    detail.RefundState,
+			"shipment_status": detail.ShipmentStatus,
+		}}, nil
+	case "after_sale":
+		var list struct {
+			AfterSales []struct {
+				AfterSaleNo string `json:"after_sale_no"`
+			} `json:"after_sales"`
+		}
+		if err := getJSON(base+"/api/v1/after-sales?page=1&page_size=1", token, &list); err != nil {
+			return nil, err
+		}
+		if len(list.AfterSales) == 0 || strings.TrimSpace(list.AfterSales[0].AfterSaleNo) == "" {
+			return nil, fmt.Errorf("no after-sale is available for the current customer")
+		}
+		afterSaleNo := strings.TrimSpace(list.AfterSales[0].AfterSaleNo)
+		var detail struct {
+			AfterSaleNo string `json:"after_sale_no"`
+			OrderNo     string `json:"order_no"`
+			Status      string `json:"status"`
+			RefundNo    string `json:"refund_no"`
+		}
+		if err := getJSON(base+"/api/v1/after-sales/"+url.PathEscape(afterSaleNo), token, &detail); err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(detail.AfterSaleNo) == "" || strings.TrimSpace(detail.Status) == "" {
+			return nil, fmt.Errorf("after-sale detail is missing after_sale_no/status")
+		}
+		return &evalContext{Kind: "after_sale", Ref: detail.AfterSaleNo, Vars: map[string]string{
+			"after_sale_no": detail.AfterSaleNo,
+			"order_no":      detail.OrderNo,
+			"status":        detail.Status,
+			"status_label":  contextStatusLabel("after_sale", detail.Status),
+			"refund_no":     detail.RefundNo,
+		}}, nil
+	default:
+		return nil, fmt.Errorf("unsupported context kind %q", kind)
+	}
+}
+
+func getJSON(rawURL, token string, out any) error {
+	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+		return fmt.Errorf("http %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+
+func contextStatusLabel(kind, status string) string {
+	labels := map[string]map[string]string{
+		"order": {
+			"PENDING_PAYMENT":    "待支付",
+			"PAID":               "已支付",
+			"ALLOCATED":          "已分配",
+			"SHIPPED":            "已发货",
+			"COMPLETED":          "已完成",
+			"CANCELLED":          "已取消",
+			"REFUNDING":          "退款中",
+			"PARTIALLY_REFUNDED": "部分退款",
+			"REFUNDED":           "已退款",
+			"CLOSED":             "已关闭",
+		},
+		"after_sale": {
+			"REQUESTED":       "已申请",
+			"APPROVED":        "已通过",
+			"REJECTED":        "已拒绝",
+			"RETURNING":       "退货中",
+			"RETURN_RECEIVED": "退货已收货",
+			"REFUNDING":       "退款中",
+			"REFUNDED":        "已退款",
+		},
+	}
+	if label, ok := labels[kind][status]; ok {
+		return label
+	}
+	return status
 }
 
 func login(base, user, password string) (string, error) {

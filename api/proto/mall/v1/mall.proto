@@ -1551,12 +1551,22 @@ service AIService {
   rpc AbortCampaignDraft (AbortCampaignDraftRequest) returns (Empty);
 }
 
+// AIChatContext is an optional page record hint for customer chat. It is
+// never an identity or authorization source; the AI service resolves it
+// through the user-scoped order/after-sale read paths.
+message AIChatContext {
+  string kind = 1; // order | after_sale
+  string ref = 2;  // public order_no / after_sale_no
+}
+
 message AIChatRequest {
   string session_id = 1;
   string message = 2;
   int64 user_id = 3;
   // admin selects the operations agent. Only the admin BFF sets it.
   bool admin = 4;
+  // Optional customer page context. Admin requests ignore it.
+  AIChatContext context = 5;
 }
 
 message FeedbackSummaryRequest { int32 days = 1; }

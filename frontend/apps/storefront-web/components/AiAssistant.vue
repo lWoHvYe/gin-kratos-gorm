@@ -1,14 +1,23 @@
 <template>
-  <div v-if="available" class="ai-assistant">
-    <button v-if="!open" class="ai-fab" type="button" aria-label="打开购物助手" @click="toggle">AI</button>
+  <div v-if="ai.available" class="ai-assistant">
+    <button v-if="!ai.open" class="ai-fab" type="button" aria-label="打开购物助手" @click="ai.toggleGeneral">AI</button>
     <section v-else class="ai-panel" aria-label="购物助手">
       <header class="ai-head">
         <strong>购物助手</strong>
         <div class="ai-head-actions">
           <button type="button" class="ai-link" @click="togglePrefs">偏好</button>
-          <button type="button" class="ai-close" aria-label="关闭" @click="open = false">×</button>
+          <button type="button" class="ai-close" aria-label="关闭" @click="ai.close()">×</button>
         </div>
       </header>
+      <div v-if="ai.context" class="ai-context">
+        <div class="ai-context-label">当前{{ ai.context.kind === 'order' ? '订单' : '售后单' }}：{{ ai.context.ref }}</div>
+        <div class="ai-context-actions">
+          <NuxtLink v-for="link in ai.links" :key="link.to" :to="link.to" class="ai-context-link">
+            {{ link.label }}
+          </NuxtLink>
+          <button type="button" class="ai-link" @click="ai.clearContext()">退出上下文</button>
+        </div>
+      </div>
       <form v-if="prefsOpen" class="ai-prefs" @submit.prevent="savePrefs">
         <label>品类<input v-model="prefsForm.categories" placeholder="手机,耳机" /></label>
         <label>品牌<input v-model="prefsForm.brands" placeholder="云舟,声谷" /></label>
@@ -25,7 +34,7 @@
       </form>
       <div ref="listEl" class="ai-messages">
         <p v-if="messages.length === 0" class="ai-hint">
-          可以问我商品推荐、订单状态或退货政策。示例：“Widget 有什么”“我的订单”“退货政策”。
+          {{ ai.context ? '可以询问当前记录的状态、下一步或相关政策。' : '可以问我商品推荐、订单状态或退货政策。示例：“Widget 有什么”“我的订单”“退货政策”。' }}
         </p>
         <div v-for="(m, i) in messages" :key="i" :class="['ai-msg', m.role]">
           <span>{{ m.text }}</span>
@@ -63,7 +72,7 @@
           v-model="input"
           :disabled="sending"
           maxlength="2000"
-          placeholder="输入问题…"
+          :placeholder="ai.context ? '针对当前记录提问…' : '输入问题…'"
           aria-label="问题"
         />
         <button type="submit" :disabled="sending || !input.trim()">{{ sending ? '…' : '发送' }}</button>
@@ -73,9 +82,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useApi } from '~/composables/useApi'
+import { buildChatRequestBody } from '~/utils/ai-context'
 import { parseSSEChunk, type SSEEvent } from '~/utils/sse'
+import { useAiAssistant } from '~/stores/aiAssistant'
 
 interface DraftItem {
   sku_id: number
@@ -113,24 +124,7 @@ interface Message {
 }
 
 const { token } = useApi()
-const open = ref(false)
-// The server is the capability source of truth: AI_ENABLED hides the entry
-// instead of leaving a dead button in the storefront.
-const available = ref(false)
-
-onMounted(async () => {
-  try {
-    const response = await fetch('/api/v1/ai/status')
-    if (response.ok) {
-      const body = await response.json() as { enabled?: boolean }
-      available.value = body.enabled === true
-    }
-  } catch {
-    // Unknown capability: keep the entry hidden rather than rendering a dead
-    // button when the status endpoint or the service is unavailable.
-    available.value = false
-  }
-})
+const ai = useAiAssistant()
 const input = ref('')
 const sending = ref(false)
 const prefsOpen = ref(false)
@@ -139,6 +133,23 @@ const prefsForm = ref({ categories: '', brands: '', minYuan: 0, maxYuan: 0, size
 const messages = ref<Message[]>([])
 const rated = ref(0)
 const listEl = ref<HTMLElement | null>(null)
+let chatAbort: AbortController | null = null
+
+onMounted(async () => {
+  await ai.ensureStatus()
+  ai.ensureSession()
+})
+
+function resetEpisode(): void {
+  chatAbort?.abort()
+  chatAbort = null
+  sending.value = false
+  input.value = ''
+  rated.value = 0
+  messages.value = []
+}
+
+watch(() => ai.episode, resetEpisode)
 
 const canRate = computed(() => {
   if (rated.value || sending.value || messages.value.length === 0) return false
@@ -148,21 +159,17 @@ const canRate = computed(() => {
 
 async function rate(rating: 1 | -1): Promise<void> {
   if (!token.value) return
+  ai.ensureSession()
   rated.value = rating
   try {
     await fetch('/api/v1/ai/feedback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token.value}` },
-      body: JSON.stringify({ session_id: sessionID(), rating }),
+      body: JSON.stringify({ session_id: ai.sessionId, rating }),
     })
   } catch {
     // Feedback is best-effort; never block the conversation on it.
   }
-}
-
-function toggle() {
-  open.value = !open.value
-  if (open.value) scrollToEnd()
 }
 
 async function togglePrefs() {
@@ -250,16 +257,6 @@ async function clearPrefs() {
   }
 }
 
-function sessionID(): string {
-  if (typeof sessionStorage === 'undefined') return 'default'
-  let id = sessionStorage.getItem('mall_ai_session')
-  if (!id) {
-    id = crypto.randomUUID()
-    sessionStorage.setItem('mall_ai_session', id)
-  }
-  return id
-}
-
 async function scrollToEnd() {
   await nextTick()
   if (listEl.value) listEl.value.scrollTop = listEl.value.scrollHeight
@@ -319,6 +316,7 @@ async function send() {
     return
   }
   input.value = ''
+  ai.ensureSession()
   sending.value = true
   rated.value = 0
   messages.value.push({ role: 'user', text })
@@ -326,22 +324,30 @@ async function send() {
   messages.value.push(assistant)
   const index = messages.value.length - 1
   await scrollToEnd()
+  chatAbort?.abort()
+  const controller = new AbortController()
+  chatAbort = controller
 
   try {
     const response = await fetch('/api/v1/ai/chat', {
       method: 'POST',
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
         Authorization: `Bearer ${token.value}`,
       },
-      body: JSON.stringify({ session_id: sessionID(), message: text }),
+      body: JSON.stringify(buildChatRequestBody(ai.sessionId, text, ai.context)),
     })
     if (!response.ok) {
       const body = await response.json().catch(() => null) as { message?: string } | null
-      assistant.text = response.status === 429
-        ? '提问有点频繁，请稍后再试。'
-        : body?.message || '助手暂时不可用，请稍后再试。'
+      if (ai.context && (response.status === 404 || response.status === 400)) {
+        assistant.text = '当前记录上下文暂时不可用，请刷新页面后重试，或退出上下文后继续咨询。'
+      } else {
+        assistant.text = response.status === 429
+          ? '提问有点频繁，请稍后再试。'
+          : body?.message || '助手暂时不可用，请稍后再试。'
+      }
       return
     }
     const reader = response.body?.getReader()
@@ -363,10 +369,15 @@ async function send() {
         if (ev.type === 'done' || ev.type === 'error') return
       }
     }
-  } catch {
-    assistant.text = '网络异常，助手暂时不可用。'
+  } catch (err) {
+    if ((err as { name?: string } | null)?.name !== 'AbortError') {
+      assistant.text = '网络异常，助手暂时不可用。'
+    }
   } finally {
-    sending.value = false
+    if (chatAbort === controller) {
+      chatAbort = null
+      sending.value = false
+    }
   }
 }
 </script>
@@ -396,6 +407,17 @@ async function send() {
 .ai-input button:disabled { opacity: 0.5; cursor: default; }
 .ai-head-actions { display: flex; align-items: center; gap: 6px; }
 .ai-link { border: 0; background: transparent; color: #2563eb; cursor: pointer; font-size: 12px; }
+.ai-context {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #eff6ff;
+  font-size: 12px;
+  color: #334155;
+}
+.ai-context-label { font-weight: 600; margin-bottom: 5px; }
+.ai-context-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-context-link { color: #2563eb; text-decoration: none; }
+.ai-context-link:hover { text-decoration: underline; }
 .ai-prefs {
   display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
   border-bottom: 1px solid #e5e7eb; background: #f8fafc; font-size: 12px;

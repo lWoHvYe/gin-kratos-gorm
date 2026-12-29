@@ -1498,6 +1498,12 @@ export interface paths {
                     "application/json": {
                         message: string;
                         session_id?: string;
+                        /** @description Optional customer record hint; never an authorization source. Admin requests ignore it. */
+                        context?: {
+                            /** @enum {string} */
+                            kind: "order" | "after_sale";
+                            ref: string;
+                        } | null;
                     };
                 };
             };

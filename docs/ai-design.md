@@ -62,7 +62,9 @@ message AIChatEvent {
 
 Public BFF: `POST /api/v1/ai/chat` with `Accept: text/event-stream`. Events use
 the same `type` values. The BFF derives `user_id` from the access token and
-ignores any body field claiming an identity.
+ignores any body field claiming an identity. The request may also carry an
+optional `context` object (`kind: order|after_sale`, public `ref`); it is a
+page hint, never an identity or authorization source.
 
 SSE is exempt from the normal 15s BFF budget: the handler runs with a 120s
 context and the Kratos HTTP server timeout is raised accordingly. Normal routes
@@ -89,6 +91,26 @@ keep `bff.Timeout(15s)`.
 Tool results are compact JSON; the model may not set `user_id`. Writes will be
 two-phase `draft -> confirm` and always call the existing business RPC, never
 SQL.
+
+## Record context for customer chat (2026-12-29)
+
+`cmd/ai-eval` and the storefront can attach the record currently open on an
+order or after-sale detail page. The AI service resolves the reference with the
+existing user-scoped order/after-sale read clients (5s bounded read), verifies
+ownership, and prepends a compact server-built snapshot to the model input for
+that request only. Session history is not modified; the project remains
+read-only and no new tool/RPC/business state is added.
+
+The snapshot includes order status/amounts/refund/shipment/available actions,
+bounded item and fulfillment-group projections, or after-sale
+type/status/amounts/refund/restock state. It excludes receiver name/phone/address,
+after-sale free-text reason, user-entered return-tracking text and internal
+responsibility fields. Invalid, unowned, missing or unavailable context is
+fail-closed before the model; admin chat ignores customer context. The
+storefront shows/removes the active context, starts an isolated conversation
+episode per record, and builds only known existing page links from record data.
+See [SPEC-0035](../specs/0035-order-context-assistant/spec.md) for the current
+change packet.
 
 ## Conversation and limits
 

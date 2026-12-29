@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { isPaymentPending, isPaymentPendingLong, pollOrderUntilPaymentSettled } from '~/utils/payment-status'
+import { useAiAssistant } from '~/stores/aiAssistant'
+import { buildOrderContextLinks } from '~/utils/ai-context'
 
 interface Item { sku_id: number; name: string; price_cent: number; quantity: number; discount_cent: number; warehouse_id?: number; group_no?: string }
 interface FulfillmentGroup { group_no: string; warehouse_id: number; freight_cent: number; status: string; refund_state?: string; refund_review_required?: boolean; refund_review_ticket?: string }
@@ -10,6 +12,7 @@ interface ShortageCase { order_no: string; group_no: string; status: string; res
 const route = useRoute()
 const orderNo = String(route.params.orderNo)
 const { request, token } = useApi()
+const ai = useAiAssistant()
 const message = ref('')
 const paymentSyncing = ref(false)
 const paymentTimedOut = ref(false)
@@ -18,7 +21,10 @@ const paymentPollRequested = computed(() => route.query.pay === '1')
 // created_at is a conservative lower bound until a capture timestamp is exposed.
 const paymentPendingLong = computed(() => isPaymentPendingLong(order.value?.created_at_unix))
 const paymentPollAbort = new AbortController()
-onBeforeUnmount(() => paymentPollAbort.abort())
+onBeforeUnmount(() => {
+  paymentPollAbort.abort()
+  ai.detachContextIf('order', orderNo)
+})
 
 async function loadOrder(): Promise<Order> {
   return await request<Order>(`/api/v1/orders/${orderNo}`)
@@ -119,6 +125,10 @@ async function receiveGroup(groupNo: string): Promise<void> {
 }
 function afterSaleLink(groupNo: string): string {
   return `/after-sales/apply?order=${orderNo}&group=${encodeURIComponent(groupNo)}`
+}
+function askAI(): void {
+  if (!order.value) return
+  ai.attachContext({ kind: 'order', ref: order.value.order_no }, buildOrderContextLinks(order.value))
 }
 async function chooseShortage(groupNo: string, resolution: 'WAIT' | 'REFUND'): Promise<void> {
   message.value = ''
@@ -234,6 +244,9 @@ function formatUnix(unix?: number): string {
         <van-button v-if="order.available_actions?.includes('receive')" type="primary" @click="act('/receive')">确认收货</van-button>
         <NuxtLink v-if="order.available_actions?.includes('apply_after_sale')" :to="`/after-sales/apply?order=${order.order_no}`"><van-button type="warning" plain>申请售后</van-button></NuxtLink>
       </div>
+      <div v-if="ai.available" class="ai-entry">
+        <van-button size="small" type="primary" plain aria-label="问 AI 关于当前订单" @click="askAI">问 AI</van-button>
+      </div>
       <p v-if="message" class="muted">{{ message }}</p>
     </div>
   </div>
@@ -243,6 +256,7 @@ function formatUnix(unix?: number): string {
 .panel { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:16px; }
 .order-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; }
 .mono { font-family: ui-monospace, monospace; font-size:12px; }
+.ai-entry { margin-top: 12px; }
 h3 { font-size:16px; margin:18px 0 8px; }
 .line { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f1f5f9; }
 .totals { display:grid; gap:6px; margin:16px 0; }

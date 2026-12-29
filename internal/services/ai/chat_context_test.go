@@ -75,6 +75,17 @@ func newContextTestService(t *testing.T, agent agentRunner, sessions *fakeSessio
 	return svc
 }
 
+func activeTurnCount(t *testing.T, svc *Service) int {
+	t.Helper()
+	store, ok := svc.turns.(*memoryTurnStore)
+	if !ok {
+		t.Fatalf("turn store = %T, want *memoryTurnStore", svc.turns)
+	}
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	return len(store.active)
+}
+
 func validContextOrder() *pb.Order {
 	return &pb.Order{
 		OrderNo:          "ORD-1",
@@ -171,6 +182,34 @@ func TestContextSnapshotExcludesPIIAndFreeText(t *testing.T) {
 	}
 }
 
+func TestContextSnapshotBoundsIndividualStrings(t *testing.T) {
+	order := validContextOrder()
+	order.Items = []*pb.OrderItem{{Name: strings.Repeat("x", 300), Quantity: 1}}
+	order.AvailableActions = []string{strings.Repeat("a", 300)}
+	order.GroupActions = []*pb.OrderGroupAction{{GroupNo: strings.Repeat("g", 100), Action: strings.Repeat("b", 100)}}
+	orderPrompt := orderContextSnapshotPrompt(order)
+	if strings.Contains(orderPrompt, strings.Repeat("x", chatContextMaxTextRunes+1)) ||
+		!strings.Contains(orderPrompt, strings.Repeat("x", chatContextMaxTextRunes)) {
+		t.Fatalf("item name was not bounded to %d runes", chatContextMaxTextRunes)
+	}
+	if strings.Contains(orderPrompt, strings.Repeat("a", chatContextMaxTextRunes+1)) {
+		t.Fatalf("available action string was not bounded: %s", orderPrompt)
+	}
+	if strings.Contains(orderPrompt, strings.Repeat("g", chatContextMaxRef+1)) ||
+		strings.Contains(orderPrompt, strings.Repeat("b", chatContextMaxShorts+1)) {
+		t.Fatalf("group action strings were not bounded: %s", orderPrompt)
+	}
+
+	afterSale := validContextAfterSale()
+	afterSale.RefundNo = strings.Repeat("r", 300)
+	afterSale.Status = strings.Repeat("s", 300)
+	afterSalePrompt := afterSaleContextSnapshotPrompt(afterSale)
+	if strings.Contains(afterSalePrompt, strings.Repeat("r", chatContextMaxRef+1)) ||
+		strings.Contains(afterSalePrompt, strings.Repeat("s", chatContextMaxShorts+1)) {
+		t.Fatalf("after-sale strings were not bounded: %s", afterSalePrompt)
+	}
+}
+
 func TestResolveChatContextOwnershipAndErrors(t *testing.T) {
 	ctx := context.Background()
 	uid := int64(7)
@@ -199,12 +238,29 @@ func TestResolveChatContextOwnershipAndErrors(t *testing.T) {
 	}
 
 	orders.err = nil
+	orders.order = nil
+	orders.err = status.Error(codes.NotFound, "missing")
+	if _, err := svc.resolveChatContext(ctx, uid, &pb.AIChatContext{Kind: "order", Ref: "ORD-1"}); status.Code(err) != codes.NotFound {
+		t.Fatalf("missing order err = %v, want NotFound", err)
+	}
+
+	orders.err = status.Error(codes.Internal, "boom")
+	if _, err := svc.resolveChatContext(ctx, uid, &pb.AIChatContext{Kind: "order", Ref: "ORD-1"}); status.Code(err) != codes.Unavailable {
+		t.Fatalf("internal order err = %v, want Unavailable", err)
+	}
+
+	orders.err = nil
 	afterSales.record = &pb.AfterSale{AfterSaleNo: "AS-1", UserId: 99}
 	if _, err := svc.resolveChatContext(ctx, uid, &pb.AIChatContext{Kind: "after_sale", Ref: "AS-1"}); status.Code(err) != codes.NotFound {
 		t.Fatalf("unowned after-sale err = %v, want NotFound", err)
 	}
 
 	afterSales.record = validContextAfterSale()
+	afterSales.err = status.Error(codes.NotFound, "missing")
+	if _, err := svc.resolveChatContext(ctx, uid, &pb.AIChatContext{Kind: "after_sale", Ref: "AS-1"}); status.Code(err) != codes.NotFound {
+		t.Fatalf("missing after-sale err = %v, want NotFound", err)
+	}
+	afterSales.err = nil
 	prompt, err = svc.resolveChatContext(ctx, uid, &pb.AIChatContext{Kind: "after_sale", Ref: "AS-1"})
 	if err != nil || !strings.Contains(prompt, `"after_sale_no":"AS-1"`) {
 		t.Fatalf("resolve after-sale = %q, %v", prompt, err)
@@ -212,6 +268,14 @@ func TestResolveChatContextOwnershipAndErrors(t *testing.T) {
 
 	if _, err := svc.resolveChatContext(ctx, uid, &pb.AIChatContext{Kind: "bogus", Ref: "X"}); status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("bogus kind err = %v, want InvalidArgument", err)
+	}
+
+	nilSvc := &Service{}
+	if _, err := nilSvc.resolveChatContext(ctx, uid, &pb.AIChatContext{Kind: "order", Ref: "ORD-1"}); status.Code(err) != codes.Unavailable {
+		t.Fatalf("nil order client err = %v, want Unavailable", err)
+	}
+	if _, err := nilSvc.resolveChatContext(ctx, uid, &pb.AIChatContext{Kind: "after_sale", Ref: "AS-1"}); status.Code(err) != codes.Unavailable {
+		t.Fatalf("nil after-sale client err = %v, want Unavailable", err)
 	}
 }
 
@@ -298,6 +362,30 @@ func TestChatRejectsBadContextBeforeModel(t *testing.T) {
 			after: &contextAfterSaleClient{record: &pb.AfterSale{AfterSaleNo: "AS-1", UserId: 99}},
 			code:  codes.NotFound,
 		},
+		{
+			name:   "empty record",
+			req:    &pb.AIChatRequest{UserId: 7, Message: "订单", Context: &pb.AIChatContext{Kind: "order", Ref: "ORD-1"}},
+			orders: &contextOrderClient{},
+			code:   codes.NotFound,
+		},
+		{
+			name:   "missing record",
+			req:    &pb.AIChatRequest{UserId: 7, Message: "订单", Context: &pb.AIChatContext{Kind: "order", Ref: "ORD-1"}},
+			orders: &contextOrderClient{err: status.Error(codes.NotFound, "missing")},
+			code:   codes.NotFound,
+		},
+		{
+			name:   "downstream internal",
+			req:    &pb.AIChatRequest{UserId: 7, Message: "订单", Context: &pb.AIChatContext{Kind: "order", Ref: "ORD-1"}},
+			orders: &contextOrderClient{err: status.Error(codes.Internal, "boom")},
+			code:   codes.Unavailable,
+		},
+		{
+			name:  "missing after-sale",
+			req:   &pb.AIChatRequest{UserId: 7, Message: "售后", Context: &pb.AIChatContext{Kind: "after_sale", Ref: "AS-1"}},
+			after: &contextAfterSaleClient{err: status.Error(codes.NotFound, "missing")},
+			code:  codes.NotFound,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -315,11 +403,17 @@ func TestChatRejectsBadContextBeforeModel(t *testing.T) {
 			if status.Code(err) != tc.code {
 				t.Fatalf("code = %v, want %v (err=%v)", status.Code(err), tc.code, err)
 			}
+			if ref := tc.req.GetContext().GetRef(); ref != "" && strings.Contains(err.Error(), ref) {
+				t.Fatalf("error echoed client context ref %q: %v", ref, err)
+			}
 			if agent.calls != 0 {
 				t.Fatalf("agent calls = %d, want 0", agent.calls)
 			}
-			if len(sessions.appended) != 0 || len(stream.events) != 0 {
-				t.Fatalf("failure had side effects: appended=%d events=%d", len(sessions.appended), len(stream.events))
+			if sessions.loads != 0 || len(sessions.appended) != 0 || len(stream.events) != 0 {
+				t.Fatalf("failure had side effects: loads=%d appended=%d events=%d", sessions.loads, len(sessions.appended), len(stream.events))
+			}
+			if got := activeTurnCount(t, svc); got != 0 {
+				t.Fatalf("failed context left %d active turn(s)", got)
 			}
 		})
 	}

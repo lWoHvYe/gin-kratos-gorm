@@ -203,3 +203,62 @@ test('context failure is shown honestly and removing context falls back to gener
   await expect.poll(() => requests.length).toBe(2)
   expect(requests[1].context).toBeUndefined()
 })
+
+test('a delayed old-episode stream cannot write into the new conversation', async ({ page }) => {
+  const requests: Record<string, unknown>[] = []
+  await stubStatus(page, true)
+  let releaseFirst!: () => void
+  const firstGate = new Promise<void>(resolve => { releaseFirst = resolve })
+  let firstArrived!: () => void
+  const firstArrivedPromise = new Promise<void>(resolve => { firstArrived = resolve })
+  let firstFinished!: () => void
+  const firstDone = new Promise<void>(resolve => { firstFinished = resolve })
+  let calls = 0
+  await page.route(/\/api\/v1\/ai\/chat$/, async route => {
+    requests.push(route.request().postDataJSON() as Record<string, unknown>)
+    calls++
+    if (calls === 1) {
+      firstArrived()
+      await firstGate
+      try {
+        await route.fulfill({
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+          body: 'data: {"type":"delta","delta":"旧上下文回答"}\n\ndata: {"type":"done"}\n\n',
+        })
+      } catch {
+        // The frontend aborted the old request after leaving the context.
+      } finally {
+        firstFinished()
+      }
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body: 'data: {"type":"delta","delta":"新的通用回答"}\n\ndata: {"type":"done"}\n\n',
+    })
+  })
+  await stubBusinessApis(page)
+  await loginDemo(page)
+
+  await page.locator('header.store-header a[href="/orders"]').click()
+  await page.locator('a.order', { hasText: 'ORD-E2E' }).first().click()
+  await page.getByRole('button', { name: '问 AI 关于当前订单' }).click()
+  await page.getByLabel('问题').fill('这个订单现在是什么状态？')
+  await page.getByRole('button', { name: '发送' }).click()
+  await firstArrivedPromise
+
+  await page.getByRole('button', { name: '退出上下文' }).click()
+  releaseFirst()
+  await firstDone
+  await page.getByLabel('问题').fill('退货政策')
+  await page.getByRole('button', { name: '发送' }).click()
+
+  await expect(page.locator('.ai-msg.assistant').last()).toContainText('新的通用回答')
+  await expect(page.locator('.ai-messages')).not.toContainText('旧上下文回答')
+  await expect.poll(() => requests.length).toBe(2)
+  expect(requests[0].context).toEqual({ kind: 'order', ref: 'ORD-E2E' })
+  expect(requests[1].context).toBeUndefined()
+  expect(requests[1].session_id).not.toBe(requests[0].session_id)
+})

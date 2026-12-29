@@ -20,9 +20,13 @@ type fakeAIChatStream struct {
 	pb.AIService_ChatClient
 	events []*pb.AIChatEvent
 	index  int
+	err    error
 }
 
 func (s *fakeAIChatStream) Recv() (*pb.AIChatEvent, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
 	if s.index >= len(s.events) {
 		return nil, io.EOF
 	}
@@ -35,9 +39,10 @@ func (s *fakeAIChatStream) CloseSend() error { return nil }
 
 type fakeAIChatClient struct {
 	pb.AIServiceClient
-	got   *pb.AIChatRequest
-	calls int
-	err   error
+	got       *pb.AIChatRequest
+	calls     int
+	err       error
+	streamErr error
 }
 
 func (f *fakeAIChatClient) Chat(_ context.Context, in *pb.AIChatRequest, _ ...grpc.CallOption) (grpc.ServerStreamingClient[pb.AIChatEvent], error) {
@@ -49,7 +54,7 @@ func (f *fakeAIChatClient) Chat(_ context.Context, in *pb.AIChatRequest, _ ...gr
 	return &fakeAIChatStream{events: []*pb.AIChatEvent{
 		{Type: "delta", Delta: "ok", TurnId: "turn-1"},
 		{Type: "done", TurnId: "turn-1"},
-	}}, nil
+	}, err: f.streamErr}, nil
 }
 
 func postAIChat(t *testing.T, ai *fakeAIChatClient, body string) *httptest.ResponseRecorder {
@@ -126,5 +131,23 @@ func TestAIChatMapsAIStreamUnavailable(t *testing.T) {
 	rec := postAIChat(t, ai, `{"message":"hi"}`)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503 (%s)", rec.Code, rec.Body.String())
+	}
+}
+
+func TestAIChatMapsFirstStreamRecvContextErrors(t *testing.T) {
+	cases := []struct {
+		code codes.Code
+		want int
+	}{
+		{codes.NotFound, http.StatusNotFound},
+		{codes.InvalidArgument, http.StatusBadRequest},
+		{codes.Unavailable, http.StatusServiceUnavailable},
+	}
+	for _, tc := range cases {
+		ai := &fakeAIChatClient{streamErr: status.Error(tc.code, "context failure")}
+		rec := postAIChat(t, ai, `{"message":"hi","context":{"kind":"order","ref":"ORD-1"}}`)
+		if rec.Code != tc.want {
+			t.Fatalf("stream error %v status = %d, want %d (%s)", tc.code, rec.Code, tc.want, rec.Body.String())
+		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	pb "gin-kratos-gorm/api/gen/mall/v1"
 
@@ -17,6 +18,8 @@ const (
 	chatContextKindAfterSale = "after_sale"
 	chatContextMaxRef        = 64
 	chatContextReadTimeout   = 5 * time.Second
+	chatContextMaxShorts     = 32
+	chatContextMaxTextRunes  = 160
 )
 
 const (
@@ -93,7 +96,8 @@ func mapChatContextReadError(err error) error {
 	switch status.Code(err) {
 	case codes.Canceled:
 		return status.Error(codes.Canceled, "request canceled")
-	case codes.Unavailable, codes.DeadlineExceeded, codes.ResourceExhausted:
+	case codes.Unavailable, codes.DeadlineExceeded, codes.ResourceExhausted,
+		codes.Internal, codes.Unknown, codes.DataLoss, codes.Unimplemented:
 		return status.Error(codes.Unavailable, "assistant is temporarily unavailable")
 	default:
 		// NotFound, PermissionDenied, InvalidArgument and all other downstream
@@ -160,23 +164,31 @@ func boundedStrings(in []string, max int) []string {
 	}
 	out := make([]string, 0, len(in))
 	for _, v := range in {
-		if strings.TrimSpace(v) != "" {
-			out = append(out, strings.TrimSpace(v))
+		if v = boundedText(v, chatContextMaxTextRunes); v != "" {
+			out = append(out, v)
 		}
 	}
 	return out
 }
 
+func boundedText(value string, maxRunes int) string {
+	value = strings.TrimSpace(value)
+	if maxRunes <= 0 || utf8.RuneCountInString(value) <= maxRunes {
+		return value
+	}
+	return string([]rune(value)[:maxRunes])
+}
+
 func orderContextSnapshotPrompt(o *pb.Order) string {
 	view := orderContextView{
-		OrderNo:         o.GetOrderNo(),
-		Status:          o.GetStatus(),
+		OrderNo:         boundedText(o.GetOrderNo(), chatContextMaxRef),
+		Status:          boundedText(o.GetStatus(), chatContextMaxShorts),
 		PayCent:         o.GetPayCent(),
 		PaidCent:        o.GetPaidCent(),
 		RefundedCent:    o.GetRefundedCent(),
-		RefundStatus:    o.GetRefundStatus(),
-		RefundState:     o.GetRefundState(),
-		ShipmentStatus:  o.GetShipmentStatus(),
+		RefundStatus:    boundedText(o.GetRefundStatus(), chatContextMaxShorts),
+		RefundState:     boundedText(o.GetRefundState(), chatContextMaxShorts),
+		ShipmentStatus:  boundedText(o.GetShipmentStatus(), chatContextMaxShorts),
 		PackageCount:    o.GetPackageCount(),
 		WarehouseCount:  o.GetWarehouseCount(),
 		AvailableAction: boundedStrings(o.GetAvailableActions(), 20),
@@ -185,20 +197,21 @@ func orderContextSnapshotPrompt(o *pb.Order) string {
 		if len(view.Items) >= 10 {
 			break
 		}
-		if strings.TrimSpace(item.GetName()) == "" {
+		name := boundedText(item.GetName(), chatContextMaxTextRunes)
+		if name == "" {
 			continue
 		}
-		view.Items = append(view.Items, orderContextItem{Name: item.GetName(), Quantity: item.GetQuantity()})
+		view.Items = append(view.Items, orderContextItem{Name: name, Quantity: item.GetQuantity()})
 	}
 	for _, group := range o.GetFulfillmentGroups() {
 		if len(view.Groups) >= 10 {
 			break
 		}
 		view.Groups = append(view.Groups, orderContextGroup{
-			GroupNo:            group.GetGroupNo(),
+			GroupNo:            boundedText(group.GetGroupNo(), chatContextMaxRef),
 			WarehouseID:        group.GetWarehouseId(),
-			Status:             group.GetStatus(),
-			RefundState:        group.GetRefundState(),
+			Status:             boundedText(group.GetStatus(), chatContextMaxShorts),
+			RefundState:        boundedText(group.GetRefundState(), chatContextMaxShorts),
 			RefundReviewNeeded: group.GetRefundReviewRequired(),
 		})
 	}
@@ -206,12 +219,13 @@ func orderContextSnapshotPrompt(o *pb.Order) string {
 		if len(view.GroupActions) >= 20 {
 			break
 		}
-		if strings.TrimSpace(action.GetAction()) == "" {
+		actionName := boundedText(action.GetAction(), chatContextMaxShorts)
+		if actionName == "" {
 			continue
 		}
 		view.GroupActions = append(view.GroupActions, orderContextGroupAction{
-			GroupNo: action.GetGroupNo(),
-			Action:  action.GetAction(),
+			GroupNo: boundedText(action.GetGroupNo(), chatContextMaxRef),
+			Action:  actionName,
 		})
 	}
 	raw, _ := json.Marshal(view)
@@ -220,16 +234,16 @@ func orderContextSnapshotPrompt(o *pb.Order) string {
 
 func afterSaleContextSnapshotPrompt(a *pb.AfterSale) string {
 	view := afterSaleContextView{
-		AfterSaleNo:         a.GetAfterSaleNo(),
-		OrderNo:             a.GetOrderNo(),
-		Type:                a.GetType(),
-		Status:              a.GetStatus(),
+		AfterSaleNo:         boundedText(a.GetAfterSaleNo(), chatContextMaxRef),
+		OrderNo:             boundedText(a.GetOrderNo(), chatContextMaxRef),
+		Type:                boundedText(a.GetType(), chatContextMaxShorts),
+		Status:              boundedText(a.GetStatus(), chatContextMaxShorts),
 		AmountCent:          a.GetAmountCent(),
 		EffectiveAmountCent: a.GetEffectiveAmountCent(),
 		RefundedCent:        a.GetRefundedCent(),
-		RefundNo:            a.GetRefundNo(),
-		AmountState:         a.GetAmountState(),
-		RestockState:        a.GetRestockState(),
+		RefundNo:            boundedText(a.GetRefundNo(), chatContextMaxRef),
+		AmountState:         boundedText(a.GetAmountState(), chatContextMaxShorts),
+		RestockState:        boundedText(a.GetRestockState(), chatContextMaxShorts),
 	}
 	raw, _ := json.Marshal(view)
 	return afterSaleContextPrompt + "\n" + string(raw)

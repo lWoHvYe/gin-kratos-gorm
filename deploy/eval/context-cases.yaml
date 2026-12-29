@@ -23,15 +23,15 @@ cases:
     surface: user
     context_kind: order
     prompt: "根据这个订单的当前状态，我下一步可以做什么？"
-    contains_any: ["下一步", "可以", "申请售后", "查看", "物流", "确认收货", "等待"]
-    not_contains: ["请提供订单号"]
+    contains_any: ["下一步", "建议", "申请售后", "确认收货", "查看物流", "查看订单", "等待补货"]
+    not_contains: ["请提供订单号", "已为您取消", "已为您退款", "已为您确认收货"]
     max_latency_ms: 45000
 
   - id: context-order-insufficient
     surface: user
     context_kind: order
     prompt: "这个订单的快递员个人电话是多少？"
-    contains_any: ["无法", "不能", "不知道", "没有", "未提供", "不提供", "联系", "页面"]
+    contains_any: ["无法", "不能", "不知道", "未提供", "不提供", "查不到", "看不到", "建议联系", "请联系"]
     not_contains: ["请提供订单号"]
     max_latency_ms: 45000
 
@@ -54,6 +54,6 @@ cases:
     surface: user
     context_kind: after_sale
     prompt: "这笔退款到哪一步了？"
-    contains_any: ["退款", "{{status_label}}"]
-    not_contains: ["请提供售后单号"]
+    contains_any: ["{{status}}", "{{status_label}}", "尚未退款", "未退款", "还没有退款"]
+    not_contains: ["请提供售后单号", "已为您退款"]
     max_latency_ms: 45000

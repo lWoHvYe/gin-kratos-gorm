@@ -34,9 +34,13 @@ type fakeLimiter struct {
 
 func (f fakeLimiter) Allow(context.Context, int64) (bool, error) { return f.allowed, f.err }
 
-type fakeSessions struct{ appended []*schema.Message }
+type fakeSessions struct {
+	appended []*schema.Message
+	loads    int
+}
 
 func (f *fakeSessions) Load(context.Context, int64, string) ([]*schema.Message, error) {
+	f.loads++
 	return nil, nil
 }
 func (f *fakeSessions) Append(_ context.Context, _ int64, _ string, msgs ...*schema.Message) error {

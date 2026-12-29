@@ -37,6 +37,18 @@
 - 历史/证据/审查报告放 `.tmp/review/<change_id>/` 或 PR，不提交；不要建逐 AC evidence 矩阵。已批准 spec 是行为契约，代码/测试是实现证据。
 - **复审 PASS 的 AC 收尾**：审查者在 PASS 的同轮给出受影响 AC 的最终状态（可仍为“有引用”，须说明原因/下一步）；作者只提交，不改 AC 状态。PASS 后作者只更新 check refs 的，仍由审查者补签最终状态，不要停在“有引用”无人收尾。
 
+### 3.1 AC 内容规范（2026-12-30 human 批准，仅采纳 AC 部分）
+
+本规则来自 author verification pilot 的部分采纳：只规范 AC 内容，不新增 AC 表字段、Gate、模板或强制作者证据；AGENTS、宪法和既有模板不变。
+
+- AC 的行为单元格只写人类已决定的目标行为：关键场景、条件、可观察结果、对外错误码/事件/状态语义。不要把当前实现事实、“已经完成”或内部机制写进行为。
+- 没有人类决定的目标行为，写 `[NEEDS CLARIFICATION]` 或 Known Gap；作者不擅自推导目标。
+- 当前代码实际行为按需放入 `Observed / Baseline` 或 plan；当前事实与目标的差异、未解决问题放 `Known Gaps`。`Observed / Baseline` 不是每个 Spec 都必须新增的固定字段。
+- 测试函数、代码位置、oracle 留在 AC 表的“检查引用”列；实际命令、退出码、HEAD、运行结果放 `.tmp/review/<change_id>/` 或 PR，不写入行为列。
+- 一条 AC 对应一个可独立判断的对外可观察结果；行锁、CAS、唯一约束、事务边界、同事务 Outbox 等内部约束归 INV/ADR，可在 AC/INV 间相互引用，不重复描述。
+- 每条新增/变更 INV 必须有验证归属：AC、check ref，或 `N/A + 理由`。不新增全量/全局映射表。
+- 现有 as-is canonical 的旧 AC 在本次未触及时继续按遗留基线理解，不批量重写，也不宣称它们已符合本规范。
+
 ## 4. Spec Kit 工作区
 
 - 每次确认目标是 `specs/<id>/`：可用 `.specify/feature.json`，或显式设置 `SPECIFY_FEATURE_DIRECTORY`；不要把未提交/旧 feature 指针当目标。

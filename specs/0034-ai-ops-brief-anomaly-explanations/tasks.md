@@ -11,7 +11,7 @@ description: "Task list for SPEC-0034 AI Ops Brief cancellation/refund explanati
 
 ## Phase 1: Setup
 
-**Goal**: 记录基线并确认只使用现有测试工具；不改产品代码。  
+**Goal**: 记录基线并确认只使用现有测试工具；不改产品代码。
 **Independent test**: 基线命令的当前结果已记录，能区分既有行为与待新增行为。
 
 - [X] T001 [P] 运行基线检查并保存到 `.tmp/review/AI-OPS-EXPLAIN-01/BASELINE.log`：`go test ./internal/services/ai -run 'TestOpsBrief' -count=1`、`cd frontend && pnpm --filter @mall/admin-web test`；不新增依赖、不改生产文件（exit: 两项命令实际结果已记录）。
@@ -20,7 +20,7 @@ description: "Task list for SPEC-0034 AI Ops Brief cancellation/refund explanati
 
 ## Phase 2: User Story 1 - 管理员能识别并追查取消/退款异常 (Priority: P1) 🎯 MVP
 
-**Goal**: 有取消/售后活动的窗口在 OpsBrief 的 summary 中得到可读数量解释，并在 exception_links 中得到可用的 admin 预筛选下钻。  
+**Goal**: 有取消/售后活动的窗口在 OpsBrief 的 summary 中得到可读数量解释，并在 exception_links 中得到可用的 admin 预筛选下钻。
 **Independent Test**: 分别请求含取消/售后/两者都有的窗口，核对 summary 数字与链接；点击/挂载 admin 列表验证 `status` 查询被应用。
 
 ### Tests for User Story 1
@@ -41,7 +41,7 @@ description: "Task list for SPEC-0034 AI Ops Brief cancellation/refund explanati
 
 ## Phase 3: User Story 2 - 简报保持只读、确定性和既有失败语义 (Priority: P2)
 
-**Goal**: 证明新增内容没有引入伪造数字、新写入或破坏失败/latest 读取语义。  
+**Goal**: 证明新增内容没有引入伪造数字、新写入或破坏失败/latest 读取语义。
 **Independent Test**: 注入 stats 失败，读取有效/缺失/损坏 latest JSON，并检查差异中没有新写入或事件。
 
 - [X] T008 [P] [US2] 在 `internal/services/ai/ops_brief_test.go` 增加：用包装 stub 注入 OrderStats/AfterSaleStats 错误，断言 `apperr.Unavailable` 且无部分 summary；用嵌入 `redis.UniversalClient` 的 fake cache 覆盖 latest 有效 JSON、`redis.Nil`、损坏 JSON，断言既有 NotFound/Internal/读取结果（AC-AIO-13；INV-AIO-02；exit: 失败/latest 断言可从当前实现复现风险并最终通过）。
@@ -52,7 +52,7 @@ description: "Task list for SPEC-0034 AI Ops Brief cancellation/refund explanati
 
 ## Phase 4: Polish & Cross-Cutting Concerns
 
-**Goal**: 文档和 AC 检查引用与实际实现同步；准备作者自查证据，不代替审查者。  
+**Goal**: 文档和 AC 检查引用与实际实现同步；准备作者自查证据，不代替审查者。
 **Independent test**: diff 只包含范围文件；AC 状态仍未验证；检查/残留可复跑。
 
 - [X] T011 [P] 在实现与目标测试通过后更新 `docs/ai-hardening-review.md` 的 Ops brief 行和 Remaining #4、`docs/ai-roadmap.md` Phase 9 当前切片：只写实际完成状态，不写 AC 已验证或 Release（evidence: 文件 diff；exit: 文档不再声称该项仍未完成或声称 verified）。

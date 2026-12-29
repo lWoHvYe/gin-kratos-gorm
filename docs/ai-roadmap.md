@@ -19,6 +19,7 @@ and keep the assistant optional (failures must not affect browse/checkout).
 | 8 | Controlled personalization / preference profile | partial: A/B 3/3, attribution event + storefront UI + owner-scoped test; multi-family eval harness (phone + laptop, no-memory, optional cross-user) implemented; live real-model run pending |
 | 9 | Proactive admin operations copilot | partial: Redis snapshot + signed (HMAC, fail-closed) webhook + links/feedback; cancellation/after-sale summary and admin drill-down added by SPEC-0034 (Release `AI-OPS-EXPLAIN-01-R1`, 2026-12-29; review PASS); cause analysis remains |
 | 10 | Evidence-triggered advanced capabilities | deferred by evidence gate (no adoption) |
+| 11 | Contextual customer order/after-sale assistant | released code/UI/eval harness (SPEC-0035, Release `AI-CONTEXT-ASSIST-01-R1`, 2026-12-30); live real-model eval/UAT/second-customer check pending; F3 eval assertions and session-reuse accepted follow-ups |
 
 ## Audit note correction (2026-11-20)
 
@@ -163,11 +164,34 @@ multimodal or routing without that evidence.
 - Model routing/reasoning models only after per-intent quality/latency/cost
   measurements show a benefit; retain a deterministic fallback and breaker.
 
+## Phase 11: contextual customer order/after-sale assistant (released with live residual)
+
+Released as SPEC-0035 / `AI-CONTEXT-ASSIST-01-R1` (2026-12-30). Customer
+order and after-sale detail pages offer a page-level "问 AI" entry. The optional
+`AIChatContext {kind, ref}` travels through the existing Chat request; the BFF
+validates its shape and forwards it while `user_id` remains token-derived. The
+AI service resolves the record through existing user-scoped Order/AfterSale
+read clients (5s bound), verifies ownership, and injects a bounded, PII-free
+record snapshot as a request-only system message. The snapshot is not written
+to session history; there are no new tools, RPCs, business writes, Redis state
+or migrations. Invalid/unowned/missing context fails closed before the model;
+admin context is ignored.
+
+The storefront shows/removes the active record, isolates each context episode's
+session, fences delayed old-stream events and builds existing page links from
+record data. **Known limitation:** real model live context eval, real-model
+manual UAT and second-customer live ownership checks are NOT RUN (UAT uses
+`AI_PROVIDER=mock` and the new BFF/AI code is not deployed there). Human
+2026-12-30 accepted Release on current evidence and accepted F3 (live eval
+assertion strength) and session-reuse (server does not force context-bound
+session keys; sanctioned storefront isolates episodes) as follow-ups.
+
 ## Roadmap decisions
 
 Accepted into the roadmap: Phase 5 recovery/identity/eval gate, Phase 6
 leader/Job rebuild + quality metrics + eval + rollback runbook, Phase 7 cart
-draft, Phase 8 preference profile, Phase 9 scheduled ops brief.
+draft, Phase 8 preference profile, Phase 9 scheduled ops brief, Phase 11
+contextual customer order/after-sale assistant.
 
 Not adopted now: reintroducing an `AI_ADK_HITL` flag (ADK is already the only
 chat runtime); free-running multi-agent; multimodal; routing before measurement;

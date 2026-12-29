@@ -3,7 +3,7 @@ id: SPEC-0035
 title: 客户订单与售后上下文助手
 status: approved
 version: 1.0.0
-updated_at: 2026-12-29
+updated_at: 2026-12-30
 owner: lead
 approved_by: human
 approved_at: 2026-12-29
@@ -25,11 +25,11 @@ adr: [0001, 0020]
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| MODIFIED | [SPEC-0007](../0007-ai-chat/spec.md) §3.1 | 客户 Chat 请求可携带可选的当前记录上下文（订单/售后引用）；没有上下文时保持现行行为。上下文不是身份或授权来源 | pending merge |
-| ADDED | SPEC-0007 §3（上下文助手行为） | 订单/售后详情页入口、当前上下文的可见与可移除、跨记录不静默复用、回答 grounding、失败与兼容边界 | pending merge |
-| ADDED | SPEC-0007 §4 | 新增 `AC-AIC-15..22`（订单/售后上下文、所有权、生命周期、grounding、只读/兼容、失败隔离、可复跑验证）与上下文不变量 | pending merge |
-| MODIFIED | [SPEC-0021](../0021-gateway/spec.md) §4 | `/api/v1/ai/chat` 接受可选的上下文引用并原样传给 AI；`user_id` 仍只来自访问令牌，上下文不得覆盖身份或扩大权限；旧请求兼容 | pending merge |
-| ADDED | 客户 storefront 订单/售后详情页（无独立 storefront UI canonical） | 订单详情页和售后详情页提供“问 AI”入口，自动带入当前记录并显示/移除上下文；保存为 SPEC-0035 change record，遵循 SPEC-0007 的 AI 行为边界 | pending change record |
+| MODIFIED | [SPEC-0007](../0007-ai-chat/spec.md) §3.1 | 客户 Chat 请求可携带可选的当前记录上下文（订单/售后引用）；没有上下文时保持现行行为。上下文不是身份或授权来源 | merged `AI-CONTEXT-ASSIST-01-R1`；SPEC-0007 v1.2.0 §3.1/§3.4 |
+| ADDED | SPEC-0007 §3（上下文助手行为） | 订单/售后详情页入口、当前上下文的可见与可移除、跨记录不静默复用、回答 grounding、失败与兼容边界 | merged `AI-CONTEXT-ASSIST-01-R1`；SPEC-0007 v1.2.0 §3.4；storefront UI 保留在本 change record |
+| ADDED | SPEC-0007 §4 | 新增 `AC-AIC-15..22`（订单/售后上下文、所有权、生命周期、grounding、只读/兼容、失败隔离、可复跑验证）与上下文不变量 | merged `AI-CONTEXT-ASSIST-01-R1`；SPEC-0007 v1.2.0 §4.3（AC-AIC-18/20 已验证，其余有引用） |
+| MODIFIED | [SPEC-0021](../0021-gateway/spec.md) §4 | `/api/v1/ai/chat` 接受可选的上下文引用并原样传给 AI；`user_id` 仍只来自访问令牌，上下文不得覆盖身份或扩大权限；旧请求兼容 | merged `AI-CONTEXT-ASSIST-01-R1`；SPEC-0021 v1.1.0 §4 |
+| ADDED | 客户 storefront 订单/售后详情页（无独立 storefront UI canonical） | 订单详情页和售后详情页提供“问 AI”入口，自动带入当前记录并显示/移除上下文；保存为 SPEC-0035 change record，遵循 SPEC-0007 的 AI 行为边界 | 无独立 storefront UI canonical；保留在 SPEC-0035 change record；AC-AIC-15/16/18 覆盖 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -169,13 +169,29 @@ adr: [0001, 0020]
 
 ## Known Gaps
 
-- 本 stage 只有 spec/plan；真实模型 live 评测尚未运行，模型回答质量和“状态/下一步/政策”断言稳定性仍需 live 证据。
+- 代码/UI/eval harness 已实现并由 Release `AI-CONTEXT-ASSIST-01-R1` 交付；真实模型 live context eval、手工 UAT、第二客户 live 越权仍未运行（human 2026-12-30 按当前证据 Release，live 作为 known limitation）；模型回答质量和“状态/下一步/政策”断言稳定性仍需后续 live 证据。
 - 只覆盖客户订单详情页和售后详情页；admin Case Copilot、订单/售后列表、其他页面、主动通知和长期记忆不在本 change。
 - 上下文不替代所有权校验，也不限制客户在通用助手中询问自己拥有的其他记录；安全边界仍是既有所有权和会话隔离。
 - 若现有工具/服务无法提供“下一步/政策/已有页面入口”的可靠数据，需在 plan 中确认实现方式或降级为 unable-to-confirm；不得用模型猜测补足。
+- reviewer F3（live eval 断言进一步记录特定化）和 session-reuse residual（sanctioned storefront 使用独立 episode/session，但服务端不强制第三方客户端按 context 重键 session）已由 human 2026-12-30 接受为 follow-up；不阻塞本次 human Release，不得把 F3 写成已验证。
 
 ## ADR
 
 - [ADR-0001](../../docs/adr/0001-internal-trust.md)：BFF 信任边界、身份与下游调用；本 change 不改变信任模型。
 - [ADR-0020](../../docs/adr/0020-ai-chat-orchestration.md)：AI Chat 入口、配额、熔断、会话、偏好、事件与失败隔离；本 change 沿用并扩展可选上下文输入。
 - 预计不新增 ADR。若 plan 需要新增领域工具/RPC、持久化上下文或改变权限模型，必须先立 ADR，不得作为本 change 默认实现。
+
+## Release record — AI-CONTEXT-ASSIST-01-R1
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-CONTEXT-ASSIST-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-30 |
+| source | SPEC-0035 / 沿用 ADR-0001、ADR-0020；human 2026-12-29 批准 Spec 1.0.0；human 2026-12-30 明确指示按当前证据 Release |
+| scope | 客户订单/售后详情页上下文助手；optional `AIChatContext`（order/after_sale + ref）、BFF 形状校验、AI 服务所有权校验/安全快照、storefront context episode/入口/移除、`cmd/ai-eval` context 评测与 7 个 case；无新工具/RPC/写入/业务状态/DB migration |
+| merged canonical | SPEC-0007 v1.2.0 §3.1/§3.4/§4.3/§5–§9/§11；SPEC-0021 v1.1.0 §3/§4；`specs/README.md`；storefront UI 无独立 canonical，保留在本 change record；AC-AIC-15..22；旧 AC 未 supersede |
+| AC | AC-AIC-18/20 已验证；AC-AIC-15/16/17/19/21/22 有引用（真实模型 live eval、真实模型手工 UAT、第二客户 live 越权 NOT RUN）；reviewer-ai-context 首轮/复审 PASS，F1/F2/F4/F5 关闭、F3 部分关闭 |
+| test evidence | Go 目标包 test、`-race`、`vet`、`proto-guard`、`governance_check`、`git diff --check` PASS；storefront Vitest 19、typecheck/build PASS；Playwright 5 用例 PASS（route-stub AI/business API）； reviewer 独立重跑同结果；真实模型 live 与手工 UAT NOT RUN |
+| known_limitation | human 2026-12-30 明确按当前证据 Release，live 验证保留为 known limitation；UAT `AI_PROVIDER=mock` 且新 BFF/AI 未部署到 UAT；真实模型 live context eval/手工 UAT/第二客户 live 越权未运行；F3 eval 断言与 session-reuse residual 由 human 接受为 follow-up；human_spot_check 未做；Playwright 使用 route-stub，不替代真实后端/模型 seam |
+| rollback | 移除可选 context 的消费、AI 快照注入与 storefront 入口/episode；旧客户端不传 field 5、既有 Chat 行为保留；无数据迁移/业务状态清理/新 Redis key；如回滚须另立 human 批准 change |

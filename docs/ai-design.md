@@ -109,8 +109,8 @@ responsibility fields. Invalid, unowned, missing or unavailable context is
 fail-closed before the model; admin chat ignores customer context. The
 storefront shows/removes the active context, starts an isolated conversation
 episode per record, and builds only known existing page links from record data.
-See [SPEC-0035](../specs/0035-order-context-assistant/spec.md) for the current
-change packet.
+See [SPEC-0035](../specs/0035-order-context-assistant/spec.md) for the change
+record and Release `AI-CONTEXT-ASSIST-01-R1` (2026-12-30).
 
 ## Conversation and limits
 

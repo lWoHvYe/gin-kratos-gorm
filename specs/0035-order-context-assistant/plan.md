@@ -2,7 +2,7 @@
 
 **Branch**: `0035-order-context-assistant` | **Date**: 2026-12-29 | **Spec**: [spec.md](./spec.md)
 
-**Note**: Spec 已获 human 2026-12-29 批准（1.0.0）；本文件是 design/plan，实现按后续 tasks/analyze/converge 推进。真实模型 live 结果仍未运行。
+**Note**: Spec 已获 human 2026-12-29 批准（1.0.0）；实现已随 Release `AI-CONTEXT-ASSIST-01-R1`（2026-12-30，human 按当前证据批准）交付 canonical。真实模型 live 结果仍未运行，作为 known limitation/follow-up 保留。
 
 ## Summary
 

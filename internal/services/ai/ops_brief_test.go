@@ -115,6 +115,14 @@ func TestOpsBriefAddsCancellationAndAfterSaleExplanations(t *testing.T) {
 			wantLinks: []string{"/inventory?sku_id=9", "/admin/orders?status=CANCELLED"},
 		},
 		{
+			name:      "cancellation boundary one",
+			cancelled: 1,
+			after:     &pb.AfterSaleStats{},
+			want:      []string{"订单 4（已支付 3，取消 1，GMV 123.45 元）"},
+			absent:    []string{"已退款"},
+			wantLinks: []string{"/inventory?sku_id=9", "/admin/orders?status=CANCELLED"},
+		},
+		{
 			name:   "after-sale without refunds",
 			after:  noRefund,
 			want:   []string{"售后 3（已退款 0 笔，退款 0.00 元）"},
@@ -265,16 +273,34 @@ func TestLatestOpsBriefReadsStoredExplanation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc := &Service{cache: &opsBriefCache{raw: raw}}
-	got, err := svc.LatestOpsBrief(context.Background(), &pb.Empty{})
-	if err != nil {
-		t.Fatal(err)
+	cases := []struct {
+		name        string
+		raw         []byte
+		wantSummary string
+		wantLinks   []string
+	}{
+		{name: "new explanation", raw: raw, wantSummary: stored.GetSummary(), wantLinks: stored.GetExceptionLinks()},
+		{
+			name:        "legacy stored shape",
+			raw:         []byte(`{"summary":"过去 1 天旧版摘要","exception_links":["/inventory?sku_id=9"]}`),
+			wantSummary: "过去 1 天旧版摘要",
+			wantLinks:   []string{"/inventory?sku_id=9"},
+		},
 	}
-	if got.GetSummary() != stored.GetSummary() {
-		t.Fatalf("summary = %q, want stored %q", got.GetSummary(), stored.GetSummary())
-	}
-	if !slices.Equal(got.GetExceptionLinks(), stored.GetExceptionLinks()) {
-		t.Fatalf("exception_links = %v, want %v", got.GetExceptionLinks(), stored.GetExceptionLinks())
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &Service{cache: &opsBriefCache{raw: tc.raw}}
+			got, err := svc.LatestOpsBrief(context.Background(), &pb.Empty{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.GetSummary() != tc.wantSummary {
+				t.Fatalf("summary = %q, want stored %q", got.GetSummary(), tc.wantSummary)
+			}
+			if !slices.Equal(got.GetExceptionLinks(), tc.wantLinks) {
+				t.Fatalf("exception_links = %v, want %v", got.GetExceptionLinks(), tc.wantLinks)
+			}
+		})
 	}
 }
 
@@ -285,6 +311,7 @@ func TestLatestOpsBriefPreservesReadErrors(t *testing.T) {
 		wantError apperr.Code
 	}{
 		{name: "missing", cache: &opsBriefCache{err: redis.Nil}, wantError: apperr.CodeNotFound},
+		{name: "cache read", cache: &opsBriefCache{err: errors.New("redis unavailable")}, wantError: apperr.CodeInternal},
 		{name: "corrupt", cache: &opsBriefCache{raw: []byte("{")}, wantError: apperr.CodeInternal},
 	}
 	for _, tc := range cases {

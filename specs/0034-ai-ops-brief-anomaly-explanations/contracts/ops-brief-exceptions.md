@@ -1,7 +1,7 @@
 # Contract — OpsBrief 取消/退款解释与 admin 下钻
 
 **Change packet**: `AI-OPS-EXPLAIN-01` / SPEC-0034
-**Owner**: lead · **Status**: approved Spec 1.0.0; implementation not yet complete
+**Owner**: lead · **Status**: approved Spec 1.0.0; implementation complete 2026-12-29; human merge/Release pending
 
 ## 1. Response boundary
 
@@ -25,7 +25,7 @@ The same request window is passed to order, after-sale and inventory aggregates.
 
 If a trigger is false, its summary fragment and links are absent. No threshold, configuration flag, history baseline or prediction is added. The deterministic formatting is the explanation; no model-generated text or number is used.
 
-Link order is stable: existing low-stock links, then cancellation link if triggered, then generic after-sale link, then `REQUESTED`, `APPROVED`, `REFUNDED` filtered links in that order. Links are not duplicated.
+Link order is stable: existing low-stock links, then cancellation link if triggered, then generic after-sale link, then `REQUESTED`, `APPROVED`, `REFUNDED` filtered links in that order. The new admin links are not duplicated. Existing low-stock links are preserved as-is; because low-stock rows may include the same SKU in multiple warehouses, those legacy links may repeat. Deduplicating them is outside this change (AC-AIO-13).
 
 ## 3. Admin drill-down contract
 

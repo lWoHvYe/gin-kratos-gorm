@@ -74,7 +74,7 @@ specs/README.md                                    # Release-time change record/
   2. `CancelledOrders > 0` 时，在订单段加入取消数量（如 `订单 N（已支付 P，取消 C，GMV X 元）`）。
   3. `AfterSaleStats.Total > 0` 时，在售后段加入已退款笔数（如 `售后 A（已退款 R 笔，退款 X 元）`）；始终保留售后总笔数与退款金额。
   4. 两个条件可同时成立；不得在条件未成立时输出对应片段。
-- `exception_links` 顺序：现有低库存 links → 取消 link（若触发）→ `/admin/aftersales` → 非零状态的 `REQUESTED`、`APPROVED`、`REFUNDED` links；去重。
+- `exception_links` 顺序：现有低库存 links → 取消 link（若触发）→ `/admin/aftersales` → 非零状态的 `REQUESTED`、`APPROVED`、`REFUNDED` links；新增 admin links 不重复。既有低库存 links 保持原样，可能因同一 SKU 多仓而重复（AC-AIO-13）。
 - 路径必须带 admin 基路径：`/admin/orders?status=CANCELLED`、`/admin/aftersales?...`。不修改既有 `/inventory?sku_id=...`。
 - `LatestOpsBrief` 不修改：新生成并由既有 scheduler 保存的 brief 自然包含新 summary/links；读取旧 JSON 时不重算、不推断“没有异常”。
 

@@ -30,7 +30,7 @@
 | 无取消、售后 > 0 | 售后段增加已退款笔数；保留售后总数和退款金额 | 追加 `/admin/aftersales` 和按非零 `REQUESTED`/`APPROVED`/`REFUNDED` 的预筛选 links |
 | 取消 > 0、售后 > 0 | 同时包含两类信息 | 上述两类 links 按固定顺序追加 |
 
-**稳定顺序**：保留现有低库存 links 在前；然后取消链接（若触发）；再 `aftersales` 通用入口，随后 `REQUESTED`、`APPROVED`、`REFUNDED` 中非零状态的预筛选链接。链接不重复。
+**稳定顺序**：保留现有低库存 links 在前；然后取消链接（若触发）；再 `aftersales` 通用入口，随后 `REQUESTED`、`APPROVED`、`REFUNDED` 中非零状态的预筛选链接。新增 admin links 不重复；既有低库存 links 保持原样，可能因同一 SKU 多仓而重复（AC-AIO-13）。
 
 ## Admin 列表查询状态
 

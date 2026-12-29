@@ -53,11 +53,11 @@
 | [`0036-governance-health-02-context-budget.md`](0036-governance-health-02-context-budget.md) | 0036 — Governance health: referenced context budget, flow split, task book/Clarify | **ACCEPTED 2026-12-14（human approved；GOV-HEALTH-02 B PASS at 73320a7；ADR 记录经 GOV-SKILL-01 B 复核 PASS at 6910594）** |
 | [`0037-skill-policy.md`](0037-skill-policy.md) | 0037 — Agent skill policy：先治理、再试点；不整包引入 Superpowers | **ACCEPTED 2026-12-14（human approved；B PASS at 6910594；未安装任何 skill）** |
 | [`0038-gov-sdd-01-02-03.md`](0038-gov-sdd-01-02-03.md) | 0038 — GOV-SDD-01/02/03：R3 tasks / Clarify / AGENTS router（补记 ADR + Release） | **ACCEPTED 2026-12-12（human direct landing；B SCOPED-PASS/PASS，见 §4；late ADR/Release 记录 2026-12-14）** |
-| [`0039-governance-health-04.md`](0039-governance-health-04.md) | 0039 — GOV-HEALTH-04：合并 R3 文件、角色预算降级、ADR/Release 前移 | **ACCEPTED 2026-12-15（human approved 2/3/4；B PASS at 986c72f）** |
-| [`0040-governance-health-05.md`](0040-governance-health-05.md) | 0040 — GOV-HEALTH-05：核心地图、记录索引、规则准入与退场 | **ACCEPTED 2026-12-15（human approved；B PASS at 0090502）** |
+| [`0039-governance-health-04.md`](0039-governance-health-04.md) | 0039 — GOV-HEALTH-04：合并 R3 文件、角色预算降级、ADR/Release 前移（决策 3 操作条款已由 ADR-0045 有意移除） | **ACCEPTED 2026-12-15（human approved 2/3/4；B PASS at 986c72f）** |
+| [`0040-governance-health-05.md`](0040-governance-health-05.md) | 0040 — GOV-HEALTH-05：核心地图、记录索引、规则准入与退场（决策 3 操作条款已由 ADR-0045 有意移除） | **ACCEPTED 2026-12-15（human approved；B PASS at 0090502）** |
 | [`0041-speckit-author-workbench.md`](0041-speckit-author-workbench.md) | 0041 — Spec Kit 作者工作台：标准布局、可提交产物、workflow 内同模型独立 B | **ACCEPTED 2026-12-19（human approved；B PASS at d0fae77）** |
 | [`0042-inv44-multi-group-release.md`](0042-inv44-multi-group-release.md) | 0042 — INV-44 多组订单组级库存释放（ACCEPTED） | **ACCEPTED 2026-12-19（human 批准；contract B 重开轮 PASS at 8d75879）** |
-| [`0043-gov-speckit-pilot-hardening.md`](0043-gov-speckit-pilot-hardening.md) | 0043 — GOV-SPECKIT-FLOW-02：Clarify 确认、前置自查与范围检查 | **ACCEPTED 2026-12-20（B SCOPED-PASS at a37861e；human accepted；Release R1）** |
+| [`0043-gov-speckit-pilot-hardening.md`](0043-gov-speckit-pilot-hardening.md) | 0043 — GOV-SPECKIT-FLOW-02：Clarify 确认、前置自查与范围检查（`author_preventable` 停止条件已由 ADR-0045 有意退役） | **ACCEPTED 2026-12-20（B SCOPED-PASS at a37861e；human accepted；Release R1）** |
 | [`0044-seckill-reconcile-repair.md`](0044-seckill-reconcile-repair.md) | 0044 — Seckill S4 自动对账与安全修复（ACCEPTED） | **ACCEPTED 2026-12-20（human approved Spec+ADR）** |
 | [`0045-governance-speckit-realign.md`](0045-governance-speckit-realign.md) | 0045 — GOV-SPECKIT-REALIGN-01：回到 Spec Kit 原生流程、收缩自建 SDD 层 | **ACCEPTED 2026-12-20；独立复核 PASS at c68e9b3；Release GOV-SPECKIT-REALIGN-01-R1** |
 | [`0046-spec-authority-delta-merge.md`](0046-spec-authority-delta-merge.md) | 0046 — Spec 权威：domain-canonical Living Spec + change packet | **ACCEPTED 2026-12-20（human approved；Release GOV-SPEC-AUTHORITY-01-R1）** |
@@ -73,4 +73,4 @@
 - GOV-HEALTH 系列：ADR-0031、ADR-0036、ADR-0039、ADR-0040
 - GOV-SDD 补记：ADR-0038
 - skill policy：ADR-0037
-- Spec Kit 原生流程回归：ADR-0045（supersede ADR-0041 部分决策与 ADR-0043 的过程校验决策；测试真实性规则保留）
+- Spec Kit 原生流程回归：ADR-0045（supersede ADR-0041 部分决策与 ADR-0043 的过程校验决策；测试真实性规则保留）；其 [2026-12-29 Addendum](0045-governance-speckit-realign.md#addendum2026-12-29) 记录 ADR-0039 决策 3、ADR-0040 决策 3 的操作条款，以及 ADR-0043 的 `author_preventable` 停止条件与诊断字段系有意退役，不恢复。

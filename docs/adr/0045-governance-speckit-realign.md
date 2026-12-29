@@ -52,3 +52,12 @@
 | AC | GOV-AC-1..5 已验证（`reviewer-gov-realign-02`，2026-12-20）；无产品 AC |
 | known_limitation | 未运行产品测试；未以真实新 feature 端到端试跑；未审查 SPEC-0025 产品实现/未提交 seckill 代码；human_spot_check=not_run |
 | rollback | 回退本 change 的治理 commits；ADR 不删，用新 ADR supersede；无数据/产品迁移 |
+
+## Addendum（2026-12-29）
+
+- 人类 2026-12-29 确认：`GOV-SPECKIT-REALIGN-01` 随 `81eb552`（AGENTS v7.0.0）对 AGENTS 的以下两处删除属于**有意简化治理、减少元规则叠加**，不恢复：
+  1. ADR-0040 决策 3 的规则准入/退场条款（事故/不变量、owner、gate、review-by、每季度清理 unused/dormant）；
+  2. ADR-0039 决策 3 的“治理语义变更的 ADR/Release 须合入前落地，不得先合后补”。
+- 这两项条款自 2026-12-20 起已不在现行 AGENTS 中。原 Supersedes 清单未单独列明这两条；本 Addendum 仅补齐记录与索引，不修改现行 AGENTS/宪法，不另设专门替代机制。治理语义变更仍按现行宪法/AGENTS 由人类批准。
+- 仅上述两项决策移除；ADR-0039 与 ADR-0040 的其余决策继续有效。
+- 同一确认还覆盖：ADR-0043 的 `author_preventable` 停止条件（引用 `GOV-AUTHOR-QUALITY-03`，该 change 未形成现行机制）以及 `author_preventable` / `prevention_mechanism` 诊断字段；它们随本 ADR 收缩过程控制而**有意退役**，不恢复，不再作为现行判据或新增要求。既有本地审查报告中的标注保留为历史记录；ADR-0043 决策 3 的测试真实性规则仍保留。

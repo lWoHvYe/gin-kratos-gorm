@@ -63,3 +63,8 @@
 | AC | 无（治理变更，无产品 AC）；B 重开轮 SCOPED-PASS at a37861e |
 | known_limitation | precheck 只查必需章存在；allowed_paths 读工作树 plan（可被 implement 改宽）；Clarify 摘要只覆盖第一个 Clarifications 节；capture 是 HEAD 不含未提交 plan/tasks（需提交或把 specs/<id>/ 列入 allowed_paths）；gov-speckit v0.3.0 未真实 headless 运行；human_spot_check not_run |
 | rollback | 回退本 change 的 workflow/preset/scripts/docs commit；无需迁移；ADR 不删，必要时 supersede |
+
+## Addendum（2026-12-29）
+
+- 人类 2026-12-29 确认：本 ADR 的 `author_preventable` 停止条件及其引用的 `GOV-AUTHOR-QUALITY-03` 随决策 1/2/4 的过程控制被 ADR-0045 移除，属于**有意退役**，不恢复；上方停止条件仅作历史记录，不再作为现行判据。
+- `author_preventable` / `prevention_mechanism` 诊断字段不再要求新增；既有本地审查报告中的标注保留为历史记录。ADR-0043 决策 3 的测试真实性规则仍保留。

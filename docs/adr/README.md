@@ -67,6 +67,7 @@
 | [`0050-ai-turn-action-protocol.md`](0050-ai-turn-action-protocol.md) | 0050 — AI Turn / turn-scoped Action 协议 v1 | **ACCEPTED 2026-12-20（human approved Spec+ADR；Release `AI-TURN-ACTION-01-R1`）** |
 | [`0051-bug-extension-high-risk-closeout.md`](0051-bug-extension-high-risk-closeout.md) | 0051 — 高风险缺陷 bug extension 预审、本地产物与 AC 收尾 | **ACCEPTED 2026-12-27（human approved；Release 待人类）** |
 | [`0052-seckill-qualification-recovery.md`](0052-seckill-qualification-recovery.md) | 0052 — Seckill 资格订单归属与恢复协议 | **ACCEPTED 2026-12-29（human approved；Release 待人类）** |
+| [`0053-seckill-per-user-limit-contract.md`](0053-seckill-per-user-limit-contract.md) | 0053 — Seckill per_user_limit 单件合同 | **ACCEPTED 2026-12-30（human approved Spec+ADR and high-risk；Release `SECKILL-PER-USER-LIMIT-01-R1`；target audit waived by human）** |
 
 ## 当前治理决策（人工提示）
 

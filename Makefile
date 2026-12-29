@@ -274,6 +274,11 @@ test-integration:
 		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" seckill-worker)" \
 		TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
 		$(GO) test -race ./internal/services/seckill -run 'TestSeckillWorker|TestSeckillExpiry|TestSeckillQualificationRecovery|TestRecoveryDLQ|TestRecoveryPaid|TestRecoveryCancelled' -count=1
+	@echo ">> seckill per_user_limit single-item contract (MySQL+Redis)"
+	TEST_REQUIRE_INTEGRATION=1 \
+		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" seckill-limit)" \
+		TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
+		$(GO) test -race ./internal/services/seckill -run 'TestSeckillPerUserLimit' -count=1
 	@echo ">> inventory seckill/compensation/ledger (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" inventory)" $(GO) test ./internal/services/inventory -run 'TestExpiry|TestCancelConfirmed|TestReleaseHeld|TestQualificationRelease|TestConcurrentRelease|TestReleaseTxClosed|TestTccCancelConfirm|TestCompensationHandler|TestConfirmConsumerNATS|TestConfirmConsumerMultiSKUOperation|TestConfirmConsumerUsesEventWarehouse|TestConfirmConsumerMissingWarehouse|TestConfirmHandler|TestOrderCancelledConsumerNATS|TestArchiveLedger|TestConfirmOperation|TestCancelOperation|TestOperationTx|TestReplayMissing|TestReplaySameSKU|TestReplayLegacyUnknownSkuAfterDoneKeepsConflictPrecedence|TestOperationRetry|TestConcurrentConfirm|TestOperationScope|TestAllocateOrder|TestAC0|TestReservationAndOperationKeysIncludeWarehouse|TestCheckOrderReadyFailsClosedOnHeld' -count=1
 	@echo ">> order settlement + shipping permits (MySQL)"
@@ -288,6 +293,10 @@ test-integration:
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" catalog)" $(GO) test ./internal/services/catalog -run 'TestStockProjectionRejectsOlderVersion|TestKeysetPaginationBothReaders' -count=1
 	@echo ">> pricing quote cleanup (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" pricing)" $(GO) test ./internal/services/pricing -run TestCleanupQuotesRemovesOnlyExpiredRetention -count=1
+	@echo ">> pricing promotion per_user_limit independence (MySQL)"
+	TEST_REQUIRE_INTEGRATION=1 \
+		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" pricing-limit)" \
+		$(GO) test -race ./internal/services/pricing -run 'TestPromotionPerUserLimit' -count=1
 	@echo ">> cart add/update/draft/outbox (MySQL)"
 	TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" cart)" $(GO) test -race ./internal/services/cart -run 'TestCart|TestConfirm|TestAdd|TestClear|TestDraft' -count=1
 	@echo ">> identity auth/logout/last-admin (MySQL)"

@@ -1,8 +1,12 @@
 package seckill
 
 import (
+	"math"
+	"strings"
 	"testing"
 	"time"
+
+	"gin-kratos-gorm/internal/platform/apperr"
 )
 
 func TestValidateFields(t *testing.T) {
@@ -24,6 +28,28 @@ func TestValidateFields(t *testing.T) {
 		if tc.err == nil {
 			t.Fatalf("%s: expected validation error", tc.name)
 		}
+	}
+}
+
+func TestValidateFieldsPerUserLimitExactlyOne(t *testing.T) {
+	if err := validateFields(1, 2, 100, 10, 1, 100, 200); err != nil {
+		t.Fatalf("per_user_limit=1 rejected: %v", err)
+	}
+	for _, limit := range []int32{0, -1, 2, math.MaxInt32} {
+		err := validateFields(1, 2, 100, 10, limit, 100, 200)
+		if !apperr.IsCode(err, apperr.CodeInvalidArgument) {
+			t.Fatalf("per_user_limit=%d error = %v, want InvalidArgument", limit, err)
+		}
+		if !strings.Contains(err.Error(), "per_user_limit must be 1") {
+			t.Fatalf("per_user_limit=%d error = %q, want explicit must-be-1 message", limit, err)
+		}
+	}
+
+	// The limit predicate is reached before the later time-window predicate;
+	// the exact-1 contract must produce the invalid-limit message in that case.
+	err := validateFields(1, 2, 100, 10, 2, 200, 200)
+	if !apperr.IsCode(err, apperr.CodeInvalidArgument) || !strings.Contains(err.Error(), "per_user_limit must be 1") {
+		t.Fatalf("invalid limit with invalid window error = %v, want invalid per-user-limit error before time window", err)
 	}
 }
 

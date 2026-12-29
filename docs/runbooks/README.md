@@ -15,6 +15,7 @@ same large guide.
 | Metrics, dashboards, alert checks, split/after-sales observability | [Observability, metrics and alert routing](observability.md) |
 | C-migration and rollback rehearsal | [C migration rollback](c-migration-rollback.md) |
 | Seckill qualification recovery, DLQ replay and legacy audit | [Seckill qualification recovery operator runbook](seckill-qualification-recovery.md) |
+| Seckill activity `per_user_limit` legacy audit and single-item disposition | [Seckill per_user_limit audit and disposition runbook](seckill-per-user-limit.md) |
 
 The moved sections keep their original heading names so old section links can
 be found. References of the form `docs/ops.md:NNN` predate this split; use the

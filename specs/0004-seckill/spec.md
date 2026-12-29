@@ -2,7 +2,7 @@
 id: SPEC-0004
 title: seckill
 status: approved           # backfill baseline；人类 2026-12-02 批准
-version: 1.3.0
+version: 1.4.0
 updated_at: 2026-12-30
 owner: lead
 change_id: SPEC-BACKFILL-01
@@ -10,11 +10,11 @@ approved_by: human
 approved_at: 2026-12-02
 domain: seckill
 backfill: true
-adr: [0017, 0044, 0046, 0052]
+adr: [0017, 0044, 0046, 0052, 0053]
 partial_merged_from: SPEC-0025
 partial_merge_approved_by: human
 partial_merge_approved_at: 2026-12-20
-release: SECKILL-ORDER-RECOVERY-01-R1
+release: SECKILL-PER-USER-LIMIT-01-R1
 ---
 
 # SPEC-0004 — seckill（as-is module contract，backfilled）
@@ -26,6 +26,8 @@ release: SECKILL-ORDER-RECOVERY-01-R1
 > **2026-12-27 v1.2.0**：同步 seckill worker 的 ACK/DLQ 现行行为（修复合入 `e8870c8`）：资格置 `ORDERED` 后才 ack；零行仅同订单 `ORDERED` 幂等成功；DLQ 写失败不得直接 Term 原消息（`<MaxDeliver` NakWithDelay；`==MaxDeliver` 先重入队新 request，入队成功后才 Term 原消息）；单条 handler 15s + DLQ 5s < AckWait 30s。AC-SECK-09/12 的 check refs 指向 `worker_integration_test.go`。
 
 > **2026-12-30 v1.3.0 delta merge（human-directed Release `SECKILL-ORDER-RECOVERY-01-R1`）**：将 [SPEC-0033](../0033-seckill-qualification-recovery/spec.md) 的资格/订单归属恢复协议与 [ADR-0052](../../docs/adr/0052-seckill-qualification-recovery.md) 合入。释放资格置 `ORDERING`/`EXPIRING` 的归属、确定性失败、订单事件投影、DLQ replay 语义；旧 AC-SECK-08/09/10/12 转 `historical`，由 §4.3 的 SECK-REC-01..10 承接。SPEC-0028 的 `ReleaseSeckillHold` all-mapping disposition 同 Release 合入。**Human 于 2026-12-30 指示跳过 release-target 只读审计并继续其余 Release 步骤；因此 SECK-REC-10 保持 `有引用`，不声称审计完成**（见 §12 Release record 与 §9 known gaps）。
+
+> **2026-12-30 v1.4.0 delta merge（Release `SECKILL-PER-USER-LIMIT-01-R1`）**：将 [SPEC-0036](../0036-seckill-per-user-limit/spec.md) 与 [ADR-0053](../../docs/adr/0053-seckill-per-user-limit-contract.md) 的单件合同合入 §3.1/§4.4。创建/更新只接受 `per_user_limit=1`；DRAFT 非 1 在任何 Inventory/Redis/状态写前拒绝；READY/ACTIVE 历史非 1 只记录 accept，不做原地 repair。旧 AC-SECK-06/13 转 `historical`，由 §4.4 的 SECK-LIMIT-01..06 承接。**Human 于 2026-12-30 明确豁免本 Release 的 release-target 只读审计（非执行后通过）；`SECK-LIMIT-06` 保持 `有引用`；完整 seckill 实例切换证据未由作者验证**（见 §13 Release record 与 §9 known gaps）。
 
 ## 1. 目标/非目标
 
@@ -47,11 +49,12 @@ release: SECKILL-ORDER-RECOVERY-01-R1
 
 ### 3.1 活动
 
-- 创建校验 campaign_id/sku_id/price_cent/stock_total/per_user_limit/start_at/end_at；`end_at > start_at`；重复 campaign+sku 返回冲突。
-- 更新只允许 `DRAFT` 且 version 匹配；否则冲突。
-- 发布：`DRAFT -> READY/ACTIVE`（按 start_at），向 inventory 申请 bucket，预热 Redis；重放幂等。
+- 创建校验 campaign_id/sku_id/price_cent/stock_total/start_at/end_at 与 `per_user_limit=1`（仅支持单件；0、负数、>1、缺失返回 InvalidArgument，在写入前拒绝）；`end_at > start_at`；重复 campaign+sku 返回冲突。
+- 更新只允许 `DRAFT` 且 version 匹配；否则冲突。更新请求同样只接受 `per_user_limit=1`；历史 DRAFT 非 1 只能经正常更新改为 1 后才能发布。
+- 发布：`DRAFT -> READY/ACTIVE`（按 start_at），向 inventory 申请 bucket，预热 Redis；重放幂等。**DRAFT 发布要求存储 `per_user_limit=1`，非 1 在任何 Inventory/Redis/状态写前拒绝**；READY/ACTIVE legacy 行保留既有幂等预热/恢复路径，该 gate 不改变其行为。
 - 暂停：`READY/ACTIVE -> PAUSED`，只释放未售库存；held/sold 不静默退回。
 - 预热：仅 `READY/ACTIVE`；读 inventory bucket；写 meta/stock key，TTL=end+warmup。
+- 历史 `per_user_limit` 非 1 不自动改写：DRAFT 只能经正常更新改为 1 后才能发布；READY/ACTIVE 仍按每用户每活动一个资格/quantity=1 运行，Release 只记录 accept disposition。READY/ACTIVE 存储值原地 repair 不在本 Release（`version` 是准入 token 输入、warmup 会重写 Redis stock），如需另开 Spec/ADR。promotion campaign/rule 的 `per_user_limit` 独立不变。
 
 ### 3.2 准入
 
@@ -92,8 +95,8 @@ release: SECKILL-ORDER-RECOVERY-01-R1
 | AC-SECK-03 | 准入 Lua：未预热/非 ACTIVE/已存在/售罄/成功分别返回 -1/-2/2/1/0；成功才扣减 | 测试 | `reserve_redis_test.go:TestReserveScriptIdempotencyAndCompensation`；`reserve.go:33-68` | 有引用 |
 | AC-SECK-04 | 同 token 重放不重复扣减；补偿只释放同一 token；不扣他人库存 | 测试 | `reserve_redis_test.go:TestReserveScriptIdempotencyAndCompensation` | 有引用 |
 | AC-SECK-05 | Redis 重启/丢失后未预热时 fail-closed（`-1`/Unavailable），不超卖 | 测试 | `chaos_redis_test.go:TestChaosAdmissionSurvivesRedisRestart`；`reserve.go:127-136` | 有引用 |
-| AC-SECK-06 | `per_user_limit` 创建/更新必须 >0；当前准入每用户每活动只发一个资格（quantity=1） | 测试 | `service_test.go:TestValidateFields` | 有引用 |
-| AC-SECK-13 | `per_user_limit>1` 的多资格/多件行为未实现、未验证 | 契约检查 | 无；见 §9 Gap 1 | 未验证 |
+| AC-SECK-06 (historical) | `per_user_limit` 创建/更新必须 >0；当前准入每用户每活动只发一个资格（quantity=1） | 测试 | → §4.4 SECK-LIMIT-01/04 | historical |
+| AC-SECK-13 (historical) | `per_user_limit>1` 的多资格/多件行为未实现、未验证 | 契约检查 | → §4.4 SECK-LIMIT-01/03 | historical |
 | AC-SECK-07 | 发布/暂停：DRAFT->READY/ACTIVE；暂停只释放未售；重放幂等 | 契约检查 | `service.go:102-178`；`scripts/seckill-s1.sh`；pause 见 §9 Gap 2 | 有引用 |
 | AC-SECK-08 (historical) | 过期：无 order_no 释放+补偿+EXPIRED；有 order_no 置 ORDERED；不重复释放 | 契约检查 | → §4.3 SECK-REC-05/08 | historical |
 | AC-SECK-09 (historical) | worker：order+payment 成功且资格 ORDERED 后才 ack（0 行仅同订单 ORDERED 幂等）；transient 最多 5 次；永久失败 DLQ+FAILED；DLQ 写失败不直接 Term（<MaxDeliver NakWithDelay；==MaxDeliver 先重新入队新 request，入队成功后才 Term 原消息）；handler 15s + DLQ 5s < AckWait 30s | test | → §4.3 SECK-REC-01/02/03/08 | historical |
@@ -127,6 +130,8 @@ release: SECKILL-ORDER-RECOVERY-01-R1
 | AC-SECK-09 | historical | SECK-REC-01/02/03/08 | `SECKILL-ORDER-RECOVERY-01-R1` | reviewer-seckill-code-r2 / 2026-12-29 |
 | AC-SECK-10 | historical | SECK-REC-06 | `SECKILL-ORDER-RECOVERY-01-R1` | reviewer-seckill-code-r2 / 2026-12-29 |
 | AC-SECK-12 | historical | SECK-REC-07 | `SECKILL-ORDER-RECOVERY-01-R1` | reviewer-seckill-code-r2 / 2026-12-29 |
+| AC-SECK-06 | historical | SECK-LIMIT-01/04 | `SECKILL-PER-USER-LIMIT-01-R1` | reviewer-limit-code / 2026-12-30 |
+| AC-SECK-13 | historical | SECK-LIMIT-01/03 | `SECKILL-PER-USER-LIMIT-01-R1` | reviewer-limit-code / 2026-12-30 |
 
 
 
@@ -146,6 +151,20 @@ release: SECKILL-ORDER-RECOVERY-01-R1
 | SECK-REC-08 `CreateIntent` 永久失败+订单过期+Worker 重启；同命令并发 Worker 幂等、无 raced `FAILED`；legacy `FAILED`+Order 防御性修复；`EXPIRED`+Order 不复活；orphan held mapping/no Order；`ORDERING`+空 `order_no` 的 Worker/DLQ/operator 恢复；真实 Order/Inventory/Seckill（+真实 gRPC Payment 边界）最终收敛、无重复订单/意图/释放、新协议无有订单 FAILED/EXPIRED；同 head 两次与 `-race` 通过；既有 Worker 回归保持 | 已验证 | test | internal/integration/seckill_recovery_test.go::TestSeckillRecoveryCrossServicePermanentPaymentFailure; internal/integration/seckill_recovery_test.go::TestSeckillRecoveryCrossServiceConcurrentWorkers; internal/integration/seckill_recovery_test.go::TestSeckillRecoveryCrossServiceExpiryInventoryDisposition; internal/integration/seckill_recovery_test.go::TestSeckillRecoveryCrossServiceRecoveryAndPaidPaths | reviewer-seckill-code-r2/2026-12-29 |
 | SECK-REC-09 卡在 `ORDERING`（>5m，区分有无 `order_no`）/`EXPIRING`（>2m）的记录可通过结构化日志/指标检测，并可由 runbook 查询定位；不自动释放、不把未知当成功；operator 查询可区分有无 `order_no` | 已验证 | test | internal/services/seckill/recovery_observability_test.go::TestSeckillQualificationRecoveryStaleMetricDistinguishesOrderNoAndThresholds; internal/services/seckill/recovery_observability_test.go::TestSeckillQualificationRecoveryStaleDetectionDoesNotRelease | reviewer-seckill-code-r2/2026-12-29 |
 | SECK-REC-10 发布目标只读审计覆盖 legacy `EXPIRED`+order、legacy `CANCELLED` 补偿证据、legacy `ISSUED`+DLQ、orphan Inventory mapping/no Order、重复 `(activity_id, ref_no)` mapping、未知 mapping 状态，并核对 `uk_seckill_order_ref` 是否存在；每候选记录 accept/repair 的人类决定；不自动复活终态、不自动 release；审计结果进入 human Release gate | 有引用 | contract | docs/runbooks/seckill-qualification-recovery.md（审计查询、逐候选 sign-off；release-target 审计待 T034/human Release） | reviewer-seckill-code-r2/2026-12-29 |
+
+
+### 4.4 per_user_limit 单件合同 AC（current，2026-12-30 从 SPEC-0036 合入）
+
+以下为当前 seckill activity `per_user_limit` 单件合同 AC；状态/check refs/审查者来自 SPEC-0036 的独立 CODE-REVIEW（reviewer-limit-code，2026-12-30）。Release=`SECKILL-PER-USER-LIMIT-01-R1`。SECK-LIMIT-06 保持 `有引用`；human 2026-12-30 豁免 release-target 审计，不声称审计已完成。
+
+| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
+|---|---|---|---|---|
+| SECK-LIMIT-01 seckill activity 创建/更新只接受 `per_user_limit=1`；0/负数/>1 返回 InvalidArgument 且 0 活动/版本/outbox/库存/Redis 变化 | 已验证 | test | `internal/services/seckill/service_test.go:TestValidateFieldsPerUserLimitExactlyOne`；`internal/services/seckill/per_user_limit_integration_test.go:TestSeckillPerUserLimitCreateRejectsNonOne,TestSeckillPerUserLimitUpdateRejectsNonOne,TestSeckillPerUserLimitValidCreateUpdateAndLegacyDraftCorrection` | reviewer-limit-code / 2026-12-30 |
+| SECK-LIMIT-02 admin web 秒杀表单固定为 1、不可提交其他值；legacy 非 1 显示不受支持/需修正，客户端校验不能替代服务端 | 已验证 | test | `frontend/apps/admin-web/src/__tests__/seckillPerUserLimit.spec.ts`（4 个挂载组件用例：固定只读 1/无可编辑控件、legacy 确认与重置、创建 payload=1、列表标记）；服务端独立拒绝见 SECK-LIMIT-01 | reviewer-limit-code / 2026-12-30 |
+| SECK-LIMIT-03 DRAFT 非 1 发布被拒绝且 0 状态变化；ACTIVE 历史非 1 不获得额外资格；只读审计查询列出全部非 1 候选且不改写数据 | 已验证 | test; contract | `internal/services/seckill/per_user_limit_integration_test.go:TestSeckillPerUserLimitPublishGate,TestSeckillPerUserLimitLegacyAdmission,TestSeckillPerUserLimitLegacyAuditQuery`；`docs/runbooks/seckill-per-user-limit.md` | reviewer-limit-code / 2026-12-30 |
+| SECK-LIMIT-04 并发/重复准入每用户每活动最多一个资格、一次库存扣减；单件购买/恢复回归保持 | 已验证 | test | `internal/services/seckill/per_user_limit_integration_test.go:TestSeckillPerUserLimitLegacyAdmission`；既有 seckill worker/recovery/expiry 真实依赖回归（review evidence；未修改这些协议） | reviewer-limit-code / 2026-12-30 |
+| SECK-LIMIT-05 promotion campaign/rule 的 per_user_limit 行为、UI 和既有测试不受影响；新增独立真实 MySQL 回归证明 promotion 仍接受并持久化非 1 值；无新 schema/proto/event/migration | 已验证 | test; contract | `internal/services/pricing/promotion_per_user_limit_integration_test.go:TestPromotionPerUserLimitRemainsAccepted`；base/diff scope check 无 promotion production/UI/API/user-visible contract 改动、无 schema/proto/event/migration | reviewer-limit-code / 2026-12-30 |
+| SECK-LIMIT-06 Release 目标库只读审计为每个 legacy 非 1 候选记录 human/operator accept（DRAFT repair 仅经正常更新；READY/ACTIVE 存储值 repair 不在本 change 范围、需另开 change）；或记录 human 明确豁免；豁免不得写成已验证 | 有引用 | contract | `docs/runbooks/seckill-per-user-limit.md`；T021；human 2026-12-30 explicitly waived release-target audit（not executed）；per-candidate dispositions not done | reviewer-limit-code / 2026-12-30；human waiver 2026-12-30 |
 
 ## 5. 状态所有权
 
@@ -177,29 +196,33 @@ release: SECKILL-ORDER-RECOVERY-01-R1
 
 - 活动发布/暂停/重启需保持 bucket/Redis/DB 一致；暂停不回收 held/sold。
 - 回滚：停止新 seckill Worker/expiry/cancelled/paid consumer，确认旧 `CreateSeckillOrder` RPC quiesce；处理/确认无 `ORDERING`/`EXPIRING` 残留、无 pending cancel 补偿后，再回滚 Inventory `ReleaseSeckillHold` disposition。Inventory disposition 必须先于新 seckill 上线；新 seckill 运行期间禁止回滚 Inventory。已完成的 Order/Inventory 业务事实不回滚；保留历史审计证据。仅 SPEC-0025 的 missing stock-key NX 重建已实现，完整 Redis 重建未实现（fail-closed）。
+- `per_user_limit` 单件合同回滚：仅恢复旧校验/UI 并移除 DRAFT gate，不自动改写历史配置；回滚期间以运营控制保持 DRAFT 非 1 不可发布，READY/ACTIVE legacy 仍按每用户一个资格运行；无 schema/数据回滚。
 - 多仓秒杀不在本模块；新增需新 Spec/ADR。
 
 ## 9. Known gaps
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | `per_user_limit>1` 未实现/未验证；当前一用户一资格 | lead / 2026-12-31 |
+| 1 | `per_user_limit>1` 明确不支持：新写入只接受 1；DRAFT 非 1 只能正常更新到 1；READY/ACTIVE legacy 非 1 只接受 accept disposition，存储值原地 repair 不在本 Release（`version` 是准入 token 输入、warmup 会重写 Redis stock），如需另开 change | lead / future change |
 | 2 | pause 仍无直接单测；S1/S3 脚本需 stack（过期/取消/DLQ/恢复已有 §4.3 的真实依赖测试；对账已由 SPEC-0025/§4.1 的集成测试覆盖） | lead / 2026-12-31 |
 | 2a | **human 于 2026-12-30 明确跳过 release-target 只读审计**（非执行后通过）；legacy 候选审计和 `SECK-REC-10` 未完成；Release 以 human 明示 waiver 记录，不把审计说成已通过 | human / Release record |
+| 2b | **human 于 2026-12-30 明确豁免 `SECKILL-PER-USER-LIMIT-01-R1` 的 release-target 只读审计（非执行后通过）**；`SECK-LIMIT-06` 保持有引用，legacy 候选未逐项 sign-off；完整 seckill 实例切换证据未由作者验证，Release 以 human 明示 waiver/限制记录，不把审计或 DB 级强制说成已完成 | human / Release record |
 | 3 | 完整 Redis 自动重建未实现（仅 SPEC-0025 的 missing stock-key NX 重建已实现）；其余 fail-closed | lead / 2026-12-31 |
 | 4 | 多仓/活动结束清理 TTL 规则未定 | lead / 2026-12-31 |
 
 ## 10. ADR
 
-- [ADR-0017](../../docs/adr/0017-seckill-admission-queue.md)：inventory 权威、Redis mirror fail-closed、准入原子性、order 队列/DLQ、per_user_limit>1 known gap。
+- [ADR-0017](../../docs/adr/0017-seckill-admission-queue.md)：inventory 权威、Redis mirror fail-closed、准入原子性、order 队列/DLQ、per_user_limit>1 known gap（2026-12-30 由 ADR-0053 收口为明确不支持）。
 - 多仓秒杀/完整 Redis 重建需新 ADR；不在本回填。
 - [ADR-0044](../../docs/adr/0044-seckill-reconcile-repair.md)（自动对账/锁/CAS/audit 机制）与 [ADR-0046](../../docs/adr/0046-spec-authority-delta-merge.md)（本 canonical 的 partial merge 规则）。
 - [ADR-0052](../../docs/adr/0052-seckill-qualification-recovery.md)（ACCEPTED 2026-12-29）：资格/订单归属、`EXPIRING`/version fence、订单事件投影、DLQ reuse/replay 与 Inventory `ReleaseSeckillHold` disposition。
+- [ADR-0053](../../docs/adr/0053-seckill-per-user-limit-contract.md)（ACCEPTED 2026-12-30）：seckill `per_user_limit` 单件合同；只接受 1，历史非 1 不自动改写，DRAFT 发布 gate，READY/ACTIVE accept-only，promotion 字段独立。
 
 ## 11. Backfill
 
 - 来源：`internal/services/seckill/**`、`migrations/seckill/**`、`scripts/seckill-s*.sh`、`docs/ops.md`。
 - 置信度：中；AC-SECK-08/09/10/12 已 historical，由 §4.3 的 SECK-REC-01..09（已验证）/SECK-REC-10（有引用）与 §4.1 的已验证 SECK-AC-1..9 承接；SECK-REC-10 的 release-target 审计由 human 2026-12-30 明确 waiver，未声称已验证。
+- 2026-12-30 SPEC-0036 merge：AC-SECK-06/13 已 historical，由 §4.4 的 SECK-LIMIT-01..05（已验证）/SECK-LIMIT-06（有引用）承接；后者的 release-target 审计由 human 2026-12-30 明确 waiver，未声称已验证。
 - 未知项按 §9 处理；不把历史偶然写成契约。
 
 ## 12. Release record — SECKILL-ORDER-RECOVERY-01-R1
@@ -215,3 +238,18 @@ release: SECKILL-ORDER-RECOVERY-01-R1
 | AC | `SECK-REC-01..09` 已验证；`SECK-REC-10` 有引用（release-target 审计被 human 明确跳过，不伪造为已验证）；旧 AC-SECK-08/09/10/12 historical |
 | known_limitation | release-target read-only audit 未执行，legacy 候选未逐项 human sign-off；`uk_seckill_order_ref` 可能因历史重复被条件迁移跳过，新 disposition 全量读取并 fail closed；`CreateSeckillReservation` 不加 RELEASE_HOLD guard（accepted residual）；direct NATS/DB/DLQ payload mutation 在 trusted-operator boundary 外；Redis key expiry 晚到补偿可为 no-op；consumer DLQ 无自动 replay |
 | rollback | 停新 seckill 全二进制并确认旧 Order RPC quiesce、无 `ORDERING`/`EXPIRING`/pending cancel 补偿后，先回滚 seckill，再回滚 Inventory disposition；Order/Inventory 事实不回滚，不删除审计证据 |
+
+## 13. Release record — SECKILL-PER-USER-LIMIT-01-R1
+
+| 项 | 值 |
+|---|---|
+| release_id | `SECKILL-PER-USER-LIMIT-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-30（human 批准 SPEC-0036/ADR-0053/高风险；同轮 Release 决策显式豁免 release-target 审计并授权本 Release 与 scoped commit，不 push） |
+| scope | SPEC-0036：seckill activity 创建/更新只接受 `per_user_limit=1`；DRAFT 非 1 在任何 Inventory/Redis/状态写前拒绝；admin seckill 表单固定只读 1、legacy DRAFT 显式确认；READY/ACTIVE 历史非 1 只记录 accept、不做原地 repair；运行时每用户每活动一个资格/quantity=1 不变量回归；promotion 独立回归；runbook/CI/索引 |
+| merged canonical | SPEC-0004 v1.4.0 §3.1、§4.2/§4.4、§8、§9/§10/§11/§13；旧 AC-SECK-06/13 historical，新 §4.4 SECK-LIMIT-01..06；admin UI 无独立 canonical，change record 保留在 SPEC-0036；本 Release 不修改 SPEC-0028、Order、Payment 或 promotion canonical |
+| independent review | PRE-REVIEW R1 FAIL 由 R2 PASS 关闭；CODE-REVIEW PASS（reviewer-limit-code，2026-12-30），无 blocker；R1 失败报告保留为历史证据 |
+| tests | unit `TestValidateFieldsPerUserLimitExactlyOne`；真实 MySQL+Redis `TestSeckillPerUserLimit` 两次 `-race`；完整 seckill 包 `-race`；Inventory seckill/compensation/ledger selector；跨服务 `TestSeckillRecovery` `-race`；完整 pricing 包与 `TestPromotionPerUserLimitRemainsAccepted`；admin-web 11 tests + typecheck；`TEST_REQUIRE_INTEGRATION=1` 缺依赖 fail-closed 检查；`gofmt`/`go vet`/`git diff --check`/governance check |
+| AC | `SECK-LIMIT-01..05` 已验证；`SECK-LIMIT-06` 有引用（release-target 审计被 human 明确豁免、未执行）；旧 AC-SECK-06/13 historical |
+| known_limitation | release-target 只读审计未执行（human waiver，不声称 audit pass），legacy 非 1 候选未逐项 human/operator sign-off；完整实例切换证据未由作者验证，滚动发布期间旧实例仍可能接受非 1 写入，不能把新实例 gate 写成 DB 级强制；READY/ACTIVE 存储值原地 repair 不在本 Release（`version` 是准入 token HMAC 输入、`WarmupActivity` 会重写 Redis stock），如需另开 change；直接数据库写入不是受支持 writer；非整数/超 int32 JSON 由既有 BFF binding 拒绝；无 schema/proto/event/migration |
+| rollback | 回滚服务端校验/DRAFT gate 与 admin UI 固定-确认行为；旧代码恢复 `>0` 接受；不自动改写历史或回滚 schema/数据；回滚后须用运营控制保持 DRAFT 非 1 不可发布，直到重新启用；READY/ACTIVE 历史行不回滚；不 push |

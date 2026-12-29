@@ -117,7 +117,8 @@ seckill_activities
   sku_id
   seckill_price_cent
   stock_total
-  per_user_limit          -- normally 1
+  per_user_limit          -- compatibility field; supported value is 1 only;
+                          -- non-1 legacy values are audited and never grant extra eligibility
   start_at, end_at
   status                  -- DRAFT, READY, ACTIVE, PAUSED, SOLD_OUT, ENDED
   version                 -- optimistic admin edits
@@ -428,8 +429,10 @@ Client polling:
 2. `successful_orders <= seckill_stock.sold + seckill_stock.held`.
 3. Every ORDERED qualification has exactly one order.
 4. Every order for a seckill activity has a qualification and a ledger row.
-5. No user can hold more than `per_user_limit` successful/active
-   qualifications.
+5. No user can hold more than one successful/active qualification (quantity
+   1) per activity. Seckill supports only that single-item contract; new
+   `per_user_limit != 1` writes and DRAFT publication of legacy non-1 rows are
+   rejected. Legacy non-1 rows do not grant extra eligibility and are audited.
 6. Expired/failed qualifications are returned to the bucket at most once.
 7. Order is the authority for order existence and terminal state. An
    order-existing qualification never ends in `FAILED`/`EXPIRED`; terminal

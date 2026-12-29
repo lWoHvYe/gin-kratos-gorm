@@ -128,7 +128,9 @@ func (s *Service) PublishActivity(ctx context.Context, req *pb.SeckillActivityCo
 	case statusActive, statusReady:
 		// Already published; warmup is safe to repeat.
 	case statusDraft:
-		// Continue below.
+		if err := validateSeckillPerUserLimit(a.perUserLimit); err != nil {
+			return nil, err
+		}
 	default:
 		return nil, apperr.Conflict("only a draft activity can be published")
 	}
@@ -286,11 +288,22 @@ func validateFields(campaignID, skuID, priceCent, stockTotal int64, perUserLimit
 	if stockTotal <= 0 {
 		return apperr.Invalid("stock_total must be positive")
 	}
-	if perUserLimit <= 0 {
-		return apperr.Invalid("per_user_limit must be positive")
+	if err := validateSeckillPerUserLimit(perUserLimit); err != nil {
+		return err
 	}
 	if endUnix <= startUnix {
 		return apperr.Invalid("end_at must be after start_at")
+	}
+	return nil
+}
+
+// validateSeckillPerUserLimit is the single-item contract predicate shared by
+// Create/Update validation and the DRAFT publish gate. The seckill runtime
+// issues exactly one qualification and one unit per user per activity, so a
+// stored or requested value other than 1 is not a supported configuration.
+func validateSeckillPerUserLimit(perUserLimit int32) error {
+	if perUserLimit != 1 {
+		return apperr.Invalid("per_user_limit must be 1: seckill supports one item per user per activity")
 	}
 	return nil
 }

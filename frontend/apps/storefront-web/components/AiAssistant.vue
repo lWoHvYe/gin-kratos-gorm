@@ -339,6 +339,7 @@ async function send() {
       },
       body: JSON.stringify(buildChatRequestBody(ai.sessionId, text, ai.context)),
     })
+    if (chatAbort !== controller || controller.signal.aborted) return
     if (!response.ok) {
       const body = await response.json().catch(() => null) as { message?: string } | null
       if (ai.context && (response.status === 404 || response.status === 400)) {
@@ -360,17 +361,19 @@ async function send() {
     for (;;) {
       const { done, value } = await reader.read()
       if (done) break
+      if (chatAbort !== controller || controller.signal.aborted) return
       buffer += decoder.decode(value, { stream: true })
       const parsed = parseSSEChunk(buffer)
       buffer = parsed.rest
       for (const ev of parsed.events) {
+        if (chatAbort !== controller || controller.signal.aborted) return
         applyEvent(index, ev)
         await scrollToEnd()
         if (ev.type === 'done' || ev.type === 'error') return
       }
     }
   } catch (err) {
-    if ((err as { name?: string } | null)?.name !== 'AbortError') {
+    if (chatAbort === controller && (err as { name?: string } | null)?.name !== 'AbortError') {
       assistant.text = '网络异常，助手暂时不可用。'
     }
   } finally {

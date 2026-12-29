@@ -1,13 +1,14 @@
 // Command ai-pref-eval runs a live preference A/B benchmark. For each prompt
 // case it compares a no-memory baseline (preferences cleared) with a saved
-// server-side preference, and can optionally verify that a second customer
-// account does not inherit the first customer's preference.
+// server-side preference. With a second customer account it checks that the
+// second account does not inherit the first account's still-saved preference.
 package main
 
 import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -18,8 +19,13 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+const httpTimeout = 130 * time.Second
+
+var httpClient = &http.Client{Timeout: httpTimeout}
+
 type preferenceCase struct {
 	ID              string   `yaml:"id"`
+	Family          string   `yaml:"family"`
 	Prompt          string   `yaml:"prompt"`
 	PreferredBrands []string `yaml:"preferred_brands"`
 	ExpectedWith    string   `yaml:"expect_with"`
@@ -43,28 +49,43 @@ func (r caseResult) pass() bool {
 	return r.BaselineOK && r.WithOK && (!r.CheckedOther || r.OtherOK)
 }
 
-// Longer product names come first so "星环 X1 Pro" is not reported as
-// "星环 X1" when both share the same prefix.
+// Longer names come before their prefixes (for example "星环 X1 Pro" before
+// "星环 X1") so a shared prefix is reported as the longer product.
 var productNames = []string{
 	"星环 Book Pro 16",
-	"星环 Watch S2",
 	"星环 X1 Pro",
 	"星环 X1",
+	"星环 Watch S2",
 	"云舟 Pad 11",
 	"云舟 M3",
 	"极光 Note 12",
 	"声谷 Air 3",
 	"声谷 Max",
+	"远峰 Air 14",
+	"远峰 View 27",
+	"清风 452L 十字对开门冰箱",
+	"清风 10kg 洗烘一体洗衣机",
+	"清风 1.5 匹新一级能效空调",
+	"山野 精品咖啡豆 500g",
+	"山野 每日坚果 30 袋",
+	"素研 玻尿酸保湿面霜 50g",
+	"眠川 天然乳胶护颈枕",
 }
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
-	}
+	os.Exit(exitCode(os.Args[1:]))
 }
 
-func run(args []string) error {
+func exitCode(args []string) int {
+	err := run(args)
+	if err == nil || errors.Is(err, flag.ErrHelp) {
+		return 0
+	}
+	fmt.Fprintln(os.Stderr, err)
+	return 2
+}
+
+func run(args []string) (err error) {
 	fs := flag.NewFlagSet("ai-pref-eval", flag.ContinueOnError)
 	base := fs.String("gateway", env("AI_PREF_EVAL_GATEWAY", "http://127.0.0.1:18080"), "gateway BFF")
 	casesPath := fs.String("cases", env("AI_PREF_EVAL_CASES", "deploy/eval/pref-cases.yaml"), "YAML preference cases")
@@ -87,7 +108,16 @@ func run(args []string) error {
 	if err := clearPrefs(*base, token); err != nil {
 		return err
 	}
-	defer func() { _ = clearPrefs(*base, token) }()
+	defer func() {
+		if cerr := clearPrefs(*base, token); cerr != nil {
+			wrapped := fmt.Errorf("final clear primary preferences: %w", cerr)
+			if err == nil {
+				err = wrapped
+			} else {
+				err = errors.Join(err, wrapped)
+			}
+		}
+	}()
 
 	crossUser := strings.TrimSpace(*otherUser) != ""
 	var otherToken string
@@ -105,11 +135,22 @@ func run(args []string) error {
 		if err := clearPrefs(*base, otherToken); err != nil {
 			return err
 		}
-		defer func() { _ = clearPrefs(*base, otherToken) }()
+		defer func() {
+			if cerr := clearPrefs(*base, otherToken); cerr != nil {
+				wrapped := fmt.Errorf("final clear other-user preferences: %w", cerr)
+				if err == nil {
+					err = wrapped
+				} else {
+					err = errors.Join(err, wrapped)
+				}
+			}
+		}()
 	}
 
 	failed := 0
+	seenFamilies := map[string]bool{}
 	for _, tc := range suite.Cases {
+		seenFamilies[tc.Family] = true
 		if err := clearPrefs(*base, token); err != nil {
 			return fmt.Errorf("%s: clear preferences: %w", tc.ID, err)
 		}
@@ -124,15 +165,14 @@ func run(args []string) error {
 		if err != nil {
 			return fmt.Errorf("%s: preference chat: %w", tc.ID, err)
 		}
-		if err := clearPrefs(*base, token); err != nil {
-			return fmt.Errorf("%s: clear preferences after chat: %w", tc.ID, err)
-		}
 
 		otherText := ""
 		if crossUser {
 			if err := clearPrefs(*base, otherToken); err != nil {
 				return fmt.Errorf("%s: clear other-user preferences: %w", tc.ID, err)
 			}
+			// The primary customer's preference is intentionally still saved
+			// here: the second customer must not see it.
 			otherText, err = chatWithRetry(*base, otherToken, tc.Prompt, sessionID(tc.ID, "other"))
 			if err != nil {
 				return fmt.Errorf("%s: cross-user chat: %w", tc.ID, err)
@@ -141,10 +181,13 @@ func run(args []string) error {
 				return fmt.Errorf("%s: clear other-user preferences after chat: %w", tc.ID, err)
 			}
 		}
+		if err := clearPrefs(*base, token); err != nil {
+			return fmt.Errorf("%s: clear preferences after chat: %w", tc.ID, err)
+		}
 
 		result := evaluatePreferenceCase(tc, without, with, otherText, crossUser)
-		fmt.Printf("%s: no-memory first=%q (%v), with-preference first=%q (%v)",
-			tc.ID, result.BaselineFirst, result.BaselineOK, result.WithFirst, result.WithOK)
+		fmt.Printf("%s [%s]: no-memory first=%q (%v), with-preference first=%q (%v)",
+			tc.ID, tc.Family, result.BaselineFirst, result.BaselineOK, result.WithFirst, result.WithOK)
 		if crossUser {
 			fmt.Printf(", other-user first=%q (%v)", result.OtherFirst, result.OtherOK)
 		}
@@ -159,7 +202,7 @@ func run(args []string) error {
 	if failed > 0 {
 		return fmt.Errorf("%d/%d preference cases failed", failed, len(suite.Cases))
 	}
-	fmt.Printf("PASS: %d prompt cases; cross-user=%v\n", len(suite.Cases), crossUser)
+	fmt.Printf("PASS: %d prompt cases across %d families; cross-user=%v\n", len(suite.Cases), len(seenFamilies), crossUser)
 	return nil
 }
 
@@ -178,13 +221,19 @@ func loadPreferenceSuite(path string) (preferenceSuite, error) {
 	seen := map[string]bool{}
 	for i := range suite.Cases {
 		c := &suite.Cases[i]
-		if strings.TrimSpace(c.ID) == "" || strings.TrimSpace(c.Prompt) == "" || strings.TrimSpace(c.ExpectedWith) == "" || len(c.PreferredBrands) == 0 {
-			return preferenceSuite{}, fmt.Errorf("case %d is missing id/prompt/expect_with/preferred_brands", i)
+		if strings.TrimSpace(c.ID) == "" || strings.TrimSpace(c.Family) == "" || strings.TrimSpace(c.Prompt) == "" || strings.TrimSpace(c.ExpectedWith) == "" || len(c.PreferredBrands) == 0 {
+			return preferenceSuite{}, fmt.Errorf("case %d is missing id/family/prompt/expect_with/preferred_brands", i)
 		}
 		if seen[c.ID] {
 			return preferenceSuite{}, fmt.Errorf("duplicate preference case id %q", c.ID)
 		}
 		seen[c.ID] = true
+		if found, ok := firstProduct(c.ExpectedWith); !ok || found != c.ExpectedWith {
+			return preferenceSuite{}, fmt.Errorf("case %q expect_with %q is not a recognized product", c.ID, c.ExpectedWith)
+		}
+		if !productHasAnyBrand(c.ExpectedWith, c.PreferredBrands) {
+			return preferenceSuite{}, fmt.Errorf("case %q expect_with %q does not match preferred brands", c.ID, c.ExpectedWith)
+		}
 	}
 	return suite, nil
 }
@@ -195,16 +244,28 @@ func evaluatePreferenceCase(c preferenceCase, baseline, with, other string, chec
 	result := caseResult{
 		BaselineFirst: baselineFirst,
 		WithFirst:     withFirst,
-		BaselineOK:    baselineFound && baselineFirst != c.ExpectedWith,
+		BaselineOK:    baselineFound && !productHasAnyBrand(baselineFirst, c.PreferredBrands),
 		WithOK:        withFound && withFirst == c.ExpectedWith,
 		OtherOK:       true,
 		CheckedOther:  checkOther,
 	}
 	if checkOther {
 		result.OtherFirst, result.OtherOK = firstProduct(other)
-		result.OtherOK = result.OtherOK && result.OtherFirst != c.ExpectedWith
+		result.OtherOK = result.OtherOK && !productHasAnyBrand(result.OtherFirst, c.PreferredBrands)
 	}
 	return result
+}
+
+func productHasAnyBrand(product string, brands []string) bool {
+	if product == "" {
+		return false
+	}
+	for _, brand := range brands {
+		if brand = strings.TrimSpace(brand); brand != "" && strings.Contains(product, brand) {
+			return true
+		}
+	}
+	return false
 }
 
 func firstProduct(text string) (string, bool) {
@@ -242,7 +303,7 @@ func chat(base, token, prompt, session string) (string, error) {
 	req, _ := http.NewRequest(http.MethodPost, base+"/api/v1/ai/chat", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := (&http.Client{Timeout: 60 * time.Second}).Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return "", err
 	}
@@ -281,7 +342,7 @@ func setPrefs(base, token string, brands []string) error {
 	req, _ := http.NewRequest(http.MethodPut, base+"/api/v1/ai/preferences", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -295,7 +356,7 @@ func setPrefs(base, token string, brands []string) error {
 func clearPrefs(base, token string) error {
 	req, _ := http.NewRequest(http.MethodDelete, base+"/api/v1/ai/preferences", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -308,7 +369,7 @@ func clearPrefs(base, token string) error {
 
 func login(base, username, password string) (string, error) {
 	body, _ := json.Marshal(map[string]string{"username": username, "password": password})
-	resp, err := http.Post(base+"/api/v1/auth/login", "application/json", bytes.NewReader(body))
+	resp, err := httpClient.Post(base+"/api/v1/auth/login", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}

@@ -16,7 +16,7 @@ and keep the assistant optional (failures must not affect browse/checkout).
 | 5 | Correctness and recovery gate | done (identity/eval 15/15, HITL FAILED/Abort/state UI) |
 | 6 | Versioned RAG and measurable quality | partial: build Job/CronJob + load-only followers, hit@5 5/5, grounded/refusal, lease/rollback done; cache/rerank quality comparison still thin |
 | 7 | Customer task assistant: comparison, budget list, cart draft | done: real-model E2E + expired/price/stock/unclosed tests |
-| 8 | Controlled personalization / preference profile | partial: A/B 3/3, attribution event + storefront UI + owner-scoped test; benchmark still one prompt family |
+| 8 | Controlled personalization / preference profile | partial: A/B 3/3, attribution event + storefront UI + owner-scoped test; multi-family eval harness (phone + laptop, no-memory, optional cross-user) implemented; live real-model run pending |
 | 9 | Proactive admin operations copilot | partial: Redis snapshot + signed (HMAC, fail-closed) webhook + links/feedback; cancellation/after-sale summary and admin drill-down added by SPEC-0034 (Release `AI-OPS-EXPLAIN-01-R1`, 2026-12-29; review PASS); cause analysis remains |
 | 10 | Evidence-triggered advanced capabilities | deferred by evidence gate (no adoption) |
 
@@ -113,9 +113,13 @@ Note 12; with `云舟` saved it becomes 云舟 M3. The profile is user-scoped,
 event and the storefront shows which explicit fields shaped the answer.
 
 The benchmark harness (`cmd/ai-pref-eval`, change `AI-PREF-EVAL-01`) now reads
-`deploy/eval/pref-cases.yaml` and runs several recommendation phrasings, each
-against a no-memory baseline and with the preference saved, with an optional
-second-customer cross-user check. Unit and fake-gateway tests pass; a live
+`deploy/eval/pref-cases.yaml` and runs 5 recommendation cases across phone and
+laptop families, each against a no-memory baseline and with the preference
+saved. An optional second-customer check chats while the primary preference is
+still saved and fails if the second account's leading product reflects the
+preferred brand. Flags/env, prerequisites (non-mock provider, seeded demo
+catalog) and the destructive preference-clearing warning are documented in
+`deploy/eval/pref-cases.yaml`. Unit and fake-gateway tests pass; a live
 real-model run is still pending because UAT currently runs `AI_PROVIDER=mock`.
 
 Start with a small server-side preference profile (brands/categories, budget

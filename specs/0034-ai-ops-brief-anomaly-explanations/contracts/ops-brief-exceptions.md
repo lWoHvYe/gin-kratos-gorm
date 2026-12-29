@@ -1,7 +1,7 @@
 # Contract — OpsBrief 取消/退款解释与 admin 下钻
 
 **Change packet**: `AI-OPS-EXPLAIN-01` / SPEC-0034
-**Owner**: lead · **Status**: approved Spec 1.0.0; implementation complete 2026-12-29; human merge/Release pending
+**Owner**: lead · **Status**: approved Spec 1.0.0; released via `AI-OPS-EXPLAIN-01-R1` (2026-12-29); merged into SPEC-0010 v1.1.0
 
 ## 1. Response boundary
 

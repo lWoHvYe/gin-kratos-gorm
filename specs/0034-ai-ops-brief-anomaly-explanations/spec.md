@@ -25,9 +25,9 @@ adr: [0023]
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| MODIFIED | [SPEC-0010](../0010-ai-ops-brief/spec.md) §3.1 | 在既有窗口、聚合与失败语义不变的前提下，为取消订单和退款/售后补充管理员可见解释；沿用 summary/exception_links，不新增响应字段 | pending merge |
-| ADDED | SPEC-0010 §4 | 新增 AC-AIO-09..13（取消/售后解释、各自下钻、基线保持）与 INV-AIO-EX-01/02 的验证归属；状态保持未验证 | pending merge |
-| ADDED | admin-web 订单/售后列表（无独立 admin UI canonical；遵循 SPEC-0022 的 admin 权限边界） | 订单/售后列表打开时读取并应用 `status` 查询参数，支持 OpsBrief 下钻；不改 admin BFF API 或权限 | pending change record |
+| MODIFIED | [SPEC-0010](../0010-ai-ops-brief/spec.md) §3.1 | 在既有窗口、聚合与失败语义不变的前提下，为取消订单和退款/售后补充管理员可见解释；沿用 summary/exception_links，不新增响应字段 | merged `AI-OPS-EXPLAIN-01-R1`；SPEC-0010 v1.1.0 §3.1 |
+| ADDED | SPEC-0010 §4 | 新增 AC-AIO-09..13（取消/售后解释、各自下钻、基线保持）与 INV-AIO-EX-01/02 的验证归属；状态保持未验证 | merged `AI-OPS-EXPLAIN-01-R1`；SPEC-0010 v1.1.0 §4.1（AC-AIO-09..13 已验证） |
+| ADDED | admin-web 订单/售后列表（无独立 admin UI canonical；遵循 SPEC-0022 的 admin 权限边界） | 订单/售后列表打开时读取并应用 `status` 查询参数，支持 OpsBrief 下钻；不改 admin BFF API 或权限 | 无 admin UI canonical；保留在 SPEC-0034 change record；AC-AIO-10/12 已验证 |
 
 ## Clarifications
 
@@ -143,9 +143,24 @@ adr: [0023]
 
 ## Known Gaps
 
-基线（SPEC-0010 v1.0.0）中 OpsBrief 的 summary 仅格式化总量，exception_links 仅由低库存 SKU 生成；取消与退款/售后只有聚合数字，没有管理员可读的异常解释或对应列表下钻。Phase 9 的“richer cancellation/refund anomaly explanations”仍未完成。本 change 不声称实现根因分析、单笔订单解释、模型叙事、新的聚合数据源或超出管理员只读视图的写作能力。
+基线（SPEC-0010 v1.0.0）中 OpsBrief 的 summary 仅格式化总量，exception_links 仅由低库存 SKU 生成；本 change 交付了窗口内取消/售后数量、已退款笔数/金额解释及 admin 下钻（`AI-OPS-EXPLAIN-01-R1`）。根因分析、单笔订单解释、模型叙事、新的聚合数据源或超出管理员只读视图的写作能力仍不在本 change 范围。admin links 仅按 status 筛选、不携带时间窗口；既有低库存链接的 `/admin` 前缀与同 SKU 多仓重复问题保留为既有 residual；真实浏览器/真实聚合 seam 未在本 change 运行。
 
 ## ADR
 
 - [ADR-0023](../../docs/adr/0023-ai-ops-brief.md)：OpsBrief 确定性、只读、失败隔离与 webhook 边界；本 change 沿用。
 - 无新增 ADR。若 clarify 选择模型生成解释、新增聚合数据源、改变权限或写入路径，需先立 ADR，不能作为本 change 的默认实现。
+
+## Release record — AI-OPS-EXPLAIN-01-R1
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-OPS-EXPLAIN-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-29 |
+| source | SPEC-0034 / 沿用 ADR-0023；human 2026-12-29 批准 Spec，并在本轮指示完成 Release |
+| scope | AI OpsBrief 窗口内取消/售后异常解释、admin 订单/售后下钻 links；admin-web 订单/售后列表读取并应用 `status` 查询参数；不新增 RPC/proto/响应字段/事件/写入/权限 |
+| merged canonical | SPEC-0010 v1.1.0 §3.1、§4.1、§9（新增 residual 5/6）、§11；`specs/README.md`；旧 AC-AIO-01..08 未 supersede；admin UI 行为无独立 canonical，保留在本 change record |
+| AC | AC-AIO-09..13 已验证（reviewer `reviewer-ai-ops`，2026-12-29）；首轮 code review PASS（0 blocker / 4 non-blocking，均 author_preventable），N1–N4 在 `434001d` 修复，re-review PASS；旧 AC-AIO-01..08 状态不变 |
+| test evidence | Go `TestOpsBrief|TestLatestOpsBrief` targeted、AI 包全量、targeted `-race`、`go vet`、`gofmt`；admin-web Vitest 7/7、`vue-tsc`、`vite build`；`git diff --check` / governance check；无真实浏览器 E2E、无真实 MySQL 聚合 seam（见 residual） |
+| known_limitation | `human_spot_check=not_run`；admin links 仅按 `status` 筛选、不带时间窗口，列表可能含窗口外记录；既有 `/inventory?...` 低库存 links 的 `/admin` 前缀缺失与同 SKU 多仓重复问题未在本 change 修复；未跑真实浏览器/真实聚合；无新 ADR |
+| rollback | 移除 summary 新增片段、admin links 与 admin 列表 query 初始化；保留既有摘要/低库存 links；无表/列/存储迁移，latest 旧数据不作破坏性清理；如需回滚须另立 human 批准 change |

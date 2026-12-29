@@ -17,7 +17,7 @@ and keep the assistant optional (failures must not affect browse/checkout).
 | 6 | Versioned RAG and measurable quality | partial: build Job/CronJob + load-only followers, hit@5 5/5, grounded/refusal, lease/rollback done; cache/rerank quality comparison still thin |
 | 7 | Customer task assistant: comparison, budget list, cart draft | done: real-model E2E + expired/price/stock/unclosed tests |
 | 8 | Controlled personalization / preference profile | partial: A/B 3/3, attribution event + storefront UI + owner-scoped test; benchmark still one prompt family |
-| 9 | Proactive admin operations copilot | partial: Redis snapshot + signed (HMAC, fail-closed) webhook + links/feedback; cancellation/after-sale summary and admin drill-down added by SPEC-0034 (author handoff; review/Release pending); cause analysis remains |
+| 9 | Proactive admin operations copilot | partial: Redis snapshot + signed (HMAC, fail-closed) webhook + links/feedback; cancellation/after-sale summary and admin drill-down added by SPEC-0034 (Release `AI-OPS-EXPLAIN-01-R1`, 2026-12-29; review PASS); cause analysis remains |
 | 10 | Evidence-triggered advanced capabilities | deferred by evidence gate (no adoption) |
 
 ## Audit note correction (2026-11-20)
@@ -128,8 +128,8 @@ scheduler writes one brief per day under a Redis date lock and stores
 signed (HMAC-SHA256 over `timestamp.body` with a mandatory secret); exception
 explanation links, latest-brief read and admin feedback are implemented.
 Cancellation/after-sale counts, refunded counts and admin drill-down links were
-added by SPEC-0034 (author handoff; review/Release pending); cause analysis and
-per-order anomaly narrative remain out of scope.
+added by SPEC-0034 (Release `AI-OPS-EXPLAIN-01-R1`, 2026-12-29; review PASS);
+cause analysis and per-order anomaly narrative remain out of scope.
 
 Use a scheduled, controlled workflow rather than free-running multi-agent
 loops. Daily brief and exception explanations come only from existing aggregate

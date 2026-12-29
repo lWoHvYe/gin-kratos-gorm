@@ -13,7 +13,7 @@ This supersedes the earlier “done” wording where it overstated coverage.
 | ADK chat | non-streaming was replaced by a cumulative-chunk normalizer; tool-call fragments merge by Index; SSE deltas restored | eval 15/15 and 246 deltas; no multi-replica/provider-failure live soak |
 | Cart assistant | draft tool, Redis draft, SSE draft, storefront confirm card, Cart transactional idempotent confirmation | expired/price/stock/unclosed handler tests added; no browser E2E for each branch |
 | Preferences | 180-day Redis profile, API/UI, system injection, A/B 3/3, per-session attribution record, Redis user-isolation test, `attribution` SSE event + storefront display | benchmark still one prompt family; no cross-user/no-memory suite |
-| Ops brief | deterministic daily Redis snapshot, atomic latest/done, signed webhook (HMAC-SHA256 over timestamp.body, mandatory secret, delivery id, only 2xx marks done), low-stock links, feedback; cancellation/after-sale summary and admin drill-down links added by SPEC-0034 (author handoff; review/Release pending) | cause analysis and per-order anomaly narrative remain limited |
+| Ops brief | deterministic daily Redis snapshot, atomic latest/done, signed webhook (HMAC-SHA256 over timestamp.body, mandatory secret, delivery id, only 2xx marks done), low-stock links, feedback; cancellation/after-sale summary and admin drill-down links added by SPEC-0034 (Release `AI-OPS-EXPLAIN-01-R1`, 2026-12-29; review PASS) | cause analysis and per-order anomaly narrative remain limited |
 | Types/admin | generated-schema derivation for major read models; admin router 263 lines; ESLint real | Shipment/Refund/ListReply remain hand-written; further split optional |
 
 ## Remaining concrete work

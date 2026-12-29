@@ -59,7 +59,7 @@ description: "Task list for SPEC-0034 AI Ops Brief cancellation/refund explanati
 - [X] T012 更新 `specs/0034-ai-ops-brief-anomaly-explanations/spec.md` 的 AC 检查引用为实际测试路径/名称及 `.tmp` 证据位置；**状态保持 `未验证`，审查者/日期保持 `待审查`**（exit: refs 可追踪，作者未写 AC 状态）。
 - [X] T013 运行最终检查：`go test ./internal/services/ai -count=1`、`go vet ./internal/services/ai`、`cd frontend && pnpm --filter @mall/admin-web test && pnpm --filter @mall/admin-web build`、`git diff --check`；确认 diff 未触碰 proto/OpenAPI/schema/BFF/scheduler/webhook/feedback；记录命令/退出码/HEAD 与未覆盖项（AC-AIO-09..13；exit: 结果按实际记录，未跑/跳过写原因）。
 - [X] T014 在最终 converge 后按 `.tmp/review/AUTHOR-VERIFICATION-PILOT/PR-EVIDENCE-TEMPLATE.md` 写作者交接证据到 `.tmp/review/AI-OPS-EXPLAIN-01/AUTHOR-EVIDENCE.md`：仅本次新增/变更 AC 到实现入口、受影响 INV、最终 HEAD、实际检查、residual；不写审查裁决或 AC 状态（pilot protocol；exit: 证据包含作者自检事实，不声称 verified/PASS）。
-- [ ] T015 **仅人类 Release 时**把 SPEC-0034 合入 `specs/0010-ai-ops-brief/spec.md` §3.1/§4（AC-AIO-09..13 与 INV 归属）并把 Change delta 结果标为 merged；同步 `specs/README.md` 索引与 change record；不提前把 `有引用` 改为 `已验证`（canonical merge；depends: 人类批准/Release；exit: canonical 与 change record 一致）。
+- [X] T015 **仅人类 Release 时**把 SPEC-0034 合入 `specs/0010-ai-ops-brief/spec.md` §3.1/§4（AC-AIO-09..13 与 INV 归属）并把 Change delta 结果标为 merged；同步 `specs/README.md` 索引与 change record；不提前把 `有引用` 改为 `已验证`（canonical merge；depends: 人类批准/Release；exit: canonical 与 change record 一致）。
 
 ---
 

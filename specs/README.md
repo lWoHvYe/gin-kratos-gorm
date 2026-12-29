@@ -14,6 +14,7 @@
 | SPEC-0027 | 告警规则 Firing Coverage 完整化 | approved change packet 1.0.0 (human 2026-12-20; ALERT-COVERAGE-01-R1; merge pending) | 1.0.0 | [specs/0027-alert-firing-coverage/spec.md](0027-alert-firing-coverage/spec.md) | lead | 无 | 无 ADR |
 | SPEC-0031 | 库存操作 Replay 的仓粒度选择 | approved change packet 1.0.0 (human 2026-12-20; INV-REPLAY-WAREHOUSE-01-R1; merged 2026-12-20) | 1.0.0 | [specs/0031-inventory-replay-warehouse/spec.md](0031-inventory-replay-warehouse/spec.md) | lead | SPEC-0028 INV-AC-08 | ADR-0049（ACCEPTED） |
 | SPEC-0032 | AI Turn 与 turn-scoped Action 协议（P3-1 v1） | approved change packet 1.0.0 (human 2026-12-20; AI-TURN-ACTION-01-R1; merged 2026-12-20) | 1.0.0 | [specs/0032-ai-turn-action-protocol/spec.md](0032-ai-turn-action-protocol/spec.md) | lead | SPEC-0007 AC-AIC-10 | ADR-0050（ACCEPTED） |
+| SPEC-0034 | AI Ops Brief 的取消与退款异常解释 | approved change packet 1.0.0 (human 2026-12-29; AI-OPS-EXPLAIN-01-R1; merged 2026-12-29) | 1.0.0 | [specs/0034-ai-ops-brief-anomaly-explanations/spec.md](0034-ai-ops-brief-anomaly-explanations/spec.md) | lead | 无 | 无新增（ADR-0023） |
 
 - `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭；v1.7 2026-11-29 只同步 §16.2 终态② 为两步）：行为/AC 定义保留；不再新增/改 AC；§17 表为历史状态，不作 current release evidence。
 - `SPEC-0002` 为 active；AC 状态以本 Spec §15 为准。**2026-11-30 `SPEC0002-AC-COVERAGE-RETIRE-01`：人类选择选项1；仅工具引用清理（`ac-coverage.tsv` → §15 + 台账），v1.13.1 approved（R2 PASS；人类 2026-11-30 批准）；不改 AC/INV/addendum/行为，作为 v1.13 冻结基线的引用修正例外。** **2026-11-29 `SPEC0002-CUT-01`：v1.13 冻结为最终基线，T5 只补证据（`EVIDENCE-READY`+`TEST-GAP`）；新范围进新 spec，不回填 0002**（见 [scope-cut.md](0002-payment-settlement-admission/history/scope-cut.md)）。v1.13（2026-11-29 批准）把人工放弃改为 NOWB abandon / AC-62 释放两步；AC-62/69/71 仍“有引用”；v1.12 引用同步不变。**v1.13.3（2026-12-20）只做 SPEC-0024 INV-44 多组 delta merge 的语义补充/指针，不改 §15 AC 状态。**
@@ -36,7 +37,7 @@
 | ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | canonical | v1.1.0（2026-12-20 合入 SPEC-0032 AI Turn/turn-scoped Action、AI-TA-01..12；AC-AIC-10 historical）；独立 capability |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | canonical | 独立 capability |
 | ai-provider | [SPEC-0009](0009-ai-provider/spec.md) | canonical | 独立 capability |
-| ai-ops-brief | [SPEC-0010](0010-ai-ops-brief/spec.md) | canonical | 独立 capability |
+| ai-ops-brief | [SPEC-0010](0010-ai-ops-brief/spec.md) | canonical | v1.1.0（2026-12-29 合入 SPEC-0034；AC-AIO-09..13 已验证；旧 AC 未 supersede） |
 | ai-knowledge | [SPEC-0011](0011-ai-knowledge/spec.md) | canonical | 独立 capability |
 | payment-core | [SPEC-0013](0013-payment-core/spec.md) | canonical | intent/callback/read/outbox；不含 refund execution |
 | payment-settlement | [SPEC-0015](0015-payment-settlement/spec.md) | canonical | task/MarkPaid/TCC |
@@ -61,6 +62,7 @@
 | [SPEC-0029](0029-inventory-canonical-fixes/spec.md) | SPEC-0028 | **merged 2026-12-20** | G2/G3/G4 修复 + G5；change record 保留 |
 | [SPEC-0031](0031-inventory-replay-warehouse/spec.md) | SPEC-0028 | **merged 2026-12-20** | Release `INV-REPLAY-WAREHOUSE-01-R1`；`INV-AC-08` → `INV-AC-20..23`（4 条已验证）；change packet 保留 |
 | [SPEC-0032](0032-ai-turn-action-protocol/spec.md) | SPEC-0007 + SPEC-0006 | **merged 2026-12-20** | Release `AI-TURN-ACTION-01-R1`；`AI-TA-01..12` 已验证；`AC-AIC-10` historical → `AI-TA-11`；admin Chat UI 随 change 记录保留 |
+| [SPEC-0034](0034-ai-ops-brief-anomaly-explanations/spec.md) | SPEC-0010 §3.1 / §4.1 | **merged 2026-12-29** | Release `AI-OPS-EXPLAIN-01-R1`；`AC-AIO-09..13` 已验证；旧 AC-AIO-01..08 未 supersede；admin-web status 查询随 change record 保留 |
 
 ### 明确缺口 / historical
 
@@ -80,7 +82,7 @@
 | SPEC-0007 | ai-chat | approved v1.0.0（backfill） | [specs/0007-ai-chat/spec.md](0007-ai-chat/spec.md) | lead |
 | SPEC-0008 | ai-rag | approved v1.0.0（backfill） | [specs/0008-ai-rag/spec.md](0008-ai-rag/spec.md) | lead |
 | SPEC-0009 | ai-provider | approved v1.0.0（backfill） | [specs/0009-ai-provider/spec.md](0009-ai-provider/spec.md) | lead |
-| SPEC-0010 | ai-ops-brief | approved v1.0.0（backfill） | [specs/0010-ai-ops-brief/spec.md](0010-ai-ops-brief/spec.md) | lead |
+| SPEC-0010 | ai-ops-brief | approved v1.1.0（backfill + 2026-12-29 SPEC-0034 partial merge） | [specs/0010-ai-ops-brief/spec.md](0010-ai-ops-brief/spec.md) | lead |
 | SPEC-0011 | ai-knowledge | approved v1.0.0（backfill） | [specs/0011-ai-knowledge/spec.md](0011-ai-knowledge/spec.md) | lead |
 
 > 回填计划、已完成 Pilot 与下一批候选见 [docs/guides/spec-backfill.md](../docs/guides/spec-backfill.md) §2/§7.1；模块行为契约仍以本索引与各 Spec 为准。

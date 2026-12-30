@@ -4,11 +4,14 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.1（2026-12-13 human batch apply；backfill addendum；C1–C8 AC 状态仍以本表/reviewer 为准）** |
+| status | **approved 1.2（2026-12-30 SPEC-0037 Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`；C1–C8 AC 状态仍以本表/reviewer 为准；PAYCHAN-01..05 见 §3.1）** |
 | owner | lead |
-| version/base | v1.1.0 / v0.2（backfill addendum 2026-12-13） / code `e5a0de0`；Spec HEAD `e5a0de0`；2026-12-04 refund executor delta |
+| version/base | v1.2.0 / v0.2（backfill addendum 2026-12-13） / code `e5a0de0`；Spec HEAD `e5a0de0`；2026-12-04 refund executor delta；2026-12-30 SPEC-0037 production gate |
+| release | `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`（human 2026-12-30；SPEC-0037 partial merge；production payment unavailable until a real-provider change） |
 | scope | Payment 的 intent、channel callback、read APIs、succeeded/failed outbox；settlement task 只创建，生命周期见 0015；退款见 0016 |
 | non-goals | 不执行退款（SPEC-0016）；不写 settlement 生命周期/consumer/TCC（SPEC-0015）；callback 只创建 settlement task；不复制 SPEC-0002 跨模块 AC |
+
+> **2026-12-30 v1.2.0 partial merge（SPEC-0037 / Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`）**：合入生产支付启动门禁。本 build 无真实 payment provider；非 `dev` 的 `payment`、`gateway`、`seckill` 在 `config.Load` fail-fast，不监听、不创建 mock intent；`dev` 保留 mock。启动服务身份固定为不可变命令入口/`Load(service)` 实参，etcd/配置 `service` 标签不能绕过门禁或既有 payment/seckill secret 检查；既有 `PAYMENT_MOCK_ENABLED`/`PAYMENT_SECRET`/`SECKILL_TOKEN_SECRET` 校验保持语义与优先级。既有非 dev 旧实例不被启动门禁停止，必须由运维在发布前/随发布停止、排空并移除；无真实 provider 时生产支付明确不可用，真实 provider 需新 Spec/ADR。PAYCHAN-01..05 见 §3.1；完整 Release record 见 §11；gateway/seckill canonical 的 partial merge 见各自 Spec。
 
 ## 1. 核心链路覆盖（不得遗漏）
 
@@ -31,6 +34,7 @@
 - 成功 callback：`captured_cent` 记录、`payment_settlement_tasks` 建/复用、写 `payment.succeeded` outbox；返回前尝试 MarkPaid，失败保留 task 由 worker 重试。
 - `GetPaymentByOrder` 聚合非 non-effective 的 intents（captured/refunded），返回聚合状态；`ListOrderIntents` 返回全部 intent 不改变状态；`VerifyPayment` 只读。
 - outbox 字段：succeeded/failed 含 `payment_no/order_no/amount_cent/status/user_id/channel`（以 registry 为准）；`payment.refunded` 由 SPEC-0016 executor 拥有。
+- 生产启动门禁（2026-12-30 SPEC-0037）：本 build 无真实 payment provider。非 `dev` 的 `payment`、`gateway`、`seckill` 启动在 `config.Load` fail-fast，错误必须含不可变入口服务名、`APP_ENV`、`no production payment provider` 和 mock 仅 dev 的说明，并发生在监听/服务资源/DB/Redis/NATS/worker/payment intent 前；`dev` 保留 mock。启动身份只来自不可变入口/`Load(service)` 实参，etcd/配置 `service` 标签仅作日志/展示，不能绕过门禁或既有 payment/seckill secret 范围检查。既有 `PAYMENT_MOCK_ENABLED`/`PAYMENT_SECRET`/`SECKILL_TOKEN_SECRET` 校验保持语义与优先级。启动门禁只阻止新进程，不停止旧的非 dev 实例；运维必须在发布前/随发布 stop/drain/remove 旧实例。真实 provider 接入需新 Spec/ADR；在此之前生产支付明确不可用。
 
 ## 3. AC
 
@@ -44,6 +48,18 @@
 | AC-C6 | ListOrderIntents 返回全部状态 | test | `list_order_intents_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
 | AC-C7 | succeeded/failed outbox 字段集 | test | `ac_c7c8_test.go`（TestAC_C7OutboxFields + TestAC_C7OutboxRowFields，succeeded/failed 全字段与持久化 outbox row） | 已验证 | reviewer-c7c8 2026-12-06 |
 | AC-C8 | GetIntent/VerifyPayment 只读 | test | `ac_c7c8_test.go`（TestAC_C8GetIntentAndVerifyPaymentReadOnly，DB 快照 + Order 写端口断言） | 已验证 | reviewer-c7c8 2026-12-06 |
+
+### 3.1 生产支付启动门禁 AC（current，2026-12-30 从 SPEC-0037 合入）
+
+以下为当前生产支付启动门禁的 canonical AC；状态/check refs/审查者来自 SPEC-0037 的独立 CODE-REVIEW R2（`reviewer-payment-codereview`，2026-12-30；PRE-REVIEW R1 FAIL 由 R2 PASS 关闭，CODE-REVIEW R1 FAIL 文档 B1 由 R2 PASS 关闭）。Release = `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`。PAYCHAN-01..04 由 CODE-REVIEW R2 记为已验证；PAYCHAN-05 在本 Release record/canonical merge 写入后经同一独立审查者 post-Release 确认，最终为已验证。
+
+| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
+|---|---|---|---|---|
+| PAYCHAN-01 非 dev 的 payment/gateway/seckill 在既有 mock/secret 校验通过、otherwise-valid 配置下因无真实 provider 启动 fail-fast；在监听/服务/创建 mock intent 前退出；错误明确说明 mock 仅 dev、无真实 production provider | 已验证 | test | `internal/platform/config/payment_production_test.go:TestPaymentProductionNonDevFailsClosed`；`internal/platform/config/config_ha_test.go` 的 production tests；`scripts/payment-production-guard-smoke.sh`（`make test-payment-production-guard`） | reviewer-payment-codereview / 2026-12-30 |
+| PAYCHAN-02 非 dev 不暴露 mock-pay/unsigned mock callback；PAYMENT_MOCK_ENABLED=true 拒绝、PAYMENT_SECRET 既有要求及优先级保持；任何环境变量组合或 etcd/配置 service 标签覆盖都不能绕过 provider 门禁 | 已验证 | test; contract | `internal/platform/config/payment_production_test.go:TestPaymentProductionGatePreservesExistingSecurityErrors/TestPaymentProductionGateIgnoresProviderChannelBypass/TestPaymentProductionGateIgnoresEtcdServiceLabel/TestPaymentProductionEtcdLabelDoesNotBypassExistingSecretScopes`；`internal/platform/config/config.go:validateStartup/validateSecrets/validatePaymentProduction`；`internal/services/gateway/router_test.go:TestMockPayRouteIsOptIn` | reviewer-payment-codereview / 2026-12-30 |
+| PAYCHAN-03 dev mock 支付路径、mock-pay opt-in、seckill worker 与 payment/refund/settlement/recovery 回归保持通过 | 已验证 | test | `internal/platform/config/payment_production_test.go:TestPaymentProductionDevKeepsMock`；`internal/services/gateway` full PASS；`internal/services/payment` full `-race`（真实 MySQL+NATS）；`internal/services/seckill` full `-race`（真实 MySQL+Redis+NATS）；`internal/services/gateway/router_test.go:TestMockPayRouteIsOptIn` | reviewer-payment-codereview / 2026-12-30 |
+| PAYCHAN-04 门禁表达真实 provider 能力；本 change 不新增真实 provider/SDK、非 mock channel、schema/proto/event/migration；未来真实 provider 须新 Spec/ADR | 已验证 | test; contract | `internal/platform/config/payment_production_test.go` matrix/etcd/override negatives；diff audit 无 SDK/provider/channel/schema/proto/event/migration；`docs/adr/0054-payment-production-provider-gate.md`；`docs/runbooks/payment-production-validation.md` | reviewer-payment-codereview / 2026-12-30 |
+| PAYCHAN-05 runbook/部署文档/Release 记录明确生产支付不可用、fail-fast、旧非 dev 实例必须停止/排空、回滚和后续 provider 接入边界；不宣称生产可支付 | 已验证 | contract | `docs/runbooks/payment-production-validation.md`；`docs/production-ha.md`；`docs/ops.md`；`docs/etcd-config.md`；`docs/services/{payment,gateway,seckill}.md`；`specs/0013-payment-core/spec.md` §11；`specs/0004-seckill/spec.md` §14 | reviewer-payment-codereview / 2026-12-30；Release record/canonical merge 已写入并经 post-Release 确认 |
 
 ## 4. 所有权
 
@@ -77,16 +93,18 @@
 | C3 | ~~GetIntent/VerifyPayment 行为测试仍缺（AC-C8）；AC-C7 全字段仍缺~~ **已关闭 2026-12-06（PAY-C7C8-01）**：`ac_c7c8_test.go` 覆盖 C7 unit + 持久化 outbox row、C8 GetIntent/VerifyPayment DB 只读（真实 MySQL PASS） | — |
 | C4 | `orders==nil` 测试模式跳过 Order 校验；生产 cmd 必注入 | lead/2026-12-31 |
 | C5 | dev/mock secret 可空；非 dev 已强制 | lead/2026-12-31 |
+| C6 | 本 build 无真实 payment provider；非 dev `payment`/`gateway`/`seckill` 启动 fail-fast，生产支付不可用直至独立真实 provider change。启动门禁不停止旧的非 dev 实例，运维必须停止/排空；在旧实例移除前不能声称 mock intent 为零（SPEC-0037 / Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`） | human/operator / future provider change |
 
 ## 8. ADR
 
-- 无新 ADR：as-is 回填，不引入不可逆/跨服务/迁移决策。
+- as-is 回填不引入额外不可逆/跨服务/迁移决策；2026-12-30 SPEC-0037 新增 [ADR-0054](../../docs/adr/0054-payment-production-provider-gate.md)（ACCEPTED 2026-12-30）：本 build 无真实 production payment provider，非 dev payment/gateway/seckill 启动 fail-fast；启动身份不可被 etcd/service 标签覆盖；dev mock 保留；旧实例需运维停止/排空；未来真实 provider 需新 Spec/ADR 修订。
 
 ## 9. 引用
 
 - 跨模块：SPEC-0002 AC-39/41/43/44/45/47（不复制）。
 - Refund execution：SPEC-0016；Settlement：SPEC-0015。
 - cutover 后 GetPaymentByOrder 的 refunded 读路径以 `payment_refunds` 为准。
+- 生产支付启动门禁：SPEC-0037；[ADR-0054](../../docs/adr/0054-payment-production-provider-gate.md)；[runbook](../../docs/runbooks/payment-production-validation.md)。
 
 ## 10. Module contract addendum（backfill 2026-12-13）
 
@@ -184,3 +202,18 @@
 | `INSUFFICIENT_REMAINING` | refund > remaining captured | reject; no partial write |
 | `REFUND_EXECUTION_NOT_RETRYABLE` | execution succeeded/non-retryable state | read/reconcile |
 | `DUPLICATE_PAYMENT` | order settled by another payment | no second settlement |
+
+## 11. Release record — PAYMENT-CHANNEL-PROD-VALIDATION-01-R1
+
+| 项 | 值 |
+|---|---|
+| release_id | `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-30（human 批准 SPEC-0037/ADR-0054/高风险及生产阻断/旧实例后果；后续同轮 Release 决策授权 canonical merge 与 scoped commit，不 push） |
+| scope | SPEC-0037：本 build 无真实 payment provider；非 `dev` 的 payment/gateway/seckill 在 `config.Load` 因无真实 provider fail-fast，发生在监听/服务/DB/Redis/NATS/worker/payment intent 前；`dev` 保留 mock。启动身份固定为不可变入口/`Load(service)` 实参，etcd/配置 `service` 标签不能绕过；既有 PAYMENT_MOCK_ENABLED/PAYMENT_SECRET/SECKILL_TOKEN_SECRET 校验与优先级保持。仅改共享 config 启动门禁、测试、smoke、Makefile、runbook/文档；无真实 provider/SDK、PAYMENT_PROVIDER/PAYMENT_CHANNEL、非 mock channel、schema/proto/event/migration。 |
+| merged canonical | SPEC-0013 v1.2.0 §2/§3.1/§7/§8/§9/§11；SPEC-0021 v1.2.0 §2/§3/§5/§6（partial merge note）；SPEC-0004 v1.5.0 §3.3/§8/§9/§10/§11/§14。新 AC PAYCHAN-01..05 由 SPEC-0013 §3.1 拥有；gateway/seckill canonical 只交叉引用，不复制。change packet SPEC-0037 保留为记录；admin/order/payment 业务状态机、退款、结算、outbox、seckill 恢复协议不变。 |
+| independent review | PRE-REVIEW R1 FAIL（2 blockers：startup identity/etcd label、旧实例滚动发布处置）由 R2 PASS 关闭；CODE-REVIEW R1 FAIL（documentation-only B1：ops/quickstart 的 APP_ENV 绕过措辞）由 R2 PASS 关闭；reviewer-payment-codereview，2026-12-30。R1 报告保留为历史证据；R1/R2 code/test blob hashes 相同（B1 仅文档修正）。 |
+| tests | config matrix（production/staging × payment/gateway/seckill；错误优先级；dev mock；provider/channel override；applyEtcd service-label negative）；真实二进制 smoke 两次（三服务均 exit 2 + provider error，etcd 清空、依赖端点不可达）；config/gateway full PASS；payment full `-race`（真实 MySQL+NATS）PASS；seckill full `-race`（真实 MySQL+Redis+NATS）PASS；`gofmt`/`go vet`/`git diff --check`/governance PASS；scope audit 无 schema/proto/generated/dependency 变化。 |
+| AC | `PAYCHAN-01..05` 均已验证（PAYCHAN-05 的 Release record/canonical merge 于本 Release 写入后经独立审查者 post-Release 确认） |
+| known_limitation | 本 build 无真实 payment provider；非 dev payment/gateway/seckill 不可启动，production/HA 支付不可用，直到独立真实 provider change（需新批准 Spec/ADR）。启动门禁只阻止新进程：旧非 dev 实例不会被停止/排空，标准滚动更新可能留下旧实例继续服务；运维必须在发布前/随发布停止、排空并移除，并在旧实例移除前不声称 mock intent 为零。etcd/config `service` 标签不是启动身份；`APP_ENV` 是可信部署配置，未设置/为空默认 `dev`，错标/误配是运营错误，不是生产授权。无运行时非 dev bypass/占位 channel；无数据/schema 迁移。 |
+| rollback | 回滚代码会恢复旧代码的非 dev mock-capable 启动；仅允许在经批准的运维控制下进行，不得借此在非 dev 重新暴露 mock 支付；须停止/排空受影响实例并按运营流程记录。无数据/schema 回滚；启动门禁不提供旧实例运行时关闭开关。真实 provider 接入须另开 Spec/ADR 并显式修订/替换 ADR-0054 与门禁。 |

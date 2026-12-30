@@ -2,7 +2,7 @@
 id: SPEC-0004
 title: seckill
 status: approved           # backfill baseline；人类 2026-12-02 批准
-version: 1.4.0
+version: 1.5.0
 updated_at: 2026-12-30
 owner: lead
 change_id: SPEC-BACKFILL-01
@@ -10,11 +10,11 @@ approved_by: human
 approved_at: 2026-12-02
 domain: seckill
 backfill: true
-adr: [0017, 0044, 0046, 0052, 0053]
+adr: [0017, 0044, 0046, 0052, 0053, 0054]
 partial_merged_from: SPEC-0025
 partial_merge_approved_by: human
 partial_merge_approved_at: 2026-12-20
-release: SECKILL-PER-USER-LIMIT-01-R1
+release: PAYMENT-CHANNEL-PROD-VALIDATION-01-R1
 ---
 
 # SPEC-0004 — seckill（as-is module contract，backfilled）
@@ -28,6 +28,8 @@ release: SECKILL-PER-USER-LIMIT-01-R1
 > **2026-12-30 v1.3.0 delta merge（human-directed Release `SECKILL-ORDER-RECOVERY-01-R1`）**：将 [SPEC-0033](../0033-seckill-qualification-recovery/spec.md) 的资格/订单归属恢复协议与 [ADR-0052](../../docs/adr/0052-seckill-qualification-recovery.md) 合入。释放资格置 `ORDERING`/`EXPIRING` 的归属、确定性失败、订单事件投影、DLQ replay 语义；旧 AC-SECK-08/09/10/12 转 `historical`，由 §4.3 的 SECK-REC-01..10 承接。SPEC-0028 的 `ReleaseSeckillHold` all-mapping disposition 同 Release 合入。**Human 于 2026-12-30 指示跳过 release-target 只读审计并继续其余 Release 步骤；因此 SECK-REC-10 保持 `有引用`，不声称审计完成**（见 §12 Release record 与 §9 known gaps）。
 
 > **2026-12-30 v1.4.0 delta merge（Release `SECKILL-PER-USER-LIMIT-01-R1`）**：将 [SPEC-0036](../0036-seckill-per-user-limit/spec.md) 与 [ADR-0053](../../docs/adr/0053-seckill-per-user-limit-contract.md) 的单件合同合入 §3.1/§4.4。创建/更新只接受 `per_user_limit=1`；DRAFT 非 1 在任何 Inventory/Redis/状态写前拒绝；READY/ACTIVE 历史非 1 只记录 accept，不做原地 repair。旧 AC-SECK-06/13 转 `historical`，由 §4.4 的 SECK-LIMIT-01..06 承接。**Human 于 2026-12-30 明确豁免本 Release 的 release-target 只读审计（非执行后通过）；`SECK-LIMIT-06` 保持 `有引用`；完整 seckill 实例切换证据未由作者验证**（见 §13 Release record 与 §9 known gaps）。
+
+> **2026-12-30 v1.5.0 delta merge（Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`）**：将 [SPEC-0037](../0037-payment-channel-production-validation/spec.md) 的生产支付启动门禁合入 §3.3：本 build 无真实 payment provider；非 `dev` seckill 在 `config.Load` fail-fast，worker mock-payment 路径不可达；`dev` 保留 mock。启动身份固定为不可变入口/`Load` 参数，etcd/配置 `service` 标签不能绕过；旧非 dev 实例需运维停止/排空。PAYCHAN-01..05 canonical AC 见 [SPEC-0013](../0013-payment-core/spec.md) §3.1（本节不复制）；本 Release 不改 seckill 资格/订单/恢复/Inventory 协议，无新增 schema/proto/event/migration。完整 Release record 见 SPEC-0013 §11 与 §14。
 
 ## 1. 目标/非目标
 
@@ -73,6 +75,7 @@ release: SECKILL-PER-USER-LIMIT-01-R1
 - `order.cancelled` 投影只按持久化 `order_no` 匹配；先 token 幂等 Redis 补偿，成功后才记录 `CANCELLED`/ACK；补偿失败保持可重试；已 `CANCELLED` 的重投重试补偿但不改状态；不释放 Inventory。`shop.order.paid.v1` 只按持久化 `order_no` 投影 `ORDERED`，已 `ORDERED` 为真 no-op，非空 `payment_no` 不覆盖/清除；`EXPIRED`、`CANCELLED`、`EXPIRING` 不被覆盖。
 - 防御性修复只针对 legacy/external `FAILED`+Order；`EXPIRED` 是终态，不自动修复；历史 `EXPIRED`+order 进入 Release 审计（本 Release 由 human 豁免目标审计，见 §12）。
 - 无 payment intent 不得置 `ORDERED`。transient 最多 5 次（NakWithDelay）；永久/耗尽发 DLQ。DLQ 写失败不得直接 Term 原消息：`<MaxDeliver` NakWithDelay；`==MaxDeliver` 先重新入队新 request，入队成功后才 Term 原消息，入队失败保留原消息；单条 handler 15s + DLQ 5s < AckWait 30s。
+- 生产支付启动门禁（2026-12-30 从 SPEC-0037 合入）：本 build 无真实 payment provider；非 `dev` 的 `seckill` 进程在 `config.Load` fail-fast，不启动 worker，不创建/接受 mock payment intent；`dev` 保留 seckill worker mock 支付与恢复路径。启动身份固定为不可变入口/`Load(service)` 参数，etcd/配置 `service` 标签仅作标签，不能绕过门禁或既有 seckill/payment 校验；既有 `PAYMENT_MOCK_ENABLED`/`PAYMENT_SECRET`/`SECKILL_TOKEN_SECRET` 校验保持语义与优先级；旧的非 dev 实例不被启动门禁停止，必须由运维在发布前/随发布停止、排空并移除。真实 provider 接入需新 Spec/ADR；在此之前生产支付不可用。
 
 ### 3.4 过期/对账/DLQ
 
@@ -197,6 +200,7 @@ release: SECKILL-PER-USER-LIMIT-01-R1
 - 活动发布/暂停/重启需保持 bucket/Redis/DB 一致；暂停不回收 held/sold。
 - 回滚：停止新 seckill Worker/expiry/cancelled/paid consumer，确认旧 `CreateSeckillOrder` RPC quiesce；处理/确认无 `ORDERING`/`EXPIRING` 残留、无 pending cancel 补偿后，再回滚 Inventory `ReleaseSeckillHold` disposition。Inventory disposition 必须先于新 seckill 上线；新 seckill 运行期间禁止回滚 Inventory。已完成的 Order/Inventory 业务事实不回滚；保留历史审计证据。仅 SPEC-0025 的 missing stock-key NX 重建已实现，完整 Redis 重建未实现（fail-closed）。
 - `per_user_limit` 单件合同回滚：仅恢复旧校验/UI 并移除 DRAFT gate，不自动改写历史配置；回滚期间以运营控制保持 DRAFT 非 1 不可发布，READY/ACTIVE legacy 仍按每用户一个资格运行；无 schema/数据回滚。
+- 生产支付门禁回滚：仅恢复旧代码的非 dev mock-capable 启动，且只允许在经批准的运维控制下进行；不得借此在非 dev 重新暴露 mock 支付；须停止/排空受影响实例并记录。无数据/schema 回滚；门禁不提供旧实例运行时关闭开关。
 - 多仓秒杀不在本模块；新增需新 Spec/ADR。
 
 ## 9. Known gaps
@@ -209,6 +213,7 @@ release: SECKILL-PER-USER-LIMIT-01-R1
 | 2b | **human 于 2026-12-30 明确豁免 `SECKILL-PER-USER-LIMIT-01-R1` 的 release-target 只读审计（非执行后通过）**；`SECK-LIMIT-06` 保持有引用，legacy 候选未逐项 sign-off；完整 seckill 实例切换证据未由作者验证，Release 以 human 明示 waiver/限制记录，不把审计或 DB 级强制说成已完成 | human / Release record |
 | 3 | 完整 Redis 自动重建未实现（仅 SPEC-0025 的 missing stock-key NX 重建已实现）；其余 fail-closed | lead / 2026-12-31 |
 | 4 | 多仓/活动结束清理 TTL 规则未定 | lead / 2026-12-31 |
+| 5 | SPEC-0037 生产支付门禁：本 build 无真实 provider；非 dev seckill 不可启动，production/HA 支付不可用；旧非 dev 实例需运维停止/排空，真实 provider 需新 Spec/ADR | human/operator / future provider change |
 
 ## 10. ADR
 
@@ -217,12 +222,14 @@ release: SECKILL-PER-USER-LIMIT-01-R1
 - [ADR-0044](../../docs/adr/0044-seckill-reconcile-repair.md)（自动对账/锁/CAS/audit 机制）与 [ADR-0046](../../docs/adr/0046-spec-authority-delta-merge.md)（本 canonical 的 partial merge 规则）。
 - [ADR-0052](../../docs/adr/0052-seckill-qualification-recovery.md)（ACCEPTED 2026-12-29）：资格/订单归属、`EXPIRING`/version fence、订单事件投影、DLQ reuse/replay 与 Inventory `ReleaseSeckillHold` disposition。
 - [ADR-0053](../../docs/adr/0053-seckill-per-user-limit-contract.md)（ACCEPTED 2026-12-30）：seckill `per_user_limit` 单件合同；只接受 1，历史非 1 不自动改写，DRAFT 发布 gate，READY/ACTIVE accept-only，promotion 字段独立。
+- [ADR-0054](../../docs/adr/0054-payment-production-provider-gate.md)（ACCEPTED 2026-12-30）：本 build 无真实 provider，非 dev payment/gateway/seckill 启动 fail-fast；启动身份不可被 etcd service 标签覆盖；旧实例需运维停止/排空；真实 provider 需新 Spec/ADR。
 
 ## 11. Backfill
 
 - 来源：`internal/services/seckill/**`、`migrations/seckill/**`、`scripts/seckill-s*.sh`、`docs/ops.md`。
 - 置信度：中；AC-SECK-08/09/10/12 已 historical，由 §4.3 的 SECK-REC-01..09（已验证）/SECK-REC-10（有引用）与 §4.1 的已验证 SECK-AC-1..9 承接；SECK-REC-10 的 release-target 审计由 human 2026-12-30 明确 waiver，未声称已验证。
 - 2026-12-30 SPEC-0036 merge：AC-SECK-06/13 已 historical，由 §4.4 的 SECK-LIMIT-01..05（已验证）/SECK-LIMIT-06（有引用）承接；后者的 release-target 审计由 human 2026-12-30 明确 waiver，未声称已验证。
+- 2026-12-30 SPEC-0037 merge：合入非 dev 生产支付启动门禁；本 Release 不新增 seckill-specific AC，PAYCHAN-01..05 由 SPEC-0013 §3.1 拥有（gateway/seckill 交叉引用）；seckill 资格/订单/恢复/Inventory 行为无 protocol 改动。
 - 未知项按 §9 处理；不把历史偶然写成契约。
 
 ## 12. Release record — SECKILL-ORDER-RECOVERY-01-R1
@@ -253,3 +260,18 @@ release: SECKILL-PER-USER-LIMIT-01-R1
 | AC | `SECK-LIMIT-01..05` 已验证；`SECK-LIMIT-06` 有引用（release-target 审计被 human 明确豁免、未执行）；旧 AC-SECK-06/13 historical |
 | known_limitation | release-target 只读审计未执行（human waiver，不声称 audit pass），legacy 非 1 候选未逐项 human/operator sign-off；完整实例切换证据未由作者验证，滚动发布期间旧实例仍可能接受非 1 写入，不能把新实例 gate 写成 DB 级强制；READY/ACTIVE 存储值原地 repair 不在本 Release（`version` 是准入 token HMAC 输入、`WarmupActivity` 会重写 Redis stock），如需另开 change；直接数据库写入不是受支持 writer；非整数/超 int32 JSON 由既有 BFF binding 拒绝；无 schema/proto/event/migration |
 | rollback | 回滚服务端校验/DRAFT gate 与 admin UI 固定-确认行为；旧代码恢复 `>0` 接受；不自动改写历史或回滚 schema/数据；回滚后须用运营控制保持 DRAFT 非 1 不可发布，直到重新启用；READY/ACTIVE 历史行不回滚；不 push |
+
+## 14. Release record — PAYMENT-CHANNEL-PROD-VALIDATION-01-R1
+
+| 项 | 值 |
+|---|---|
+| release_id | `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-30（SPEC-0037/ADR-0054/高风险审批；同轮 Release 决策授权 canonical merge 与 scoped commit，不 push） |
+| scope | SPEC-0004 §3.3/§8/§9/§10/§11/§14：本 build 无真实 payment provider；非 `dev` seckill 启动在 `config.Load` fail-fast，worker mock-payment 路径不可达；dev mock 保留；启动身份固定为不可变入口/`Load` 参数，etcd/配置 `service` 标签不能绕过；旧的非 dev 实例需运维停止/排空；不修改 seckill 资格/订单/恢复/Inventory 协议，不新增 seckill-specific AC |
+| merged canonical | SPEC-0004 v1.5.0 §3.3、§8、§9/§10/§11、§14；PAYCHAN-01..05 由 SPEC-0013 §3.1 拥有；SPEC-0021 与 SPEC-0037 为配套记录；无 schema/proto/event/migration |
+| independent review | SPEC-0037 PRE-REVIEW R1 FAIL 由 R2 PASS 关闭；CODE-REVIEW R1 FAIL（documentation-only B1）由 R2 PASS 关闭；reviewer-payment-codereview，2026-12-30；R1 报告保留 |
+| tests | SPEC-0037 config matrix 与 etcd `service` 标签 negative；payment/gateway/seckill 真实二进制 smoke 两次（三服务 exit 2 + provider error）；完整 seckill 包 `-race`（真实 MySQL+Redis+NATS）PASS；gateway/payment 回归与 static/governance PASS |
+| AC | 无新增 seckill-specific AC；`PAYCHAN-01..05` 由 SPEC-0013 §3.1 记录为已验证；Release record/canonical merge 已经独立审查者 post-Release 确认 |
+| known_limitation | 本 build 无真实 payment provider，非 dev seckill（及 payment/gateway）不可启动，production/HA 支付不可用，直到独立真实 provider change（需新批准 Spec/ADR）。启动门禁不停止旧的非 dev 实例，运维必须在发布前/随发布停止、排空并移除，旧实例移除前不能声称 mock intent 为零；`APP_ENV` 是可信部署配置，未设置/为空默认 dev，错标/误配不是生产授权；无运行时非 dev bypass/占位 channel；无数据/schema 迁移 |
+| rollback | 回滚代码会恢复旧代码的非 dev mock-capable 启动，仅允许在经批准的运维控制下进行，不得借此在非 dev 重新暴露 mock 支付；须停止/排空受影响实例并记录；无数据/schema 回滚，门禁不提供旧实例运行时关闭开关；真实 provider 接入需另开 Spec/ADR 并修订/替换 ADR-0054 与门禁 |

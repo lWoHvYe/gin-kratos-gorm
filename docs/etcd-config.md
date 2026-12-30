@@ -38,6 +38,18 @@ jwt_access_ttl: "15m"
 jwt_refresh_ttl: "720h"
 ```
 
+## The `service` field is a label, not startup identity
+
+An overlay may set `service` (it becomes the display/log label
+`Config.Service`), including in the repositories where the K8s chart injects
+`ETCD_ENDPOINTS`/`CONFIG_ETCD_PATH`. It does not change the process's startup
+identity: `payment`, `gateway` and `seckill` use the immutable binary/command
+entrypoint passed to `config.Load`. Setting an overlay such as
+`service: order` therefore does **not** bypass the non-dev payment provider
+gate, the existing payment/seckill secret checks, or the error's entrypoint
+name. See [ADR-0054](adr/0054-payment-production-provider-gate.md) and the
+[payment production startup runbook](runbooks/payment-production-validation.md).
+
 `JWT_SECRET` is intentionally **not** read from the etcd YAML in this version;
 keep it in a secret store/environment.
 

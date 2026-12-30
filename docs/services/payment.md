@@ -5,6 +5,17 @@ callbacks, asks the order service to mark the order paid and emits payment
 domain events through the transactional outbox. There is no real payment SDK:
 `pay_url` is a `mock://` URL and only integer cents ever touch the database.
 
+> **Production startup status (SPEC-0037, 2026-12-30):** this build has no real
+> production payment provider. In every non-`dev` environment `payment`,
+> `gateway` and `seckill` fail at `config.Load` with `no production payment
+> provider ...`; production payment is unavailable until a separate approved
+> real-provider change. `dev` keeps the mock path. Existing `PAYMENT_SECRET`/
+> `PAYMENT_MOCK_ENABLED` checks still apply and take precedence; etcd/config
+> `service` labels cannot bypass the gate. Pre-change non-dev instances that
+> are already running are not stopped by the gate and must be stopped/drained
+> by the operator. See the
+> [production startup runbook](../runbooks/payment-production-validation.md).
+
 - gRPC: `:9007` (`GRPC_ADDR`)
 - Health/metrics: `:9107` (`HTTP_ADDR`)
 - Database: `mall_payment`
@@ -22,12 +33,16 @@ domain events through the transactional outbox. There is no real payment SDK:
 | `ETCD_ENDPOINTS` | empty | optional configuration-center bootstrap only |
 | `DTM_ADDRESS` | `127.0.0.1:36790` | DTM coordinator |
 | `ORDER_ADDR` | `order:9006` | order service used by TCC/verification |
-| `PAYMENT_SECRET` | *(empty)* | when set, callback HMAC is enforced |
+| `APP_ENV` | `dev` | only `dev` uses mock; non-dev payment fails at startup because this build has no real provider |
+| `PAYMENT_MOCK_ENABLED` | `true` | dev mock opt-in; non-dev `true` is rejected; `false` still does not enable production payment |
+| `PAYMENT_SECRET` | *(empty)* | callback HMAC secret; required by payment when mock is disabled. A secret does not make non-dev payment startable without a real provider |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 
-When `PAYMENT_SECRET` is empty the service runs in mock mode and accepts
-unsigned callbacks (a warning is logged at startup). Set it in any shared
-environment.
+In `dev`, when `PAYMENT_SECRET` is empty and mock is enabled, the service runs
+in mock mode and accepts unsigned callbacks (a warning is logged at startup).
+Set it for shared environments, but note that a non-dev `payment` process
+cannot start at all in this build because there is no real provider; do not
+use `APP_ENV=dev` or mock as a production workaround.
 
 ## Schema (`migrations/payment/0001_init.sql`)
 

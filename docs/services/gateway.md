@@ -1,5 +1,12 @@
 > **Historical snapshot（2026-12-13）**：本文件可能滞后；当前 gateway 行为契约以 `specs/0021-gateway/spec.md` 为准。
 
+> **Production payment startup (SPEC-0037, 2026-12-30):** this build has no
+> real production payment provider, so a non-`dev` gateway fails at
+> `config.Load` with `no production payment provider ...` and does not start
+> its checkout, mock-pay or other routes. `dev` keeps mock behavior. An
+> etcd/config `service` label cannot bypass the gate. See the
+> [production startup runbook](../runbooks/payment-production-validation.md).
+
 # gateway service (public BFF)
 
 Public HTTP entry point of the mall. The gateway is a stateless backend for the

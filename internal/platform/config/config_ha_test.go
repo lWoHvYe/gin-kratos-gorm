@@ -185,8 +185,8 @@ func TestProductionSeckillNeedsOwnTokenSecret(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	t.Setenv("SECKILL_TOKEN_SECRET", "fedcba9876543210fedcba9876543210")
-	if _, err := Load("seckill"); err != nil {
-		t.Fatalf("valid seckill secret rejected: %v", err)
+	if _, err := Load("seckill"); err == nil || !strings.Contains(err.Error(), "no production payment provider") {
+		t.Fatalf("valid seckill secret error = %v; want provider gate", err)
 	}
 }
 
@@ -198,8 +198,8 @@ func TestProductionPaymentRequiresSecretAndRejectsMock(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	t.Setenv("PAYMENT_SECRET", "callback-secret")
-	if _, err := Load("payment"); err != nil {
-		t.Fatalf("valid payment secret rejected: %v", err)
+	if _, err := Load("payment"); err == nil || !strings.Contains(err.Error(), "no production payment provider") {
+		t.Fatalf("valid payment secret error = %v; want provider gate", err)
 	}
 	// Explicit mock mode in production is forbidden (fail closed).
 	clearConfigEnv(t)
@@ -254,7 +254,9 @@ func TestProductionDefaultsMockPaymentsOff(t *testing.T) {
 	t.Setenv("APP_ENV", "production")
 	t.Setenv("JWT_SECRET", "0123456789abcdef0123456789abcdef")
 	t.Setenv("PAYMENT_SECRET", "callback-secret")
-	c, err := Load("gateway")
+	// Gateway is intentionally blocked by the provider gate in non-dev; use a
+	// non-payment production service to retain the mock-default security check.
+	c, err := Load("order")
 	if err != nil {
 		t.Fatal(err)
 	}

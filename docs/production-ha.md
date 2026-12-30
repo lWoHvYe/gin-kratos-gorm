@@ -7,6 +7,17 @@ SKUs, 100 units each) and the handoff priority "production HA manifests/runbook"
 The default profile stays the single-node k3s dev stack. Nothing here is enabled
 until you pass `-f .../values-ha.yaml`, so `make k8s-deploy` keeps working.
 
+> **Production payment is intentionally unavailable in this build (SPEC-0037,
+> 2026-12-30).** There is no real payment provider/SDK. The HA overlay sets
+> `appEnv: production`, so `payment`, `gateway` and `seckill` fail at
+> `config.Load` with `no production payment provider ...` and never become
+> ready. Do not set `appEnv: dev`, enable mock payments, use a placeholder
+> channel or rely on an etcd `service` label to bypass this. The startup gate
+> does not stop pre-change non-dev instances that are already running: stop,
+> drain and remove them before/with the upgrade and expect payment
+> unavailability. See the
+> [production startup runbook](runbooks/payment-production-validation.md).
+
 ## 1. What this profile does and does not do
 
 Rendered by the charts:
@@ -75,8 +86,10 @@ kubectl -n mall create secret generic redis-credentials \
   --from-literal=password='<redis-password>'
 
 # Application secrets. Production mode refuses to start with the dev JWT
-# default, and the payment service refuses to start without a callback secret
-# because mock payments are off in this profile.
+# default, and the payment service requires a callback secret when mock is off.
+# With SPEC-0037 this build still refuses to start payment/gateway/seckill in
+# non-dev because it has no real payment provider; these secrets do not make
+# production payment available.
 kubectl -n mall create secret generic mall-secrets \
   --from-literal=jwt-secret="$(openssl rand -hex 32)" \
   --from-literal=seckill-token-secret="$(openssl rand -hex 32)" \
@@ -85,6 +98,13 @@ kubectl -n mall create secret generic mall-secrets \
 
 The HA overlay sets `appEnv: production`, disables the mock pay route
 (`payment.mockEnabled: "false"`) and reads all three keys from `mall-secrets`.
+Those settings preserve the existing security checks, but the current build
+has no real provider, so `payment`/`gateway`/`seckill` pods are expected to
+fail startup rather than become ready (SPEC-0037). This profile is therefore
+not payment-ready until a separate real-provider change. If an old non-dev
+release is running, stop, drain and remove its `payment`/`gateway`/`seckill`
+instances before/with the upgrade; a normal rollout may leave those old
+mock-capable pods serving because the new pods cannot become ready.
 `/secure/mall-ha-secrets.yaml` only carries the Redis password (not in git):
 
 ```yaml
@@ -108,6 +128,15 @@ helm upgrade --install mall deploy/k8s/charts/mall -n mall \
   -f deploy/k8s/charts/mall/values-ha.yaml \
   --wait --timeout 15m
 ```
+
+**SPEC-0037 deployment warning:** with this build the `mall` release cannot
+become fully ready because `payment`, `gateway` and `seckill` intentionally
+fail at startup in non-dev, so the `--wait` command above will not complete
+successfully. Do not remove `--wait` and treat the release as a working
+production payment stack; payment is unavailable until a separate real-provider
+change. If pre-change non-dev instances are running, stop, drain and remove
+them before/with the upgrade so they cannot keep serving mock payments, and
+record the expected unavailability in the Release record.
 
 Change `mysql.prod.internal` in both overlays to the real write endpoint before
 installing. The migration Job runs as a Helm hook and is safe to rerun.

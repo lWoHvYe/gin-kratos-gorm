@@ -5,6 +5,13 @@ admission, durable holds/expiry, JetStream order worker, fixed-price order
 creation and payment intent, cancellation projection, DLQ publish, report-only
 reconciler). Production load/HA/WAF remain open.
 
+> **Production payment startup (SPEC-0037, 2026-12-30):** this build has no
+> real production payment provider. In non-`dev` environments the `seckill`
+> process fails at `config.Load` with `no production payment provider ...`; its
+> worker mock-payment path is therefore unreachable there. `dev` keeps mock
+> behavior. An etcd/config `service` label cannot bypass the gate. See the
+> [production startup runbook](../runbooks/payment-production-validation.md).
+
 ## Ports
 
 - gRPC: `9010`

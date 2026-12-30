@@ -32,7 +32,7 @@ K8S_INFRA_HA_VALUES := $(K8S_DIR)/charts/infra/values-ha.yaml
 .DEFAULT_GOAL := help
 
 .PHONY: help build test fmt fmt-check vet run-infra run-observability \
-	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-integration chaos verify wire proto arch migrations-check seed-demo ai-eval clean \
+	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo ai-eval clean \
 	k8s-images k8s-import k8s-render k8s-lint k8s-render-ha k8s-lint-ha k8s-ha-verify k8s-deploy mesh-smoke \
 	frontend-install frontend-build frontend-test frontend-images seckill-s1 seckill-s2 seckill-s3 seckill-integration status \
 	governance-check governance-check-test
@@ -59,6 +59,7 @@ help:
 	@echo "  e2e-phase15                       Phase 1.5 B-end/C-end/return E2E (gateway/admin URLs)"
 	@echo "  concurrency-phase15               prove two simultaneous checkouts do not oversell"
 	@echo "  test-race                         unit tests with the race detector"
+	@echo "  test-payment-production-guard     non-dev payment/gateway/seckill startup fail-fast smoke"
 	@echo "  test-integration                  dependency-backed integration tests"
 	@echo "  chaos                             NATS outage + Redis outage chaos (Docker)"
 	@echo "  arch                              architecture/import guard"
@@ -215,6 +216,9 @@ rehearse-c-migration:
 test-migrate-runner:
 	./scripts/test-migrate-runner.sh
 
+test-payment-production-guard:
+	./scripts/payment-production-guard-smoke.sh
+
 concurrency-phase15:
 	./scripts/concurrency-phase15.sh
 
@@ -251,6 +255,8 @@ ambient-recover:
 
 test-integration:
 	@test -n "$$TEST_MYSQL_DSN" || (echo "set TEST_MYSQL_DSN, e.g. root:root@tcp(127.0.0.1:3306)/mall_integration_test?parseTime=true&loc=UTC" >&2; exit 1)
+	@echo ">> payment production startup guard (no live dependencies)"
+	./scripts/payment-production-guard-smoke.sh
 	@echo ">> outbox lease + relay (MySQL, NATS)"
 	TEST_NATS_URL=$${TEST_NATS_URL:-nats://127.0.0.1:4222} \
 		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" outbox)" \

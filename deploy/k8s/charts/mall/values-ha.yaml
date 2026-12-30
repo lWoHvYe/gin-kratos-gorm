@@ -7,6 +7,13 @@
 #
 # The Secret mall-mysql-credentials (key: password) must exist in the mall
 # namespace before install; see docs/production-ha.md.
+#
+# WARNING (SPEC-0037): this build has no real payment provider. With
+# appEnv: production, payment, gateway and seckill intentionally fail at
+# config.Load, so those pods do not become ready and production payment is
+# unavailable. Do not set appEnv: dev, enable mock or supply a placeholder to
+# bypass. Stop/drain/remove pre-change non-dev instances before/with rollout;
+# see docs/runbooks/payment-production-validation.md.
 
 appEnv: production
 logLevel: info

@@ -11,6 +11,7 @@ same large guide.
 | Fulfillment settlement consumer switch and its rollout guardrails | [Payment settlement consumer switch](payment-settlement-switch.md) |
 | Refund review queue, SLAs and settlement/refund alert routing | [Payment refund review queue and alerts](payment-refund-review.md) |
 | Manual payment operations (DLQ replay, NOWB re-arm/abandon, D1–D11 drills) | [Payment manual ops runbook](payment-manual-ops.md) |
+| Production payment startup fail-fast, old-instance rollout and real-provider boundary | [Payment production startup validation](payment-production-validation.md) |
 | Legacy PAID resolution queue (T2.4) | [Legacy PAID resolution queue](legacy-paid-queue.md) |
 | Metrics, dashboards, alert checks, split/after-sales observability | [Observability, metrics and alert routing](observability.md) |
 | C-migration and rollback rehearsal | [C migration rollback](c-migration-rollback.md) |

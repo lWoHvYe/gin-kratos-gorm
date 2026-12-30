@@ -261,13 +261,40 @@ func Load(service string) (*Config, error) {
 		return nil, err
 	}
 	c.normalizePool()
-	if err := c.validateSecrets(); err != nil {
-		return nil, err
-	}
-	if err := c.validateAI(); err != nil {
+	if err := c.validateStartup(service); err != nil {
 		return nil, err
 	}
 	return c, nil
+}
+
+// validateStartup runs the security checks in their fail-closed order using
+// the immutable service identity supplied by the command entrypoint. The etcd
+// overlay may also set Config.Service, but that value is a label for logging
+// and must not decide whether a startup security check applies.
+func (c *Config) validateStartup(service string) error {
+	if err := c.validateSecrets(service); err != nil {
+		return err
+	}
+	if err := c.validatePaymentProduction(service); err != nil {
+		return err
+	}
+	return c.validateAI()
+}
+
+// validatePaymentProduction is a build capability gate: this tree has no real
+// production payment provider, so payment-capable services cannot start in a
+// non-development environment. It deliberately has no override or placeholder
+// channel. A future real-provider change must replace or revise this gate.
+func (c *Config) validatePaymentProduction(service string) error {
+	if c.Env == "dev" {
+		return nil
+	}
+	switch service {
+	case "payment", "gateway", "seckill":
+		return fmt.Errorf("no production payment provider is available for %s in APP_ENV=%s; mock payments are dev-only", service, c.Env)
+	default:
+		return nil
+	}
 }
 
 // validateSecrets makes production mode fail closed. Development keeps the
@@ -332,11 +359,11 @@ func (c *Config) validateAI() error {
 	return nil
 }
 
-func (c *Config) validateSecrets() error {
+func (c *Config) validateSecrets(service string) error {
 	// A payment service that accepts real callbacks must never start without a
 	// signature secret, regardless of APP_ENV. Mock mode is the explicit
 	// development opt-in.
-	if c.Service == "payment" && !c.PaymentMockEnabled && strings.TrimSpace(c.PaymentSecret) == "" {
+	if service == "payment" && !c.PaymentMockEnabled && strings.TrimSpace(c.PaymentSecret) == "" {
 		return fmt.Errorf("PAYMENT_SECRET is required when mock payments are disabled")
 	}
 	if c.Env == "dev" {
@@ -348,7 +375,7 @@ func (c *Config) validateSecrets() error {
 	if c.JWTSecret == DefaultDevJWTSecret || len(c.JWTSecret) < 32 {
 		return fmt.Errorf("JWT_SECRET must be overridden (>=32 chars) when APP_ENV=%s", c.Env)
 	}
-	if c.Service == "seckill" {
+	if service == "seckill" {
 		if strings.TrimSpace(c.SeckillTokenSecret) == "" {
 			return fmt.Errorf("SECKILL_TOKEN_SECRET is required when APP_ENV=%s", c.Env)
 		}

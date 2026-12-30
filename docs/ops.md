@@ -88,7 +88,7 @@ All configuration is environment based (`internal/platform/config`).
 
 | Variable | Default | Notes |
 |---|---|---|
-| `APP_ENV` | `dev` | log field |
+| `APP_ENV` | `dev` | environment; default/empty is `dev`. Only `dev` uses mock; non-dev `payment`/`gateway`/`seckill` fail at startup because this build has no real payment provider (SPEC-0037) |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `GRPC_ADDR` | `:9000` | per-service compose value is `:900x` |
 | `HTTP_ADDR` | `:9100` | health/metrics, per-service `:910x` |
@@ -99,7 +99,8 @@ All configuration is environment based (`internal/platform/config`).
 | `DTM_ADDRESS` | `127.0.0.1:36790` | DTM gRPC endpoint |
 | `JWT_SECRET` | dev placeholder | **minimum 16 characters** |
 | `JWT_ISSUER` | `mall` | |
-| `PAYMENT_SECRET` | empty | empty = mock payments, unsigned callbacks accepted |
+| `PAYMENT_MOCK_ENABLED` | `true` | dev mock opt-in; non-dev `true` is rejected; `false` still does not enable production payment |
+| `PAYMENT_SECRET` | empty | callback HMAC secret; payment requires it when mock is disabled. It does not make non-dev payment startable without a real provider |
 | `CATALOG_ADDR` | `catalog:9002` | cart/pricing direct fallback |
 | `PRICING_ADDR` | `pricing:9005` | order direct fallback |
 | `INVENTORY_ADDR` | `inventory:9003` | order direct fallback |
@@ -269,7 +270,16 @@ docker compose -f deploy/compose/infra.yml exec mysql mysql -uroot -proot -e 'SH
 - `PAYMENT_SECRET` must be set to enforce payment callback signatures.
   `PAYMENT_MOCK_ENABLED=true` is dev-only: a non-dev environment refuses to
   start with mock payments, and an invalid boolean fails config loading instead
-  of silently falling back.
+  of silently falling back. In this build there is no real production payment
+  provider either, so non-dev `payment`, `gateway` and `seckill` fail at
+  `config.Load` even with valid secrets; see the
+  [payment production startup runbook](runbooks/payment-production-validation.md).
+  A placeholder channel, `PAYMENT_PROVIDER`/`PAYMENT_CHANNEL` or an etcd
+  `service` label does not bypass the gate. `APP_ENV=dev` is the dev/mock path
+  by design; setting it (or leaving `APP_ENV` empty, which defaults to `dev`)
+  on production is an operator/configuration error, not a production
+  authorization. Pre-change non-dev instances are not stopped by the gate and
+  must be stopped/drained before/with rollout.
 - The AI service is authorized only for explicit read methods on catalog,
   inventory, promotion evaluation, orders and after-sales; the mesh rules in
   `deploy/k8s/charts/mall/values.yaml` contain no `/*` wildcard for the `ai`

@@ -1,10 +1,12 @@
 ---
 id: SPEC-0038
 title: AI draft_cart 工具的执行时限与失败关闭
-status: draft
-version: 0.1.0
+status: approved
+version: 1.0.0
 updated_at: 2026-12-31
 owner: lead
+approved_by: human
+approved_at: 2026-12-31
 change_id: AI-DRAFT-CART-TIMEOUT-01
 domain: ai
 supersedes: []
@@ -16,7 +18,7 @@ adr: []
 
 **Feature Branch**: `0038-ai-draft-cart-timeout`
 **Created**: 2026-12-31
-**Status**: Draft 0.1.0（待 human Spec 批准）
+**Status**: Approved 1.0.0（human 2026-12-31 批准；实现与 Release 尚未完成）
 **Input**: 2026-12-31 human 选定 AI 相关的真实变更作为 AC 治理新流程试点。起点是 [SPEC-0006](../../specs/0006-ai-tools-hitl/spec.md) §3.1 的已知缺口：读取工具有 5 秒工具时限，而 `draft_cart` 未套用 `toolTimeout`。本 change 只补齐这一时限与失败关闭边界，不增加新工具或改变购物车草案的业务语义。
 
 ## Change delta

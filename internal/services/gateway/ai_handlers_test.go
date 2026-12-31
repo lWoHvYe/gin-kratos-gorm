@@ -3,16 +3,19 @@ package gateway
 import (
 	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
@@ -149,5 +152,71 @@ func TestAIChatMapsFirstStreamRecvContextErrors(t *testing.T) {
 		if rec.Code != tc.want {
 			t.Fatalf("stream error %v status = %d, want %d (%s)", tc.code, rec.Code, tc.want, rec.Body.String())
 		}
+	}
+}
+
+// gatewayAIChatServer is a real gRPC server on the C-A draft contract
+// (mall.ai.v1). It proves the gateway's streaming call reaches the draft full
+// method path /mall.ai.v1.AIService/Chat without a fake client.
+type gatewayAIChatServer struct {
+	aiv1.UnimplementedAIServiceServer
+	got *aiv1.AIChatRequest
+}
+
+func (s *gatewayAIChatServer) Chat(in *aiv1.AIChatRequest, stream grpc.ServerStreamingServer[aiv1.AIChatEvent]) error {
+	s.got = in
+	if err := stream.Send(&aiv1.AIChatEvent{Type: "delta", Delta: "hello", TurnId: "turn-grpc"}); err != nil {
+		return err
+	}
+	return stream.Send(&aiv1.AIChatEvent{Type: "done", TurnId: "turn-grpc"})
+}
+
+func startGatewayAIChatServerForTest(t *testing.T, srv *gatewayAIChatServer) aiv1.AIServiceClient {
+	t.Helper()
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := grpc.NewServer()
+	aiv1.RegisterAIServiceServer(server, srv)
+	go func() { _ = server.Serve(lis) }()
+	t.Cleanup(server.Stop)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	conn, err := grpc.DialContext(ctx, lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	return aiv1.NewAIServiceClient(conn)
+}
+
+func TestAIChatGatewayToDraftContractGRPCSeam(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	manager := gatewayTestJWT(t)
+	token, _, err := manager.Generate(7, []string{"user"}, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &gatewayAIChatServer{}
+	client := startGatewayAIChatServerForTest(t, srv)
+	engine := NewEngine(nil, manager, &Clients{
+		AI:       client,
+		Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 1},
+	}, Options{AIEnabled: true})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/ai/chat",
+		strings.NewReader(`{"session_id":"s1","message":"hi","context":{"kind":"order","ref":"ORD-1"}}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if srv.got == nil || srv.got.GetUserId() != 7 || srv.got.GetContext().GetRef() != "ORD-1" || srv.got.GetMessage() != "hi" {
+		t.Fatalf("grpc server got = %+v", srv.got)
+	}
+	if !strings.Contains(rec.Body.String(), `"type":"delta"`) || !strings.Contains(rec.Body.String(), `"type":"done"`) {
+		t.Fatalf("SSE response missing draft-contract events: %s", rec.Body.String())
 	}
 }

@@ -13,48 +13,12 @@ SPEC.loader.exec_module(gc)
 
 class GovernanceCheckTest(unittest.TestCase):
     def test_table_cells(self):
-        self.assertEqual(gc.table_cells("| AC-1 | 已验证 | test | `x_test.go` |"), ["AC-1", "已验证", "test", "`x_test.go`"])
-
-    def test_extract_paths_strips_test_name_and_line(self):
-        cell = "`internal/services/payment/ac_s3s4_test.go:TestX`；`scripts/check-alerts.sh`"
-        self.assertEqual(
-            gc.extract_paths(cell),
-            ["internal/services/payment/ac_s3s4_test.go", "scripts/check-alerts.sh"],
-        )
-
-    def test_extract_paths_ignores_evidence_and_prose(self):
-        self.assertEqual(gc.extract_paths("`REV-PAY-SETTLE-01-T3.2.md`"), [])
-        self.assertEqual(gc.extract_paths("git diff 6a66ea5 -- docs/specs/0001"), [])
+        self.assertEqual(gc.table_cells("| AC-1 | 行为必须可判定 |"), ["AC-1", "行为必须可判定"])
 
     def test_md_lines_skips_fenced_code(self):
         lines = list(gc.md_lines("```\n[bad](nope.md)\n```\n[ok](README.md)\n"))
         self.assertEqual(lines[1][1], "")
         self.assertIn("[ok](README.md)", lines[3][1])
-
-    def test_resolve_package_relative(self):
-        self.assertTrue(gc.resolve_ref("payment/ac_s3s4_test.go"))
-        self.assertFalse(gc.resolve_ref("refund_ops_lock_test.go"))
-
-    def test_check_refs_status_policy(self):
-        old_fails, old_warns = gc.FAILS, gc.WARNS
-        gc.FAILS, gc.WARNS = [], []
-        try:
-            with tempfile.TemporaryDirectory(dir=HERE) as td:
-                f = pathlib.Path(td) / "spec.md"
-                f.write_text(
-                    "| AC | 状态 (未验证/有引用/已验证/historical) | 检查类型 (测试/契约检查/可观测指标/oracle) | 检查引用（test/...） | 审查者/日期 |\n"
-                    "|---|---|---|---|---|\n"
-                    "| AC-1 | 已验证 | 测试 | `missing/foo_test.go` | r |\n"
-                    "| AC-2 | 有引用 | 测试 | `missing/bar_test.go` | r |\n"
-                    "| AC-3 | 未验证 | 测试 | `missing/baz_test.go` | r |\n"
-                    "| AC-4 | 已验证 | 契约检查 | `missing/contract.md` | r |\n",
-                    encoding="utf-8",
-                )
-                gc.check_refs(f, f.read_text(encoding="utf-8"))
-            self.assertEqual(len(gc.FAILS), 1)
-            self.assertEqual(len(gc.WARNS), 1)
-        finally:
-            gc.FAILS, gc.WARNS = old_fails, old_warns
 
     def test_broken_link_fails_without_allowlist(self):
         old_fails, old_warns = gc.FAILS, gc.WARNS
@@ -72,6 +36,13 @@ class GovernanceCheckTest(unittest.TestCase):
     def test_checklists_are_committable_not_forbidden(self):
         self.assertIsNone(gc.FORBIDDEN.search("specs/x/checklists/requirements.md"))
         self.assertIsNotNone(gc.FORBIDDEN.search("specs/x/evidence/notes.md"))
+
+
+class TemplateContractTest(unittest.TestCase):
+    def test_spec_preset_uses_behavior_only_ac_table(self):
+        text = (HERE.parent / ".specify/presets/gin-kratos-spec/spec-template.append.md").read_text(encoding="utf-8")
+        self.assertIn("| AC | 验收标准 |", text)
+        self.assertNotIn("| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |", text)
 
 
 class SpecAuthorityStructureTest(unittest.TestCase):
@@ -112,6 +83,80 @@ class SpecAuthorityStructureTest(unittest.TestCase):
             gc.FAILS, gc.WARNS = [], []
             gc.check_spec_supersession(root)
             self.assertTrue(any("AC supersession history" in x for x in gc.FAILS))
+
+    def test_new_style_supersedes_uses_history_mapping_without_status(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            self._write(root, "specs/0004-x/spec.md", """---\nid: SPEC-0004\nsupersedes: []\n---\n
+| AC | 验收标准 |
+|---|---|
+| AC-1 | 旧行为 |
+| AC-2 | 新行为 |
+
+### AC supersession history
+
+| 被替代 AC | superseded_by | release |
+|---|---|---|
+| AC-1 | AC-2 | R1 |
+""")
+            self._write(root, "specs/0025-x/spec.md", """---\nid: SPEC-0025\nsupersedes: ["SPEC-0004 AC-1"]\n---\n\n## Change delta\n\n| op | ref | change | result |\n|---|---|---|---|\n""")
+            gc.check_spec_supersession(root)
+            self.assertEqual(gc.FAILS, [])
+
+            target = root / "specs/0004-x/spec.md"
+            target.write_text(target.read_text().replace("| AC-1 | AC-2 | R1 |\n", ""), encoding="utf-8")
+            gc.FAILS, gc.WARNS = [], []
+            gc.check_spec_supersession(root)
+            self.assertTrue(any("AC supersession history" in x for x in gc.FAILS))
+
+            target.write_text(
+                target.read_text().replace(
+                    "| 被替代 AC | superseded_by | release |\n|---|---|---|",
+                    "| 被替代 AC | superseded_by | release |\n|---|---|---|\n| AC-1 |  | R1 |",
+                ),
+                encoding="utf-8",
+            )
+            gc.FAILS, gc.WARNS = [], []
+            gc.check_spec_supersession(root)
+            self.assertTrue(any("superseded_by" in x for x in gc.FAILS))
+
+    def test_new_ac_table_with_legacy_history_mapping(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            self._write(root, "specs/0004-x/spec.md", """---\nid: SPEC-0004\nsupersedes: []\n---\n
+| AC | 验收标准 |
+|---|---|
+| AC-1 | 旧行为 |
+| AC-2 | 新行为 |
+
+### AC supersession history
+
+| 被替代 AC | 状态 | superseded_by | release | 审查者/日期 |
+|---|---|---|---|---|
+| AC-1 | historical | AC-2 | R1 | r |
+""")
+            self._write(root, "specs/0025-x/spec.md", """---\nid: SPEC-0025\nsupersedes: ["SPEC-0004 AC-1"]\n---\n\n## Change delta\n\n| op | ref | change | result |\n|---|---|---|---|\n""")
+            gc.check_spec_supersession(root)
+            self.assertEqual(gc.FAILS, [])
+
+    def test_legacy_ac_table_with_new_history_mapping(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            self._write(root, "specs/0004-x/spec.md", """---\nid: SPEC-0004\nsupersedes: []\n---\n
+| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
+|---|---|---|---|---|
+| AC-1 | historical | test | x | r |
+| AC-2 | 已验证 | test | x | r |
+
+### AC supersession history
+
+| 被替代 AC | superseded_by | release |
+|---|---|---|
+| AC-1 | AC-2 | R1 |
+""")
+            self._write(root, "specs/0025-x/spec.md", """---\nid: SPEC-0025\nsupersedes: ["SPEC-0004 AC-1"]\n---\n\n## Change delta\n\n| op | ref | change | result |\n|---|---|---|---|\n""")
+            gc.check_spec_supersession(root)
+            self.assertEqual(gc.FAILS, [])
 
     def test_inventory_pending_requires_owner_and_expiry(self):
         with tempfile.TemporaryDirectory() as td:

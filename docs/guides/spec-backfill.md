@@ -3,13 +3,15 @@
 > 非规范；冲突以宪法/AGENTS 为准。目标：把已有代码的模块补成**可判定的模块 Spec**，让 Spec Kit 能在 brownfield 上按 feature 使用。
 >
 > **状态快照：2026-12-20（核对 HEAD `2f694c5`）。** 本文件是回填**计划/完成记录**的非规范视图，不是模块行为契约：canonical 归属/状态以 [specs/README.md](../../specs/README.md) 的 canonical inventory 与各 `specs/<id>/spec.md` 为准（ADR-0046/47）；本文件不写 AC/Release，也不得据此声称已验证。
+>
+> **2026-12-31 后续：** 本次 AC 治理调整（ADR-0055，Proposed，待 human 批准）取消当前 AC 验证台账；本文件中的旧回填记录、Pilot 指标和历史 AC 文本原样保留，不得据此导出新的验证结论。新的回填/变更按 [spec-guide.md](spec-guide.md) §3 执行，不重建 AC 验证台账。
 
 ## 1. 模型
 
 - 全仓 Spec = `specs/` 下**多份模块/feature Spec**，不是一份大文档。
 - 一个模块 = 一个**变更边界 + owner**，不是文件夹/包。
 - 模块 Spec 是 as-is 基线；本次 change 是 delta。
-- 一个 capability 只有一份 canonical（长期行为权威，见 specs/README canonical inventory）；新 feature 的 `specs/<id>/spec.md` 是 change packet，Release 时合回 canonical 并把旧条款标 `historical / superseded`（ADR-0046/47）；plan/tasks 可保留并提交。
+- 一个 capability 只有一份 canonical（长期行为权威，见 specs/README canonical inventory）；新 feature 的 `specs/<id>/spec.md` 是 change packet，Release 时合回 canonical、保留旧条款原文并写明确的 `superseded_by` 映射（ADR-0046/47/55）；plan/tasks 可保留并提交。
 - 模块过大（>20 AC / >5 页）拆成子模块；过小合并到所属域。
 
 ## 2. 模块清单（当前仓库）
@@ -41,7 +43,7 @@
 1. **圈模块**：写边界、owner、上下游、不做什么；一个 change 目标。
 2. **还原 as-is**：从代码/测试/ADR/ops 提取当前行为；只写本次模块必须为真的行为，不写代码 walkthrough。
 3. **写 Spec**：目标/非目标、行为、AC、状态所有权、接口/事件/schema、异常/恢复、兼容/回滚、未决。
-4. **AC**：每条可判定；指向 test/contract/metric/oracle；无测试标 `未验证`；新增/变更 AC + 触碰行为回归 AC。
+4. **AC**：每条可判定，只写目标行为；验证工作进入 Tasks（含必要的人工/真实环境确认），Review 判断是否充分；不写当前 AC 验证状态、检查类型或 check refs，不把旧台账值当新验证。
 5. **ADR**：只在不可逆/跨服务/迁移/状态机/技术选型时写；无则写“无 ADR + 理由”；回填标 `inferred/unknown`，不编造备选。
 6. **独立审查**：高风险时按 [high-risk-review.md](high-risk-review.md) 做独立审查；确认边界、AC、状态所有权、未决；审查者不审实现。
 7. **进入 Spec Kit**：模块 Spec + plan/tasks；后续 change 走 `specify → (clarify) → plan → (checklist) → tasks → analyze → implement → converge`，缺陷走官方 bug extension。
@@ -57,7 +59,7 @@ scope: <bounded context / services / tables / events>
 non-goals: <explicit>
 behavior: <must-be-true, no code walkthrough>
 AC:
-| AC | behavior | check type | check ref | status |
+| AC | 验收标准 |
 ownership: <state -> unique writer>
 interfaces: <proto/event/schema/error>
 exceptions: <timeout/retry/duplicate/partial/crash>
@@ -70,7 +72,7 @@ backfill: <confidence/unknown decisions>
 ## 5. AC / ADR 规则
 
 - AC 必须能判“是/否”；写不出判据的不是 AC。
-- 每个 AC 至少一个 check ref；没有则 `未验证`，不得 `已验证`。
+- 不要求在 Spec 中为 AC 建 check-ref/状态映射；行为变更的测试、集成和人工验证进入 Tasks，由 Review 判断充分性。
 - 高风险（钱/库存/权限/跨服务/迁移）AC 必须有负例/并发/故障或等价 oracle。
 - ADR 只记决策，不写代码说明；一页一决策；旧 ADR 用新 ADR supersede。
 - 回填 ADR 标 `backfilled`：未知备选/历史理由写 `inferred/unknown`，不假装完整。
@@ -79,12 +81,14 @@ backfill: <confidence/unknown decisions>
 ## 6. Drift 控制
 
 - 模块 Spec 必须有 owner；无 owner 不进入“已覆盖”。
-- 任何触碰模块的 change 必须更新对应 Spec/AC；check ref 失效时 AC 降级。
+- 任何触碰模块的 change 必须更新对应 Spec/AC 的行为与验证任务；旧 check ref/状态只作历史，不因引用失效而新建状态台账。
 - `specs/README.md` 维护 canonical inventory：capability -> canonical spec -> status；change packet 单独列出（ADR-0046/47）。
 - 每季度抽样：Spec 行为 vs 代码/测试；漂移项进 known gap，不静默。
 - 过程材料（evidence/review）仍 `.tmp`；模块 Spec/plan/tasks 提交。
 
 ## 7. Pilot（已完成）
+
+> 本节是 2026-12-20 前后的历史完成记录与当时指标；其中 check-ref 比例/退出条件不作为现行要求，现行规则见 §3。
 
 ### Pilot 1 — seckill（高风险）
 

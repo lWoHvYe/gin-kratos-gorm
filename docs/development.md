@@ -193,35 +193,36 @@ pnpm test:e2e
 - Bind every test claim to the exact HEAD.
 - Money, inventory, permissions and cross-service recovery need `-race` or
   fault-injection evidence; a happy path is not enough.
-- AC-REF is not AC-VERIFIED; AC 状态见
-  [`SPEC-0002 §15`](../specs/0002-payment-settlement-admission/spec.md#15-验收状态表)。
+- AC 只定义行为；旧 Spec 的 AC 状态/check refs 仅作历史，不据此声称当前已验证。
+  Verification responsibility is in Tasks and Review.
 - Evidence is proof, not contract: default **not committed**; put it in
   `.tmp/review/<change_id>/` or a PR/CI artifact. Include `【测试范围】` and
   `【未覆盖范围】` while it is live.
-- AC check refs point to test/contract/metric/oracle, not to evidence logs.
+- 测试函数/路径、命令、CI 和运行结果留在测试、CI、PR 或 Review；不复制进 AC，
+  不要求逐 AC evidence 矩阵。
 
 ## 8. Canonical pointers
 
 | Need | Canonical |
 |---|---|
-| Current state / gaps | 各 active Spec 验收表（0002 §15/§15.2；0013/0015/0016 各自）+ ADR Release record |
+| Current behavior / gaps | [canonical inventory](../specs/README.md) 指向的 active Spec 行为/known gaps；验证判断见 Tasks/Review，不读旧 AC 状态当当前结论 |
 | Roadmap / deferred work | [`roadmap-status.md`](roadmap-status.md) |
 | Contracts | [`specs/`](../specs/), [`adr/`](adr/) |
 | Operations baseline / compose | [`ops.md`](ops.md) |
 | Task-specific operations runbooks | [`runbooks/README.md`](runbooks/README.md) |
 | UAT | [`runbooks/uat-environment.md`](runbooks/uat-environment.md) |
-| Session boundary | Spec §15 + ADR Release record |
+| Session boundary | Spec + tasks + Review 结论 + 人类决定/Release record |
 
 ## 9. Governance docs check
 
 ```bash
-BASE_SHA=<base> make governance-check       # links / test check refs / forbidden paths
+BASE_SHA=<base> make governance-check       # links / AC history mapping / forbidden paths
 make governance-check-test                  # checker fixtures
 ```
 
 - CI runs the same check in `.github/workflows/docs.yml`; `BASE_SHA` comes from the PR base (push: `before`), with `HEAD~1` fallback.
-- Mechanical checks only: Markdown relative link existence (anchors are not validated), AC `检查引用` for **test** rows in `spec.md`, and forbidden paths in the diff when `BASE_SHA` is provided. There is no baseline allowlist and no line/context budget.
-- Check refs are only enforced for **test** rows; `未验证`/`historical` are skipped, `有引用` warns, `已验证` fails（但同名 basename 歧义只 warning，不保证绝对失败）。
-- Scanner scope: current `docs/**` + `specs/**` + AGENTS/README/Spec + `.specify/memory|templates`; it excludes `docs/implementation|collab|lead|archive`, `*/evidence/`, `*/qc-reports/`, `.tmp/`, `review-tracking*`. Check refs are parsed only in `spec.md`.
-- No `BASE_SHA`: forbidden-path check is skipped with a warning; overall checker may still print PASS. Anchors, contract/metric/oracle refs, `planned ref` and mode-card/copy paths are not covered.
+- Mechanical checks only: Markdown relative link existence (anchors are not validated), `supersedes`/AC history/canonical inventory structure, and forbidden paths in the diff when `BASE_SHA` is provided. It no longer parses current AC status/check type/check refs.
+- Legacy 5-column AC tables keep their historical `historical` requirement; new 2-column AC tables use the supersession history mapping. New 3-column and legacy 5-column history mappings are both supported.
+- Scanner scope: current `docs/**` + `specs/**` + AGENTS/README/Spec + `.specify/memory|templates`; it excludes `docs/implementation|collab|lead|archive`, `*/evidence/`, `*/qc-reports/`, `.tmp/`, `review-tracking*`.
+- No `BASE_SHA`: forbidden-path check is skipped with a warning; overall checker may still print PASS. Anchors, semantics, and whether verification was actually performed are not covered.
 - Passing this check is not review approval: use `/speckit-analyze`, tests, and independent review for semantic judgment.

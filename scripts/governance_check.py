@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""治理文档客观项检查：链接、AC check ref、禁用提交路径。
+"""治理文档客观项检查：链接、AC 历史映射、禁用提交路径。
 
 只做机械可判定的事实检查；不衡量语义质量，不替代 analyze、测试或独立审查。
 """
@@ -83,121 +83,6 @@ def table_cells(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def extract_paths(cell):
-    toks = re.findall(r"`([^`]+)`", cell)
-    if not toks:
-        toks = re.split(r"[；;、,，]", cell)
-    out = []
-    for t in toks:
-        t = t.strip().strip("`").strip()
-        # 去掉 :TestName / :12-34 / :12 / ::
-        t = re.split(r"::|:(?:Test[A-Za-z0-9_]+|\d+(?:-\d+)?)", t)[0].strip()
-        t = t.lstrip("/")
-        if not t:
-            continue
-        # 只认像文件路径的 token，避免把命令/散文当路径
-        if not re.match(r"^(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.(?:go|sh|sql|py)$", t):
-            continue
-        out.append(t)
-    return out
-
-
-_BY_NAME = None
-
-
-def basename_index():
-    global _BY_NAME
-    if _BY_NAME is not None:
-        return _BY_NAME
-    _BY_NAME = {}
-    skip_dirs = {".git", ".tmp", "node_modules", ".pnpm-store", "third_party"}
-    skip_parts = {"archive", "implementation", "collab", "lead", "evidence", "qc-reports"}
-    for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in skip_dirs]
-        for name in filenames:
-            p = pathlib.Path(dirpath) / name
-            rel = p.relative_to(ROOT)
-            if any(part in skip_parts for part in rel.parts):
-                continue
-            _BY_NAME.setdefault(name, []).append(p)
-    return _BY_NAME
-
-
-def resolve_ref(p):
-    # 包相对写法：payment/foo_test.go -> internal/services/payment/foo_test.go
-    for prefix in ("", "internal/", "internal/services/"):
-        if (ROOT / (prefix + p)).exists():
-            return True
-    if "/" in p:
-        return False
-    hits = basename_index().get(p, [])
-    if len(hits) == 1:
-        return True
-    if len(hits) > 1:
-        WARNS.append(f"check ref 歧义（跳过）-> {p} ({len(hits)} 个同名文件)")
-        return True
-    return False
-
-
-def normalize_header(cell):
-    """状态 (未验证/...) / 检查类型 (测试/...) -> 状态 / 检查类型."""
-    return re.split(r"[(（]", cell.strip().lower(), maxsplit=1)[0].strip()
-
-
-def check_refs(f, text):
-    lines = text.splitlines()
-    i = 0
-    while i < len(lines):
-        if not lines[i].startswith("|"):
-            i += 1
-            continue
-        header = [normalize_header(c) for c in table_cells(lines[i])]
-        ref_idx = next(
-            (j for j, c in enumerate(header)
-             if c == "check ref" or c.startswith("检查引用")),
-            None,
-        )
-        if ref_idx is None:
-            i += 1
-            continue
-        type_idx = next(
-            (j for j, c in enumerate(header) if c in ("检查类型", "check type")),
-            None,
-        )
-        status_idx = next(
-            (j for j, c in enumerate(header) if c in ("状态", "status")),
-            None,
-        )
-        i += 1
-        while i < len(lines) and lines[i].startswith("|"):
-            row = table_cells(lines[i])
-            if len(row) <= ref_idx or not re.match(r"^\**AC-", row[0]):
-                i += 1
-                continue
-            if type_idx is not None and type_idx < len(row):
-                typ = row[type_idx].lower()
-                if "测试" not in typ and "test" not in typ:
-                    i += 1
-                    continue
-            if status_idx is not None and status_idx < len(row):
-                if "historical" in row[status_idx].lower():
-                    i += 1
-                    continue
-            status = row[status_idx].lower() if status_idx is not None and status_idx < len(row) else ""
-            for p in extract_paths(row[ref_idx]):
-                if resolve_ref(p):
-                    continue
-                if any(x in status for x in ("未验证", "historical", "draft", "unverified")):
-                    continue  # 计划中的测试，未验证不要求已存在
-                if "有引用" in status:
-                    WARNS.append(f"{f.relative_to(ROOT)}:{i}: check ref 未落地（有引用）-> {p}")
-                else:
-                    FAILS.append(
-                        f"{f.relative_to(ROOT)}:{i}: check ref 路径不存在 -> {p}"
-                    )
-            i += 1
-
-
 def _frontmatter(text):
     m = re.match(r"^---\s*\n(.*?)\n---\s*\n", text, re.S)
     if not m:
@@ -246,6 +131,9 @@ def check_spec_supersession(root=ROOT):
 
     This deliberately does not try to understand prose or review semantic
     correctness; it only checks the table/field pointers required by ADR-0047.
+    Legacy AC tables with a status column still require ``historical``. New
+    behavior-only AC tables use the supersession history row as the lifecycle
+    record and need no status column.
     """
     specs = {}
     for f in sorted(root.glob("specs/*/spec.md")):
@@ -284,11 +172,18 @@ def check_spec_supersession(root=ROOT):
             old_status = None
             old_found = False
             history_row = None
+            history_status_idx = None
+            history_superseded_idx = None
             for header, rows in _markdown_tables(target_text):
                 is_history = any("被替代 ac" in c.lower() for c in header)
                 status_idx = next(
                     (i for i, c in enumerate(header)
                      if c.strip().lower().startswith(("状态", "status"))),
+                    None,
+                )
+                superseded_idx = next(
+                    (i for i, c in enumerate(header)
+                     if c.strip().lower() == "superseded_by"),
                     None,
                 )
                 for row in rows:
@@ -297,22 +192,30 @@ def check_spec_supersession(root=ROOT):
                     if is_history:
                         if row[0].strip("* ") == old_ac:
                             history_row = row
+                            history_status_idx = status_idx
+                            history_superseded_idx = superseded_idx
                         continue
-                    if status_idx is None or status_idx >= len(row):
+                    if status_idx is not None and status_idx >= len(row):
                         continue
                     if row[0].split()[0].split("(")[0].strip("* ") == old_ac:
                         old_found = True
-                        old_status = row[status_idx]
+                        if status_idx is not None:
+                            old_status = row[status_idx]
             if not old_found:
                 FAILS.append(f"{rel}: supersedes 旧 AC 在 {target_rel} 不存在 -> {old_ac}")
-            elif old_status is None or "historical" not in old_status.lower():
+            elif old_status is not None and "historical" not in old_status.lower():
                 FAILS.append(f"{rel}: supersedes 的旧 AC 未标 historical -> {target_id} {old_ac}")
             if history_row is None:
                 FAILS.append(f"{rel}: {target_rel} 缺 AC supersession history 行 -> {old_ac}")
                 continue
-            cells = [c.strip("* ") for c in history_row]
-            if len(cells) < 3 or "historical" not in cells[1].lower() or not cells[2]:
-                FAILS.append(f"{rel}: AC history 行须为 historical + superseded_by -> {old_ac}")
+            if (history_status_idx is not None
+                    and (history_status_idx >= len(history_row)
+                         or "historical" not in history_row[history_status_idx].lower())):
+                FAILS.append(f"{rel}: AC history 行须为 historical -> {old_ac}")
+            if (history_superseded_idx is None
+                    or history_superseded_idx >= len(history_row)
+                    or not history_row[history_superseded_idx].strip("* ")):
+                FAILS.append(f"{rel}: AC history 行缺 superseded_by -> {old_ac}")
 
 
 def check_canonical_inventory(root=ROOT):
@@ -377,8 +280,6 @@ def main():
     for f in md_files():
         text = f.read_text(encoding="utf-8")
         check_links(f, text)
-        if f.name == "spec.md":
-            check_refs(f, text)
     check_forbidden(args.base)
     check_spec_authority()
 

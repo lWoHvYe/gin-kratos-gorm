@@ -22,6 +22,8 @@
 | [high-risk-review](../guides/high-risk-review.md) §2、§4 | 预审/代码审查输出 AC 位移和终态；只提交 AC 最终状态 | 保留两次独立审查与测试真实性；输出改为受影响 AC 的满足/未满足判断、未覆盖和例外，不再维护 AC 状态 |
 | [spec-backfill](../guides/spec-backfill.md) §3–§6 | 回填要求 AC check ref/状态 | 保留为历史回填计划视图，但注明其 AC 台账要求已被新规则取代；不重写历史记录 |
 | [delivery-contract](../guides/delivery-contract.md) | 提醒不改变 AC 状态 | 改为不改变 Tasks/Review 的验证责任，避免保留失效术语 |
+| [spec-kit-upgrade](../guides/spec-kit-upgrade.md) | 模板检查项仍写“验收状态表” | 改为行为 AC 表，其他 Spec Kit 原生约束不变 |
+| [development](../development.md) §7–§9、[open-work](../open-work.md)、支付 runbooks | 仍把 AC 状态/check refs 当当前检查或运行手册要求 | 更新活跃读取/验证说明；旧状态只作历史；不重写历史快照，保留操作安全要求 |
 | Spec preset / templates | `spec-template.append.md` 追加 5 列 AC 表（及 AC 历史/Release 的验证元数据）；tasks 追加只提验证但不明确 task 完成语义；plan 追加要求测试 | spec 追加改为 2 列行为表；tasks 明确验证任务和完成语义；plan 明确不要求逐 AC 验证矩阵；不放宽测试要求 |
 | [governance_check.py](../../scripts/governance_check.py) | 解析 `检查引用/检查类型/状态`，检查路径；`supersedes` 检查要求旧 AC 状态为 `historical` | 删除 AC check-ref 结构检查及其解析函数；链接、禁用路径、supersession、inventory 检查保留；supersession 检查兼容无状态列的 2 列 AC 表，旧表仍检查 `historical` |
 | [test_governance_check.py](../../scripts/test_governance_check.py) | 单测固定旧 5 列表头、check-ref 行为 | 删除 check-ref 单测，保留链接/禁用路径/结构测试；增加新格式 supersession 正反例和旧格式兼容测试 |
@@ -36,7 +38,7 @@
 3. **高风险指南**：保持两次独立审查、red seam、负例、race、真实 E2E 两次等要求；删除 AC 状态收尾和“只提交 AC 最终状态”的措辞。
 4. **Preset/templates**：新 Spec 的 AC 表改为 `AC | 验收标准`；Tasks 模板要求验证任务并写明完成语义；Plan 明确不强制逐 AC 验证矩阵；Release record 不再要求 AC 状态。
 5. **governance_check 及其测试**：删除已无治理依据的 AC check-ref 检查，保留并适配结构检查；不新增语义验证或证据台账。
-6. **相关指南**：更新仍把旧 AC 台账作为当前要求的非历史段落；保留历史快照、回填记录和 Canonical Spec 原文。
+6. **相关指南与运行入口**：更新仍把旧 AC 台账作为当前要求的非历史段落（spec-backfill、spec-kit-upgrade、development、open-work、支付 runbooks）；保留历史快照、回填记录和 Canonical Spec 原文，不把旧标签转成新的验证结论。
 7. **ADR**：新增 ADR-0055（待 human 批准）记录新的 AC 治理决策，并部分替代 ADR-0031、ADR-0045、ADR-0046、ADR-0047、ADR-0051 中被改变的具体条款；不改写这些历史 ADR。
 
 ## 新旧 AC 表
@@ -59,21 +61,22 @@
 - 新 Spec 不再强制逐条 AC 状态、检查类型/引用或审查者。旧 Spec 不必为了删字段而重写。
 - 非自动化 AC（人工操作、真实环境、外部系统）必须在 Tasks 中安排验证动作，在 Review 中确认结果或明确未完成；不能因为没有自动化测试就默认通过。
 - 新格式需要 partial supersession 时，保留旧 AC 行和原有行为文本，在 `### AC supersession history` 中建立映射；映射是生命周期/历史记录，不是当前验证状态。旧格式的状态列继续保留其历史含义。
+- 新格式映射为 `| 被替代 AC | superseded_by | release |`；旧 5 列映射表（含状态/审查者/日期）原样保留，不迁移、不生成新的验证结论。
 
 ## 历史 Spec 兼容策略
 
 1. 本次不改任何既有 Canonical Spec 的 AC 行、历史状态、检查引用、已知缺陷或验收结论。
-2. 既有 5 列 AC 表和旧 `AC supersession history` 保持可读；其中的 verify 元数据只作历史信息，不再被当作当前验证结论。
+2. 既有 5 列 AC 表和旧 `AC supersession history` 保持可读；其中的验证元数据只作历史信息，不再被当作当前验证结论。
 3. 新 Spec 使用 2 列 AC 表。只在确有行为变更时，由该变更按范围处理对应旧表；不为了格式统一做全仓迁移。旧表新增/修改 AC 时不补写新的验证状态或 check ref，已有历史信息不得伪装成新验证结果。
 4. 旧表或新表被 supersede 时，旧 AC 行为文本保留并维持 history 映射；不因删除验证字段而删除历史记录。
 5. 不把旧的“未验证”自动视为已验证，也不把旧检查引用删除后解释为检查仍然有效。
 
 ## ADR 评估
 
-- **ADR-0031 D1**：引入 5 列 AC 验证状态表；其验证元数据强制部分由 ADR-0055 替代。
-- **ADR-0045 D5/D7**：Spec 只保留 AC 状态/最终 Release，且 governance_check 保留 AC check ref；由 ADR-0055 替代这两项 AC 台账部分。高风险审查、Spec Kit 原生流程保留。
+- **ADR-0031 D1/D2**：D1 引入 5 列 AC 验证状态表；D2 要求 Release record 仍写 AC。两项的验证元数据/逐条 AC 强制部分由 ADR-0055 替代，D2 的 release_status 移除与 Release 记录本身保留。
+- **ADR-0045 D5/D7**：D5 要求 Spec 模板只追加 AC 验证状态表、spec 只保留 AC 状态；D7 让 governance_check 保留 AC check ref。由 ADR-0055 替代这两项 AC 台账部分。高风险审查、Spec Kit 原生流程与其余检查保留。
 - **ADR-0046 D3**：delta merge 和旧行为保留仍有效；新格式不再要求通过当前 AC 表的 `状态` 列表达 historical，但 history 映射仍是必需。
-- **ADR-0047 D2/D3**：change delta、supersession history、结构检查保留；允许 2 列 AC 表以 history 映射表达替代，不再要求当前 AC 表的状态列。旧表检查兼容。
+- **ADR-0047 D2/D3**：change delta、supersession history、结构检查保留；允许 2 列 AC 表以 history 映射表达替代，新映射为 3 列，不再要求当前 AC 表的状态列或新映射的审查者列。旧表检查兼容。
 - **ADR-0051 D3**：Reviewer 在复审 PASS 时写 AC 最终状态；改为 Reviewer 给出受影响 AC 的满足情况、验证限制与未完成/例外，不维护 AC 状态。
 - 历史产品 ADR（如 ADR-0027/0053/0054）中的流程性 AC 状态表述保留为历史记录；现行规则由新 ADR 统一说明，不回改。
 - ADR-0045、ADR-0047 原文不删除、不重写；ADR-0055 以新决策明确部分替代关系，状态为 Proposed，等待 human 批准。

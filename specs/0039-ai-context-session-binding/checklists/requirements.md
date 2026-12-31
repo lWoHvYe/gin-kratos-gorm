@@ -34,5 +34,5 @@
 ## Notes
 
 - This is a larger AI pilot specifically chosen to exercise a security-sensitive session partition, ADR, compatibility/rollback and multiple canonical sections rather than a single tool timeout.
-- human 2026-12-31 approved SPEC-0039, ADR-0056, the plan and these requirements-quality items, and selected the high-risk process. Implementation still waits for the independent PRE-REVIEW.
+- human 2026-12-31 approved SPEC-0039, ADR-0056, the plan and these requirements-quality items, and selected the high-risk process; human 2027-01-01 confirmed the B1 revision (all old sessions are invalid for the new version, and all new sessions use the versioned namespaces). Implementation still waits for the latest independent PRE-REVIEW re-review.
 - This checklist is a requirements-quality check, not an AC status or implementation proof.

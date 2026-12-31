@@ -7,6 +7,7 @@
 - **2026-12-15（GOV-HYGIENE-01..06）**：继续删除旧流程 stub、历史角色材料、过时 ADR/附件与旧归档；ADR 收缩为 current set，历史正文见 git。
 - **2026-12-20（GOV-SPECKIT-REALIGN-01 历史收口）**：删除旧流程重定向壳、旧角色 prompt、旧 `docs/specs/` 重定向、上下文测量器、治理基线白名单和旧 workflow run/cache；治理检查改为无 allowlist 的机械检查。
 - **2026-12-20（历史记录大清理）**：删除 `docs/lead`、`docs/collab/qc-reports`、`docs/archive` 中 85 个旧提案/评审/证据/归档文件；只保留 3 个 waiver、2 个 UAT Release 记录和 `docs/archive/implementation-2026/adr-0005-deviation-register.md`。
+- **2026-12-31（多仓治理权威合并收尾）**：删除 `docs/ai-microservice-governance-baseline-v0.1.md`——该文是 `docs/polyrepo-governance-design-overview.md` 的派生稿，规范内容（Release Authority 澄清、契约权威三分、生产启用最低条件与六类版本事实、Agent 角色边界表、D1–D8 及时点、gin-kratos-gorm 关系）已全部并入后者并从树中收敛为单份；v0.1 原文见 `git show e0473d8:docs/ai-microservice-governance-baseline-v0.1.md`。两文档均为未来备查稿，不改变本仓现行治理。
 
 取回历史内容：
 

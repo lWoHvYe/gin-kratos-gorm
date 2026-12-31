@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // idemOrderPort is the Order client used by the idempotency tests. The real

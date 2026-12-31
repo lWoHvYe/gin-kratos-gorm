@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/consumer"
 	"gin-kratos-gorm/internal/platform/mq"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"github.com/nats-io/nats.go"
 )

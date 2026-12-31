@@ -10,10 +10,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/events"
 	"gin-kratos-gorm/internal/services/inventory"
 	"gin-kratos-gorm/internal/services/order"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // INV-44-MULTI-01 seam: the real Order producer writes the outbox payload and

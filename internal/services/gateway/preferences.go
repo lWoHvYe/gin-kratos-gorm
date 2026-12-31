@@ -3,9 +3,9 @@ package gateway
 import (
 	"github.com/gin-gonic/gin"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 func (h *handlers) getAIPreferences(c *gin.Context) {

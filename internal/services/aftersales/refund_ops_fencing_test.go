@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/refundops"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // TestOldRefundWorkerCannotWriteAfterOpsTakeover covers the ADR-0015 §4.4

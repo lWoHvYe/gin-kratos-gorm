@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/id"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // TestSeckillRecoveryCrossServicePermanentPaymentFailure is SPEC-0033 T031

@@ -9,9 +9,9 @@ import (
 	"reflect"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/consumer"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 func insertStockAt(t *testing.T, db *sql.DB, sku, warehouse, onHand, reserved int64) {

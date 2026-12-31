@@ -1,6 +1,6 @@
 package order
 
-import pb "gin-kratos-gorm/api/gen/mall/v1"
+import pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 // mergeReserveLines folds duplicate (sku, warehouse) quote lines into one
 // reservation action because the inventory reservation identity is

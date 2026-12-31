@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/refundops"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 func applyToken(t *testing.T, secret, opID, refundID, action string) string {

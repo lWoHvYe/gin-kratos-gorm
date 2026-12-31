@@ -1,11 +1,11 @@
 package gateway
 
 import (
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
 	"gin-kratos-gorm/internal/platform/id"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 	"strings"
 
 	"github.com/gin-gonic/gin"

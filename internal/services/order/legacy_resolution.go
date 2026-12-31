@@ -6,9 +6,9 @@ import (
 	"errors"
 	"strings"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/db"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // Legacy PAID payment resolution (SPEC-0002 v1.11 AC-60/AC-63, ADR-0007

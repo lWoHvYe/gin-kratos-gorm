@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 func seedAC39PendingOrder(t *testing.T, db *sql.DB, orderNo string) {

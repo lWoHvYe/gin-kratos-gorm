@@ -12,7 +12,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/db"
 	"gin-kratos-gorm/internal/platform/dtm"
@@ -20,6 +19,7 @@ import (
 	"gin-kratos-gorm/internal/platform/inventoryfail"
 	"gin-kratos-gorm/internal/platform/mq"
 	"gin-kratos-gorm/internal/platform/outbox"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"

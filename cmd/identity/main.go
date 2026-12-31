@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/auth"
 	"gin-kratos-gorm/internal/platform/config"
 	"gin-kratos-gorm/internal/platform/db"
@@ -14,6 +13,7 @@ import (
 	"gin-kratos-gorm/internal/platform/runtime"
 	"gin-kratos-gorm/internal/platform/tracing"
 	"gin-kratos-gorm/internal/services/identity"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 func main() {

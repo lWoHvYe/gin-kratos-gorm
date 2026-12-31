@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 func seedAllocationStock(t *testing.T, db *sql.DB, rows ...[3]int64) {

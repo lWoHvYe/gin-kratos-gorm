@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/db"
 	"gin-kratos-gorm/internal/platform/events"
 	"gin-kratos-gorm/internal/platform/metrics"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // RunLegacyResolutionWorker drives the T2.4 SLA state machine. It is safe on

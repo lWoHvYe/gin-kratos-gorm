@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	ordersvc "gin-kratos-gorm/internal/services/order"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"google.golang.org/grpc"
 )

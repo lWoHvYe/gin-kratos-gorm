@@ -19,7 +19,6 @@ import (
 	"testing"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/mq"
 	"gin-kratos-gorm/internal/platform/outbox"
@@ -28,6 +27,7 @@ import (
 	"gin-kratos-gorm/internal/services/order"
 	"gin-kratos-gorm/internal/services/payment"
 	"gin-kratos-gorm/internal/services/seckill"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"github.com/nats-io/nats.go"
 	goredis "github.com/redis/go-redis/v9"

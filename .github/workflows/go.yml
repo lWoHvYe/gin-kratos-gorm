@@ -77,6 +77,13 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      - name: API module build (independent go.mod)
+        run: |
+          cd api
+          go mod verify
+          go build ./...
+          go vet ./...
+
       - name: Unit tests
         run: go test ./...
 

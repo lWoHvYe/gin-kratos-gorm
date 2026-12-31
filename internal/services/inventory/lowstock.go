@@ -3,8 +3,8 @@ package inventory
 import (
 	"context"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // ListLowStock returns the rows closest to running out. Available is

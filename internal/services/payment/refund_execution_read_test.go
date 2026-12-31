@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 func TestGetRefundExecutionsReadsFacts(t *testing.T) {

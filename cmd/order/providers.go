@@ -7,7 +7,6 @@ import (
 	"os"
 	"strings"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/config"
 	"gin-kratos-gorm/internal/platform/db"
 	"gin-kratos-gorm/internal/platform/dtm"
@@ -16,6 +15,7 @@ import (
 	"gin-kratos-gorm/internal/platform/mq"
 	"gin-kratos-gorm/internal/platform/runtime"
 	"gin-kratos-gorm/internal/services/order"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"github.com/go-kratos/kratos/v3"
 	kratosgrpc "github.com/go-kratos/kratos/v3/transport/grpc"

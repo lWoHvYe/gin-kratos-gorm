@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // AC-69 / AC-72 / T2 (ADR-0007 Amd1 AC-50 Addendum 0.6 §8.5): AfterSales only

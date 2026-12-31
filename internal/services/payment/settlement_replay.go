@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // GetSettlementTask is the read-only Admin view used to obtain the task

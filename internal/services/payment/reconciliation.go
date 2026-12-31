@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/metrics"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // ADR-0005 §11: the payment-side daily reconciliation runs read-only equation

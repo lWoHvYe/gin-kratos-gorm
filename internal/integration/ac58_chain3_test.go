@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/services/aftersales"
 	"gin-kratos-gorm/internal/services/fulfillment"
 	"gin-kratos-gorm/internal/services/order"
 	"gin-kratos-gorm/internal/services/payment"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"google.golang.org/grpc"
 )

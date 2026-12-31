@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"

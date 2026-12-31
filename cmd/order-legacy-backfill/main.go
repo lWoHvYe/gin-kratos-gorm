@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/services/order"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	_ "github.com/go-sql-driver/mysql"
 	"google.golang.org/grpc"

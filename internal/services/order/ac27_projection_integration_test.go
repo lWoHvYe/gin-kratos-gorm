@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // AC-27: the EARS-2 read model is produced by the production writers, not by a

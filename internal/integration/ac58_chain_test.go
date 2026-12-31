@@ -17,9 +17,9 @@ import (
 	"sync"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/services/fulfillment"
 	"gin-kratos-gorm/internal/services/order"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 	"google.golang.org/grpc"

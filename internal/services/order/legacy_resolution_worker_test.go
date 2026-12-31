@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/events"
 	"gin-kratos-gorm/internal/platform/metrics"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"github.com/prometheus/client_golang/prometheus"
 )

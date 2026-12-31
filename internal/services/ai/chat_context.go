@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

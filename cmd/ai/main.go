@@ -9,7 +9,6 @@ import (
 	"syscall"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/config"
 	"gin-kratos-gorm/internal/platform/grpcx"
 	"gin-kratos-gorm/internal/platform/log"
@@ -18,6 +17,7 @@ import (
 	"gin-kratos-gorm/internal/platform/runtime"
 	"gin-kratos-gorm/internal/platform/tracing"
 	"gin-kratos-gorm/internal/services/ai"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"google.golang.org/grpc"
 )

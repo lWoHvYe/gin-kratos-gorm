@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // T1.7 evidence (SPEC-0002 v1.10 AC-50/AC-51/AC-65, INV-44/INV-48; ADR-0007

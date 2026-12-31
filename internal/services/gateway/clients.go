@@ -3,8 +3,8 @@ package gateway
 import (
 	"context"
 	"fmt"
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/grpcx"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 	"os"
 	"strings"
 	"time"

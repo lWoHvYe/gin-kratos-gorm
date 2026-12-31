@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 
 	"github.com/cloudwego/eino/components/tool"
 	"google.golang.org/grpc"

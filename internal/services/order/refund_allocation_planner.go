@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // PlanRefundAllocations is the Order-owned allocation planner (ADR-0028). It

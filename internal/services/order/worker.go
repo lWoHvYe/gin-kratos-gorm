@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/metrics"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // RunExpiry cancels unpaid orders whose payment window has elapsed. It is safe

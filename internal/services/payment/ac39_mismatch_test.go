@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // ac39Tables creates the two payment tables the callback and the non-effective

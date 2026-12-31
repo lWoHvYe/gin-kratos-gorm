@@ -903,7 +903,7 @@ const file_mall_v1_refund_case_proto_rawDesc = "" +
 	"\x1aSecondApproveReviewCommand\x12$.mall.v1.RefundReviewDecisionRequest\x1a\x1a.mall.v1.RefundReviewReply\x12V\n" +
 	"\x14ExecuteReviewCommand\x12$.mall.v1.RefundReviewDecisionRequest\x1a\x18.mall.v1.RefundCaseReply\x12O\n" +
 	"\x14ResolveLegacyPayment\x12\x1d.mall.v1.LegacyResolveRequest\x1a\x18.mall.v1.RefundCaseReply\x12J\n" +
-	"\x0fConfirmZeroCase\x12\x1d.mall.v1.RefundCaseGetRequest\x1a\x18.mall.v1.RefundCaseReplyB(Z&gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
+	"\x0fConfirmZeroCase\x12\x1d.mall.v1.RefundCaseGetRequest\x1a\x18.mall.v1.RefundCaseReplyB;Z9github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
 
 var (
 	file_mall_v1_refund_case_proto_rawDescOnce sync.Once

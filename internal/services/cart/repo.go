@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // querier is implemented by both *sql.DB (reads) and *sql.Tx (writes), so the

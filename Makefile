@@ -48,7 +48,7 @@ export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUM
 endif
 
 .PHONY: help build test fmt fmt-check vet run-infra run-observability \
-	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo ai-eval clean tmp-check \
+	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo ai-eval clean tmp-check api-check \
 	k8s-images k8s-import k8s-render k8s-lint k8s-render-ha k8s-lint-ha k8s-ha-verify k8s-deploy mesh-smoke \
 	frontend-install frontend-build frontend-test frontend-images seckill-s1 seckill-s2 seckill-s3 seckill-integration status \
 	governance-check governance-check-test hooks
@@ -185,6 +185,10 @@ proto:
 		api/proto/mall/v1/refund_ops.proto \
 		api/proto/mall/v1/refund_case.proto
 
+api-check:
+	@cd api && $(GO) mod verify && $(GO) build ./... && $(GO) vet ./...
+	@echo "api-check: OK (api module builds standalone)"
+
 lint: tmp-check
 	golangci-lint run --config .golangci.yml ./...
 
@@ -192,7 +196,7 @@ lint-new: tmp-check
 	@case "$(BASE_SHA)" in ""|0000000000000000000000000000000000000000) echo "BASE_SHA required"; exit 2;; esac
 	golangci-lint run --new-from-rev="$(BASE_SHA)" --config .golangci.yml ./...
 
-verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard tmp-check
+verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard tmp-check api-check
 	@echo "verify: OK"
 
 governance-check:

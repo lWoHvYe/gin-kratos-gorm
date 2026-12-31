@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	pb "gin-kratos-gorm/api/gen/mall/v1"
 	"gin-kratos-gorm/internal/platform/apperr"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
 )
 
 // AC-46: when payment has already won, cancelling is refused at the status

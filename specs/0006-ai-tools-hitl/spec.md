@@ -2,16 +2,16 @@
 id: SPEC-0006
 title: ai-tools-hitl
 status: approved           # backfill baseline；人类 2026-12-03 批准
-version: 1.1.0
-updated_at: 2026-12-20
+version: 1.2.0
+updated_at: 2026-12-31
 owner: lead
 change_id: AI-BACKFILL-01
 approved_by: human
 approved_at: 2026-12-03
 partial_merge_approved_by: human
-partial_merge_approved_at: 2026-12-20
-partial_merged_from: SPEC-0032
-release: AI-TURN-ACTION-01-R1
+partial_merge_approved_at: 2026-12-31
+partial_merged_from: SPEC-0038
+release: AI-DRAFT-CART-TIMEOUT-01-R1
 domain: ai
 backfill: true
 adr: [0019, 0050]
@@ -22,6 +22,8 @@ adr: [0019, 0050]
 > 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
 > **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 turn-scoped `draft_cart`/admin HITL Action 行为合入 §3.2–§3.3、§5–§8；完整 `AI-TA-01..12` 验收表见 [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。既有 AC-AIH 行为不变（turn/action 约束为新增，不 supersede 既有 AC）。
+
+> **2026-12-31 v1.2.0 partial merge（SPEC-0038 / Release `AI-DRAFT-CART-TIMEOUT-01-R1`）**：`draft_cart` 纳入既有 5 秒工具预算；慢依赖或超时必须失败关闭，不返回成功草案、不发布可确认草案提案；正常只读草案、用户绑定、10 分钟有效期与确认前不写购物车语义不变。新增 `AI-DCT-01..04`；其他 AI 工具与整个 Chat 请求时限不变。
 
 ## 1. 目标/非目标
 
@@ -40,7 +42,7 @@ adr: [0019, 0050]
 
 ### 3.1 工具
 
-- 读取工具（商品/订单/售后）超时 5s；列表/搜索 max 10；搜索 page_size 默认 5；`draft_cart` 未套用 toolTimeout（known gap）。
+- 读取工具（商品/订单/售后）超时 5s；列表/搜索 max 10；搜索 page_size 默认 5；`draft_cart` 同受共享的 5 秒工具预算（AI-DCT-01..04）。
 - 订单/售后工具只用 context user；缺 user/越权拒绝；admin 工具聚合无用户 scope。
 - 商品/政策/知识库返回受控摘要；不返回原始敏感数据。
 - AI 工具/RPC allowlist 保持只读；本 change 不新增写 Order/Payment/Inventory/Cart/Catalog 的工具或 RPC（AI-TA-08）。
@@ -81,7 +83,11 @@ adr: [0019, 0050]
 | AC-AIH-10 | Abort：owner；INTERRUPTED/CONFIRMING -> FAILED+reason；SAVED 不回退 |
 | AC-AIH-11 | HITL CAS：缺 meta -> NotFound；损坏/非法源 -> Conflict；FAILED 不能直接 Resume |
 | AC-AIH-12 | AI 工具/HITL 失败不影响浏览/下单/支付主链路 |
-| AC-AIH-13 | 读取工具（商品/订单/售后）5s 超时；`draft_cart` 未套用 |
+| AC-AIH-13 | 读取工具（商品/订单/售后）5s 超时；`draft_cart` 的同类预算与失败关闭见 AI-DCT-01..04 |
+| AI-DCT-01 | 依赖正常时，合法的 `draft_cart` 请求在既有 5 秒工具预算内成功返回只读、用户绑定、10 分钟有效的草案，并仅发布一次可确认提案；既有输入、价格/库存、身份、存储与确认前不写购物车语义保持 |
+| AI-DCT-02 | 任一必需商品/库存读取或草案保存阻塞、超时或不可用时，整个工具在 5 秒预算内失败，不返回成功草案、不发布草案提案、不返回部分行结果，也不写购物车 |
+| AI-DCT-03 | 预算覆盖整个多行请求；可选商品名称查询的非超时普通失败可保持无名称回退，但预算过期后不得继续成功；父上下文更早到期时必须遵循更早截止时间 |
+| AI-DCT-04 | 失败尝试没有可确认草案或草案事件；依赖恢复后重新请求可在预算内成功并生成新的草案；其他 AI 工具时限、Chat 总时限、工具集合、proto/schema/migration 不变 |
 
 ### 4.1 Action-facing Turn/Action AC 指针
 
@@ -131,7 +137,7 @@ turn-scoped Action 的完整 AC 行为表合并在 canonical [SPEC-0007 §4.2](.
 |---|---|---|
 | 1 | `draft_cart` validation/save 已有测试；Redis `Get/Complete` 仍无直接测试 | lead / 2026-12-31 |
 | 2 | HITL `Check`/`Resume` 并发/SAVED 后 meta/owner 清理无直接测试 | lead / 2026-12-31 |
-| 3 | 工具超时/结果上限/失败隔离无直接测试 | lead / 2026-12-31 |
+| 3 | 工具超时/结果上限/失败隔离：`draft_cart` 的 5 秒预算与失败关闭已由 SPEC-0038 的 context-aware handler tests 覆盖；其他读取工具的超时/结果上限/失败隔离仍无直接测试；未做真实 Redis/SSE Chat E2E | lead / 2026-12-31 |
 | 4 | admin BFF 的 `CompleteCartDraft`/campaign 创建入口未在本 Spec 内定义（DB 写方已明确为 promotion 服务） | lead / 2026-12-31 |
 | 5 | admin 工具权限来源/暴露面需确认 | lead / 2026-12-31 |
 

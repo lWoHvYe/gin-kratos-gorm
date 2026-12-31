@@ -18,16 +18,16 @@ adr: []
 
 **Feature Branch**: `0038-ai-draft-cart-timeout`
 **Created**: 2026-12-31
-**Status**: Approved 1.0.0（human 2026-12-31 批准；实现与 Release 尚未完成）
+**Status**: Released 1.0.0（human 2026-12-31 批准并指定 Release；Release `AI-DRAFT-CART-TIMEOUT-01-R1`）
 **Input**: 2026-12-31 human 选定 AI 相关的真实变更作为 AC 治理新流程试点。起点是 [SPEC-0006](../../specs/0006-ai-tools-hitl/spec.md) §3.1 的已知缺口：读取工具有 5 秒工具时限，而 `draft_cart` 未套用 `toolTimeout`。本 change 只补齐这一时限与失败关闭边界，不增加新工具或改变购物车草案的业务语义。
 
 ## Change delta
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| MODIFIED | [SPEC-0006](../0006-ai-tools-hitl/spec.md) §3.1 | `draft_cart` 纳入既有 AI 工具执行时限；超时或依赖失败不得产生成功草案或可确认草案事件 | pending Release |
-| ADDED | [SPEC-0006](../0006-ai-tools-hitl/spec.md) §4 AC | 新增 `AI-DCT-01..04`：正常草案保持、慢依赖在工具预算内失败关闭、不得返回部分成功、失败可重试 | pending Release |
-| REMOVED | [SPEC-0006](../0006-ai-tools-hitl/spec.md) §3.1 / §9 | Release 合入后移除“`draft_cart` 未套用 toolTimeout”缺口与相关旧说明 | pending Release |
+| MODIFIED | [SPEC-0006](../0006-ai-tools-hitl/spec.md) §3.1 | `draft_cart` 纳入既有 AI 工具执行时限；超时或依赖失败不得产生成功草案或可确认草案事件 | merged 2026-12-31 in Release `AI-DRAFT-CART-TIMEOUT-01-R1`; SPEC-0006 v1.2.0 §3.1/§4 |
+| ADDED | [SPEC-0006](../0006-ai-tools-hitl/spec.md) §4 AC | 新增 `AI-DCT-01..04`：正常草案保持、慢依赖在工具预算内失败关闭、不得返回部分成功、失败可重试 | merged 2026-12-31 in Release `AI-DRAFT-CART-TIMEOUT-01-R1`; SPEC-0006 v1.2.0 §4 |
+| REMOVED | [SPEC-0006](../0006-ai-tools-hitl/spec.md) §3.1 / §9 | Release 合入后移除“`draft_cart` 未套用 toolTimeout”缺口与相关旧说明 | merged 2026-12-31 in Release `AI-DRAFT-CART-TIMEOUT-01-R1`; 其他工具缺口见 SPEC-0006 §9 |
 
 本 change 不新增独立 canonical；SPEC-0006 仍是 AI tools/HITL 的长期权威。`supersedes` 为空：本 change 新增的是行为约束，不替代既有 `AC-AIH-*`。
 
@@ -134,3 +134,15 @@ adr: []
 | AI-DCT-02 | 任一必需商品/库存读取或草案保存阻塞、超时或不可用时，整个工具在 5 秒预算内失败，不返回成功草案、不发布草案提案、不返回部分行结果，也不写购物车 |
 | AI-DCT-03 | 预算覆盖整个多行请求；可选商品名称查询的非超时普通失败可按既有回退处理，但预算已过期后不得继续成功；父上下文更早到期时必须遵循更早截止时间 |
 | AI-DCT-04 | 失败尝试没有可确认草案或不产生草案事件；依赖恢复后重新请求可在预算内成功并生成新的草案；其他 AI 工具时限、Chat 总时限、工具集合、proto/schema/migration 不变 |
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-DRAFT-CART-TIMEOUT-01-R1` |
+| approved_by | human |
+| approved_at | 2026-12-31 |
+| scope | 为 AI `draft_cart` 工具补齐既有 5 秒工具预算与失败关闭；SPEC-0006 v1.2.0 §3.1/§4/§9；不新增工具、配置、schema、proto、迁移或其他工具时限变更 |
+| verification | independent code/test review PASS at `1e73421`（`.tmp/review/AI-DRAFT-CART-TIMEOUT-01/CODE-REVIEW.md`，不提交）；`go vet ./internal/services/ai` PASS；`go test ./internal/services/ai -count=1` PASS；`go test -race ./internal/services/ai -count=1` PASS；`gofmt` clean；`governance_check --base origin/main` PASS；`make tmp-check` OK |
+| known_limitation | 未执行真实 Redis/gRPC/SSE Chat 端到端；超时行为由 context-aware fakes 与 25–80ms 父 deadline 验证，同时检查了注入的 5 秒 child deadline，未等待完整 5 秒实际耗时；真实 Redis/gRPC、浏览器、SSE 和远端 CI 未验证；其他 AI 工具的超时/结果上限/失败隔离缺口仍见 SPEC-0006 §9 |
+| rollback | 回退本 change 的代码/测试与 SPEC-0006 合入 commit；本变更无数据迁移。回退会重新打开 `draft_cart` 未纳入工具预算的缺口，属需要重新批准的行为回退 |

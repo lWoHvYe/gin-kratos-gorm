@@ -99,3 +99,37 @@
 - **前端 TS 生成链**：`frontend` 的 API 类型现从本仓 OpenAPI 生成；C-B 落地时前端消费源要随契约版本切换，列入阶段 2 tasks。
 - **双仓 CI 时差**：行为等价搬迁期两仓版本配对窗口变长，是本方案主动引入的验证成本，按提案“直接切换”指示不设长期并行。
 - **中心仓双源漂移**：迁入后若本仓/各仓残留权威稿副本或第二份所有权表，即违背“唯一权威”。P-0 迁移必须同 PR 删除源副本并留指针；mall-governance 的机械 guard（禁契约副本目录、链接检查）在其首个内容 change 中补建。
+
+## 9. 迁移盘点与交接记录（2027-01-01 实测，供新工作区直接使用）
+
+> 事实来源：对当前 main（`ac582ca`）的只读盘点；数量为当日实测。P0 执行时以此起步、以实际 diff 为准。
+
+### 9.1 迁往 mall-ai（行为等价搬迁面）
+
+- **服务代码**：`internal/services/ai/`（约 56 个 .go，含测试；生产文件 import eino 的有 9 个）+ `cmd/ai`、`cmd/ai-eval`、`cmd/ai-pref-eval`、`cmd/ai-rag-eval`；连同 AI 域合计 **~11.6k 行 Go**。
+- **评测资产**：`deploy/eval/{ai-cases,context-cases,pref-cases,rag-cases}.yaml`；Make 目标 `ai-eval`（:265）、`ai-pref-eval`（:259）、`ai-rag-eval`（:262）；`scripts/check-ai-mesh.sh`。
+- **契约 C-A**：`api/proto/mall/v1/mall.proto:1529-1532+`（`AIService`，`Chat` server-stream 及同段 AI 消息）。⚠ P0 步骤 1 的类型归属清单须从该段逐消息核引用关系（共享类型风险见 §8，如 `CartDraft*` 复用 cart 语义）。
+- **Redis 键面（27 个命名空间，迁“键所有权清单”不迁数据——悬崖披露照旧）**：`ai:sess:*`、`ai:turn:{user}:active/done:*`、`ai:action:*`、`ai:cart:draft/done/recent:*`、`ai:hitl:cp/meta/owner:*`、`ai:prefs:*`+`ai:prefs:applied:*`、`ai:feedback:*`、`ai:ops:brief/lock/latest/feedback*`、`ai:rag:current/q:/sem:/versions`、`ai:rl:*`、`ai:usage:*`。
+- **配置面**：`AI_*`/`EMBEDDING_*`/`RAG_*`/`OPS_BRIEF_WEBHOOK_*` env 表（现居提案与 [ai-design.md](../ai-design.md) §Configuration）。
+- **canonical specs**：SPEC-0006..0011、0032、（收口后）0038 迁入；本仓 `specs/README.md` 加“权威已迁至 mall-ai”指针（§5 既定）。
+
+### 9.2 留本仓（mall-ai 成为消费方/被消费方）
+
+- **BFF 消费面**：`internal/services/gateway/ai_handlers.go`（SSE/120s 预算/context 转发）、`internal/services/admin/{ai_handlers,ai_hitl,ai_ops,ai_quality,ai_rag}.go`；SPEC-0021/0022/0035/0037 留本仓。
+- **前端**：`frontend/apps/admin-web/src/views/ai/AiChatView.vue`、`views/AiQualityView.vue`、`views/promotions/CampaignDraftView.vue`、storefront AI widget（SSE 解析 `utils/sse.ts`）；e2e `admin-ai-turn-action.spec.ts`、`storefront-ai-context.spec.ts`、`adminAiStream.spec.ts`。C-B 落地时前端 TS 生成链切换（§8 既定）。
+- **部署与观测**：compose `ai` + `ai-rag-build` 服务；chart templates `ai-rag-build.yaml`/`deployments.yaml`/`networkpolicies.yaml`/`authorizationpolicy.yaml`/`pdb.yaml`；`deploy/compose/observability/alerts.yml` 的 `mall_ai_*` 规则；`docs/openapi/{gateway,admin}.yaml` AI 路由。
+- **业务 RPC（C-C 权威不变）**：catalog/order/cart/aftersales/promotion(`EvaluateDraft`)/inventory 聚合读口；NATS `shop.catalog.product.changed.v1` 由 mall-ai 侧 consumer 订阅（订阅方迁、事件权威不迁）。
+
+### 9.3 过程记录指针（新工作区开干前必读的既有状态）
+
+- **SPEC-0039**：已停止并经 merge `a604219` 保留记录（ADR-0056 已入册）；**supersede 处置未做**——按提案 §7a 六步执行，随 §12-2 的人类决定走；注意 specs/README 主表本就缺 SPEC-0039 行（§7a-5 已列补录）。
+- **两轮独立评审原始报告**：`.tmp/review/AI-RUNTIME-V2-DESIGN/DESIGN-REVIEW-{ARCH,GOV}.md`（含 ROUND2 节）。按治理规则不提交、不入库；新工作区与本机并列目录同文件系统，需要细节直接读该路径；结论浓缩已入提案 §13。
+- **待人类批准清单**：提案 §12-1..6 + 本文件 §7 D-7a..d。批准前两个新仓都不建。
+
+### 9.4 新工作区建议动作序（收到批准后）
+
+1. P-0：建 `mall-governance`（按 §2 红线：规则+指针；先不建 CI），权威稿与本文件迁入 `pilots/ai-2a/`，本仓留指针。
+2. P-1：本仓 `api/` 拆独立 Go module + 首 tag（行为等价，路径 0）。
+3. P0：mall-ai 建仓 → C-A 草稿（`contracts/ai` feature 分支，含 §9.1 类型归属清单）→ 本仓按草稿 SHA 联调 → 正式 PR 合入随发 v1.0.0 → 本仓锁版本重测 → 代码/测试搬迁（行为等价，D4 基线独立评审实战）。
+4. SPEC-0040（P1+ 阶段 1）起于 mall-ai specs/：输入=提案 rev 0.5 + 本文件；**clarify 必须覆盖**提案 D4 五问、§7 风险、本文件 §8；高风险阶段 2/3/4 按提案 §6 门执行。
+5. P0 搬迁完成后在本文件末尾（或 mall-ai ADR-0001）记第一圈闭环的 2A 证据行（对照 §6 出口清单，未发生项记 N/A）。

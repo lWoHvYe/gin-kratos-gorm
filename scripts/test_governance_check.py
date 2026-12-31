@@ -47,11 +47,16 @@ class TemplateContractTest(unittest.TestCase):
     def test_specs_have_no_legacy_ac_verification_tables(self):
         legacy = {"状态", "status", "检查类型", "check type", "检查引用", "check ref",
                   "planned check", "证据路径", "审查者", "审查者/日期"}
+        legacy_any_table = ("check ref", "planned check", "检查引用", "审查者", "作者结论", "新回归测试")
         for spec in (HERE.parent / "specs").glob("*/spec.md"):
             text = spec.read_text(encoding="utf-8")
             for header, _ in gc._markdown_tables(text):
                 if not header:
                     continue
+                self.assertFalse(
+                    any(token in c.strip().lower() for c in header for token in legacy_any_table),
+                    f"{spec}: legacy verification table {header}",
+                )
                 if header[0] in ("AC", "AC 编号"):
                     self.assertFalse(
                         any(c.strip().lower() in legacy for c in header),

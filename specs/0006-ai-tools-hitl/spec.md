@@ -21,7 +21,7 @@ adr: [0019, 0050]
 
 > 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
-> **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 turn-scoped `draft_cart`/admin HITL Action 行为合入 §3.2–§3.3、§5–§8；完整 `AI-TA-01..12` 验收表见 [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。既有 AC-AIH 状态不变（turn/action 约束为新增，不 supersede 既有 AC）。
+> **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 turn-scoped `draft_cart`/admin HITL Action 行为合入 §3.2–§3.3、§5–§8；完整 `AI-TA-01..12` 验收表见 [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。既有 AC-AIH 行为不变（turn/action 约束为新增，不 supersede 既有 AC）。
 
 ## 1. 目标/非目标
 
@@ -85,7 +85,7 @@ adr: [0019, 0050]
 
 ### 4.1 Action-facing Turn/Action AC 指针
 
-turn-scoped Action 的完整验收表（含检查引用、已验证状态和独立审查者）合并在 canonical [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。其中适用于本 spec 的条目为 `AI-TA-05`（Action 绑定/Start/旧 unbound）、`AI-TA-06`（确认语义）、`AI-TA-08`（只读 allowlist/权限）、`AI-TA-09`（错误映射/fault injection）、`AI-TA-10`（并发/单 action）与 `AI-TA-12`（admin Chat UI 与旧 direct Start 禁用）。既有 AC-AIH 行保留原状态与原文，不受这些 additive AC 的 supersession。
+turn-scoped Action 的完整 AC 行为表合并在 canonical [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。其中适用于本 spec 的条目为 `AI-TA-05`（Action 绑定/Start/旧 unbound）、`AI-TA-06`（确认语义）、`AI-TA-08`（只读 allowlist/权限）、`AI-TA-09`（错误映射/fault injection）、`AI-TA-10`（并发/单 action）与 `AI-TA-12`（admin Chat UI 与旧 direct Start 禁用）。既有 AC-AIH 行为原文保留，不受这些 additive AC 的 supersession。
 
 ## 5. 状态所有权
 

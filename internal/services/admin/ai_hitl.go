@@ -8,6 +8,7 @@ import (
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 )
 
 func adminUserID(c *gin.Context) (int64, error) {
@@ -28,7 +29,7 @@ func (h *handlers) startCampaignDraft(c *gin.Context) {
 		httpx.Error(c, err)
 		return
 	}
-	var in pb.StartCampaignDraftRequest
+	var in aiv1.StartCampaignDraftRequest
 	if err := bff.BindJSON(c, &in); err != nil {
 		httpx.Error(c, err)
 		return
@@ -68,7 +69,7 @@ func (h *handlers) confirmCampaignDraft(c *gin.Context) {
 		httpx.Error(c, apperr.Invalid("confirm=true is required to save a draft"))
 		return
 	}
-	if _, err := h.clients.AI.CheckCampaignDraft(c.Request.Context(), &pb.ResumeCampaignDraftRequest{
+	if _, err := h.clients.AI.CheckCampaignDraft(c.Request.Context(), &aiv1.ResumeCampaignDraftRequest{
 		UserId: uid, CheckpointId: checkpoint,
 		CampaignCode: in.Campaign.GetCode(), RuleCode: in.Rule.GetCode(),
 		Campaign: in.Campaign, Rule: in.Rule,
@@ -78,14 +79,14 @@ func (h *handlers) confirmCampaignDraft(c *gin.Context) {
 	}
 	created, saved, err := h.saveDraft(c.Request.Context(), in.Campaign, in.Rule)
 	if err != nil {
-		_, _ = h.clients.AI.AbortCampaignDraft(c.Request.Context(), &pb.AbortCampaignDraftRequest{
+		_, _ = h.clients.AI.AbortCampaignDraft(c.Request.Context(), &aiv1.AbortCampaignDraftRequest{
 			UserId: uid, CheckpointId: checkpoint, Reason: "draft save failed",
 		})
 		httpx.Error(c, bff.RemoteError(err))
 		return
 	}
 	closed := true
-	if _, err := h.clients.AI.ResumeCampaignDraft(c.Request.Context(), &pb.ResumeCampaignDraftRequest{
+	if _, err := h.clients.AI.ResumeCampaignDraft(c.Request.Context(), &aiv1.ResumeCampaignDraftRequest{
 		UserId: uid, CheckpointId: checkpoint,
 		CampaignCode: in.Campaign.GetCode(), RuleCode: in.Rule.GetCode(),
 		Campaign: in.Campaign, Rule: in.Rule,
@@ -112,7 +113,7 @@ func (h *handlers) abortCampaignDraft(c *gin.Context) {
 		return
 	}
 	checkpoint := c.Param("checkpoint")
-	if _, err := h.clients.AI.AbortCampaignDraft(c.Request.Context(), &pb.AbortCampaignDraftRequest{
+	if _, err := h.clients.AI.AbortCampaignDraft(c.Request.Context(), &aiv1.AbortCampaignDraftRequest{
 		UserId: uid, CheckpointId: checkpoint, Reason: c.Query("reason"),
 	}); err != nil {
 		httpx.Error(c, bff.RemoteError(err))

@@ -11,6 +11,7 @@ import (
 
 	"gin-kratos-gorm/internal/platform/auth"
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
@@ -19,13 +20,13 @@ import (
 )
 
 type fakeDraftAI struct {
-	pb.AIServiceClient
+	aiv1.AIServiceClient
 	completeErr error
 	draftJSON   string
 	getErr      error
 }
 
-func (f *fakeDraftAI) GetCartDraft(context.Context, *pb.GetCartDraftRequest, ...grpc.CallOption) (*pb.CartDraftReply, error) {
+func (f *fakeDraftAI) GetCartDraft(context.Context, *aiv1.GetCartDraftRequest, ...grpc.CallOption) (*aiv1.CartDraftReply, error) {
 	if f.getErr != nil {
 		return nil, f.getErr
 	}
@@ -37,9 +38,9 @@ func (f *fakeDraftAI) GetCartDraft(context.Context, *pb.GetCartDraftRequest, ...
 		})
 		raw = string(draft)
 	}
-	return &pb.CartDraftReply{DraftJson: raw}, nil
+	return &aiv1.CartDraftReply{DraftJson: raw}, nil
 }
-func (f *fakeDraftAI) CompleteCartDraft(context.Context, *pb.CompleteCartDraftRequest, ...grpc.CallOption) (*pb.Empty, error) {
+func (f *fakeDraftAI) CompleteCartDraft(context.Context, *aiv1.CompleteCartDraftRequest, ...grpc.CallOption) (*aiv1.Empty, error) {
 	return nil, f.completeErr
 }
 

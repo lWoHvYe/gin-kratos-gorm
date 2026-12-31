@@ -8,7 +8,7 @@ import (
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 )
@@ -28,7 +28,7 @@ type aiChatRequest struct {
 	Context   *aiChatContext `json:"context"`
 }
 
-func (in aiChatRequest) pbContext() (*pb.AIChatContext, error) {
+func (in aiChatRequest) pbContext() (*aiv1.AIChatContext, error) {
 	if in.Context == nil {
 		return nil, nil
 	}
@@ -42,7 +42,7 @@ func (in aiChatRequest) pbContext() (*pb.AIChatContext, error) {
 			return nil, apperr.Invalid("invalid chat context")
 		}
 	}
-	return &pb.AIChatContext{Kind: kind, Ref: ref}, nil
+	return &aiv1.AIChatContext{Kind: kind, Ref: ref}, nil
 }
 
 // aiChat proxies the assistant's gRPC stream as SSE. user_id always comes from
@@ -72,7 +72,7 @@ func (h *handlers) aiChat(c *gin.Context) {
 	// deadline, and a failed Send stops the loop when the client disconnects.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), aiStreamTimeout)
 	defer cancel()
-	stream, err := h.clients.AI.Chat(ctx, &pb.AIChatRequest{
+	stream, err := h.clients.AI.Chat(ctx, &aiv1.AIChatRequest{
 		SessionId: in.SessionID,
 		Message:   in.Message,
 		UserId:    uid,
@@ -119,7 +119,7 @@ func (h *handlers) aiFeedback(c *gin.Context) {
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), 5*time.Second)
 	defer cancel()
-	if _, err := h.clients.AI.SubmitFeedback(ctx, &pb.AIFeedbackRequest{
+	if _, err := h.clients.AI.SubmitFeedback(ctx, &aiv1.AIFeedbackRequest{
 		SessionId: in.SessionID, Rating: in.Rating, Comment: in.Comment, UserId: uid,
 	}); err != nil {
 		httpx.Error(c, apperr.Unavailable("record assistant feedback: "+err.Error(), err))

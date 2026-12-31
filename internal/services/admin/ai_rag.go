@@ -8,7 +8,7 @@ import (
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 )
 
 func (h *handlers) ragSearch(c *gin.Context) {
@@ -22,7 +22,7 @@ func (h *handlers) ragSearch(c *gin.Context) {
 			limit = int32(n)
 		}
 	}
-	reply, err := h.clients.AI.SearchKnowledge(c.Request.Context(), &pb.KnowledgeSearchRequest{
+	reply, err := h.clients.AI.SearchKnowledge(c.Request.Context(), &aiv1.KnowledgeSearchRequest{
 		Query: c.Query("q"), Limit: limit,
 	})
 	if err != nil {

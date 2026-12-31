@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"gin-kratos-gorm/internal/platform/grpcx"
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"os"
 	"strings"
 	"time"
@@ -59,7 +60,7 @@ type Clients struct {
 	Fulfillment pb.FulfillmentServiceClient
 	AfterSales  pb.AfterSalesServiceClient
 	Seckill     pb.SeckillServiceClient
-	AI          pb.AIServiceClient
+	AI          aiv1.AIServiceClient
 
 	conns map[string]*grpc.ClientConn
 }
@@ -115,7 +116,7 @@ func Dial(ctx context.Context) (*Clients, error) {
 		{"fulfillment", func(conn *grpc.ClientConn) { clients.Fulfillment = pb.NewFulfillmentServiceClient(conn) }},
 		{"aftersales", func(conn *grpc.ClientConn) { clients.AfterSales = pb.NewAfterSalesServiceClient(conn) }},
 		{"seckill", func(conn *grpc.ClientConn) { clients.Seckill = pb.NewSeckillServiceClient(conn) }},
-		{"ai", func(conn *grpc.ClientConn) { clients.AI = pb.NewAIServiceClient(conn) }},
+		{"ai", func(conn *grpc.ClientConn) { clients.AI = aiv1.NewAIServiceClient(conn) }},
 	}
 	for _, target := range targets {
 		conn, err := grpcx.Dial(ctx, targetFor(target.name))

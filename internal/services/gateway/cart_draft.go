@@ -10,6 +10,7 @@ import (
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 )
 
 type cartDraftBody struct {
@@ -45,7 +46,7 @@ func (h *handlers) confirmCartDraft(c *gin.Context) {
 		httpx.Error(c, apperr.Invalid("draft_id is required"))
 		return
 	}
-	reply, err := h.clients.AI.GetCartDraft(c.Request.Context(), &pb.GetCartDraftRequest{
+	reply, err := h.clients.AI.GetCartDraft(c.Request.Context(), &aiv1.GetCartDraftRequest{
 		DraftId: body.DraftID, UserId: uid,
 	})
 	if err != nil {
@@ -94,7 +95,7 @@ func (h *handlers) confirmCartDraft(c *gin.Context) {
 		return
 	}
 	draftClosed := true
-	if _, err := h.clients.AI.CompleteCartDraft(c.Request.Context(), &pb.CompleteCartDraftRequest{
+	if _, err := h.clients.AI.CompleteCartDraft(c.Request.Context(), &aiv1.CompleteCartDraftRequest{
 		DraftId: body.DraftID, UserId: uid,
 	}); err != nil {
 		// Cart is already updated and idempotent; keep the button retryable.

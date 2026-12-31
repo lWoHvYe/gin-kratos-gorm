@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
@@ -17,13 +17,13 @@ import (
 )
 
 type fakeAIChatStream struct {
-	pb.AIService_ChatClient
-	events []*pb.AIChatEvent
+	aiv1.AIService_ChatClient
+	events []*aiv1.AIChatEvent
 	index  int
 	err    error
 }
 
-func (s *fakeAIChatStream) Recv() (*pb.AIChatEvent, error) {
+func (s *fakeAIChatStream) Recv() (*aiv1.AIChatEvent, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -38,20 +38,20 @@ func (s *fakeAIChatStream) Recv() (*pb.AIChatEvent, error) {
 func (s *fakeAIChatStream) CloseSend() error { return nil }
 
 type fakeAIChatClient struct {
-	pb.AIServiceClient
-	got       *pb.AIChatRequest
+	aiv1.AIServiceClient
+	got       *aiv1.AIChatRequest
 	calls     int
 	err       error
 	streamErr error
 }
 
-func (f *fakeAIChatClient) Chat(_ context.Context, in *pb.AIChatRequest, _ ...grpc.CallOption) (grpc.ServerStreamingClient[pb.AIChatEvent], error) {
+func (f *fakeAIChatClient) Chat(_ context.Context, in *aiv1.AIChatRequest, _ ...grpc.CallOption) (grpc.ServerStreamingClient[aiv1.AIChatEvent], error) {
 	f.calls++
 	f.got = in
 	if f.err != nil {
 		return nil, f.err
 	}
-	return &fakeAIChatStream{events: []*pb.AIChatEvent{
+	return &fakeAIChatStream{events: []*aiv1.AIChatEvent{
 		{Type: "delta", Delta: "ok", TurnId: "turn-1"},
 		{Type: "done", TurnId: "turn-1"},
 	}, err: f.streamErr}, nil

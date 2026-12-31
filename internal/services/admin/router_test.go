@@ -12,6 +12,7 @@ import (
 	"gin-kratos-gorm/internal/platform/auth"
 	"gin-kratos-gorm/internal/platform/config"
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
@@ -192,11 +193,11 @@ func TestAdminSelfDisableNormalizesStatus(t *testing.T) {
 }
 
 type fakeAdminAI struct {
-	pb.AIServiceClient
+	aiv1.AIServiceClient
 	searchErr error
 }
 
-func (f *fakeAdminAI) SearchKnowledge(context.Context, *pb.KnowledgeSearchRequest, ...grpc.CallOption) (*pb.KnowledgeSearchReply, error) {
+func (f *fakeAdminAI) SearchKnowledge(context.Context, *aiv1.KnowledgeSearchRequest, ...grpc.CallOption) (*aiv1.KnowledgeSearchReply, error) {
 	return nil, f.searchErr
 }
 

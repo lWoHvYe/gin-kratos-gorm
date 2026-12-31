@@ -8,19 +8,19 @@ import (
 	"strings"
 	"testing"
 
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 )
 
 type fakeAIEventStream struct {
-	events    []*pb.AIChatEvent
+	events    []*aiv1.AIChatEvent
 	index     int
 	recvErrAt int
 	recvErr   error
 }
 
-func (f *fakeAIEventStream) Recv() (*pb.AIChatEvent, error) {
+func (f *fakeAIEventStream) Recv() (*aiv1.AIChatEvent, error) {
 	if f.recvErr != nil && f.index == f.recvErrAt {
 		return nil, f.recvErr
 	}
@@ -37,7 +37,7 @@ func TestProxyAIStreamForwardsAttribution(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/ai/chat", nil)
-	stream := &fakeAIEventStream{events: []*pb.AIChatEvent{
+	stream := &fakeAIEventStream{events: []*aiv1.AIChatEvent{
 		{Type: "delta", Delta: "你好"},
 		{Type: "attribution", AttributionJson: `{"brands":["云舟"],"source":"explicit_profile"}`},
 		{Type: "done"},
@@ -60,7 +60,7 @@ func TestProxyAIStreamForwardsTurnActionAndKeepsTurnIDOnSynthesizedError(t *test
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/ai/chat", nil)
-	stream := &fakeAIEventStream{events: []*pb.AIChatEvent{
+	stream := &fakeAIEventStream{events: []*aiv1.AIChatEvent{
 		{Type: "delta", Delta: "draft", TurnId: "turn-1"},
 		{Type: "draft", DraftJson: `{"draft_id":"d1"}`, TurnId: "turn-1", ActionId: "d1", ActionType: "cart_draft"},
 		{Type: "attribution", AttributionJson: `{"brands":["云舟"]}`, TurnId: "turn-1"},
@@ -78,7 +78,7 @@ func TestProxyAIStreamForwardsTurnActionAndKeepsTurnIDOnSynthesizedError(t *test
 	bctx, _ := gin.CreateTestContext(broken)
 	bctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/ai/chat", nil)
 	errStream := &fakeAIEventStream{
-		events:    []*pb.AIChatEvent{{Type: "delta", Delta: "part", TurnId: "turn-2"}},
+		events:    []*aiv1.AIChatEvent{{Type: "delta", Delta: "part", TurnId: "turn-2"}},
 		recvErrAt: 1,
 		recvErr:   errors.New("upstream broke"),
 	}

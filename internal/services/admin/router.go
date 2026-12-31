@@ -18,6 +18,7 @@ import (
 	"gin-kratos-gorm/internal/platform/grpcx"
 	"gin-kratos-gorm/internal/platform/httpx"
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -57,7 +58,7 @@ type Clients struct {
 	AfterSales  pb.AfterSalesServiceClient
 	Promotion   pb.PromotionServiceClient
 	Seckill     pb.SeckillServiceClient
-	AI          pb.AIServiceClient
+	AI          aiv1.AIServiceClient
 	Identity    pb.IdentityServiceClient
 
 	conns map[string]*grpc.ClientConn
@@ -105,7 +106,7 @@ func Dial(ctx context.Context) (*Clients, error) {
 		{"aftersales", func(conn *grpc.ClientConn) { clients.AfterSales = pb.NewAfterSalesServiceClient(conn) }},
 		{"promotion", func(conn *grpc.ClientConn) { clients.Promotion = pb.NewPromotionServiceClient(conn) }},
 		{"seckill", func(conn *grpc.ClientConn) { clients.Seckill = pb.NewSeckillServiceClient(conn) }},
-		{"ai", func(conn *grpc.ClientConn) { clients.AI = pb.NewAIServiceClient(conn) }},
+		{"ai", func(conn *grpc.ClientConn) { clients.AI = aiv1.NewAIServiceClient(conn) }},
 		{"identity", func(conn *grpc.ClientConn) { clients.Identity = pb.NewIdentityServiceClient(conn) }},
 	}
 	for _, target := range targets {

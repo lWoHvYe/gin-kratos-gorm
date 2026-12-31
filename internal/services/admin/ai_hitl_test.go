@@ -10,6 +10,7 @@ import (
 	"time"
 
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
@@ -22,34 +23,34 @@ import (
 // does not validate the draft hash; the AI service integration test covers CAS
 // and binding.
 type fakeHitlAI struct {
-	pb.AIServiceClient
+	aiv1.AIServiceClient
 	state     string
 	aborts    int
 	checks    int
 	resumes   int
 	reasons   []string
-	lastStart *pb.StartCampaignDraftRequest
+	lastStart *aiv1.StartCampaignDraftRequest
 }
 
-func (f *fakeHitlAI) CheckCampaignDraft(context.Context, *pb.ResumeCampaignDraftRequest, ...grpc.CallOption) (*pb.Empty, error) {
+func (f *fakeHitlAI) CheckCampaignDraft(context.Context, *aiv1.ResumeCampaignDraftRequest, ...grpc.CallOption) (*aiv1.Empty, error) {
 	f.checks++
 	if f.state == "INTERRUPTED" || f.state == "FAILED" || f.state == "CONFIRMING" {
 		f.state = "CONFIRMING"
 	}
-	return &pb.Empty{}, nil
+	return &aiv1.Empty{}, nil
 }
 
-func (f *fakeHitlAI) ResumeCampaignDraft(context.Context, *pb.ResumeCampaignDraftRequest, ...grpc.CallOption) (*pb.Empty, error) {
+func (f *fakeHitlAI) ResumeCampaignDraft(context.Context, *aiv1.ResumeCampaignDraftRequest, ...grpc.CallOption) (*aiv1.Empty, error) {
 	f.resumes++
 	f.state = "SAVED"
-	return &pb.Empty{}, nil
+	return &aiv1.Empty{}, nil
 }
 
-func (f *fakeHitlAI) AbortCampaignDraft(_ context.Context, in *pb.AbortCampaignDraftRequest, _ ...grpc.CallOption) (*pb.Empty, error) {
+func (f *fakeHitlAI) AbortCampaignDraft(_ context.Context, in *aiv1.AbortCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
 	f.aborts++
 	f.state = "FAILED"
 	f.reasons = append(f.reasons, in.GetReason())
-	return &pb.Empty{}, nil
+	return &aiv1.Empty{}, nil
 }
 
 // fakePromotionClient fails the first save and then succeeds, so the BFF has to
@@ -111,9 +112,9 @@ func TestConfirmCampaignDraftAbortsWhenSaveFailsAndRetries(t *testing.T) {
 	}
 }
 
-func (f *fakeHitlAI) StartCampaignDraft(_ context.Context, in *pb.StartCampaignDraftRequest, _ ...grpc.CallOption) (*pb.CampaignDraftReply, error) {
+func (f *fakeHitlAI) StartCampaignDraft(_ context.Context, in *aiv1.StartCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.CampaignDraftReply, error) {
 	f.lastStart = in
-	return &pb.CampaignDraftReply{CheckpointId: "cp-1", DraftJson: `{"campaign":{},"rule":{}}`}, nil
+	return &aiv1.CampaignDraftReply{CheckpointId: "cp-1", DraftJson: `{"campaign":{},"rule":{}}`}, nil
 }
 
 func TestStartCampaignDraftForwardsTurnAndActionOnly(t *testing.T) {
@@ -143,27 +144,27 @@ func TestStartCampaignDraftForwardsTurnAndActionOnly(t *testing.T) {
 }
 
 type startAIGRPCServer struct {
-	pb.UnimplementedAIServiceServer
-	got *pb.StartCampaignDraftRequest
+	aiv1.UnimplementedAIServiceServer
+	got *aiv1.StartCampaignDraftRequest
 	err error
 }
 
-func (s *startAIGRPCServer) StartCampaignDraft(_ context.Context, in *pb.StartCampaignDraftRequest) (*pb.CampaignDraftReply, error) {
+func (s *startAIGRPCServer) StartCampaignDraft(_ context.Context, in *aiv1.StartCampaignDraftRequest) (*aiv1.CampaignDraftReply, error) {
 	s.got = in
 	if s.err != nil {
 		return nil, s.err
 	}
-	return &pb.CampaignDraftReply{CheckpointId: "cp-grpc", DraftJson: `{"campaign":{},"rule":{}}`}, nil
+	return &aiv1.CampaignDraftReply{CheckpointId: "cp-grpc", DraftJson: `{"campaign":{},"rule":{}}`}, nil
 }
 
-func startAIGRPCServerForTest(t *testing.T, srv *startAIGRPCServer) pb.AIServiceClient {
+func startAIGRPCServerForTest(t *testing.T, srv *startAIGRPCServer) aiv1.AIServiceClient {
 	t.Helper()
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	server := grpc.NewServer()
-	pb.RegisterAIServiceServer(server, srv)
+	aiv1.RegisterAIServiceServer(server, srv)
 	go func() { _ = server.Serve(lis) }()
 	t.Cleanup(server.Stop)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -173,7 +174,7 @@ func startAIGRPCServerForTest(t *testing.T, srv *startAIGRPCServer) pb.AIService
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
-	return pb.NewAIServiceClient(conn)
+	return aiv1.NewAIServiceClient(conn)
 }
 
 func TestStartCampaignDraftAdminToGRPCActualSeam(t *testing.T) {

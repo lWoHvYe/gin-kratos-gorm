@@ -6,7 +6,7 @@ import (
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 )
 
 func (h *handlers) aiFeedbackSummary(c *gin.Context) {
@@ -19,7 +19,7 @@ func (h *handlers) aiFeedbackSummary(c *gin.Context) {
 		httpx.Error(c, apperr.Unavailable("ai assistant is not configured", nil))
 		return
 	}
-	reply, err := h.clients.AI.FeedbackSummary(c.Request.Context(), &pb.FeedbackSummaryRequest{Days: days})
+	reply, err := h.clients.AI.FeedbackSummary(c.Request.Context(), &aiv1.FeedbackSummaryRequest{Days: days})
 	if err != nil {
 		httpx.Error(c, bff.RemoteError(err))
 		return

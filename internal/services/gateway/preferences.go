@@ -5,7 +5,7 @@ import (
 
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 )
 
 func (h *handlers) getAIPreferences(c *gin.Context) {
@@ -14,7 +14,7 @@ func (h *handlers) getAIPreferences(c *gin.Context) {
 		httpx.Error(c, err)
 		return
 	}
-	reply, err := h.clients.AI.GetPreferences(c.Request.Context(), &pb.GetAIPreferencesRequest{UserId: uid})
+	reply, err := h.clients.AI.GetPreferences(c.Request.Context(), &aiv1.GetAIPreferencesRequest{UserId: uid})
 	if err != nil {
 		httpx.Error(c, bff.RemoteError(err))
 		return
@@ -28,12 +28,12 @@ func (h *handlers) setAIPreferences(c *gin.Context) {
 		httpx.Error(c, err)
 		return
 	}
-	var prefs pb.AIPreferences
+	var prefs aiv1.AIPreferences
 	if err := bff.BindJSON(c, &prefs); err != nil {
 		httpx.Error(c, err)
 		return
 	}
-	reply, err := h.clients.AI.SetPreferences(c.Request.Context(), &pb.SetAIPreferencesRequest{
+	reply, err := h.clients.AI.SetPreferences(c.Request.Context(), &aiv1.SetAIPreferencesRequest{
 		UserId: uid, Preferences: &prefs,
 	})
 	if err != nil {
@@ -49,7 +49,7 @@ func (h *handlers) clearAIPreferences(c *gin.Context) {
 		httpx.Error(c, err)
 		return
 	}
-	if _, err := h.clients.AI.ClearPreferences(c.Request.Context(), &pb.ClearAIPreferencesRequest{UserId: uid}); err != nil {
+	if _, err := h.clients.AI.ClearPreferences(c.Request.Context(), &aiv1.ClearAIPreferencesRequest{UserId: uid}); err != nil {
 		httpx.Error(c, bff.RemoteError(err))
 		return
 	}

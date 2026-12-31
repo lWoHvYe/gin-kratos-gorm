@@ -7,14 +7,14 @@ import (
 	"net/http"
 
 	"gin-kratos-gorm/internal/platform/httpx"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 )
 
 // AIEventStream is the client side of AIService.Chat. Both BFFs proxy it to SSE.
 type AIEventStream interface {
-	Recv() (*pb.AIChatEvent, error)
+	Recv() (*aiv1.AIChatEvent, error)
 }
 
 type aiEvent struct {
@@ -65,7 +65,7 @@ func ProxyAIStream(c *gin.Context, stream AIEventStream) {
 		return true
 	}
 
-	handle := func(ev *pb.AIChatEvent) bool {
+	handle := func(ev *aiv1.AIChatEvent) bool {
 		turnID := ev.GetTurnId()
 		if turnID != "" {
 			lastTurnID = turnID

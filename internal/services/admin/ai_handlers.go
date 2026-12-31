@@ -8,7 +8,7 @@ import (
 	"gin-kratos-gorm/internal/platform/auth"
 	"gin-kratos-gorm/internal/platform/bff"
 	"gin-kratos-gorm/internal/platform/httpx"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
 	"github.com/gin-gonic/gin"
 )
@@ -39,7 +39,7 @@ func (h *handlers) aiChat(c *gin.Context) {
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), aiStreamTimeout)
 	defer cancel()
-	stream, err := h.clients.AI.Chat(ctx, &pb.AIChatRequest{
+	stream, err := h.clients.AI.Chat(ctx, &aiv1.AIChatRequest{
 		SessionId: in.SessionID,
 		Message:   in.Message,
 		UserId:    int64(uid),

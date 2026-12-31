@@ -37,9 +37,9 @@
 - 历史/证据/审查报告放 `.tmp/review/<change_id>/` 或 PR，不提交；不要建逐 AC evidence 矩阵。已批准 spec 是行为契约，代码/测试是实现证据。
 - **复审 PASS 的 AC 收尾**：审查者在 PASS 的同轮给出受影响 AC 的最终状态（可仍为“有引用”，须说明原因/下一步）；作者只提交，不改 AC 状态。PASS 后作者只更新 check refs 的，仍由审查者补签最终状态，不要停在“有引用”无人收尾。
 
-### 3.1 AC 内容规范（2026-12-30 human 批准，仅采纳 AC 部分）
+### 3.1 AC 内容规范（2026-12-30 human 批准；2026-12-31 增补引用粒度）
 
-本规则来自 author verification pilot 的部分采纳：只规范 AC 内容，不新增 AC 表字段、Gate、模板或强制作者证据；AGENTS、宪法和既有模板不变。
+本规则延续 author verification pilot 的部分采纳：只规范 AC 内容与引用粒度，不新增 AC 表字段、Gate、workflow 或全量证据矩阵；本次同步更新现有项目 preset，不改 AGENTS、宪法或 Spec Kit 上游模板。
 
 - AC 的行为单元格只写人类已决定的目标行为：关键场景、条件、可观察结果、对外错误码/事件/状态语义。不要把当前实现事实、“已经完成”或内部机制写进行为。
 - 没有人类决定的目标行为，写 `[NEEDS CLARIFICATION]` 或 Known Gap；作者不擅自推导目标。

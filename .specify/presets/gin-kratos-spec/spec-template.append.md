@@ -7,7 +7,7 @@
 | [AC-...] | 未验证 / 有引用 / 已验证 / historical | test / contract / metric / oracle | `test: path/to/test_file.go`; `oracle: path/to/source_or_schema` | [reviewer/date] |
 
 - 状态只由审查者写；check ref 必须可追踪。无 ref 不得“已验证”；失效必须降级；证据/审查报告放 `.tmp/review/<change_id>/` 或 PR，不提交。
-- check ref 用稳定文件/suite/契约定位，不写 `::TestXxx`、类/方法名或行号；精确测试用例、命令、HEAD 与输出留在 tasks/review/PR。`oracle` 是实现事实定位，不可替代行为测试。
+- check ref 用稳定文件/suite/契约定位，检查引用列不写 `::TestXxx`、类/方法名或行号；精确测试用例、命令、HEAD 与输出留在 tasks/review/PR。`oracle` 是实现事实定位，不可替代行为测试。
 - change packet 开头放最小 `## Change delta` 表：`| operation (ADDED/MODIFIED/REMOVED) | canonical reference | 变化 | 结果 |`；Release 时把结果写 `merged <release>`。
 - 若 canonical 有 partial AC supersession，在 canonical AC 表后放 `### AC supersession history`：`| 被替代 AC | 状态 | superseded_by | release | 审查者/日期 |`；旧 AC 行本身仍保留并标 `historical`。
 

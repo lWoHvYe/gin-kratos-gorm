@@ -45,7 +45,7 @@
 - 没有人类决定的目标行为，写 `[NEEDS CLARIFICATION]` 或 Known Gap；作者不擅自推导目标。
 - 当前代码实际行为按需放入 `Observed / Baseline` 或 plan；当前事实与目标的差异、未解决问题放 `Known Gaps`。`Observed / Baseline` 不是每个 Spec 都必须新增的固定字段。
 - **检查引用只负责稳定定位，不负责证明运行成功**。优先引用测试文件/测试 suite、契约文件、指标查询或 oracle 源文件；引用粒度以 reviewer 能找到对应验证材料为准。
-  - `test` 引用到测试文件或稳定 suite 路径（例如 `internal/services/foo/service_test.go`），不要在长期 Spec 中写 `::TestXxx`、类/方法名或行号。测试函数重命名、拆分、合并不应迫使 canonical Spec 跟着频繁改写。
+  - `test` 引用到测试文件或稳定 suite 路径（例如 `internal/services/foo/service_test.go`），检查引用列不要写 `::TestXxx`、类/方法名或行号。测试函数重命名、拆分、合并不应迫使 canonical Spec 跟着频繁改写。
   - `contract` / `metric` / `oracle` 引用到对应契约、指标定义/查询、源码、schema、migration 或 ADR 文件。`oracle` 仅用于定位当前事实/实现，不等于测试，也不能单独支撑 AC 标为“已验证”。
   - 同一文件有多个测试用例时，在 Spec 中保留一次文件级引用即可；需要精确到测试函数、测试命令、参数、退出码、HEAD 和运行结果时，放 `tasks.md`（执行任务）或 `.tmp/review/<change_id>/` / PR（审查证据），不要复制进 canonical AC。
 - 实际命令、退出码、HEAD、运行结果放 `.tmp/review/<change_id>/` 或 PR，不写入 AC 行为列；check ref 失效时只修正定位，不因此改变 AC 状态。

@@ -1,0 +1,86 @@
+# AI Runtime v2 —— 独立仓 2A 试点顶层方案
+
+> **状态**：Proposed（2027-01-01）。本文件即权威稿 L1.3 所说“人类批准一次的跨仓顶层方案/骨架方向”，不逐条进入 SDD、不定义 AC；批准后生效范围为“载体与协作路径”，AI v2 各行为变更仍按提案 §8/§12 走各自 SPEC/ADR。
+> **决策输入**：human 2027-01-01 指示——AI 模块重做（[ai-runtime-v2-design.md](ai-runtime-v2-design.md) rev 0.4）按 B 方案执行：新 AI 服务落独立仓，作为本组织第一例路径 2A（同团队跨仓联调）真实验证。
+> **权威依据**：[polyrepo-governance-design-overview.md](../polyrepo-governance-design-overview.md) L1.3/L1.5/L2.2；本方案不改其条款，只是首个应用。
+> **双目标**：(a) 完成 AI Runtime v2；(b) 产出 2A 机制的真实任务端到端证据，供未来新项目群继承。两目标缺一不可，验收时分别报告。
+
+## 1. 范围与证据声明（先说清能验证什么、不能验证什么）
+
+- **同团队**：两仓均由 human + 同一组 Agent 控制，走 2A 而非 2B；不引入 SLA、InnerSource 谈判等 2B 机制。
+- **非生产**：本仓定位为流程验证载体，不部署生产。依赖“线上在跑版本事实源”（D1 未关闭）的环节——生产放量组合核验、Draft Snapshot 生产门禁、金丝雀切流——记 **N/A 或以 dev/UAT 模拟**，试点结论按权威稿证据分级如实标注，不得声称为端到端生产验证。
+- 本方案批准 ≠ 组织 L0 升格，≠ 修改本仓 Constitution/AGENTS。
+
+## 2. 拆仓边界与权限
+
+| 仓 | 内容 | 权限归属 |
+|---|---|---|
+| `mall-ai`（新仓，名待 human 定） | ai 服务（`cmd/ai`、`internal/services/ai`、eval 基建）、ai 域 canonical、`contracts/ai/` 契约域 | Contract DRI=human；契约草稿 Orchestrator（唯一写入者）=lead agent；Service Code Owner / Release Owner=human |
+| gin-kratos-gorm（本仓） | gateway/admin BFF、业务服务、frontend、api 契约发布方 | 维持现行 Constitution v9 / AGENTS v7.2 |
+
+- **Single-Writer 按契约所有权域成立**（权威稿 L1.3）：ai 域草稿由 Orchestrator 单写；本仓既有业务契约权威不变；不设全局写入者。
+- Orchestrator 单写授权只含草稿维护权，不含契约语义批准、契约仓合入审批或放量权。
+
+## 3. 契约域盘点（拆仓切什么）
+
+| ID | 契约 | 现状 | 拆仓后权威 | 方向 |
+|---|---|---|---|---|
+| C-A | `AIService` gRPC（`Chat` server-stream 等 ~14 RPC，现嵌于统一 `mall.proto:1532`） | 两仓共用单 module 的 `api/gen` | **mall-ai** `contracts/ai/api/` | ai 提供，本仓 gateway/admin 消费 |
+| C-B | SSE 事件契约 v2 / 中性契约词汇表（提案 D1/D2） | 尚不存在，阶段 2 定义 | **mall-ai** `contracts/ai/` | ai 提供，BFF+前端消费；首个真正的跨仓增量契约 |
+| C-C | ai 作为消费者的业务 gRPC（catalog/order/cart/aftersales） | 同 module 直接引用 | **本仓**（不变） | 本仓发布 `api` 独立 module 正式版本，mall-ai 锁定消费 |
+
+`contracts/ai/` 只承接机器接口与 scenarios，行为权威仍是 canonical spec（提案 §7 映射不变）。
+
+## 4. 执行顺序
+
+**P-1（本仓，路径 0，可与 0038 并行）**：`api/` 从主 module 拆出为独立 Go module 并按 tag 发布首个正式契约版本；本仓自身改引该 module。行为等价，纯结构变更。目的：让“不可变正式契约版本”（L1.5 门禁的前提）成为可锁定的制品，而不是概念。
+
+**P0（2A 正式启动——行为等价搬迁，第一圈闭环）**：
+1. mall-ai 建仓；`AIService` proto 从 mall.v1 切出，草稿写在 mall-ai 的 `contracts/ai` feature 分支（语义与现契约等价，绑定 SHA 登记）。
+2. 本仓 gateway 按草稿 SHA 联调（只用于开发验证，不进生产 main——L1.4/快照规则同规适用）。
+3. 联调稳定 → 正式契约 PR 合入 mall-ai `main`，**随合入发布 contracts/ai v1.0.0**（契约包是 schema，不等服务 Release）。
+4. 本仓切 v1.0.0、锁定依赖、重跑契约测试后独立合 main；mall-ai 迁移 ai 代码与测试，行为等价。
+5. 各仓独立审查、独立合入，不做绑定的大合并；直接切换的在途状态处置沿用提案 §6 切换语义表（会话悬崖等披露照旧）。
+
+**P0 附带的首个 D4 实战**：切出 AIService 消息会使本仓 proto 基线（`mall.proto.baseline.json`）条目移除——基线更新 PR 必须由基线 Owner（human）独立评审留痕，不得夹带在功能提交里。这是“业务变更 PR 不得自改基线自证兼容”规则的第一次真实执行。
+
+**P1+（AI v2 阶段 1–6 照提案顺序，主战场移到 mall-ai）**：SPEC-0040 起于 mall-ai specs/；每阶段中凡触及 C-A/C-B 契约面的，重复“草稿 → 正式 PR → 版本发布 → 本仓锁版本重测 → 各自合入”节奏。阶段 2（SSE v2 事件契约）是首个**增量契约谈判**演练，验证 SUPERSEDED-COMPATIBLE / INVALIDATED 分级与重绑通知；阶段 3/4 的键与 checkpoint 设计在 mall-ai 域内，不跨仓。
+
+**0038 优先收口**：SPEC-0038（draft_cart 5s 预算）在本仓走完后其 AC 再迁 mall-ai canonical——先让新 AC 模型（宪法 v9/ADR-0055）在旧仓完成端到端验证，避免两个变量同时动。
+
+## 5. canonical 与记录迁移
+
+- 迁 mall-ai：SPEC-0006..0011、0032、（收口后的）0038，及新建的 0040+、`ai-runtime` canonical。
+- 留本仓：SPEC-0021/0022（BFF 面）、0035（gateway 上下文契约）、0037；ADR 全部留本仓作历史，mall-ai 的 ADR 索引重新起册并回链。
+- 本仓 `specs/README.md` canonical inventory 对已迁条目加“权威已迁至 mall-ai”指针行，不保留第二份正文。
+- mall-ai 的 L2 起步模板 = 本仓 Constitution v9 / AGENTS v7.2 / spec-guide 按权威稿附录 D 移植，不做逐字复制，按其自身技术栈裁剪。
+
+## 6. 2A 验证点 ↔ 真实事件映射（试点出口清单）
+
+| 权威稿机制 | 本方案中的验证事件 | 证据 |
+|---|---|---|
+| 契约草稿 Single-Writer | P0 步骤 1 | mall-ai feature 分支提交记录 |
+| 子 Agent 独立 worktree、发现契约缺口停下上报 | P0/P1 各阶段实现期 | 任务记录与上报留痕 |
+| Draft Snapshot SHA 登记、重绑 | P0 步骤 2、阶段 2 | 本仓联调 PR 绑定记录 |
+| 草稿分支直接长成正式契约 PR（无搬家） | P0 步骤 3 | PR 历史 |
+| 契约包随合入发布正式版本 | P0 步骤 3、每次增量 | module tag |
+| 消费方锁正式版重测后独立合 main | P0 步骤 4、阶段 2 | 本仓 PR + CDC 结果 |
+| SUPERSEDED-COMPATIBLE / INVALIDATED 分级 | 阶段 2 事件契约演进 | mall-ai PR 评论/状态检查 |
+| 3 轮收敛、设计缺陷首轮回上游 | 全程（发生即记录，未发生记 N/A 并说明） | 试点总结 |
+| D4 基线独立评审 | P0 附带项 | 基线更新 PR |
+| 各仓独立上线 | P0 步骤 5 后各阶段 Release | Release record |
+
+试点结束产出一页总结（问题、假设、实际证据级别、未覆盖项），写回本文件末尾或 mall-ai 的 ADR-0001，不另建台账。
+
+## 7. 需要人类确认的事项
+
+1. **D-7a**：批准本顶层方案（拆仓、契约域切分、P-1/P0/阶段顺序、N/A 范围）。
+2. **D-7b**：mall-ai 仓名与托管位置；组织级 L0 载体暂不迁移（权威稿仍留本仓，试点期成立）。
+3. **D-7c**：提案 §12 决定 1–6 与新增“决定 7（载体变更）”一并分批批准，不捆绑。
+4. **D-7d**：0038 收口节奏（建议：先收口再启动 P0）。
+
+## 8. 已知风险
+
+- **统一 mall.v1 切分**：AIService 消息与业务消息存在共享类型（如 `CartDraftReply` 复用 cart 语义）——切分需逐类型定归属，P0 第 1 步先做类型清单，属契约设计缺陷则回上游，不留实现补丁。
+- **前端 TS 生成链**：`frontend` 的 API 类型现从本仓 OpenAPI 生成；C-B 落地时前端消费源要随契约版本切换，列入阶段 2 tasks。
+- **双仓 CI 时差**：行为等价搬迁期两仓版本配对窗口变长，是本方案主动引入的验证成本，按提案“直接切换”指示不设长期并行。

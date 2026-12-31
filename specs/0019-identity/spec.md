@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0.0（backfill；human 2026-12-13；AC 状态保守）** |
+| status | **approved 1.0.0（backfill；human 2026-12-13）** |
 | owner | lead |
 | approved_by | human 2026-12-13 |
 | version/base | 1.0.0 / `c9d02e5`（含 IDENTITY-SEC-01 `425898a..c9d02e5`） |

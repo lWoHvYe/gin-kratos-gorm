@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.1（2026-12-13 human batch apply；backfill addendum；S1–S6 AC 状态仍以本表/reviewer 为准）** |
+| status | **approved 1.1（2026-12-13 human batch apply；backfill addendum；S1–S6 行为见 §3）** |
 | owner | lead |
 | version/base | v1.1.0 / v0.4（backfill addendum 2026-12-13） / 代码 `e5a0de0`；flag/cutover 2026-12-04；旧直退 flag on 不可达 |
 | scope | `payment_settlement_tasks`、MarkPaid（TCC/direct）、D11 cancel handling（Order 建 case）、TCC seckill skip、旧 refund consumer 的退役 |
@@ -116,7 +116,7 @@
 
 | Gap | owner/expiry |
 |---|---|
-| 0016 F1–F31 仍 有引用；planned refs missing/无独立 oracle | lead/Payment, 2026-12-31 |
+| 0016 F1–F31 仍缺少直接验证；planned refs missing/无独立 oracle | lead/Payment, 2026-12-31 |
 | `payment.correction_requested` vs `shop.refund.correction_requested.v1` event-name drift | Payment, 2026-12-31 |
 | P4 only points to AC-61; no TCC replay AC in 0015 | Payment, 2026-12-31 |
 

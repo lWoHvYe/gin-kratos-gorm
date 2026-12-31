@@ -1,6 +1,6 @@
 ---
 
-> **Refund execution errata（2026-12-04, REFUND-IMPLEMENT-01）**：退款执行/correction 已由 SPEC-0016 + ADR-0026 接管；`REFUND_ORCHESTRATOR_ENABLED=true` 时旧 `Refund`/`RefundBatch`/旧 consumer 退役，`refundNonEffective` 只发 correction fact。本文 AC/INV 保留为 0002 基线；退款执行/旧直退退役由 0016/0015 接管，不新增/改写本文 AC 状态，避免双权威。
+> **Refund execution errata（2026-12-04, REFUND-IMPLEMENT-01）**：退款执行/correction 已由 SPEC-0016 + ADR-0026 接管；`REFUND_ORCHESTRATOR_ENABLED=true` 时旧 `Refund`/`RefundBatch`/旧 consumer 退役，`refundNonEffective` 只发 correction fact。本文 AC/INV 保留为 0002 基线；退款执行/旧直退退役由 0016/0015 接管，不新增/改写本文 AC 行为，避免双权威。
 
 id: SPEC-0002
 title: 支付结算与履约准入
@@ -25,6 +25,8 @@ release: INV-44-MULTI-01-R1
 
 # SPEC-0002 — 支付结算与履约准入（P0，v1.13.3 approved — 含 v1.13.2 SHADOW→ON Gate record）
 
+> **2026-12-31 AC 台账清理（ADR-0055）**：AC 表只定义行为；旧 §15 验收状态表和逐条 AC 状态已移除。下文历史变更/批准记录中的 `AC-VERIFIED`、`AC-REF`、`§15 验收表` 等仅作当时记录，不再构成当前操作要求；当前验证由 Tasks 与 Review 判断。业务验收条件、资金/竞态测试要求、未交付范围与风险保留。
+
 > **2026-12-20 delta merge 已批准（human）**：§3 INV-44 的 SPEC-0024 现行语义已合入；v1.13.3 于 2026-12-20 获 human 批准（来源 SPEC-0024/ADR-0042 为 2026-12-19 批准）。
 
 > **2026-12-20 fulfillment authority split（human 批准）**：本 Spec 保留 Order 支付结算、发货许可（`AuthorizeShipment`）、退款准入等 Order 侧权威，**整体未被替代**（`superseded_by: null`）；fulfillment（运单/轨迹/签收/自动确认/收货争议/取消路径/carrier）归 [SPEC-0030](../0030-fulfillment/spec.md)（as-is canonical，Release `FULFILLMENT-CANONICAL-01-R1`，human approved 2026-12-20）。本 Spec 的 7 条 fulfillment-specific 旧 AC 已由 SPEC-0030 替代；行为归属映射见 §15.1，旧 AC 原文与历史验收细节见 Git。§4.4 AC-48、§5.2、§5.6 的 `SHIPMENT_CANCELLED` 条款保留 superseded 指针（当前实现为通用 `FAILED_PRECONDITION`，见 SPEC-0030 FULFILL-AC-05/G11/G2）。§15.3 的 AC-57/58/59 延期行仅保留为历史迁移记录。
@@ -32,10 +34,10 @@ release: INV-44-MULTI-01-R1
 
 | 项 | 值 |
 |---|---|
-| 版本 | v1.13.3（2026-12-20 canonical delta merge：按已批准 SPEC-0024/ADR-0042 更新 §3 INV-44 现行语义/指针；不改本 Spec AC/INV 状态、不复制跨模块 AC）；v1.13.2 为 approved SHADOW→ON Gate record（2026-12-02）
+| 版本 | v1.13.3（2026-12-20 canonical delta merge：按已批准 SPEC-0024/ADR-0042 更新 §3 INV-44 现行语义/指针；不改本 Spec AC/INV 行为、不复制跨模块 AC）；v1.13.2 为 approved SHADOW→ON Gate record（2026-12-02）
 | 日期 | 2026-12-20 |
 | change_id | **`SPEC0002-GATE-RECORD-01`**（v1.13.2；Parent `SPEC0002-AC-COVERAGE-RETIRE-01`；更早父 `PAY-OPS-MANUAL-02`/`PAY-SETTLE-01` 历史）；v1.13.3 为 `INV-44-MULTI-01` canonical merge annotation |
-| 状态 | **v1.13.3 已批准（human 2026-12-20，delta merge）**；v1.13.2 gate record 为 2026-12-02 批准；来源 SPEC-0024 已 human 2026-12-19 批准，Release `INV-44-MULTI-01-R1`；不是新 Release PASS，不声称本 Spec AC-VERIFIED |
+| 状态 | **v1.13.3 已批准（human 2026-12-20，delta merge）**；v1.13.2 gate record 为 2026-12-02 批准；来源 SPEC-0024 已 human 2026-12-19 批准，Release `INV-44-MULTI-01-R1`；不构成新的 Release PASS |
 | 位置 | `specs/`：v1.13.3 只改 §3 INV-44、§11/§13 记录与顶部指针；v1.13.2 新增 §5.9.1 Gate record；§15 历史映射不因此改动 |
 | 作者 | Product Owner |
 | 下游 | System Architect（只接收本文件与 QC 报告，不接收口头补充） |
@@ -505,7 +507,7 @@ release: INV-44-MULTI-01-R1
 
 **AC-72** 复核决定的可见性、SLA、owner 与对账（后端段；告警规则/用户入口另立）
 
-> **AC-72 验收分段（QC R4-M2/R5-M3，D-33/D-34）**：本 AC 的**后端可验收段**＝复核 metric、SLA/升级、owner、对账（结构化的告警事件/字段可供采集）；**5 分钟告警规则与值班部署**归 `REVIEW-REQUIRED-ALERTS-01`（2026-12-13 人类 waiver 覆盖投递/值班；owner ops，expiry 2026-12-31；`deploy/**` 不在本 L2）；**用户可见文案与人工操作入口**归 `REVIEW-REQUIRED-ENTRY-01`（**2026-12-13 已交付**；owner Lead/BFF/ops）。`Spec §15 验收表` 分三段登记；**AC-72 不得声称“5 分钟告警已上线”**。
+> **AC-72 验收分段（QC R4-M2/R5-M3，D-33/D-34）**：本 AC 的**后端可验收段**＝复核 metric、SLA/升级、owner、对账（结构化的告警事件/字段可供采集）；**5 分钟告警规则与值班部署**归 `REVIEW-REQUIRED-ALERTS-01`（2026-12-13 人类 waiver 覆盖投递/值班；owner ops，expiry 2026-12-31；`deploy/**` 不在本 L2）；**用户可见文案与人工操作入口**归 `REVIEW-REQUIRED-ENTRY-01`（**2026-12-13 已交付**；owner Lead/BFF/ops）。上述三段范围与未交付项必须保留；**不得把后端证据或入口交付说成“5 分钟告警已上线”**。
 >
 > **2026-12-13 errata**：下文历史裁决中的 `REVIEW-REQUIRED-ENTRY-01（DEFERRED）`/“本 L2 不交付 BFF”保留为 2026-11-26 批准时记录；入口已由 `REVIEW-REQUIRED-ENTRY-01` 交付（`TestGetOrderExposesRefundReviewMarker` + storefront 文案），以 AC-72 相关行为条款为准。
 
@@ -843,13 +845,13 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 
 ---
 
-## 9. 验收证据要求
+## 9. 验收与验证要求
 
-- 每条 AC 必须有 `TestAC<NN>`；资金、库存、竞态必须有并发或故障注入用例，至少一个异常分支。
+- 资金、库存、竞态必须有并发或故障注入用例，至少一个异常分支；测试命名与组织方式不作为 AC 验收字段。
 - 直接路径与 TCC 路径必须接受**同等**故障注入。
-- 验收绑定精确 HEAD、五方终态核对表、Reviewer 人工核对与 §5.9.1 Gate record（协作闸门已退役，无命令可跑）。
+- 生产开关/发布判断仍绑定精确 HEAD、五方终态核对、Reviewer 人工核对与 §5.9.1 Gate record（协作闸门已退役，无命令可跑）；这些运行/发布证据不回写 AC 表。
 - Mock 数据必须符合真实业务边界（零元单、多 intent、多组订单、历史 `PAID`、补货到货）。
-- 未运行、SKIP、仅 AC-REF 均不算 AC-VERIFIED（`CONVENTIONS §6.1`）。
+- 未运行或 SKIP 的测试不能作为验证证据；源码 oracle 或测试名不能单独证明行为。Review 必须记录实际验证、未覆盖和经授权接受的例外。
 
 **v1.11 复核决定的强制最小证据**（实现阶段，须绑定精确 HEAD；R4/R5/R6 delta 增补分支）：
 
@@ -857,11 +859,11 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 - `TestAC70`：整组 `CONSUMED+无运单`→`REVIEW_REQUIRED`（非 PRE）；部分金额三分类（已离仓→POST、未离仓→PARTIAL 且**不改运单**、不可判定→复核）；legacy 判定矩阵（组投影已离仓/未离仓/缺失）；不可判定探测值→可重试且不写裁决。
 - `TestAC71`：TCC 遇到 `REVIEW_REQUIRED` 不判非法、批次 `MANUAL_HOLD`、申请 `PENDING`、`refund_batches.last_error` 按统一格式、0 打款、自动续跑返回稳定错误、其他订单不受阻、re-arm 后同 `batch_id`/`refund_id` 续跑且不重复打款；补 `reason`/`ticket` 解析用例。
 - `TestAC72`：结构化事件/metric 字段与 `reason` 稳定、24h/7 天 SLA 与升级、对账不计入已退款、零元冲突不混入计数、禁止自动 re-arm/自动释放；**`last_error` 格式一致性**：普通售后与 TCC 同一解析器可解析 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`；**截断用例**：超列宽时保留前缀并带 `truncated=1`，不得写入非 `key=value` 文本；**审计载体**：处置后 admission 行仍在、`version` 递增、`created_at`/`updated_at` 保留；**不得断言行级历史字段**（`REVIEW-AUDIT-01` DEFERRED）。
-- **AC-72 三段证据**：①后端段（metric/事件字段/SLA/对账）本 L2 可验收；②**5 分钟告警规则/值班部署归 `REVIEW-REQUIRED-ALERTS-01`（DEFERRED；`deploy/**` 不在本 L2）**，不得声称“5 分钟告警已上线”；③用户可见文案与人工入口归 `REVIEW-REQUIRED-ENTRY-01`（DEFERRED）。`Spec §15 验收表` MUST 三段登记，AC-72 不得整体标 AC-VERIFIED。
+- **AC-72 三段范围**：①后端段（metric/事件字段/SLA/对账）本 L2 可验收；②**5 分钟告警规则/值班部署归 `REVIEW-REQUIRED-ALERTS-01`（DEFERRED；`deploy/**` 不在本 L2）**，不得声称“5 分钟告警已上线”；③用户可见文案与人工入口归 `REVIEW-REQUIRED-ENTRY-01`（DEFERRED）。这些边界与未交付项必须保留；不再登记到 AC 状态表，也不得以后端证据替代未交付项。
 - **canonical 与 O19/O23（D-35，QC R6-B2）**：`TestAC69`/`TestAC72`/ADR O19/O23 必须共用同一解析器并满足：①未截断记录与 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>` **逐字符相等**（无 `arm`、无尾随空格）；②截断记录匹配 `^REVIEW_REQUIRED reason=(<CODE枚举>) ticket=RVW:[^ ]+ truncated=1$`；③`ticket` 非空且以 `RVW:` 开头；④未知 key/空 ticket/缺 `reason`/出现 `arm` 判为不可解析并告警；⑤同一解析器覆盖 `after_sale_refund_tasks`（512）与 `refund_batches`（1024）。**ADR O19/O23 不得要求 `arm` 或接受空 ticket**；两种格式并存即 FAIL。
 - **AfterSales 状态（R6-B1）**：`TestAC69`/O22 必须断言 REVIEW 任务在 ≥8 次自动重试后仍为 `PENDING`、无 `FAILED_PERMANENT`/`DONE`/释放/打款，且非 REVIEW 错误的 8 次上限行为不变；ADR §7.3 的“8 次后自动 FAILED”不得作为实现依据。
 - 资金/竞态类必须含故障注入或 `-race`；不得以 mock 全绿代替 TCC/Payment 集成与真实迁移证据。
-- **本版不交付 T5 证据矩阵**：AC-69…72 与修订后的 AC-50/51/61/62/65/67 的状态以 `Spec §15` 当前值为准；本次不新增证据、不改状态；不声称 AC-VERIFIED 或 Release PASS。
+- **本版不交付 T5 证据矩阵**：AC-69…72 与修订后的 AC-50/51/61/62/65/67 的验证由后续真实测试与 Review 判断；本版不新增验证明细，也不声称 Release PASS。
 
 ---
 
@@ -891,8 +893,8 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | **D-30** | `CONSUMED+无运单` 的复核结果命名、取值与持久化载体（Director 2026-11-26 授权 PO 裁决；R4-B1/B2 delta） | **PO 裁决（v1.11）**：取值统一为 **`REVIEW_REQUIRED`**（非准入结果、非终态）；**唯一权威裁决载体＝`order_refund_admissions`（按 `refund_id`）**，普通售后/TCC/legacy 组级都写它；`result=REVIEW_REQUIRED` 且 `state=PENDING_REMOTE`（`state` 不新增值）。发起方镜像按路径（AC-69）：有 `refund_applications` 行（TCC 组级）→ `admission_result=REVIEW_REQUIRED`、`state=PENDING`；普通售后（`after_sale_refund_tasks`）→ task `PENDING` + `last_error`，**不得新建 `refund_applications` 行**；TCC 批次 `MANUAL_HOLD`；**零元不进入 S20、不持久化**。对外错误码保持 `REFUND_ADMISSION_CONFLICT`（不新增错误码）；不改 schema（`VARCHAR(32)`/`VARCHAR(24)` 均容纳；`REFUND_ADMISSION_CONFLICT` 25 字符放不进 `VARCHAR(24)`，故持久值不得用它）；同 `refund_id` 幂等返回 | AC-50/AC-69/S20/INV-51/§5.10 |
 | **D-31** | `CONSUMED` 部分金额的“已离仓/未离仓”判定方式（QC R3-B2） | **PO 裁决（v1.11）**：不得用 `CancelIfCreated` 的取消副作用分类（会改 `CREATED` 运单，违反 AC-50:217）；不得一律转人工/一律整组（会误伤合法已离仓部分退款，AC-50:226）；改为只用 Order 自有事实（S3 组投影/S5/S9）保守代理（§2）：已离仓→POST，未离仓→`PARTIAL_REFUND_REQUIRES_FULL_GROUP`（不写承诺），不可判定→`REVIEW_REQUIRED`。**本版不要求跨服务只读预读**（尊重 2026-11-26 route A 与 ADR §5.2.2）；若 Architect 认为必须引入只读 S6 查询，则属对 §5.2.2 的 trade-off，须修订 ADR 并经人类批准，且只读、有 deadline、不用于整组 PRE/POST | AC-70/INV-52/§2 |
 | **D-32** | 复核审计留存的可执行载体（QC R4-B3；不新增表/迁移） | **PO 裁决（v1.11）**：不要求行级历史值或独立审计表。可追溯审计由既有载体共同保证：①`order_refund_admissions` 行**永久保留**（不删除），`version` 单调、`created_at`/`updated_at` 保留首次进入/最近处置；②发起方镜像 `last_error` 使用**唯一格式** `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（普通售后 `after_sale_refund_tasks.last_error VARCHAR(512)`；TCC `refund_batches.last_error VARCHAR(1024)`；超长按 AC-72 截断并带 `truncated=1`；写入方=AfterSales/TCC，Order 不写）；③结构化日志记录进入/每次 re-arm/处置；④ops 工单记录操作人/授权人/证据/时间/金额/原因。**行内历史/独立审计表＝`REVIEW-AUDIT-01`（DEFERRED，另立 L2；owner Lead/Architect，expiry 2026-12-31）**；本版不要求、不阻塞 AC-69/72 后端验收，也不得声称行级历史已实现 | AC-69/AC-72/S20/§12 |
-| **D-33** | AC-72 的用户可见文案与人工入口（QC R4-M2） | **PO 裁决（v1.11）**：AC-72 只在本 L2 做**后端段**（告警/`reason`/SLA/升级/owner/对账/指标）并可分段验收；**用户可见“退款处理中（需人工核对）”文案与人工操作入口**归 `REVIEW-REQUIRED-ENTRY-01`（DEFERRED；owner Lead/BFF/ops，expiry 2026-12-31；BFF/UI 不在本 L2 `allowed_paths`）。入口交付前沿用既有“退款处理中”，但不得展示“已退款/已关闭/退款失败”。`Spec §15 验收表` MUST 分段登记，AC-72 不得整体标 AC-VERIFIED | AC-72/§9/`## 改动影响` |
-| **D-34** | AC-72 的 5 分钟告警规则与值班部署（QC R5-M3） | **PO 裁决（v1.11）**：本 L2 **不交付** 5 分钟告警规则/值班部署（`deploy/**` 不在本 L2 `allowed_paths`）；该规则与告警路由归 `REVIEW-REQUIRED-ALERTS-01`（DEFERRED；owner ops，expiry 2026-12-31）。本 L2 只验收后端段：复核 metric/结构化事件可供采集、SLA/升级、owner、对账；`Spec §15 验收表` MUST 把 AC-72 再分段（告警规则 DEFERRED），不得声称“5 分钟告警已上线”，也不得以 gauge/查询替代告警规则证据 | AC-72/§9/§11/`## 改动影响` |
+| **D-33** | AC-72 的用户可见文案与人工入口（QC R4-M2） | **PO 裁决（v1.11）**：AC-72 只在本 L2 做**后端段**（告警/`reason`/SLA/升级/owner/对账/指标）并可分段验收；**用户可见“退款处理中（需人工核对）”文案与人工操作入口**归 `REVIEW-REQUIRED-ENTRY-01`（DEFERRED；owner Lead/BFF/ops，expiry 2026-12-31；BFF/UI 不在本 L2 `allowed_paths`）。入口交付前沿用既有“退款处理中”，但不得展示“已退款/已关闭/退款失败”。三段范围与未交付项必须保留，不得以后端证据替代未交付项 | AC-72/§9/`## 改动影响` |
+| **D-34** | AC-72 的 5 分钟告警规则与值班部署（QC R5-M3） | **PO 裁决（v1.11）**：本 L2 **不交付** 5 分钟告警规则/值班部署（`deploy/**` 不在本 L2 `allowed_paths`）；该规则与告警路由归 `REVIEW-REQUIRED-ALERTS-01`（DEFERRED；owner ops，expiry 2026-12-31）。本 L2 只验收后端段：复核 metric/结构化事件可供采集、SLA/升级、owner、对账；必须明确 5 分钟告警规则/值班部署仍为 DEFERRED；不得声称“5 分钟告警已上线”，也不得以 gauge/查询替代告警规则证据 | AC-72/§9/§11/`## 改动影响` |
 | **D-35** | `last_error` 的唯一 canonical 格式与解析契约（QC R6-B2 定稿） | **PO 裁决（v1.11）**：canonical＝`REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`；`<CODE>` 三枚举、长度 ≤64、完整写入；`ticket=RVW:<refund_id>` 由写入方（AfterSales/TCC）同步生成、**非空**；**无 `arm` 字段**（re-arm 次数由 `order_refund_admissions.version`/结构化日志承载）；超长按确定性规则截断 `<refund_id>` 至列宽并追加 ` truncated=1`（W=512/1024；正常数据 ≤229 不触发，截断分支用单测注入超长 id 验证）；解析契约：未截断逐字符相等、截断匹配固定正则、未知 key/空 ticket/`arm` 出现＝不可解析并告警；单一解析器覆盖两列；**ADR 0.5 的 §3.1/§8.4/§8.5、impact 与 O19/O23 必须按本条修订（不得要求 `arm`、不得接受空 ticket；版本号由 Architect 记录）** | AC-69/AC-72/S20/§5.10/§9/§12 |
 
 **零元边界（B-3）**：`EXPIRED_ZERO` 只适用于 `pay_cent=0` 且**不存在任何已捕获 intent**；`pay_cent=0` 但存在已捕获 intent 时不得 `zero:<order_no>`/`EXPIRED_ZERO`，必须按 AC-40 保留的第二、三条与 AC-39 支付级处理并进 `legacy_payment_resolution` 人工队列。
@@ -981,7 +983,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 
 ## 改动影响
 
-> 本节是 SPEC-0002 v1.11（`PAY-AC50-REVIEW-01` L2）的影响分析（业务口径 + 上下游边界）。它**不**构成实现、不修改 SPEC-0001/ADR/代码/迁移/台账，也不交付 T2/T3/T4.4/T5；本版不是 Release PASS，不声称任何 AC-VERIFIED。R4/R5 delta 只调整载体/零元例外/审计/分段/版本引用/AfterSales 边界与 last_error 格式。
+> 本节是 SPEC-0002 v1.11（`PAY-AC50-REVIEW-01` L2）的影响分析（业务口径 + 上下游边界）。它**不**构成实现、不修改 SPEC-0001/ADR/代码/迁移/台账，也不交付 T2/T3/T4.4/T5；本版不是 Release PASS，不声称验证完成或 Release PASS。R4/R5 delta 只调整载体/零元例外/审计/分段/版本引用/AfterSales 边界与 last_error 格式。
 
 ### 1. 受影响 AC / INV
 
@@ -1016,9 +1018,9 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 
 ### 5. 证据矩阵与 T5
 
-- 本版只给验收要求，**不交付 T5 证据矩阵**；AC-69…72 与修订后的 AC-50/51/61/62/65/67 的状态以 `Spec §15` 当前值为准；本次不新增证据、不改状态。
+- 本版只给验收要求，**不交付 T5 证据矩阵**；AC-69…72 与修订后的 AC-50/51/61/62/65/67 的验证由后续真实测试与 Review 判断；本次不新增验证明细。
 - 实现阶段最小证据：TCC 集成（`MANUAL_HOLD`、0 打款、不判非法值、`last_error`）；**普通售后无 `refund_applications` 分支**（admission 行 + task `last_error` + 0 新建行）；部分金额三分类（禁止取消副作用）；重放先于 Payment 读（`GetIntent`/Payment 不可用仍返回同一裁决）；并发同 `refund_id`；legacy 判定矩阵；**零元不进入 S20**；审计载体（admission 行/version/时间戳/镜像 `last_error`/日志）；告警键；`-race`/故障注入；不得用 mock 全绿或 fixture 伪造运单冒充。
-- **AC-72 三段**：后端段（metric/事件字段/SLA/对账）单独登记；**5 分钟告警规则/值班部署归 `REVIEW-REQUIRED-ALERTS-01`（DEFERRED，`deploy/**` 不在本 L2）**；用户可见/人工入口归 `REVIEW-REQUIRED-ENTRY-01`（DEFERRED）；不得以后端证据把 AC-72 整体标 AC-VERIFIED，也不得声称“5 分钟告警已上线”。
+- **AC-72 三段**：后端段（metric/事件字段/SLA/对账）单独登记；**5 分钟告警规则/值班部署归 `REVIEW-REQUIRED-ALERTS-01`（DEFERRED，`deploy/**` 不在本 L2）**；用户可见/人工入口归 `REVIEW-REQUIRED-ENTRY-01`（DEFERRED）；不得以后端证据替代未交付的告警/值班项，也不得声称“5 分钟告警已上线”。
 
 ### 6. 与 SPEC-0001 AC-27A 的关系（不改其文本）
 
@@ -1032,7 +1034,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 - 不交付 T2（历史 `PAID` 解析/回填）、T3（行级/责任运费/release writer）、T4.4（`order.settled` 切换）、T5（证据矩阵/Release 证据）。
 - 不交付 `REVIEW-REQUIRED-ENTRY-01`（BFF 用户文案/人工入口，DEFERRED）、`REVIEW-REQUIRED-ALERTS-01`（5 分钟告警规则/值班部署，DEFERRED）与 `REVIEW-AUDIT-01`（行级历史/独立审计表，DEFERRED）。
 - 不修改 SPEC-0001、ADR（Rev 2.3 正文与 DRAFT Addendum）、代码、迁移、历史 tsv 归档正文；本 change 只更新已停用 tsv 的说明并新增台账记录；不 commit（由 Lead 统一提交）。
-- 不得据本版声称 AC-27/AC-50 已收敛、AC-VERIFIED 或 Release PASS。
+- 不得据本版声称 AC-27/AC-50 已收敛、验证完成或 Release PASS。
 
 ### 8. 假设与限制
 
@@ -1099,7 +1101,7 @@ REVIEW_REQUIRED --新 refund_id（旧承诺先按 AC-62 处置）--> 新申请�
 | Product Owner | `PAY-AC50-REVIEW-01` **R6 delta**（QC R6）：**canonical 定稿**为 `REVIEW_REQUIRED reason=<CODE> ticket=RVW:<refund_id>`（无 `arm`；`ticket` 系统派生非空；确定性截断追加 ` truncated=1`；解析契约：未截断逐字符相等、截断匹配固定正则、未知 key/空 ticket/`arm`＝不可解析告警；单一解析器覆盖 512/1024；新增 D-35）；`TestAC69`/`TestAC72`/O19/O23 按同一契约（ADR 的 O19/O23 不得要求 `arm`/空 ticket）；全文档确认 REVIEW 任务 ≥8 次仍 `PENDING`、不自动 `FAILED_PERMANENT`（R6-B1，ADR §7.3 须删除该句）；仅改本文件、未 commit | 2026-11-26 |
 | 甲方（Director） | **2026-11-26 批准 SPEC-0002 v1.11**（approved）；同日 `ADR_APPROVED`（0.5）；QC R8 `READY`（`edebb85`）；实现仍须按 §11 批准点与 `PAY-AC50-REVIEW-01` Plan/Tasks 启动，不构成 Release PASS/AC-VERIFIED | 2026-11-26 |
 | 甲方（Director） | **2026-11-29 批准 SPEC-0002 v1.12**（approved）：只同步 SPEC-0001 v1.6（`f1f7af1`；historical）与 ADR Addendum 0.6（C-5 ACCEPTED）引用；不改 AC/INV/行为/§15 表；不构成 Release PASS/AC-VERIFIED | 2026-11-29 |
-| 甲方（Director） | **2026-11-29 批准 SPEC-0002 v1.13**（approved）：NOWB abandon / AC-62 释放两步；AC-62/69/71 保持“有引用”；不构成 Release PASS/AC-VERIFIED | 2026-11-29 |
+| 甲方（Director） | **2026-11-29 批准 SPEC-0002 v1.13**（approved）：NOWB abandon / AC-62 释放两步 | 2026-11-29 |
 
 ---
 

@@ -155,9 +155,9 @@ back to `paid`. See SPEC-0030 §3.8/§7.
 ## Build and test
 
 ```bash
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp/gotmp GOSUMDB=off \
   go build ./cmd/fulfillment ./internal/services/fulfillment
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp/gotmp GOSUMDB=off \
   go test ./internal/services/fulfillment/... ./cmd/fulfillment ./internal/platform/config
 ```
 

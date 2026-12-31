@@ -194,7 +194,7 @@ address is fixed at `:8080` by the contract.
 ## Build
 
 ```bash
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off GOFLAGS=-mod=mod \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp/gotmp GOSUMDB=off GOFLAGS=-mod=mod \
   go build ./cmd/gateway ./internal/services/gateway
 ```
 

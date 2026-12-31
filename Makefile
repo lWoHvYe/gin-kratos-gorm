@@ -31,11 +31,27 @@ K8S_INFRA_HA_VALUES := $(K8S_DIR)/charts/infra/values-ha.yaml
 
 .DEFAULT_GOAL := help
 
+ifndef CI
+# Local builds must not depend on an agent remembering to source a script.
+# Keep these paths in sync with scripts/dev-env.sh and docs/development.md §1.
+TMP_DIR := $(CURDIR)/.tmp
+$(shell mkdir -p "$(TMP_DIR)/gotmp" "$(TMP_DIR)/gopath" "$(TMP_DIR)/gocache" "$(TMP_DIR)/modcache" "$(TMP_DIR)/golangci-cache")
+override GOCACHE := $(TMP_DIR)/gocache
+override GOMODCACHE := $(TMP_DIR)/modcache
+override GOPATH := $(TMP_DIR)/gopath
+override GOTMPDIR := $(TMP_DIR)/gotmp
+override GOLANGCI_LINT_CACHE := $(TMP_DIR)/golangci-cache
+override PATH := $(TMP_DIR)/bin:$(PATH)
+override GOFLAGS := -mod=readonly
+override GOSUMDB := off
+export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUMDB
+endif
+
 .PHONY: help build test fmt fmt-check vet run-infra run-observability \
-	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo ai-eval clean \
+	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo ai-eval clean tmp-check \
 	k8s-images k8s-import k8s-render k8s-lint k8s-render-ha k8s-lint-ha k8s-ha-verify k8s-deploy mesh-smoke \
 	frontend-install frontend-build frontend-test frontend-images seckill-s1 seckill-s2 seckill-s3 seckill-integration status \
-	governance-check governance-check-test
+	governance-check governance-check-test hooks
 
 help:
 	@echo "mall - Go microservice mall (Kratos + Gin + database/sql + DTM)"
@@ -91,18 +107,20 @@ help:
 	@echo "  seckill-integration               run S1 + S2 + S3 integration smokes"
 	@echo "  status                            print repo/cluster/access handoff summary"
 	@echo "  clean                             remove ./bin"
+	@echo "  tmp-check                         fail when .tmp has non-canonical top-level entries"
+	@echo "  hooks                             install the tracked .githooks pre-commit check"
 	@echo ""
 	@echo "Compose files: $(COMPOSE_DIR)/infra.yml + $(COMPOSE_DIR)/services.yml"
 	@echo "Optional: cp $(COMPOSE_DIR)/.env.example $(COMPOSE_DIR)/.env"
 
-build:
+build: tmp-check
 	@mkdir -p bin
 	@set -e; for svc in $(SERVICES); do \
 		echo ">> go build -o bin/$$svc ./cmd/$$svc"; \
 		$(GO) build -o bin/$$svc ./cmd/$$svc; \
 	done
 
-test:
+test: tmp-check
 	$(GO) test ./...
 
 fmt:
@@ -114,7 +132,7 @@ fmt-check:
 		echo "gofmt required for:"; echo "$$out"; exit 1; \
 	fi
 
-vet:
+vet: tmp-check
 	$(GO) vet ./...
 
 run-infra:
@@ -167,14 +185,14 @@ proto:
 		api/proto/mall/v1/refund_ops.proto \
 		api/proto/mall/v1/refund_case.proto
 
-lint:
+lint: tmp-check
 	golangci-lint run --config .golangci.yml ./...
 
-lint-new:
+lint-new: tmp-check
 	@case "$(BASE_SHA)" in ""|0000000000000000000000000000000000000000) echo "BASE_SHA required"; exit 2;; esac
 	golangci-lint run --new-from-rev="$(BASE_SHA)" --config .golangci.yml ./...
 
-verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard
+verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard tmp-check
 	@echo "verify: OK"
 
 governance-check:
@@ -316,7 +334,7 @@ test-integration:
 		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" seckill-recovery)" \
 		$(GO) test -race ./internal/integration -run 'TestSeckillRecovery' -count=1
 
-test-race:
+test-race: tmp-check
 	$(GO) test -race -p 1 ./internal/services/... ./internal/platform/...
 
 db-reset:
@@ -398,3 +416,10 @@ status:
 
 clean:
 	rm -rf bin
+
+tmp-check:
+	./scripts/check-tmp-layout.sh
+
+hooks:
+	git config core.hooksPath .githooks
+	@echo "hooks: core.hooksPath=.githooks"

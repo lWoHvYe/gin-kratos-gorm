@@ -19,7 +19,7 @@
 ```bash
 cd /Users/lWoHvYe/IdeaProjects/gin-kratos-gorm
 GOCACHE=$PWD/.tmp/gocache \
-GOMODCACHE=$PWD/.tmp/gomodcache \
+GOMODCACHE=$PWD/.tmp/modcache \
 GOPATH=$PWD/.tmp/gopath \
 go test ./internal/services/ai ./internal/services/gateway ./cmd/ai-eval -count=1
 ```
@@ -67,7 +67,7 @@ pnpm exec playwright test --config=e2e/playwright.config.ts e2e/storefront-ai-co
 ```bash
 cd /Users/lWoHvYe/IdeaProjects/gin-kratos-gorm
 GOCACHE=$PWD/.tmp/gocache \
-GOMODCACHE=$PWD/.tmp/gomodcache \
+GOMODCACHE=$PWD/.tmp/modcache \
 GOPATH=$PWD/.tmp/gopath \
 go run ./cmd/ai-eval -cases deploy/eval/context-cases.yaml
 ```

@@ -148,7 +148,7 @@ refunds idempotent; the TCC branch methods are idempotent on their side.
 
 ```bash
 mysql -uroot -p mall_payment < migrations/payment/0001_init.sql
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off GOFLAGS=-mod=mod \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp/gotmp GOSUMDB=off GOFLAGS=-mod=mod \
   go run ./cmd/payment
 ```
 

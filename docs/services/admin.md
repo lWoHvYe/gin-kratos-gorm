@@ -130,7 +130,7 @@ gRPC `InvalidArgument`, `Unauthenticated`, `PermissionDenied`, `NotFound`,
 ## Build
 
 ```bash
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off GOFLAGS=-mod=mod \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp/gotmp GOSUMDB=off GOFLAGS=-mod=mod \
   go build ./cmd/admin ./internal/services/admin
 ```
 

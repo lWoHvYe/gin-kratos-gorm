@@ -93,7 +93,7 @@ client is passed into the service.
 ## Build and test
 
 ```bash
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off GOFLAGS=-mod=mod \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp/gotmp GOSUMDB=off GOFLAGS=-mod=mod \
   go build ./cmd/cart ./internal/services/cart
 go test ./internal/services/cart/...
 ```

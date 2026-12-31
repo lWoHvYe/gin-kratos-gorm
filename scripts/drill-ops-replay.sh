@@ -20,12 +20,12 @@ BASE_PORT="${BASE_PORT:-13401}"
 NATS_PORT="${NATS_PORT:-14301}"
 NAME="mall-ops-drill-$$"
 NATS_NAME="mall-ops-drill-nats-$$"
-EVID="$ROOT/.tmp/evidence-ops-replay"
-NATS_HELPER="$ROOT/.tmp/ops-drill-nats/main.go"
+EVID="$ROOT/.tmp/review/PAY-OPS-REPLAY-01"
+NATS_HELPER="$ROOT/scripts/ops-drill-nats/main.go"
 PASS=0
 FAIL=0
 
-mkdir -p "$EVID" "$(dirname "$NATS_HELPER")"
+mkdir -p "$EVID" "$ROOT/.tmp/gotmp"
 : > "$EVID/drill.log"
 
 log() { echo "$*" | tee -a "$EVID/drill.log"; }
@@ -146,7 +146,7 @@ func main() {
 GO
 nats_do() {
   (cd "$ROOT" && PATH="$ROOT/.tmp/bin:$PATH" NATS_URL="$NATS_URL" \
-    GOCACHE="$ROOT/.tmp/gocache" GOTMPDIR="$ROOT/.tmp" GOMODCACHE="$ROOT/.tmp/modcache" \
+    GOCACHE="$ROOT/.tmp/gocache" GOTMPDIR="$ROOT/.tmp/gotmp" GOMODCACHE="$ROOT/.tmp/modcache" \
     GOPATH="$ROOT/.tmp/gopath" GOSUMDB=off GOFLAGS=-mod=readonly GOPROXY=off \
     go run "$NATS_HELPER" 2>>"$EVID/nats.err")
 }

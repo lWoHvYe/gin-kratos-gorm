@@ -183,9 +183,9 @@ and archive workers, four durable consumers, and the gRPC/health server.
 ## Build and test
 
 ```bash
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp/gotmp GOSUMDB=off \
   go build ./cmd/inventory ./internal/services/inventory
-GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp GOSUMDB=off \
+GOCACHE=$PWD/.tmp/gocache GOTMPDIR=$PWD/.tmp/gotmp GOSUMDB=off \
   go test ./internal/services/inventory/...
 ```
 

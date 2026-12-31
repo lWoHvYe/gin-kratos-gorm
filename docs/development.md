@@ -22,25 +22,41 @@ default is **offline** so a build cannot silently change `go.mod`/`go.sum`.
 
 ```bash
 cd /Users/lWoHvYe/IdeaProjects/gin-kratos-gorm
-mkdir -p "$PWD/.tmp/gotmp" "$PWD/.tmp/gopath" "$PWD/.tmp/gocache"
-export PATH="$PWD/.tmp/bin:$PATH"
-export GOCACHE="$PWD/.tmp/gocache"
-export GOTMPDIR="$PWD/.tmp/gotmp"
-export GOMODCACHE="$PWD/.tmp/modcache"   # 与 scripts/drill-ops-replay.sh 一致
-export GOPATH="$PWD/.tmp/gopath"
-export GOLANGCI_LINT_CACHE="$PWD/.tmp/golangci-cache"
-export GOSUMDB=off GOFLAGS=-mod=readonly GOPROXY=off
+source scripts/dev-env.sh
 ```
+
+`scripts/dev-env.sh` is the single source of truth for these paths: it creates
+the canonical directories, prepends `.tmp/bin` to `PATH`, sets the Go cache
+variables and keeps the default offline mode (`GOSUMDB=off`,
+`GOFLAGS=-mod=readonly`, `GOPROXY=off`). Scripts, Specs and docs must use the
+same canonical paths instead of setting their own variants.
+
+A local `make` invocation (outside CI) also injects and creates the same
+canonical cache paths automatically, so `make build/test/vet/lint/test-race`
+do not depend on the caller having sourced the script; direct `go` commands
+still need `source scripts/dev-env.sh`.
 
 | Path | Purpose |
 |---|---|
 | `.tmp/bin` | prebuilt tools on `PATH` (e.g. `golangci-lint`) |
 | `.tmp/gocache` | `GOCACHE`; largest cache (multi-GB after race/builds) |
-| `.tmp/modcache` | `GOMODCACHE` used by the scripts; `.tmp/gomodcache` is an ad-hoc variant, do not fill both |
+| `.tmp/modcache` | `GOMODCACHE`; the only module cache |
 | `.tmp/gopath` | `GOPATH` for `go install` |
 | `.tmp/golangci-cache` | `GOLANGCI_LINT_CACHE` |
 | `.tmp/gotmp` | `GOTMPDIR` |
-| `.gocache` | legacy cache; removed 2026-11-30; safe to delete if no process uses it |
+
+The only allowed top-level entries in `.tmp` are `bin`, `gocache`, `gotmp`,
+`gopath`, `modcache`, `golangci-cache`, `dockerconfig` and `review`.
+`make tmp-check` verifies this allowlist and `make verify` runs it. Do not
+create numbered or per-agent variants such as `gocache2`, `gocache-review`,
+`go-cache`, `gomodcache`, `modcache2` or `golangci-lint-cache`; add a new path
+only by changing both `scripts/dev-env.sh` and this section first. The legacy
+repo-root `.gocache` and `.gotmp` paths are not part of this layout.
+
+`build`, `test`, `vet`, `lint`, `lint-new`, `test-race` and `verify` depend on
+`tmp-check`, so a stray top-level `.tmp` entry fails immediately. Run
+`make hooks` once per checkout to install the tracked pre-commit hook
+`.githooks/pre-commit`; it runs the same check before every commit.
 
 Go module changes require an explicit decision; `GOFLAGS=-mod=readonly` is
 intentional. `GOPROXY=off` is also intentional: it prevents a build/test from
@@ -97,14 +113,19 @@ make k8s-images
 
 ### 1.3 Cache size and cleanup
 
-Caches are gitignored (`.tmp/`, `.gocache/`) and are not part of the repo:
+Caches are gitignored (`.tmp/`) and are not part of the repo:
 
 ```bash
-du -sh .tmp/* .gocache 2>/dev/null | sort -h
-GOCACHE="$PWD/.tmp/gocache" go clean -cache       # 清 Go build cache
-rm -rf .tmp/gopath .tmp/modcache .tmp/gomodcache  # 清已装工具/模块（下次重下）
-rm -rf .gocache                                    # legacy；确认无进程使用再删
+make tmp-check
+du -sh .tmp/* 2>/dev/null | sort -h
+rm -rf .tmp/gocache .tmp/gotmp .tmp/gopath .tmp/modcache .tmp/golangci-cache
 ```
+
+A canonical cache directory may be cleared when disk is tight; the next build
+is slower and module downloads may need a proxy, but the source tree is
+unchanged. `make tmp-check` fails on any other top-level `.tmp` entry, including
+top-level log/probe files. Clean old change evidence from `.tmp/review/` after
+the change closes.
 
 A multi-GB `GOCACHE` is normal for this repo after repeated `go test -race`
 and multi-service builds; it is not source size. On 2026-11-30 before cleanup

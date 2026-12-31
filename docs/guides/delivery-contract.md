@@ -10,4 +10,4 @@
 - 暗发布默认关闭、无用户路径才可算阶段性完成；半接线线上可达不算完成。
 - 首个设计类 blocker 要回 Spec/ADR 或 design 修正，不要用局部补丁继续堆实现。
 
-这些约定不改变 AC 状态、审查者权限、Release 或人类批准；也不要求在 plan/spec/tasks 里填写 deadline、allowed_paths、2-FAIL 或类似字段。
+这些约定不改变 Tasks 的验证责任、Review 的判断责任、Release 或人类批准；也不要求在 plan/spec/tasks 里填写 deadline、allowed_paths、2-FAIL 或类似字段。

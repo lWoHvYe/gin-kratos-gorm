@@ -10,11 +10,11 @@
 > Compensating controls are personal named DBA accounts, dual control, a
 > change ticket, DB audit logs and independent Reviewer verification. Do not
 > claim AC-62 “technical closure”, “the tool exists” or non-repudiation.
-> Waiver scope is `AC-27-NOWB-01` / `AC-27-LIVE-01` only; **AC-27A stays
-> AC-REF**. AC-27/27A status is owned by the ledger (2026-11-27 ruling 6:
-> AC-27 = AC-REF); this runbook **never presets AC-VERIFIED**. Drill + Reviewer
-> evidence are prerequisites at most; the status decision stays with the
-> reviewer and the human.
+> Waiver scope is `AC-27-NOWB-01` / `AC-27-LIVE-01` only; AC-27A remains a
+> historical AC reference. The AC-REF/AC-VERIFIED wording here is retained as
+> pre-ADR-0055 history and is not a current AC status ledger. Drill and
+> independent Reviewer evidence are still prerequisites; operational
+> acceptance and Release stay with the reviewer and the human.
 >
 > Nothing here authorizes automatic re-arm, automatic release, automatic
 > group closure, permit restore or a second refund.
@@ -297,8 +297,8 @@ original authorization/owner document — ticket-reported ids are audit-only.
   migrations/workers/automation; automatic re-arm/release/closure; treating
   abandon as release; restoring permits; writing PRE/POST for a rejected
   review; forging S6 records; using `ticket=RVW` as authorization; shared DBA
-  accounts; marking AC-VERIFIED (the drill and this runbook never preset it;
-  the status remains the Reviewer's/human's).
+  accounts; treating a drill or this runbook as acceptance without
+  independent Review/Release (the runbook never self-approves).
 
 ### D1–D11 drill acceptance
 

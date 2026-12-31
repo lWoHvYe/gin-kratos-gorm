@@ -19,7 +19,7 @@ adr: [0023]
 
 # SPEC-0010 — ai-ops-brief（as-is module contract，backfilled）
 
-> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
+> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
 > **2026-12-29 delta merge**：已将 [SPEC-0034](../0034-ai-ops-brief-anomaly-explanations/spec.md)（Release `AI-OPS-EXPLAIN-01-R1`）的取消/售后异常解释与 admin 下钻合入 §3.1 与 §4.1；新增 `AC-AIO-09..13`（reviewer `reviewer-ai-ops`，2026-12-29，已验证）。旧 `AC-AIO-01..08` 保持 current、未 supersede。admin-web 列表 `status` 查询行为保留在 SPEC-0034 change record（无独立 admin UI canonical）。
 
@@ -65,28 +65,28 @@ adr: [0023]
 
 ## 4. 验收标准（AC）
 
-| AC | 行为 | 检查类型 | 检查引用 | 状态 |
-|---|---|---|---|---|
-| AC-AIO-01 | days 默认1/上限30；聚合订单/售后/低库存；summary/links | 测试 | `ops_brief_test.go:TestOpsBriefAggregatesAndClampsDays` | 有引用 |
-| AC-AIO-02 | 聚合 RPC 失败 -> Unavailable；不写 latest | 契约检查 | `ops_brief.go`；**无直接测试** | 未验证 |
-| AC-AIO-03 | Latest：无 -> NotFound；有 -> 解码 | 契约检查 | `ops_brief.go`；**无直接测试** | 未验证 |
-| AC-AIO-04 | OpsFeedback rating±1/comment≤500/day/LTRIM 1000/180d | 契约检查 | `ops_brief.go`；**无直接测试** | 未验证 |
-| AC-AIO-05 | scheduler 每日一次；done/lock；失败释放 lock | 契约检查 | `ops_brief_scheduler.go`；**无直接测试** | 未验证 |
-| AC-AIO-06 | webhook HMAC timestamp/body；secret≥16；2xx | 测试 | `ops_brief_scheduler_test.go:TestPostOpsBriefWebhookSignsRequest`/`TestPostOpsBriefWebhookFailsClosedWithoutSecret`/`TestPostOpsBriefWebhookRejectsNon2xx`/`TestWebhookSignatureBindsTimestampAndBody` | 有引用 |
-| AC-AIO-07 | webhook 失败不写 latest/done；成功后 48h | 契约检查 | `ops_brief_scheduler.go`；**无直接测试** | 未验证 |
-| AC-AIO-08 | AI/ops brief 失败不影响主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIO-01 | days 默认1/上限30；聚合订单/售后/低库存；summary/links |
+| AC-AIO-02 | 聚合 RPC 失败 -> Unavailable；不写 latest |
+| AC-AIO-03 | Latest：无 -> NotFound；有 -> 解码 |
+| AC-AIO-04 | OpsFeedback rating±1/comment≤500/day/LTRIM 1000/180d |
+| AC-AIO-05 | scheduler 每日一次；done/lock；失败释放 lock |
+| AC-AIO-06 | webhook HMAC timestamp/body；secret≥16；2xx |
+| AC-AIO-07 | webhook 失败不写 latest/done；成功后 48h |
+| AC-AIO-08 | AI/ops brief 失败不影响主链路 |
 
 ### 4.1 OpsBrief 取消/退款异常解释（合入自 SPEC-0034）
 
-新增 AC-AIO-09..13 为 additive；旧 AC-AIO-01..08 未 supersede、状态保持不变。状态/检查类型/检查引用/审查者转录自独立 review `reviewer-ai-ops`（2026-12-29 PASS）。
+新增 AC-AIO-09..13 为 additive；旧 AC-AIO-01..08 未 supersede。
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| AC-AIO-09 取消异常解释：窗口内取消订单数 > 0 时，管理员 OpsBrief 的 summary 包含该窗口取消订单数量的可读说明；取消为 0 时不出现取消异常解释 | 已验证 | test | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations` | reviewer-ai-ops/2026-12-29 |
-| AC-AIO-10 取消下钻：窗口内取消订单数 > 0 时，exception_links 包含打开取消订单列表的链接，打开后订单列表按 CANCELLED 预筛选；取消为 0 时不出现取消链接 | 已验证 | test | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations`；`frontend/apps/admin-web/src/__tests__/adminListStatusQuery.spec.ts` | reviewer-ai-ops/2026-12-29 |
-| AC-AIO-11 售后/退款异常解释：窗口内售后活动存在（任一状态）时，OpsBrief 的 summary 包含该窗口售后总笔数、已退款笔数和退款金额；无售后活动时不出现这类解释 | 已验证 | test | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations` | reviewer-ai-ops/2026-12-29 |
-| AC-AIO-12 售后下钻：窗口内售后活动存在时，exception_links 包含通用售后入口，以及按非零 REQUESTED/APPROVED/REFUNDED 状态预筛选的售后列表链接；打开链接后售后列表按对应状态筛选；无售后活动时不出现售后链接 | 已验证 | test | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations`；`frontend/apps/admin-web/src/__tests__/adminListStatusQuery.spec.ts` | reviewer-ai-ops/2026-12-29 |
-| AC-AIO-13 基线保持：除新增解释与链接外，现有订单/支付/售后/退款金额/低库存摘要字段含义、低库存链接、LatestOpsBrief 读取与既有失败语义保持不变；本次不新增业务写入或事件 | 已验证 | test; contract | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations`；`internal/services/ai/ops_brief_test.go::TestOpsBriefKeepsAggregateFailuresUnavailable`；`internal/services/ai/ops_brief_test.go::TestLatestOpsBriefReadsStoredExplanation`；`internal/services/ai/ops_brief_test.go::TestLatestOpsBriefPreservesReadErrors`；`internal/services/ai/ops_brief_test.go::TestOpsBriefAggregatesAndClampsDays`；`specs/0034-ai-ops-brief-anomaly-explanations/contracts/ops-brief-exceptions.md` | reviewer-ai-ops/2026-12-29 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIO-09 | 取消异常解释：窗口内取消订单数 > 0 时，管理员 OpsBrief 的 summary 包含该窗口取消订单数量的可读说明；取消为 0 时不出现取消异常解释 |
+| AC-AIO-10 | 取消下钻：窗口内取消订单数 > 0 时，exception_links 包含打开取消订单列表的链接，打开后订单列表按 CANCELLED 预筛选；取消为 0 时不出现取消链接 |
+| AC-AIO-11 | 售后/退款异常解释：窗口内售后活动存在（任一状态）时，OpsBrief 的 summary 包含该窗口售后总笔数、已退款笔数和退款金额；无售后活动时不出现这类解释 |
+| AC-AIO-12 | 售后下钻：窗口内售后活动存在时，exception_links 包含通用售后入口，以及按非零 REQUESTED/APPROVED/REFUNDED 状态预筛选的售后列表链接；打开链接后售后列表按对应状态筛选；无售后活动时不出现售后链接 |
+| AC-AIO-13 | 基线保持：除新增解释与链接外，现有订单/支付/售后/退款金额/低库存摘要字段含义、低库存链接、LatestOpsBrief 读取与既有失败语义保持不变；本次不新增业务写入或事件 |
 
 ## 5. 状态所有权
 

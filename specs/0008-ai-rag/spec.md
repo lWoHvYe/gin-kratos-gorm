@@ -15,7 +15,7 @@ adr: [0021]
 
 # SPEC-0008 — ai-rag（as-is module contract，backfilled）
 
-> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
+> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
 ## 1. 目标/非目标
 
@@ -53,18 +53,18 @@ adr: [0021]
 
 ## 4. 验收标准（AC）
 
-| AC | 行为 | 检查类型 | 检查引用 | 状态 |
-|---|---|---|---|---|
-| AC-RAG-01 | hash embedder 确定性/dim；OpenAI embedder 契约 | 测试 | `rag_test.go:TestHashEmbedderIsDeterministic`/`TestOpenAIEmbedderContract` | 有引用 |
-| AC-RAG-02 | Redis index/search | 测试 | `rag_test.go:TestRAGRedisIndexAndSearch` | 有引用 |
-| AC-RAG-03 | RRF/lexical/CJK/rerank | 测试 | `rag_test.go:TestFuseRRFRanksAgreementFirst`/`TestLexicalTermsSplitsCJK`/`TestRerankLexicalBoostsExactCoverage` | 有引用 |
-| AC-RAG-04 | build 发布 current/alias；pointer 无 TTL；并发 build 等待/接管 | 测试 | `rag_follower_test.go:TestOpenRAGFollowerLoadsPublishedVersion`/`TestRunRAGFollowerFollowsPublishedPointer`/`TestRAGBuildDueFreshness` | 有引用 |
-| AC-RAG-05 | follower 只读 current/alias，不 build | 测试 | `rag_follower_test.go:TestOpenRAGFollowerLoadsPublishedVersion`/`TestRunRAGFollowerFollowsPublishedPointer` | 有引用 |
-| AC-RAG-06 | build lease 续约/释放 | 测试 | `rag_lease_test.go:TestRenewRAGLockExtendsOwnedLease` | 有引用 |
-| AC-RAG-07 | catalog 事件 upsert/delete/status；wrapped payload | 测试 | `rag_consumer_test.go:TestApplyCatalogChangeUpsertsAndDeletes`/`TestDecodeCatalogEventAcceptsWrappedPayload` | 有引用 |
-| AC-RAG-08 | reconcile 周期修复漏事件 | 契约检查 | `rag_reconcile.go`；**无直接测试** | 未验证 |
-| AC-RAG-09 | lazyRAG 未就绪 fail-closed；Set 后可用 | 测试 | `lazy_rag_test.go:TestLazyRAGFailsClosedUntilSet`/`TestLazyRAGDelegatesAfterSet` | 有引用 |
-| AC-RAG-10 | RAG 故障不影响 chat/主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
+| AC | 验收标准 |
+|---|---|
+| AC-RAG-01 | hash embedder 确定性/dim；OpenAI embedder 契约 |
+| AC-RAG-02 | Redis index/search |
+| AC-RAG-03 | RRF/lexical/CJK/rerank |
+| AC-RAG-04 | build 发布 current/alias；pointer 无 TTL；并发 build 等待/接管 |
+| AC-RAG-05 | follower 只读 current/alias，不 build |
+| AC-RAG-06 | build lease 续约/释放 |
+| AC-RAG-07 | catalog 事件 upsert/delete/status；wrapped payload |
+| AC-RAG-08 | reconcile 周期修复漏事件 |
+| AC-RAG-09 | lazyRAG 未就绪 fail-closed；Set 后可用 |
+| AC-RAG-10 | RAG 故障不影响 chat/主链路 |
 
 ## 5. 状态所有权
 

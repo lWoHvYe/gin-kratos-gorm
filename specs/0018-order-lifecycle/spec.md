@@ -20,9 +20,9 @@ domain: order
 
 # SPEC-0018 — order lifecycle（as-is module contract，backfilled）
 
-> 本 Spec 回填 **SPEC-0001/0002/0016 未覆盖的 order 切片**：下单 DTM saga、过期扫描触发、服务端 action 列表；2026-12-20 起另含从 SPEC-0024 合入的 §13 refund-release producer（`INV44-AC-1/2/4/5` 已验证）。冲突以原 Spec/ADR 为准；不声称所有 AC-VERIFIED。
+> 本 Spec 回填 **SPEC-0001/0002/0016 未覆盖的 order 切片**：下单 DTM saga、过期扫描触发、服务端 action 列表；2026-12-20 起另含从 SPEC-0024 合入的 §13 refund-release producer。冲突以原 Spec/ADR 为准。
 
-> **2026-12-20 delta merge**：已将 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的 Order 侧多组 group-scope 行为与 `INV44-AC-1/2/4/5` 合入 §13（状态转录自 reviewer-inv44-code-01 2026-12-19）；Inventory 侧见 SPEC-0028。旧单组语义不变；其他 AC 状态未改。2026-12-20 human 已批准该 partial merge。
+> **2026-12-20 delta merge**：已将 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的 Order 侧多组 group-scope 行为与 `INV44-AC-1/2/4/5` 合入 §13；Inventory 侧见 SPEC-0028。旧单组语义不变。2026-12-20 human 已批准该 partial merge。
 
 ## 1. 目标/非目标
 
@@ -81,19 +81,19 @@ domain: order
 
 > 状态为回填提议；由审查者独立确认。`未验证` 表示当前仓库无可复跑 check ref。
 
-| AC | behavior | check type | check ref（拟） | status |
-|---|---|---|---|---|
-| AC-A1 | 下单请求校验/自动 client_request_id/ASCII/长度 | test | `order/service_test.go` `TestNormalizeCreateOrder`（含 receiver 65/33/256 负例）、`TestValidateCreateOrderInner` | 有引用 |
-| AC-A2 | `(user_id, client_request_id)` 幂等；重复/并发返回同一订单 | test | `order/create_idempotency_test.go` `TestCreateOrderReturnsExistingByClientRequest`、`TestClientRequestIdIsUniqueAtRepo`；`order/create_idempotency_race_test.go` `TestCreateOrderConcurrentSameClientRequestCreatesOneOrder` | 有引用 |
-| AC-A3 | DTM saga branch 顺序/header/TTL；submit 失败返回 `UNAVAILABLE` 并释放 coupon/promotion | test | `order/create_saga_test.go` `TestCreateOrderSagaSubmitsBranchesAndReleasesOnFailure`（fake DTM Submit；不执行 DTM 调度） | 有引用 |
-| AC-A4 | 失败补偿只取消 `PENDING_PAYMENT`；已 PAID/CANCELLED 不反向 | test | `order/dtm_branch_test.go` `TestCancelOrderInnerCompensatesOnlyPendingPayment`（真实 barrier context；PAID 守卫引 AC-46） | 有引用 |
-| AC-A5 | Inner 分支仅 branch 内、按 order_no 幂等、同 tx 写 order/items/groups/snapshot/status/outbox | test | `order/dtm_branch_test.go` `TestCreateOrderInnerIsBranchOnlyAndIdempotent` | 有引用 |
-| AC-A6 | `expire_at` 来源顺序（quote 未来到期 → now+15m → Inner 覆盖） | test | `order/service_test.go` `TestQuoteExpireAt`、`TestRecordFromInnerExpireAt` | 有引用 |
-| AC-B1 | 过期扫描条件/排序/LIMIT 100/每分钟 | test | `order/expiry_worker_test.go` `TestRunExpiryCancelsOnlyExpiredPendingOrders`（排序/LIMIT/每分钟未断言，gap #4） | 有引用 |
-| AC-B2 | 过期取消走 AC-46；单次失败 warn/下一 tick 重试、整批不阻塞 | test | `order/expiry_worker_test.go` `TestRunExpiryCancelsOnlyExpiredPendingOrders`（失败单排序在前、warn/同批不阻塞已断言；瞬时失败/下一 tick 成功仍缺，gap #4） | 有引用 |
-| AC-C1 | `available_actions` 按 status/refund_state 推导（含 REFUNDING/FULL 去 after-sale） | test | `settlement_integration_test.go` `TestAvailableActionsUseRefundState`；`action_policy_test.go` `TestAvailableActionsRefundStateMatrix` | 有引用 |
-| AC-C2 | `group_actions` 按组 status/permit/refund 推导；revoked 不出动作 | test | `warehouse_quote_test.go` `TestMultiGroupActionsExposeTypedGroupActions`；`ac27_projection_negative_test.go`；`action_policy_test.go` `TestGroupActionsRequireOpenPermitAndNoFullRefund` | 有引用 |
-| AC-C3 | 单组无后缀；多组组级 `*_group:<no>`、订单级 pay/cancel 无后缀 | test | `warehouse_quote_test.go`；`action_policy_test.go` `TestActionCompatibilityProjection` | 有引用 |
+| AC | 验收标准 |
+|---|---|
+| AC-A1 | 下单请求校验/自动 client_request_id/ASCII/长度 |
+| AC-A2 | `(user_id, client_request_id)` 幂等；重复/并发返回同一订单 |
+| AC-A3 | DTM saga branch 顺序/header/TTL；submit 失败返回 `UNAVAILABLE` 并释放 coupon/promotion |
+| AC-A4 | 失败补偿只取消 `PENDING_PAYMENT`；已 PAID/CANCELLED 不反向 |
+| AC-A5 | Inner 分支仅 branch 内、按 order_no 幂等、同 tx 写 order/items/groups/snapshot/status/outbox |
+| AC-A6 | `expire_at` 来源顺序（quote 未来到期 → now+15m → Inner 覆盖） |
+| AC-B1 | 过期扫描条件/排序/LIMIT 100/每分钟 |
+| AC-B2 | 过期取消走 AC-46；单次失败 warn/下一 tick 重试、整批不阻塞 |
+| AC-C1 | `available_actions` 按 status/refund_state 推导（含 REFUNDING/FULL 去 after-sale） |
+| AC-C2 | `group_actions` 按组 status/permit/refund 推导；revoked 不出动作 |
+| AC-C3 | 单组无后缀；多组组级 `*_group:<no>`、订单级 pay/cancel 无后缀 |
 
 ## 5. 接口/事件
 
@@ -151,7 +151,7 @@ domain: order
 
 ## 12. Module contract addendum（backfill 2026-12-13）
 
-> 仅补横切 as-is 契约；0001/0002/0016 的 AC 仍是权威，不复制。AC 状态由审查者确认。
+> 仅补横切 as-is 契约；0001/0002/0016 的 AC 仍是权威，不复制。
 > fulfillment 运单/事件的具体行为以 [SPEC-0030](../0030-fulfillment/spec.md) 为准（其已 supersede 0002 的 fulfillment-specific AC；SPEC-0001 仅 historical）。
 
 ### 12.1 Ownership
@@ -234,15 +234,15 @@ domain: order
 - Outbox dead letter: relay + DLQ；no silent drop。
 - Recon diff: alert + replayable record；no auto repair。
 
-### 12.6 AC（状态由审查者写）
+### 12.6 AC
 
-| AC | behavior | type | check ref | status | authority |
-|---|---|---|---|---|---|
-| O1 | ownership/permit/admission/commitment/release/refund-case idempotency | test/contract | `order/t5_ac48_test.go` `TestAC48ShippingPermitGates`；`order/settlement_integration_test.go` `TestShippingPermitAndRefundRace`/`TestBlockShipmentRevokesUnusedPermit`；`order/refund_admission_integration_test.go` `TestAdmitRefundPreShipAndIdempotent`；`order/refund_commitment_release_integration_test.go` `TestReleaseCommitmentSuccessAndIdempotent`/`TestReleaseCommitmentConcurrentOnlyOne`；`scripts/check-refund-writers.sh` | 有引用 | 0002 AC-46/50/62/69/72 |
-| O2 | produced event matrix (all subjects) | test/contract | 无单点 oracle；producer in `order/service.go`/registry | 未验证（Order/2026-12-31） | 0018 §12.2 |
-| O3 | consumed event matrix | test | `order/consumer_test.go`、`aftersale_created_consumer_test.go`、`refund_case_result_consumer_test.go`、`refund_correction_nats_test.go`、`refund_release_ack_consumer_test.go`、`refund_consumer_integration_test.go` | 有引用 | 0018 §12.2 |
-| O4 | review marker fields | test | `order/refund_review_projection_integration_test.go` `TestGetOrderExposesRefundReviewMarker` | 有引用 | 0002 AC-72 |
-| O5 | `orders.status` six-value set; refund status lives in `refund_status`, not lifecycle | test | `order/refund_consumer_integration_test.go`；`order/ac27_projection_cancelled_test.go` | 有引用 | 0018 §2/§12.1；0002 AC-46/47 |
+| AC | 验收标准 |
+|---|---|
+| O1 | ownership/permit/admission/commitment/release/refund-case idempotency |
+| O2 | produced event matrix (all subjects) |
+| O3 | consumed event matrix |
+| O4 | review marker fields |
+| O5 | `orders.status` six-value set; refund status lives in `refund_status`, not lifecycle |
 
 ### 12.7 Known gaps
 
@@ -297,7 +297,7 @@ domain: order
 
 ## 13. Refund release request producer（INV-44 多组，merged from SPEC-0024 2026-12-20）
 
-> **delta merge（2026-12-20，ADR-0046）**：本节承接已批准并已验收的 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的 Order 侧现行行为与 `INV44-AC-1/2/4/5`；Inventory 侧见 [SPEC-0028 §3.4/§4](../0028-inventory/spec.md)。来源 AC 的 `已验证` 状态转录自 `reviewer-inv44-code-01`（2026-12-19），并非本 canonical 新增验收；其他 AC 状态未改。
+> **delta merge（2026-12-20，ADR-0046）**：本节承接已批准并已验收的 [SPEC-0024](../0024-inv44-multi-group-release/spec.md)（Release `INV-44-MULTI-01-R1`，ADR-0042）的 Order 侧现行行为与 `INV44-AC-1/2/4/5`；Inventory 侧见 [SPEC-0028 §3.4/§4](../0028-inventory/spec.md)。来源 AC 的行为由本 canonical 承接；其他 AC 正文未改。
 
 ### 13.1 边界与所有权
 
@@ -339,14 +339,14 @@ domain: order
 
 **非目标/保留 follow-up**：不改变退款金额/许可/运单/Payment 路径；不改 `AC-27/AC-27A` 关闭谓词；不做生产回填/scan worker；`legacy_24h` 多组不释放（`LEGACY-24H-MULTI-01`，owner lead，expiry 2026-12-31）。
 
-### 13.3 AC（merged from SPEC-0024；状态转录自 reviewer，不由作者重写）
+### 13.3 AC（merged from SPEC-0024）
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| INV44-AC-1 多组 PRE：Order 为触发组产生唯一 `group_reservation_full`，仅含该组 items；不产生 order-scope 请求 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope` | reviewer-inv44-code-01 2026-12-19 |
-| INV44-AC-2 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为，不回归 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestAdmitRefundSingleGroupEmitsImmediately`、`TestAdmitRefundSystemZeroWritesOrderLevelRelease`、`TestAdmitRefundRemoteAdmissionPreWritesOrderLevelRelease` | reviewer-inv44-code-01 2026-12-19 |
-| INV44-AC-4（Order 段）同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发退款各产生至多一条 group-scope 请求 | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupConcurrentRefundsWriteGroupScopedReleases`、`TestMultiGroupRefundReplayAfterOutboxCleanupDoesNotAppend` | reviewer-inv44-code-01 2026-12-19 |
-| INV44-AC-5 POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up | 已验证 | test | `internal/services/order/refund_release_integration_test.go`：`TestMultiGroupZeroRefundWritesGroupScopedRelease`、`TestMultiGroupOtherPRESourcesEmitGroupScope`、`TestMultiGroupPostDoesNotWriteReleaseOutbox`、`TestMultiGroupReviewRequiredDoesNotWriteReleaseOutbox`；`internal/services/order/legacy_resolution_worker_test.go`：`TestLegacy24hMultiGroupStaysBlockedWithoutRelease` | reviewer-inv44-code-01 2026-12-19 |
+| AC | 验收标准 |
+|---|---|
+| INV44-AC-1 | 多组 PRE：Order 为触发组产生唯一 `group_reservation_full`，仅含该组 items；不产生 order-scope 请求 |
+| INV44-AC-2 | 单组（含多 warehouse fixtures）/legacy 单组保持 `order_reservation_full` 与旧行为，不回归 |
+| INV44-AC-4（Order | 段）同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发退款各产生至多一条 group-scope 请求 |
+| INV44-AC-5 | POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up |
 
 > 来源：SPEC-0024 §3 的 `INV44-AC-1/2/4/5`（Order 相关部分）；Inventory 相关 `INV44-AC-3/4/6` 见 SPEC-0028 §4。未改变其他 AC 状态。
 

@@ -69,6 +69,7 @@
 | [`0052-seckill-qualification-recovery.md`](0052-seckill-qualification-recovery.md) | 0052 — Seckill 资格订单归属与恢复协议 | **ACCEPTED 2026-12-29（human approved；Release 待人类）** |
 | [`0053-seckill-per-user-limit-contract.md`](0053-seckill-per-user-limit-contract.md) | 0053 — Seckill per_user_limit 单件合同 | **ACCEPTED 2026-12-30（human approved Spec+ADR and high-risk；Release `SECKILL-PER-USER-LIMIT-01-R1`；target audit waived by human）** |
 | [`0054-payment-production-provider-gate.md`](0054-payment-production-provider-gate.md) | 0054 — 支付生产模式：无真实 Provider 时非 dev fail-fast | **ACCEPTED 2026-12-30（human approved SPEC-0037+ADR-0054+high-risk；Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`；merged 2026-12-30）** |
+| [`0055-ac-verification-governance.md`](0055-ac-verification-governance.md) | 0055 — AC 回归行为契约，验证责任回到 Tasks 与 Review | **ACCEPTED 2026-12-31（human 批准；替代 ADR-0031/0045/0046/0047/0051 的 AC 验证台账部分；旧 Spec 验证表已清理）** |
 
 ## 当前治理决策（人工提示）
 
@@ -77,3 +78,4 @@
 - GOV-SDD 补记：ADR-0038
 - skill policy：ADR-0037
 - Spec Kit 原生流程回归：ADR-0045（supersede ADR-0041 部分决策与 ADR-0043 的过程校验决策；测试真实性规则保留）；其 [2026-12-29 Addendum](0045-governance-speckit-realign.md#addendum2026-12-29) 记录 ADR-0039 决策 3、ADR-0040 决策 3 的操作条款，以及 ADR-0043 的 `author_preventable` 停止条件与诊断字段系有意退役，不恢复。
+- AC 验证治理：ADR-0055（ACCEPTED 2026-12-31；AC 只定义行为，验证由 Tasks/Review 承担；旧 Spec 的 AC 验证表已清理，保留行为、known gaps 与三列 supersession 映射）。

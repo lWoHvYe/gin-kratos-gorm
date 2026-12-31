@@ -2,7 +2,9 @@
 
 > **快照**：2026-12-20 整理（核对至 2026-12-20 16:48 Asia/Shanghai；HEAD `2f694c5`）。上次完整快照：2026-12-11；2026-12-19 曾整理。本次按来源核对 2026-12-20 的 canonical merge，并把已完成/已关闭/已失效项从主表移出（见 §5）。2026-12-20 本次编辑前 `main` 相对 `origin/main` 为 **16 ahead / 0 behind**（本地领先、未推送；`git status --short` 为空）；本次文档修改尚未提交/推送，交付时需再确认。
 >
-> **本文件是视图，不是状态权威。** AC 状态以各 active Spec 的验收状态表为准（[SPEC-0002 §15](../specs/0002-payment-settlement-admission/spec.md)；[SPEC-0013](../specs/0013-payment-core/spec.md)/[0015](../specs/0015-payment-settlement/spec.md)/[0016](../specs/0016-refund-orchestrator/spec.md) 见各自 Spec）；[SPEC-0001 §16–17](../specs/0001-fulfillment-quantity-split/spec.md) 为历史裁决记录；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准；AI/P0–P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称 AC-VERIFIED 或 Release。
+> **本文件是视图，不是状态权威。** AC 只定义行为；本快照中的旧验证标签只是历史记录，不再作为当前验证或 Release 依据。当前验证判断看 Tasks/Review、代码/测试与实际证据；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准；AI/P0–P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称已验收或 Release。
+>
+> **2026-12-31 治理更新：** ADR-0055 已获 human 批准，旧 Spec 的 AC 验证表已清理；本快照中的“已验证/未验证/有引用”只保留为当时的历史记录，不重新解释为当前结论。
 >
 > **维护方式**：不随每次 change 更新。只在 P0/P1 关闭或新增、来源状态实质变化、或快照已误导时更新。平时看来源；需要时看本文件。
 
@@ -116,7 +118,7 @@
 | 要核对什么 | 看哪里 |
 |---|---|
 | canonical 归属/状态 | [specs/README.md](../specs/README.md) canonical inventory（ADR-0046/47） |
-| AC 状态 | 各 active Spec 验收表（0002 §15/§15.2；0013/0015/0016 各自）；0001 §16–17 仅历史 |
+| 验证判断 | 受影响 AC 的行为、Tasks 与 Review 结论、代码/测试/实际证据；旧 Spec 验收表的状态仅作历史 |
 | 运行/裁决/冻结 | 代码/接口契约、Spec/ADR 的 Release/Gate record、相关 ADR |
 | AI 进度 | [ai-roadmap](ai-roadmap.md) 表；[ai-hardening-review](ai-hardening-review.md) §Remaining |
 | P0–P3 | [roadmap-status](roadmap-status.md) |

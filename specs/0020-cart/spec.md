@@ -38,15 +38,15 @@ Errors: user_id/sku_id required; quantity >0 and ≤9999 per call (line total ma
 
 ## 5. AC
 
-| AC | behavior | check ref | status |
-|---|---|---|---|
-| C1 | GetCart empty/no-create; total selected only | `cart/service_test.go` `TestTotalCent`; gorm test | 有引用 |
-| C2 | Add upsert/accumulate/selected/quantity caps | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 有引用 |
-| C3 | Update existing only; qty≤0 removes; selected applied | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 有引用 |
-| C4 | Remove idempotent; no event when absent | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 有引用 |
-| C5 | ClearSelected selected-only; event only when deleted | `cart/cart_integration_test.go` `TestCartAddUpdateRemoveClear` | 有引用 |
-| C6 | Draft idempotency/retry/catalog-down/atomic | `cart/cart_integration_test.go` `TestConfirmCartDraftIdempotentAndRetry`/`TestConfirmCartDraftConcurrentOnce` | 有引用 |
-| C7 | Same-tx outbox event schema/count | `cart/cart_integration_test.go` `TestConfirmCartDraftIdempotentAndRetry` | 未验证 |
+| AC | 验收标准 |
+|---|---|
+| C1 | GetCart empty/no-create; total selected only |
+| C2 | Add upsert/accumulate/selected/quantity caps |
+| C3 | Update existing only; qty≤0 removes; selected applied |
+| C4 | Remove idempotent; no event when absent |
+| C5 | ClearSelected selected-only; event only when deleted |
+| C6 | Draft idempotency/retry/catalog-down/atomic |
+| C7 | Same-tx outbox event schema/count |
 
 ## 6. Known gaps
 

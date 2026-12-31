@@ -138,11 +138,11 @@ adr: [0017, 0053]
 
 ## 项目验收与契约约定
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| SECK-LIMIT-01 seckill activity 创建/更新只接受 `per_user_limit=1`；0/负数/>1 返回 InvalidArgument 且 0 活动/版本/outbox/库存/Redis 变化 | 已验证 | test | `internal/services/seckill/service_test.go:TestValidateFieldsPerUserLimitExactlyOne`；`internal/services/seckill/per_user_limit_integration_test.go:TestSeckillPerUserLimitCreateRejectsNonOne,TestSeckillPerUserLimitUpdateRejectsNonOne,TestSeckillPerUserLimitValidCreateUpdateAndLegacyDraftCorrection` | reviewer-limit-code / 2026-12-30 |
-| SECK-LIMIT-02 admin web 秒杀表单固定为 1、不可提交其他值；legacy 非 1 显示不受支持/需修正，客户端校验不能替代服务端 | 已验证 | test | `frontend/apps/admin-web/src/__tests__/seckillPerUserLimit.spec.ts`（4 个挂载组件用例：固定只读 1/无可编辑控件、legacy 确认与重置、创建 payload=1、列表标记）；服务端独立拒绝见 SECK-LIMIT-01 | reviewer-limit-code / 2026-12-30 |
-| SECK-LIMIT-03 DRAFT 非 1 发布被拒绝且 0 状态变化；ACTIVE 历史非 1 不获得额外资格；只读审计查询列出全部非 1 候选且不改写数据 | 已验证 | test; contract | `internal/services/seckill/per_user_limit_integration_test.go:TestSeckillPerUserLimitPublishGate,TestSeckillPerUserLimitLegacyAdmission,TestSeckillPerUserLimitLegacyAuditQuery`；`docs/runbooks/seckill-per-user-limit.md` | reviewer-limit-code / 2026-12-30 |
-| SECK-LIMIT-04 并发/重复准入每用户每活动最多一个资格、一次库存扣减；单件购买/恢复回归保持 | 已验证 | test | `internal/services/seckill/per_user_limit_integration_test.go:TestSeckillPerUserLimitLegacyAdmission`；既有 seckill worker/recovery/expiry 真实依赖回归（review evidence；未修改这些协议） | reviewer-limit-code / 2026-12-30 |
-| SECK-LIMIT-05 promotion campaign/rule 的 per_user_limit 行为、UI 和既有测试不受影响；新增独立真实 MySQL 回归证明 promotion 仍接受并持久化非 1 值；无新 schema/proto/event/migration | 已验证 | test; contract | `internal/services/pricing/promotion_per_user_limit_integration_test.go:TestPromotionPerUserLimitRemainsAccepted`；base/diff scope check 无 promotion production/UI/API/user-visible contract 改动、无 schema/proto/event/migration | reviewer-limit-code / 2026-12-30 |
-| SECK-LIMIT-06 Release 目标库只读审计为每个 legacy 非 1 候选记录 human/operator accept（DRAFT repair 仅经正常更新；READY/ACTIVE 存储值 repair 不在本 change 范围、需另开 change）；或记录 human 明确豁免；豁免不得写成已验证 | 有引用 | contract | `docs/runbooks/seckill-per-user-limit.md`；T021；human 2026-12-30 explicitly waived release-target audit（not executed）；per-candidate dispositions not done | reviewer-limit-code / 2026-12-30；human waiver 2026-12-30 |
+| AC | 验收标准 |
+|---|---|
+| SECK-LIMIT-01 | seckill activity 创建/更新只接受 `per_user_limit=1`；0/负数/>1 返回 InvalidArgument 且 0 活动/版本/outbox/库存/Redis 变化 |
+| SECK-LIMIT-02 | admin web 秒杀表单固定为 1、不可提交其他值；legacy 非 1 显示不受支持/需修正，客户端校验不能替代服务端 |
+| SECK-LIMIT-03 | DRAFT 非 1 发布被拒绝且 0 状态变化；ACTIVE 历史非 1 不获得额外资格；只读审计查询列出全部非 1 候选且不改写数据 |
+| SECK-LIMIT-04 | 并发/重复准入每用户每活动最多一个资格、一次库存扣减；单件购买/恢复回归保持 |
+| SECK-LIMIT-05 | promotion campaign/rule 的 per_user_limit 行为、UI 和既有测试不受影响；新增独立真实 MySQL 回归证明 promotion 仍接受并持久化非 1 值；无新 schema/proto/event/migration |
+| SECK-LIMIT-06 | Release 目标库只读审计为每个 legacy 非 1 候选记录 human/operator accept（DRAFT repair 仅经正常更新；READY/ACTIVE 存储值 repair 不在本 change 范围、需另开 change）；或记录 human 明确豁免；豁免不得写成已验证 |

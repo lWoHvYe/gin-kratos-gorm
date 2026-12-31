@@ -15,7 +15,7 @@ adr: [0024]
 
 # SPEC-0011 — ai-knowledge（as-is module contract，backfilled）
 
-> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
+> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
 ## 1. 目标/非目标
 
@@ -48,14 +48,14 @@ adr: [0024]
 
 ## 4. 验收标准（AC）
 
-| AC | 行为 | 检查类型 | 检查引用 | 状态 |
-|---|---|---|---|---|
-| AC-AIK-01 | quality：rag nil/空 query/limit 5/上限8 | 测试 | `quality_test.go:TestSearchKnowledgeValidatesAndCapsLimit` | 有引用 |
-| AC-AIK-02 | policy curated FAQ 检索/格式化 | 测试 | `tools_test.go:TestPolicyToolAnswersFromCuratedText` | 有引用 |
-| AC-AIK-03 | preferences 校验/180d/prompt/attribution | 测试 | `preferences_test.go`；`preferences_integration_test.go` | 有引用 |
-| AC-AIK-04 | feedback rating±1/comment≤500 校验 | 测试 | `feedback_test.go:TestFeedbackValidatesWithoutStorage` | 有引用 |
-| AC-AIK-05 | 知识面失败不影响 chat/主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
-| AC-AIK-06 | feedback Redis 日 list/90d/summary 上限 | 契约检查 | `feedback.go`；**无直接测试** | 未验证 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIK-01 | quality：rag nil/空 query/limit 5/上限8 |
+| AC-AIK-02 | policy curated FAQ 检索/格式化 |
+| AC-AIK-03 | preferences 校验/180d/prompt/attribution |
+| AC-AIK-04 | feedback rating±1/comment≤500 校验 |
+| AC-AIK-05 | 知识面失败不影响 chat/主链路 |
+| AC-AIK-06 | feedback Redis 日 list/90d/summary 上限 |
 
 ## 5. 状态所有权
 

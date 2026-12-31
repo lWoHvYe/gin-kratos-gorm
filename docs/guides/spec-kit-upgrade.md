@@ -1,7 +1,7 @@
 # Spec Kit / DSH 集成升级与模板维护
 
 > 按需读，非规范。适用于升级 `specify` CLI、DSH 集成、bundle，或重新生成模板时。
-> 当前基线：`specify 1.5.1`；DSH integration `1.5.1`；preset `gin-kratos-spec 0.5.1`；只保留官方 `speckit`/`bugfix` workflow；bugfix bundle `1.0.3`（workflow `1.0.1` / extension `1.0.2`）。
+> 当前基线：`specify 1.5.1`；DSH integration `1.5.1`；preset `gin-kratos-spec 0.6.0`；只保留官方 `speckit`/`bugfix` workflow；bugfix bundle `1.0.3`（workflow `1.0.1` / extension `1.0.2`）。
 
 ## 1. 先理解三层，不要混
 
@@ -70,7 +70,7 @@ specify integration upgrade dsh --force
 ## 5. 本地定制（1.5.1 升级/模板重置后）
 
 - `.specify/templates/*.md` 是上游 1.5.1，managed delta 为 0；不要恢复旧的 4 个模板本地修改。
-- 项目规则只放在 `.specify/presets/gin-kratos-spec/**`（preset 0.5.1：spec 只追加 AC/状态所有权/ADR 约定；plan 只追加 ADR/状态/测试约束；tasks 追加测试与 ADR traceability）。项目不覆盖上游 checklist，也不维护自有 workflow/overlay。
+- 项目规则只放在 `.specify/presets/gin-kratos-spec/**`（preset 0.6.0：spec 只追加行为 AC 表/状态所有权/ADR 约定；plan 只追加 ADR/状态/测试约束；tasks 追加验证责任与 ADR traceability）。项目不覆盖上游 checklist，也不维护自有 workflow/overlay。
 - GOV-SPECKIT-REALIGN-01 已收敛本地覆盖：不要重放旧 spec YAML frontmatter/Appendix A、plan 的交付合同或“不走 Phase 0/1”、tasks 垂直切片、checklist 的 author self-check 改写；保留上游 checklist 的 reviewer-owned 语义。
 - 后续规则变更优先写在 preset append / docs；只有确需整文件替换才用 `.specify/templates/overrides/`，不手改 managed core。
 - 若升级后 preset 丢失，从 git 历史恢复 `.specify/presets/gin-kratos-spec`；不要改 `.dsh/skills/**` 或 `.specify/integrations/*.manifest.json`。
@@ -113,7 +113,7 @@ git diff --check
 - `specify integration status` 应为 OK（modified 0）；如出现 modified，先查是否误改 managed core；
 - `.dsh/skills/speckit-*` 是否齐全；
 - `specs/README.md` 仍是唯一 active index；`docs/specs/` 历史重定向已删除；
-- 新 Spec 模板渲染含项目验收状态表/状态所有权/ADR 约定，仍保留上游 `## Clarifications`；不再含 Author Pre-Check、checklist 覆盖或交付合同字段；
+- 新 Spec 模板渲染含项目行为 AC 表（`AC | 验收标准`）/状态所有权/ADR 约定，仍保留上游 `## Clarifications`；不再含 Author Pre-Check、checklist 覆盖或交付合同字段；
 - `specify workflow list` 只列出官方 `speckit`/`bugfix`，没有 `gov-speckit`；`specify workflow overlay list speckit` 无项目 overlay；
 - `specify preset resolve spec-template/plan-template/tasks-template` 不含 checklist 覆盖、Clarify 双确认或交付合同字段；
 - 不出现 `docs/specs/0001|0002` 的 live normative 引用。
@@ -129,4 +129,4 @@ git diff --check
 - 不手改 `.specify/integrations/*.manifest.json`。
 - 不在 dirty worktree 上 `--force`。
 - 不把 `.dsh/skills/**` 当项目源文件修改；如必须改，按本地 delta 记录并在升级后重放。
-- 不要把 `docs/guides/**` 当验收依据；checklist 可生成、可提交，由 reviewer/human 判断，`[x]` 不是 AC 状态或实现完成。
+- 不要把 `docs/guides/**` 当验收依据；checklist 可生成、可提交，由 reviewer/human 判断，`[x]` 不是实现或验证完成。

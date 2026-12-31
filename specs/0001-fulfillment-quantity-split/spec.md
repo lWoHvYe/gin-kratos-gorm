@@ -21,7 +21,7 @@ adr: [0005]               # Architect 出稿后回填
 |---|---|
 | 版本 | v1.7（已批准 2026-11-29：只改 §16.2 `AC-27-NOWB-01` 终态② 为 abandon/release 两步；v1.6 已批准 2026-11-28） |
 | 日期 | 2026-11-29（v1.7：`PAY-OPS-MANUAL-02` 两步同步；v1.6：2026-11-28） |
-| 状态 | **已批准 v1.7（2026-11-29；historical reference）**：只改 §16.2 终态② 两步；AC 正文/§17 未改；不作为 current release evidence。见 §17 验收状态表。 |
+| 状态 | **已批准 v1.7（2026-11-29；historical reference）**：只改 §16.2 终态② 两步；AC 正文未改；不作为 current release evidence。旧验收表已按 ADR-0055 清理。 |
 | 作者 | Product Owner |
 | 下游 | System Architect（只接收本文件，不接收口头补充） |
 | 冻结规则 | v1.7 后任何业务口径变更必须升版为 v1.8 并注明影响的不变量与 AC；禁止在本文件上静默改写 |
@@ -903,57 +903,3 @@ Then 组号按 `warehouse_id` 升序；重复预览组号一致；调整仓库�
 
 - **不做**：不新增/删除/重编号 AC；不改 INV；不改 §17 表；不改 SPEC-0002 正文（引用同步登记 `SPEC-0002-REF-SYNC-01`）。
 - **批准与状态**：v1.6 与 ADR-0005 Amendment 3 于 2026-11-28 同批批准；随后单独一次状态变更标回 `historical`（本版不声称 Release/AC-VERIFIED）。
-
-## 17. 验收状态表（historical reference）
-
-> 本表只登记 0001 的 historical 生命周期；全部 AC 不再作为 current evidence。
-> 12 个 baseline AC 的当前回归状态只在 `specs/0002-payment-settlement-admission/spec.md §15.2`。
-> `historical` 不等于已验证/可发布；0001 的 QC delta 已按 v1.6 修订，并经第 3 轮独立复审 SCOPED-PASS（2026-11-28）；本表不因 v1.6 改状态。
-
-| AC 编号 | 状态 | 检查类型 | 证据路径 | 审查者 |
-|---|---|---|---|---|
-| AC-01 | historical | — | — | — |
-| AC-02 | historical | — | — | — |
-| AC-03 | historical | — | — | — |
-| AC-04 | historical | — | — | — |
-| AC-05 | historical | — | — | — |
-| AC-06 | historical | — | — | — |
-| AC-07 | historical | — | — | — |
-| AC-08 | historical | — | — | — |
-| AC-09 | historical | — | — | — |
-| AC-10 | historical | — | — | — |
-| AC-11 | historical | — | — | — |
-| AC-12 | historical | — | — | — |
-| AC-13 | historical | — | — | — |
-| AC-14 | historical | — | — | — |
-| AC-15 | historical | — | — | — |
-| AC-16 | historical | — | — | — |
-| AC-17 | historical | — | — | — |
-| AC-18 | historical | — | — | — |
-| AC-19 | historical | — | — | — |
-| AC-20 | historical | — | — | — |
-| AC-21 | historical | — | — | — |
-| AC-22 | historical | — | — | — |
-| AC-23 | historical | — | — | — |
-| AC-24 | historical | — | — | — |
-| AC-25 | historical | — | — | — |
-| AC-26 | historical | — | — | — |
-| AC-27 | historical | — | — | — |
-| AC-27A | historical | — | — | — |
-| AC-28 | historical | — | — | — |
-| AC-29 | historical | — | — | — |
-| AC-30 | historical | — | — | — |
-| AC-31 | historical | — | — | — |
-| AC-32 | historical | — | — | — |
-| AC-33 | historical | — | — | — |
-| AC-34 | historical | — | — | — |
-| AC-35 | historical | — | — | — |
-| AC-36 | historical | — | — | — |
-| AC-37 | historical | — | — | — |
-| AC-38 | historical | — | — | — |
-| AC-48 | historical | — | — | — |
-| AC-50 | historical | — | — | — |
-| AC-51 | historical | — | — | — |
-| AC-61 | historical | — | — | — |
-| AC-62 | historical | — | — | — |
-| AC-65 | historical | — | — | — |

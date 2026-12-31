@@ -98,7 +98,6 @@ ADR-0048 获 human ACCEPTED（2026-12-20），SPEC-0028 同批批准为 canonica
 - **FR-005 (canonical 同步)**：`specs/0028-inventory/spec.md` 更新 G2/G3/G4 为
   **FIXED/已补测试**、G5 指向 ADR-0048（ACCEPTED 2026-12-20）；同步 §3
   当前行为、§5 事件 payload、§7 滚动/回滚、§8/§9；**status approved**；
-  19 条 `INV-AC-*` 的 `状态` 全部保持 `未验证`、审查者/日期保持 `—`；
   不改 `specs/README.md`、不合 0024、不改其它 canonical/spec。
 - **FR-006 (验证范围)**：只跑相关 inventory/order 测试；必须用
   `scripts/test-dsn.sh "$TEST_MYSQL_DSN" inventory|order` 派生独立 schema 的
@@ -106,18 +105,9 @@ ADR-0048 获 human ACCEPTED（2026-12-20），SPEC-0028 同批批准为 canonica
   运行 gofmt、相关 go test（含 race/重复）；不 git commit、不提交 `.tmp` evidence；
   不改 proto/schema/migration。
 
-## Acceptance mapping（候选；不改变 AC 状态）
-
-| Fix | SPEC-0028 AC | 新回归测试（真实 MySQL） | 作者结论 |
-|---|---|---|---|
-| G2 | INV-AC-16 | `canonical_fix_integration_test.go::TestExpiryReleasesExpiredWarehouseNotSiblingW1`、`::TestExpiryReleasesExpiredWarehouseWithNoW1Row` | fixed；AC 仍 `未验证` |
-| G3 | INV-AC-15 | `canonical_fix_integration_test.go::TestConfirmConsumerUsesEventWarehouse`、`::TestConfirmConsumerMissingWarehouseRejectedWithoutMutation`；`confirm_consumer_nats_integration_test.go::TestConfirmConsumerNATS`；`confirm_consumer_test.go::TestConfirmHandlerRejectsLegacyPayloadWithoutWarehouse`；`order/inventory_confirm_warehouse_integration_test.go::TestQueueInventoryConfirmPersistsWarehouseID` | fixed；AC 仍 `未验证` |
-| G4 | INV-AC-08 | `canonical_fix_integration_test.go::TestReplaySameSKUMultiWarehouseReplaysAllItems`、`::TestReplaySameSKUWithoutSelectionReplaysAllWarehouseItems`、`::TestReplaySameSKUDoneInAnyWarehouseConflicts` | fixed；AC 仍 `未验证` |
-| G5 | INV-AC-17（行为不变） | 无新增行为测试；规范修正 ADR-0048 ACCEPTED | ADR-0048 ACCEPTED 2026-12-20 |
-
 ## Out of scope / 非目标
 
-- 不在本 change 中自写 AC `已验证`；Release record 属 human 批准后的记录。
+- 不在本 change 中自行给 Review 裁决或 Release。
 - 不改其它 canonical/spec、0024 delta merge。
 - 不实现 DFS 记忆化、不改分配器算法/测试、不改 G1/G6/G7/G8/G9 的其它 gap。
 - 不新增 proto 字段/迁移/表；不新增 warehouse 级 Replay RPC（记 G4 残余）。
@@ -131,5 +121,5 @@ ADR-0048 获 human ACCEPTED（2026-12-20），SPEC-0028 同批批准为 canonica
 | approved_at | 2026-12-20 |
 | scope | G2/G3/G4 defects fixed with tests；G5 via ADR-0048；SPEC-0028 v0.1.1 approved as inventory canonical and merged；specs/README inventory index updated |
 | verification | independent code review `review-inventory-canonical` PASS (BLK-1/2/3 closed)；inventory full MySQL+NATS tests + race PASS；governance_check PASS |
-| known_limitation | 19 `INV-AC-*` remain `未验证`；G4 SKU-only replay residual (human accepted)；G1/G6/G7/G8 gaps remain；SPEC-0024 delta merge still pending |
+| known_limitation | 19 条 `INV-AC-*` 的直接验证缺口仍未关闭；G4 SKU-only replay residual (human accepted)；G1/G6/G7/G8 gaps remain；SPEC-0024 delta merge still pending；旧验证明细见 Git |
 | rollback | new ADR supersedes; historical text retained; do not restore fixed G2/G3/G4 defects |

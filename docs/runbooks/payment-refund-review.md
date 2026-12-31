@@ -10,6 +10,11 @@
 > `REVIEW-REQUIRED-ALERTS-01` (deploy) and `REVIEW-REQUIRED-ENTRY-01`
 > (frontend/BFF) own them; until they land, keep the existing "退款处理中" copy.
 
+> **Governance note (2026-12-31):** AC-27/27A references below are retained as
+> pre-ADR-0055 history, not a current AC status ledger. Do not update old AC
+> tables from this runbook; operational safety checks still apply, and
+> Review/human determine acceptance.
+
 A persisted refund review is `order_refund_admissions.result='REVIEW_REQUIRED'`
 with `state='PENDING_REMOTE'`. It is **not** an admission result and **not** a
 terminal state: the permit stays `CONSUMED`, the commitment stays `RESERVED`,
@@ -102,7 +107,7 @@ SELECT a.refund_id, a.order_no, a.group_no, a.result, a.state,
 List the rows with `g.group_no IS NULL`, `g.status IN ('SHIPPED','RECEIVED')`,
 `a.state='PENDING_REMOTE'` (unverifiable) and `p.state IN ('REVOKED','CONSUMED')`.
 **0 rows does not prove safety**; the audit result must be recorded before any
-AC-27A close/AC-VERIFIED claim for the affected groups (owner ops + Developer).
+AC-27A closure or safety claim for the affected groups (owner ops + Developer).
 
 ### AC-27A consumed-without-valid-PRE alert
 
@@ -141,8 +146,8 @@ SELECT g.order_no, g.group_no, g.status, p.state AS permit_state,
 
 Inspect the latest admission row by `version`; multiple rows are audit history.
 Keep the group open, do not write PRE/close, and use the refund review queue or
-`AC-27-NOWB-01` as appropriate. Owner: ops + Developer. AC-27A remains
-`historical`/not AC-VERIFIED.
+`AC-27-NOWB-01` as appropriate. Owner: ops + Developer. AC-27A remains a
+historical reference; this condition does not establish current acceptance.
 
 ### AC-27A late shipment reopened a closed group
 
@@ -171,7 +176,8 @@ SELECT g.order_no, g.group_no, g.status, p.state AS permit_state,
 Use the latest admission row by `version`; keep the PRE/permit audit facts and
 do not roll back the receipt. Mark the group as a data-check case (owner
 Developer/Order + Fulfillment S6 evidence) and follow `AC-27-NOWB-01` if the
-departure cannot be confirmed. AC-27A remains `historical`/not AC-VERIFIED.
+departure cannot be confirmed. AC-27A remains a historical reference; this
+condition does not establish current acceptance.
 
 ### Reconciliation (daily)
 

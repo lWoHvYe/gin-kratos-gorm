@@ -2,8 +2,8 @@ schema_version: "1.0"
 preset:
   id: gin-kratos-spec
   name: Gin Kratos Spec Standards
-  version: "0.5.1"
-  description: Keep upstream Spec Kit semantics; append only the minimal project AC/state-ownership/ADR and test conventions.
+  version: "0.6.0"
+  description: Keep upstream Spec Kit semantics; define behavior-only ACs, verification in Tasks/Review, and minimal state-ownership/ADR conventions.
 requires:
   speckit_version: ">=1.5.1"
 provides:

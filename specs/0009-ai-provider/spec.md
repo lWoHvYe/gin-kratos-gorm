@@ -15,7 +15,7 @@ adr: [0022]
 
 # SPEC-0009 — ai-provider（as-is module contract，backfilled）
 
-> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
+> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
 ## 1. 目标/非目标
 
@@ -48,14 +48,14 @@ adr: [0022]
 
 ## 4. 验收标准（AC）
 
-| AC | 行为 | 检查类型 | 检查引用 | 状态 |
-|---|---|---|---|---|
-| AC-AIP-01 | provider mock/deepseek；缺 key/unsupported 失败；base URL/maxTokens/timeout | 测试 | `provider_test.go:TestDeepSeekAdapterContract`/`TestDeepSeekAdapterMissingKey` | 有引用 |
-| AC-AIP-02 | mock model tool-call/answer | 测试 | `agent_test.go:TestMockAgentCallsCatalogTool` | 有引用 |
-| AC-AIP-03 | breaker threshold/cooldown/success | 测试 | `breaker_test.go:TestCircuitBreakerOpensAndRecovers` | 有引用 |
-| AC-AIP-04 | limiter per-user/window；Redis nil noop；Redis error fail-closed | 契约检查 | `limiter_test.go:TestLimiterWithoutRedisIsNoop`（仅 noop）；Redis window 无测试 | 未验证 |
-| AC-AIP-05 | usage per-user/global；日 key/48h TTL | 测试 | `usage_test.go:TestRedisUsageStore`（需 Redis） | 有引用 |
-| AC-AIP-06 | provider/limits/usage 失败不影响 chat/主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIP-01 | provider mock/deepseek；缺 key/unsupported 失败；base URL/maxTokens/timeout |
+| AC-AIP-02 | mock model tool-call/answer |
+| AC-AIP-03 | breaker threshold/cooldown/success |
+| AC-AIP-04 | limiter per-user/window；Redis nil noop；Redis error fail-closed |
+| AC-AIP-05 | usage per-user/global；日 key/48h TTL |
+| AC-AIP-06 | provider/limits/usage 失败不影响 chat/主链路 |
 
 ## 5. 状态所有权
 

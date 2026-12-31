@@ -1,6 +1,6 @@
-# AGENTS.md v7.0.0
+# AGENTS.md v7.1.0
 
-> 2026-12-20 v7.0.0（GOV-SPECKIT-REALIGN-01）：恢复 Spec Kit 原生默认流程；自建层只保留高风险独立审查、领域不变量与 AC/Release 记录。人类 2026-12-20 指示完成调整；冲突以宪法 v8.0.0 为准。
+> 2026-12-31 v7.1.0（AC-VERIFICATION-GOV-01，human 2026-12-31 批准）：AC 回归行为契约，验证工作进入 Tasks/Review；旧 Spec 的 AC 验证表已清理。冲突以宪法 v9.0.0 为准。
 
 ## 0. 先读
 
@@ -16,8 +16,8 @@
 
 | 角色 | 做 | 不做 |
 |---|---|---|
-| 作者 | Spec/ADR/plan/tasks/代码/测试/check refs；交人类决定 | 自审；改审查裁决；Release |
-| 审查者 | 独立审 Spec/ADR/代码/测试；写 AC 状态/裁决 | 改代码/正文；给补丁 |
+| 作者 | Spec/ADR/plan/tasks/代码/测试；交人类决定 | 自审；改审查裁决；Release |
+| 审查者 | 独立审 Spec/ADR/代码/测试；判断 AC 覆盖与验证充分性，给审查裁决 | 改代码/正文；给补丁 |
 | 人类 | 批准 Spec/ADR、合入、Release；业务取舍/豁免 | 逐条核对文字 |
 
 - `lead` 是职责帽，由人类或人类书面指定的非作者承担；未指定即人类。
@@ -34,7 +34,7 @@
 - **Spec Kit 是默认作者工作台，不是可选草稿工具。** 不再用自建 prompt/脚本替代原生 `clarify`、`checklist`、`analyze`、`converge` 或 bug 入口。
 - 所有正式 SDD 改动必须有 `tasks`、`analyze`、`converge`；小变更用最小 plan/tasks，不要把短流程变成继续堆模板字段的理由。
 - 有实质歧义就用原生 `/speckit-clarify`（不再限定高风险）；答案直接回写 spec，最终以一次 human Spec/ADR 批准为准。不另建 Clarify 状态表、摘要或二次文本确认门。
-- `checklists/` 可生成、可提交；自定义 checklist 由 reviewer/human 判断并勾选，`[x]` 只表示需求质量，不等于 AC 状态或实现完成。
+- `checklists/` 可生成、可提交；自定义 checklist 由 reviewer/human 判断并勾选，`[x]` 只表示需求质量，不等于实现或验证完成。
 - `analyze` 是 implement 前默认的只读一致性检查；发现问题回上游修。`converge` 是 implement 后默认的 append-only 完成度闭环，直到 `Converged`。二者都不叫 lint，也不是可选装饰。
 - Spec Kit 主体统一在 `specs/<id>/`：`spec/plan/tasks/research/data-model/contracts/quickstart/checklists` 可生成/提交；不需要的辅助件不要硬造。每次显式指定目标，避免旧 `feature.json` 误导。
 - Spec 的长期权威与演进按 [spec-guide §6](docs/guides/spec-guide.md)：一个 domain/capability 一份 canonical spec；`specs/<id>/` 的 feature spec 是 change packet，Release 时必须合回 canonical 并标 superseded，不能成为第二份长期权威。
@@ -44,10 +44,11 @@
 
 - 普通变更靠原生质量门、测试和正常 code review；高风险另做两次独立审查（实施前与代码后），见 §4。
 - 独立审查者必须是另一个上下文，不审自己；尽量只读原始 Spec/ADR/plan/tasks/diff/checks。同模型的新上下文可以。审查不改代码/正文，不给补丁。
-- AC 表：`AC | 状态 | 检查类型 | 检查引用 | 审查者/日期`；状态：未验证/有引用/已验证/historical。**只有审查者写 AC 状态**；check ref 失效必须降级，无 ref 不得写已验证。
-- 复审 PASS 时审查者同轮写出受影响 AC 的最终状态（可仍为“有引用”，须说明原因）；作者只提交，不改 AC 状态。PASS 后作者只更新 check refs 的，仍由审查者补签最终状态，不要停在“有引用”无人收尾。
-- Release record 由人类写，放 Spec/ADR；只写最终结果，不把每一轮审查、批准过程塞进 Spec。历史审查/证据放 `.tmp/review/<change_id>/` 或 PR，不提交。
-- 只提交 Spec/ADR/AC、接口/schema/migration、运行契约、Release record、代码/测试和 Spec Kit 主体。不得提交 evidence/review/board/QC/MEMORY/threads。
+- AC 表只写 `AC | 验收标准`：定义可判定的目标行为、条件和结果；不写验证状态、检查类型、检查引用、审查者或日期。测试代码、命令、SHA、CI/运行结果留在测试、CI、PR 或 Review，不复制进 AC。
+- Tasks 必须包含行为变更所需的测试、集成、真实环境或人工验证工作；任务完成意味着工作已执行并达到预期，不是仅改完代码。一条 AC 不要求对应一条独立测试任务，验证方式由行为、风险和条件决定。
+- Review 必须判断受影响 AC 是否满足、测试和证据是否存在且有效、是否仍有未解决风险或已知缺陷。结论写审查结论、未覆盖和经授权接受的例外，不写逐条 AC 状态；不得以 Tasks 已勾选、CI 通过或仅有源码 oracle 代替判断。不能自动化验证的 AC 仍须在 Tasks 和 Review 中明确安排及确认。
+- Release record 由人类写，放 Spec/ADR；只写最终发布决定、范围、风险和未解决问题，不要求重复逐条 AC 状态，也不把每一轮审查、批准过程塞进 Spec。历史审查/证据放 `.tmp/review/<change_id>/` 或 PR，不提交。
+- 只提交 Spec/ADR（含行为 AC）、接口/schema/migration、运行契约、Release record、代码/测试和 Spec Kit 主体。不得提交 evidence/review/board/QC/MEMORY/threads。
 
 ## 4. 高风险
 

@@ -15,7 +15,7 @@ adr: [0018]
 
 # SPEC-0005 — catalog（as-is module contract，backfilled）
 
-> 人类 2026-12-02 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
+> 人类 2026-12-02 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
 ## 1. 目标/非目标
 
@@ -55,17 +55,17 @@ adr: [0018]
 
 ## 4. 验收标准（AC）
 
-| AC | 行为 | 检查类型 | 检查引用 | 状态 |
-|---|---|---|---|---|
-| AC-CAT-01 | cursor round-trip；空/非法 cursor 处理 | 测试 | `internal/services/catalog/cursor_test.go:TestProductCursorRoundTrip`；`pagination_integration_test.go` | 有引用 |
-| AC-CAT-02 | `page>1000` 拒绝；`page_size` 越界归一 20 | 测试 | `cursor_test.go:TestListProductsRejectsPageOverLimit`；`service.go:736-748` | 有引用 |
-| AC-CAT-03 | GORM 读侧 SPU->PB 含 media/attributes | 测试 | `gorm_repo_test.go:TestGormSPUToPB`/`...IncludesMediaAndAttributes` | 有引用 |
-| AC-CAT-04 | keyset 分页两 reader 一致、无重复/跳过 | 测试 | `pagination_integration_test.go:TestKeysetPaginationBothReaders` | 有引用 |
-| AC-CAT-05 | 库存投影旧 version 不覆盖，新 version 更新，available<0 归零 | 测试 | `stock_projection_integration_test.go:TestStockProjectionRejectsOlderVersion`；`stock_consumer.go:70-100` | 有引用 |
-| AC-CAT-06 | `warehouse_id>0 && !=1` 事件忽略；不覆盖单仓投影 | 契约检查 | `stock_consumer.go:43-50`；**无直接测试** | 未验证 |
-| AC-CAT-07 | 库存事件后按 sku 失效 product cache | 契约检查 | `stock_consumer.go:50-56`；`service.go:74-78`；**无直接测试** | 未验证 |
-| AC-CAT-08 | 分类过滤：无分类不过滤；空分类返回空列表 | 契约检查 | `service.go:117-128`；**无直接测试** | 未验证 |
-| AC-CAT-09 | 缓存不可用/损坏时回源 DB，不阻断读 | 契约检查 | `service.go:48-105`；**无直接测试** | 未验证 |
+| AC | 验收标准 |
+|---|---|
+| AC-CAT-01 | cursor round-trip；空/非法 cursor 处理 |
+| AC-CAT-02 | `page>1000` 拒绝；`page_size` 越界归一 20 |
+| AC-CAT-03 | GORM 读侧 SPU->PB 含 media/attributes |
+| AC-CAT-04 | keyset 分页两 reader 一致、无重复/跳过 |
+| AC-CAT-05 | 库存投影旧 version 不覆盖，新 version 更新，available<0 归零 |
+| AC-CAT-06 | `warehouse_id>0 && !=1` 事件忽略；不覆盖单仓投影 |
+| AC-CAT-07 | 库存事件后按 sku 失效 product cache |
+| AC-CAT-08 | 分类过滤：无分类不过滤；空分类返回空列表 |
+| AC-CAT-09 | 缓存不可用/损坏时回源 DB，不阻断读 |
 
 ## 5. 状态所有权
 

@@ -1,6 +1,7 @@
 ## 项目任务约定
 
-- 行为变更必须有测试/验证任务（上游 “tests optional” 在本仓不适用）；每条任务映射相关 AC/check 与 ADR 约束。纯文档治理任务写“无测试理由”。
+- 行为变更必须有测试/验证任务（上游 “tests optional” 在本仓不适用）；每条任务映射相关 AC/ADR/INV。验证任务要写清动作和预期结果；任务完成意味着执行并达到预期，不是仅写完代码；一条 AC 不要求一个独立测试任务。纯文档治理任务写“无测试理由”。
+- 不能由自动化测试覆盖的人工、真实环境或外部系统验证，必须显式进入任务并在 Review 中确认；没有自动化测试不是不验证的理由。
 - 高风险的核心 seam 先写红、负例断言错误分类/状态不变/0 副作用、多 item/batch 覆盖非首项、命中目标分支；真实 seam 两次+并发/race 见 [high-risk-review.md](../../docs/guides/high-risk-review.md)。
 - `[P]` 不是并行义务；单作者按依赖和文件冲突决定。只做本 outcome，发现越界改 follow-up，不顺手重构/扩目录。
-- checklist 是 reviewer-owned 需求质量清单，不是 AC 状态或实现完成证明；`/speckit-implement` 会读取其未勾选状态，但作者不能自行勾选它来放行。
+- checklist 是 reviewer-owned 需求质量清单，不是实现或验证完成证明；`/speckit-implement` 会读取其未勾选状态，但作者不能自行勾选它来放行。

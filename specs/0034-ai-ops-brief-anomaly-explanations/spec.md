@@ -114,13 +114,13 @@ adr: [0023]
 
 ## 项目验收与契约约定
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| AC-AIO-09 取消异常解释：窗口内取消订单数 > 0 时，管理员 OpsBrief 的 summary 包含该窗口取消订单数量的可读说明；取消为 0 时不出现取消异常解释 | 已验证 | test | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations` | reviewer-ai-ops/2026-12-29 |
-| AC-AIO-10 取消下钻：窗口内取消订单数 > 0 时，exception_links 包含打开取消订单列表的链接，打开后订单列表按 CANCELLED 预筛选；取消为 0 时不出现取消链接 | 已验证 | test | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations`；`frontend/apps/admin-web/src/__tests__/adminListStatusQuery.spec.ts` | reviewer-ai-ops/2026-12-29 |
-| AC-AIO-11 售后/退款异常解释：窗口内售后活动存在（任一状态）时，OpsBrief 的 summary 包含该窗口售后总笔数、已退款笔数和退款金额；无售后活动时不出现这类解释 | 已验证 | test | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations` | reviewer-ai-ops/2026-12-29 |
-| AC-AIO-12 售后下钻：窗口内售后活动存在时，exception_links 包含通用售后入口，以及按非零 REQUESTED/APPROVED/REFUNDED 状态预筛选的售后列表链接；打开链接后售后列表按对应状态筛选；无售后活动时不出现售后链接 | 已验证 | test | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations`；`frontend/apps/admin-web/src/__tests__/adminListStatusQuery.spec.ts` | reviewer-ai-ops/2026-12-29 |
-| AC-AIO-13 基线保持：除新增解释与链接外，现有订单/支付/售后/退款金额/低库存摘要字段含义、低库存链接、LatestOpsBrief 读取与既有失败语义保持不变；本次不新增业务写入或事件 | 已验证 | test; contract | `internal/services/ai/ops_brief_test.go::TestOpsBriefAddsCancellationAndAfterSaleExplanations`；`internal/services/ai/ops_brief_test.go::TestOpsBriefKeepsAggregateFailuresUnavailable`；`internal/services/ai/ops_brief_test.go::TestLatestOpsBriefReadsStoredExplanation`；`internal/services/ai/ops_brief_test.go::TestLatestOpsBriefPreservesReadErrors`；`internal/services/ai/ops_brief_test.go::TestOpsBriefAggregatesAndClampsDays`；`specs/0034-ai-ops-brief-anomaly-explanations/contracts/ops-brief-exceptions.md` | reviewer-ai-ops/2026-12-29 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIO-09 | 取消异常解释：窗口内取消订单数 > 0 时，管理员 OpsBrief 的 summary 包含该窗口取消订单数量的可读说明；取消为 0 时不出现取消异常解释 |
+| AC-AIO-10 | 取消下钻：窗口内取消订单数 > 0 时，exception_links 包含打开取消订单列表的链接，打开后订单列表按 CANCELLED 预筛选；取消为 0 时不出现取消链接 |
+| AC-AIO-11 | 售后/退款异常解释：窗口内售后活动存在（任一状态）时，OpsBrief 的 summary 包含该窗口售后总笔数、已退款笔数和退款金额；无售后活动时不出现这类解释 |
+| AC-AIO-12 | 售后下钻：窗口内售后活动存在时，exception_links 包含通用售后入口，以及按非零 REQUESTED/APPROVED/REFUNDED 状态预筛选的售后列表链接；打开链接后售后列表按对应状态筛选；无售后活动时不出现售后链接 |
+| AC-AIO-13 | 基线保持：除新增解释与链接外，现有订单/支付/售后/退款金额/低库存摘要字段含义、低库存链接、LatestOpsBrief 读取与既有失败语义保持不变；本次不新增业务写入或事件 |
 
 ## 状态所有权与不变量
 
@@ -160,7 +160,6 @@ adr: [0023]
 | source | SPEC-0034 / 沿用 ADR-0023；human 2026-12-29 批准 Spec，并在本轮指示完成 Release |
 | scope | AI OpsBrief 窗口内取消/售后异常解释、admin 订单/售后下钻 links；admin-web 订单/售后列表读取并应用 `status` 查询参数；不新增 RPC/proto/响应字段/事件/写入/权限 |
 | merged canonical | SPEC-0010 v1.1.0 §3.1、§4.1、§9（新增 residual 5/6）、§11；`specs/README.md`；旧 AC-AIO-01..08 未 supersede；admin UI 行为无独立 canonical，保留在本 change record |
-| AC | AC-AIO-09..13 已验证（reviewer `reviewer-ai-ops`，2026-12-29）；首轮 code review PASS（0 blocker / 4 non-blocking，均 author_preventable），N1–N4 在 `434001d` 修复，re-review PASS；旧 AC-AIO-01..08 状态不变 |
 | test evidence | Go `TestOpsBrief|TestLatestOpsBrief` targeted、AI 包全量、targeted `-race`、`go vet`、`gofmt`；admin-web Vitest 7/7、`vue-tsc`、`vite build`；`git diff --check` / governance check；无真实浏览器 E2E、无真实 MySQL 聚合 seam（见 residual） |
 | known_limitation | `human_spot_check=not_run`；admin links 仅按 `status` 筛选、不带时间窗口，列表可能含窗口外记录；既有 `/inventory?...` 低库存 links 的 `/admin` 前缀缺失与同 SKU 多仓重复问题未在本 change 修复；未跑真实浏览器/真实聚合；无新 ADR |
 | rollback | 移除 summary 新增片段、admin links 与 admin 列表 query 初始化；保留既有摘要/低库存 links；无表/列/存储迁移，latest 旧数据不作破坏性清理；如需回滚须另立 human 批准 change |

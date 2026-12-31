@@ -38,26 +38,25 @@
 - Promotion reserve/confirm/release 幂等；过期释放；order paid/cancelled consumer。
 - TCC：Try 接受 LOCKED/USED（幂等，当前代码）；**目标** Confirm 仅 LOCKED→USED、Cancel 仅 LOCKED→AVAILABLE、无 coupon Query=false（当前代码不满足，列入 P4 修复）。
 
-## 3. AC（状态由审查者写；当前不预填）
+## 3. AC
 
-| AC | behavior | check type | planned check | status | 审查者/日期 |
-|---|---|---|---|---|---|
-| AC-Q1 | CreateQuote 必填/SKU 状态/金额/总价上限 | test | `service_test.go` + 新 `create_quote_test.go`（SKU/上限/非法） | — | — |
-| AC-Q2 | 拆分覆盖/数量和/每 SKU≤2/组≤3 | test | `quote_groups_test.go` + 新 2/3 上限负例 | — | — |
-| AC-Q3 | group 编号按 warehouse_id 升序 | test | `quote_groups_test.go`（TestAC38） | — | — |
-| AC-Q4 | 运费基数=折后行金额；9900/1000；每 group 一次 | test | `quote_groups_test.go`（AC04/05）+ 折扣跨门槛用例 | — | — |
-| AC-Q5 | 折扣分摊/行 paid/运费折扣不进 line | test | `quote_groups_test.go`（AC03/34） | — | — |
-| AC-Q6 | 优惠仲裁：coupon 先/ promotion 后/超 total 时 promotion 优先 | test | 新 `quote_discount_arbitration_test.go` | — | — |
-| AC-Q7 | promotion priority/best/exclusive/allow_with_coupon/stack_group/10/12 回退 | test | `promotion_test.go` + 新 stacking/Evaluate 测试 | — | — |
-| AC-Q8 | coupon AVAILABLE/LOCKED/USED/unlock/consume/sweeper | test | 新 `coupon_state_test.go`（含并发 lock） | — | — |
-| AC-Q9 | promotion reserve/confirm/release/expiry | test | 新 `promotion_reservation_test.go` | — | — |
-| AC-Q10 | TCC Try(LOCKED/USED)/Confirm(LOCKED)/Cancel(LOCKED)/Query(no coupon=false) | test | 新 `tcc_consume_test.go` | — | — |
-| AC-Q11 | quote 权威/user 绑定/过期/hash 校验 | test | 新 `quote_authority_test.go` + Order 校验 | — | — |
-| AC-Q12 | cleanup 删除 quotes/lines/groups；30 天内保留 | test | `quote_cleanup_integration_test.go` 扩展 groups/负例 | — | — |
-| AC-Q13 | 迁移/回滚（0004 DROP dtm_barrier、0010/0011） | test | 新 `pricing_migration_test.go` | — | — |
-| AC-Q14 | 新增 allocation_hash/Quote user_id 的 expand/contract/回滚 | test | 新 `pricing_schema_upgrade_test.go` | — | — |
+| AC | 验收标准 |
+|---|---|
+| AC-Q1 | CreateQuote 必填/SKU 状态/金额/总价上限 |
+| AC-Q2 | 拆分覆盖/数量和/每 SKU≤2/组≤3 |
+| AC-Q3 | group 编号按 warehouse_id 升序 |
+| AC-Q4 | 运费基数=折后行金额；9900/1000；每 group 一次 |
+| AC-Q5 | 折扣分摊/行 paid/运费折扣不进 line |
+| AC-Q6 | 优惠仲裁：coupon 先/ promotion 后/超 total 时 promotion 优先 |
+| AC-Q7 | promotion priority/best/exclusive/allow_with_coupon/stack_group/10/12 回退 |
+| AC-Q8 | coupon AVAILABLE/LOCKED/USED/unlock/consume/sweeper |
+| AC-Q9 | promotion reserve/confirm/release/expiry |
+| AC-Q10 | TCC Try(LOCKED/USED)/Confirm(LOCKED)/Cancel(LOCKED)/Query(no coupon=false) |
+| AC-Q11 | quote 权威/user 绑定/过期/hash 校验 |
+| AC-Q12 | cleanup 删除 quotes/lines/groups；30 天内保留 |
+| AC-Q13 | 迁移/回滚（0004 DROP dtm_barrier、0010/0011） |
+| AC-Q14 | 新增 allocation_hash/Quote user_id 的 expand/contract/回滚 |
 
-> AC 状态/审查者/日期由契约 B 审查者填写；作者不预填。
 
 ## 4. 所有权（实际表）
 

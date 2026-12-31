@@ -44,6 +44,22 @@ class TemplateContractTest(unittest.TestCase):
         self.assertIn("| AC | 验收标准 |", text)
         self.assertNotIn("| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |", text)
 
+    def test_specs_have_no_legacy_ac_verification_tables(self):
+        legacy = {"状态", "status", "检查类型", "check type", "检查引用", "check ref",
+                  "planned check", "证据路径", "审查者", "审查者/日期"}
+        for spec in (HERE.parent / "specs").glob("*/spec.md"):
+            text = spec.read_text(encoding="utf-8")
+            for header, _ in gc._markdown_tables(text):
+                if not header:
+                    continue
+                if header[0] in ("AC", "AC 编号"):
+                    self.assertFalse(
+                        any(c.strip().lower() in legacy for c in header),
+                        f"{spec}: legacy AC table {header}",
+                    )
+                if header[0].strip().lower() == "被替代 ac":
+                    self.assertEqual(header, ["被替代 AC", "superseded_by", "release"], str(spec))
+
 
 class SpecAuthorityStructureTest(unittest.TestCase):
     def setUp(self):
@@ -57,32 +73,6 @@ class SpecAuthorityStructureTest(unittest.TestCase):
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8")
-
-    def test_supersedes_requires_old_ac_historical_and_history_row(self):
-        with tempfile.TemporaryDirectory() as td:
-            root = pathlib.Path(td)
-            self._write(root, "specs/0004-x/spec.md", """---\nid: SPEC-0004\nsupersedes: []\n---\n
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| AC-1 | historical | test | x | r |
-| SECK-AC-1 | 已验证 | test | x | r |
-
-### AC supersession history
-
-| 被替代 AC | 状态 | superseded_by | release | 审查者/日期 |
-|---|---|---|---|---|
-| AC-1 | historical | SECK-AC-1 | R1 | r |
-""")
-            self._write(root, "specs/0025-x/spec.md", """---\nid: SPEC-0025\nsupersedes: ["SPEC-0004 AC-1"]\n---\n\n## Change delta\n\n| op | ref | change | result |\n|---|---|---|---|\n""")
-            gc.check_spec_supersession(root)
-            self.assertEqual(gc.FAILS, [])
-
-            # remove the AC history table -> the structural relationship is incomplete
-            target = root / "specs/0004-x/spec.md"
-            target.write_text(target.read_text().replace("| AC-1 | historical | SECK-AC-1 | R1 | r |\n", ""), encoding="utf-8")
-            gc.FAILS, gc.WARNS = [], []
-            gc.check_spec_supersession(root)
-            self.assertTrue(any("AC supersession history" in x for x in gc.FAILS))
 
     def test_new_style_supersedes_uses_history_mapping_without_status(self):
         with tempfile.TemporaryDirectory() as td:
@@ -107,7 +97,7 @@ class SpecAuthorityStructureTest(unittest.TestCase):
             target.write_text(target.read_text().replace("| AC-1 | AC-2 | R1 |\n", ""), encoding="utf-8")
             gc.FAILS, gc.WARNS = [], []
             gc.check_spec_supersession(root)
-            self.assertTrue(any("AC supersession history" in x for x in gc.FAILS))
+            self.assertTrue(any("supersession history" in x for x in gc.FAILS))
 
             target.write_text(
                 target.read_text().replace(
@@ -120,33 +110,13 @@ class SpecAuthorityStructureTest(unittest.TestCase):
             gc.check_spec_supersession(root)
             self.assertTrue(any("superseded_by" in x for x in gc.FAILS))
 
-    def test_new_ac_table_with_legacy_history_mapping(self):
+    def test_supersedes_accepts_history_only_old_ac_after_cleanup(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             self._write(root, "specs/0004-x/spec.md", """---\nid: SPEC-0004\nsupersedes: []\n---\n
 | AC | 验收标准 |
 |---|---|
-| AC-1 | 旧行为 |
-| AC-2 | 新行为 |
-
-### AC supersession history
-
-| 被替代 AC | 状态 | superseded_by | release | 审查者/日期 |
-|---|---|---|---|---|
-| AC-1 | historical | AC-2 | R1 | r |
-""")
-            self._write(root, "specs/0025-x/spec.md", """---\nid: SPEC-0025\nsupersedes: ["SPEC-0004 AC-1"]\n---\n\n## Change delta\n\n| op | ref | change | result |\n|---|---|---|---|\n""")
-            gc.check_spec_supersession(root)
-            self.assertEqual(gc.FAILS, [])
-
-    def test_legacy_ac_table_with_new_history_mapping(self):
-        with tempfile.TemporaryDirectory() as td:
-            root = pathlib.Path(td)
-            self._write(root, "specs/0004-x/spec.md", """---\nid: SPEC-0004\nsupersedes: []\n---\n
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| AC-1 | historical | test | x | r |
-| AC-2 | 已验证 | test | x | r |
+| AC-2 | 替代行为 |
 
 ### AC supersession history
 
@@ -188,30 +158,15 @@ class SpecAuthorityNegativeTest(unittest.TestCase):
     def tearDown(self):
         gc.FAILS, gc.WARNS = self.old_fails, self.old_warns
 
-    def _fixture(self, root, old_status="historical", old_row_present=True, target_frontmatter=True):
+    def _fixture(self, root, target_frontmatter=True):
         target = root / "specs" / "0016-x" / "spec.md"
         target.parent.mkdir(parents=True, exist_ok=True)
         head = "---\nid: SPEC-0016\nsupersedes: []\n---\n" if target_frontmatter else ""
-        row = "| AC-1 | %s | test | x | r |\n" % old_status if old_row_present else ""
-        target.write_text(head + "| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |\n|---|---|---|---|---|\n" + row +
-                          "\n### AC supersession history\n\n| 被替代 AC | 状态 | superseded_by | release | 审查者/日期 |\n|---|---|---|---|---|\n| AC-1 | historical | SECK-AC-1 | R1 | r |\n", encoding="utf-8")
+        target.write_text(head + "| AC | 验收标准 |\n|---|---|\n| AC-1 | 旧行为 |\n" +
+                          "\n### AC supersession history\n\n| 被替代 AC | superseded_by | release |\n|---|---|---|\n| AC-1 | SECK-AC-1 | R1 |\n", encoding="utf-8")
         change = root / "specs" / "0025-x" / "spec.md"
         change.parent.mkdir(parents=True, exist_ok=True)
         change.write_text('---\nid: SPEC-0025\nsupersedes: ["SPEC-0016 AC-1"]\n---\n\n## Change delta\n\n| op | ref | change | result |\n|---|---|---|---|\n', encoding="utf-8")
-
-    def test_nonhistorical_old_ac_fails(self):
-        with tempfile.TemporaryDirectory() as td:
-            root = pathlib.Path(td)
-            self._fixture(root, old_status="未验证")
-            gc.check_spec_supersession(root)
-            self.assertTrue(any("未标 historical" in x for x in gc.FAILS), gc.FAILS)
-
-    def test_missing_old_ac_row_fails_even_if_history_row_exists(self):
-        with tempfile.TemporaryDirectory() as td:
-            root = pathlib.Path(td)
-            self._fixture(root, old_row_present=False)
-            gc.check_spec_supersession(root)
-            self.assertTrue(any("旧 AC" in x and "不存在" in x for x in gc.FAILS), gc.FAILS)
 
     def test_target_without_frontmatter_id_resolves_by_directory_prefix(self):
         with tempfile.TemporaryDirectory() as td:

@@ -1,6 +1,6 @@
 # AGENTS.md v7.1.0
 
-> 2026-12-31 v7.1.0（AC-VERIFICATION-GOV-01，待 human 批准）：AC 回归行为契约，验证工作进入 Tasks/Review；旧 AC 验证字段只作历史保留。冲突以宪法 v9.0.0 为准。
+> 2026-12-31 v7.1.0（AC-VERIFICATION-GOV-01，human 2026-12-31 批准）：AC 回归行为契约，验证工作进入 Tasks/Review；旧 Spec 的 AC 验证表已清理。冲突以宪法 v9.0.0 为准。
 
 ## 0. 先读
 

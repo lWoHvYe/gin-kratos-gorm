@@ -106,7 +106,7 @@ ADR-0048 获 human ACCEPTED（2026-12-20），SPEC-0028 同批批准为 canonica
   运行 gofmt、相关 go test（含 race/重复）；不 git commit、不提交 `.tmp` evidence；
   不改 proto/schema/migration。
 
-## Acceptance mapping（候选；不改变 AC 状态）
+## Acceptance mapping（候选）
 
 | Fix | SPEC-0028 AC | 新回归测试（真实 MySQL） | 作者结论 |
 |---|---|---|---|

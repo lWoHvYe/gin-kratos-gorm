@@ -74,17 +74,17 @@ change_id: SECKILL-S4-RECONCILE-01
 
 ## 3. AC
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| SECK-AC-1 对可修复差异（Redis>available 或 Q2 B missing-key）先报告（metric+log，含 activity/observed/target）并成功 insert `pending` durable attempt record；两者都成功前不写 Redis（Q4 A） | 已验证 | test | internal/services/seckill/reconcile_integration_test.go:870 TestReconcileReportAndPendingBeforeRedisWrite; internal/services/seckill/reconcile_more_test.go:149 TestReconcileMissingKeyStockOnlyNX | code-review-seckill-0025 / 2026-12-20 |
-| SECK-AC-2 健康 bucket、opt-in、Redis>available 且 key 存在：经 leader+CAS 把 Redis stock 调低为 DB available 并保留原 TTL；PTTL=-1/0/读错→`failed`，PTTL=-2→`abandoned`，均不写；预检后 Lua 返回 -1→`failed`/ttl_invalid，不写；DB bucket/ledger 不变 | 已验证 | test | internal/services/seckill/reconcile_integration_test.go:989 TestReconcileLowerRedisKeepsTTL; internal/services/seckill/reconcile_more_test.go:1029 TestReconcileLuaTTLInvalidAfterPrecheck | code-review-seckill-0025 / 2026-12-20 |
-| SECK-AC-3 观测后 Redis 值被改变时，本次修复 abandoned 并记录；不覆盖、不超卖，下一周期可重新观测 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:490 TestReconcileCASConflictAbandons; internal/services/seckill/reconcile_more_test.go:522 TestReconcileCASKeyDisappearsAbandons | code-review-seckill-0025 / 2026-12-20 |
-| SECK-AC-4 Q3 A 单 leader：整轮 scan+attempts 持 MySQL 专用连接 GET_LOCK；未得锁/返回 0/NULL 整轮 0 Redis 写；查询错误必须丢弃连接不回池；全路径 RELEASE_LOCK，释放失败丢弃连接；并发仅一个成功修复 | 已验证 | test | internal/services/seckill/reconcile_integration_test.go:1135 TestReconcileLeaderLock; internal/services/seckill/reconcile_more_test.go:1052 TestReconcileLeaderLockAcquireFailures | code-review-seckill-0025 / 2026-12-20 |
-| SECK-AC-5 attempt 前的 Redis GET 读取错误/不可用、Inventory 读取失败、bucket invariant 破坏、非 READY/ACTIVE、未知/缺失 Inventory stock bucket：只报告或跳过，不写 Redis/DB、0 attempt；pending 后的 PTTL 读错→`failed`/redis_error（不写）；不重建其他镜像 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:735 TestReconcileFailClosedReadErrorsAndPreconditions; internal/services/seckill/reconcile_more_test.go:554 TestReconcileAttemptTwoPhaseAndUnknown | code-review-seckill-0025 / 2026-12-20 |
-| SECK-AC-6 Q4 A 两阶段：pending→succeeded/abandoned/failed；CAS 确认或 NX created→succeeded，超时→failed；结果更新失败/崩溃保持 unknown，不得同 attempt 再写 Redis或标成功；重复周期幂等；无额外库存释放 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:554 TestReconcileAttemptTwoPhaseAndUnknown | code-review-seckill-0025 / 2026-12-20 |
-| SECK-AC-7 Redis key 明确缺失（`redis.Nil`）且 opt-in：metric/log+pending durable 成功后才 NX 只创建 stock key=DB available（TTL 同 warmup）；**NX created→succeeded，即使随后读回更低**；不覆盖并发创建，不改 meta/users/tokens/资格；meta 缺失时仍只写 stock key、meta 不变、admission 仍拒绝；read error 不重建 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:149 TestReconcileMissingKeyStockOnlyNX; internal/services/seckill/service_test.go:53 TestWarmupTTLFor | code-review-seckill-0025 / 2026-12-20 |
-| SECK-AC-8 Redis < DB available（Q1 A）：只 metric/log 报告，0 次 Redis 写/不上调；不进入 repair attempt、不写 durable attempt 行；DB bucket/ledger 不变 | 已验证 | test | internal/services/seckill/reconcile_more_test.go:683 TestReconcileRedisBelowAvailableReportOnly | code-review-seckill-0025 / 2026-12-20 |
-| SECK-AC-9 Q5 A 开关默认关闭：未 opt-in 时（含 missing key）0 次 Redis 写、只 report-only；显式 opt-in 才进入 attempt；关闭开关回到 report-only，DB bucket/ledger 不变 | 已验证 | test | internal/platform/config/seckill_reconcile_test.go:9 TestSeckillReconcileRepairFlag; internal/services/seckill/reconcile_integration_test.go:1338 TestReconcileRepairFlagDefaultOff | code-review-seckill-0025 / 2026-12-20 |
+| AC | 验收标准 |
+|---|---|
+| SECK-AC-1 | 对可修复差异（Redis>available 或 Q2 B missing-key）先报告（metric+log，含 activity/observed/target）并成功 insert `pending` durable attempt record；两者都成功前不写 Redis（Q4 A） |
+| SECK-AC-2 | 健康 bucket、opt-in、Redis>available 且 key 存在：经 leader+CAS 把 Redis stock 调低为 DB available 并保留原 TTL；PTTL=-1/0/读错→`failed`，PTTL=-2→`abandoned`，均不写；预检后 Lua 返回 -1→`failed`/ttl_invalid，不写；DB bucket/ledger 不变 |
+| SECK-AC-3 | 观测后 Redis 值被改变时，本次修复 abandoned 并记录；不覆盖、不超卖，下一周期可重新观测 |
+| SECK-AC-4 | Q3 A 单 leader：整轮 scan+attempts 持 MySQL 专用连接 GET_LOCK；未得锁/返回 0/NULL 整轮 0 Redis 写；查询错误必须丢弃连接不回池；全路径 RELEASE_LOCK，释放失败丢弃连接；并发仅一个成功修复 |
+| SECK-AC-5 | attempt 前的 Redis GET 读取错误/不可用、Inventory 读取失败、bucket invariant 破坏、非 READY/ACTIVE、未知/缺失 Inventory stock bucket：只报告或跳过，不写 Redis/DB、0 attempt；pending 后的 PTTL 读错→`failed`/redis_error（不写）；不重建其他镜像 |
+| SECK-AC-6 | Q4 A 两阶段：pending→succeeded/abandoned/failed；CAS 确认或 NX created→succeeded，超时→failed；结果更新失败/崩溃保持 unknown，不得同 attempt 再写 Redis或标成功；重复周期幂等；无额外库存释放 |
+| SECK-AC-7 | Redis key 明确缺失（`redis.Nil`）且 opt-in：metric/log+pending durable 成功后才 NX 只创建 stock key=DB available（TTL 同 warmup）；**NX created→succeeded，即使随后读回更低**；不覆盖并发创建，不改 meta/users/tokens/资格；meta 缺失时仍只写 stock key、meta 不变、admission 仍拒绝；read error 不重建 |
+| SECK-AC-8 | Redis < DB available（Q1 A）：只 metric/log 报告，0 次 Redis 写/不上调；不进入 repair attempt、不写 durable attempt 行；DB bucket/ledger 不变 |
+| SECK-AC-9 | Q5 A 开关默认关闭：未 opt-in 时（含 missing key）0 次 Redis 写、只 report-only；显式 opt-in 才进入 attempt；关闭开关回到 report-only，DB bucket/ledger 不变 |
 
 ## 4. 状态所有权
 
@@ -131,27 +131,11 @@ change_id: SECKILL-S4-RECONCILE-01
 - **Stop conditions**：Redis 读取错误/不可用、TTL 缺失/非法或 Inventory 无法确认权威值；DB bucket invariant 不成立；并发/CAS 或单 leader 锁无法保证不覆盖新 admission/不会泄漏锁；生产历史数据不变量未验证；计划/路径或 AC 产生双权威。发生时停，不补丁式续写。
 - 独立审查以精确 base/head diff 为准；implement 前先提交 `specs/0025-seckill-reconcile-repair/`（或确保它处于同一待审 diff）；不再有实现范围脚本门，范围以 plan 的改动边界、diff review 和 stop conditions 为准。
 
-### 7.3 AC→check（planned）
-
-| AC | planned check |
-|---|---|
-| SECK-AC-1 | `reconcile` 单元/集成：metric+log + pending durable row 在 Redis 写前；insert 失败 -> Redis 值不变、0 次写 |
-| SECK-AC-2 | 真 Redis+MySQL：opt-in、Redis>available、PTTL>0 -> CAS 写 available 且 KEEPTTL；-1/0/读错→FAILED，-2→ABANDONED，不写；预检后 Lua 返回 -1→FAILED/ttl_invalid，0 写；DB bucket/ledger 不变 |
-| SECK-AC-3 | 在观测/写入间变更 Redis 的并发注入：attempt=abandoned、无覆盖、下一周期重新观测 |
-| SECK-AC-4 | 两个 MySQL 连接/多 reconciler 并发（含 race）：仅一个 leader；未得锁 0 Redis 写；`db.Conn` 失败/GET_LOCK NULL/查询错误→整轮 0 写 0 attempt（查询错误丢弃连接不回池）；RELEASE_LOCK 失败丢弃连接、下周期可再取锁；仅一次成功修复 |
-| SECK-AC-5 | attempt 前 Redis GET 错/不变量破坏/非 READY/ACTIVE/缺 Inventory bucket：只报告，不写 Redis/DB、0 attempt；pending 后 PTTL 读错→FAILED/redis_error |
-| SECK-AC-6 | 两阶段 attempt 状态机：CAS 确认/NX created→succeeded，超时→failed；崩溃/结果更新失败注入：unknown 不标成功、不重用 attempt 再写、下周期重读；重复周期幂等 |
-| SECK-AC-7 | key 明确缺失/read error 区分；先 report+pending 再 NX 只建 stock key（TTL 同 warmup）；NX 成功（含随后读回更低）→succeeded、超时→failed；不覆盖并发 key、不改 meta/users/tokens/资格；meta 缺失仍只写 stock key、meta 不变、admission 拒绝 |
-| SECK-AC-8 | Redis<DB available：Redis 值不变、0 次 Redis 写/不上调；不建 durable attempt 行；DB bucket/ledger 不变 |
-| SECK-AC-9 | 默认 flag off（含 missing key）：0 次 Redis 写、无 attempt、只 report-only；opt-in 才进入 attempt；关闭开关后回归 report-only/DB 不变 |
-| 回归 | 现有 admission/expiry/DLQ/正常 Redis warmup 测试保持；无产品行为改变 |
-
 ### 7.4 开工输入
 
 - 目标 change_id：`SECKILL-S4-RECONCILE-01`；Spec 目录：`specs/0025-seckill-reconcile-repair/`。
 - 按原生 SDD 走 plan/checklist/tasks/analyze/implement/converge；实施前和实现后各做一次独立审查，按 [high-risk-review](../../docs/guides/high-risk-review.md) 执行。
 - `human_spot_check` 仍待人类执行。
-- 本轮不预判 AC 状态；AC 从「未验证」起，审查者写。
 
 ## 8. Contract / ADR linkage
 
@@ -167,7 +151,6 @@ change_id: SECKILL-S4-RECONCILE-01
 | approved_by | human |
 | approved_at | 2026-12-20 |
 | scope | Seckill S4 自动对账/修复垂直切片：opt-in MySQL 单 leader、Redis CAS 向下修并保留 TTL、missing-key stock-only NX 重建、两阶段 durable attempt 与 report-only rollback；实现/测试见 `internal/services/seckill/reconcile*.go`、迁移 `0005_reconcile_attempts.sql`、config/部署开关 |
-| AC | SECK-AC-1..9 已验证（reviewer `code-review-seckill-0025`，2026-12-20；check refs 见 §3）；`code-review` PASS（human 接受的 red-first 顺序偏差见 `.tmp/review/SECKILL-S4-RECONCILE-01/HUMAN-DECISION.md`） |
 | SPEC-0004 关系 | 本 Release 的批准行为替代 `SPEC-0004` §3.4/AC-SECK-11 的“只告警，不自动修”口径；SPEC-0004 其他 AC/正文不改，保留为 historical baseline。 |
 | known_limitation | 生产历史 Redis/DB 不变量未验证；未跑真实多 pod/HA/网络分区/Redis outage；未跑完整 `make test-integration` 全服务套件、Helm render/真实 rollout；无 live alert/dashboard 接线；human_spot_check 未执行；S4 的 WAF/HA/k6/runbook 不属于本 change。 |
 | rollback | 设置 `SECKILL_RECONCILE_REPAIR_ENABLED=false` 回到 report-only；`seckill_reconcile_attempts` 为 additive，无需破坏性 rollback；不改 Inventory bucket/ledger。 |

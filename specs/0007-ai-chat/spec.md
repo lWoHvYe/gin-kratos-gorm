@@ -19,11 +19,11 @@ adr: [0001, 0020, 0050]
 
 # SPEC-0007 — ai-chat（as-is module contract，backfilled）
 
-> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
+> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
-> **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 AI Turn / turn-scoped Action v1 合入本 canonical 的 §3、§4.1–§4.2、§5–§8。旧 `AC-AIC-10` 标 `historical` 并由 `AI-TA-11` 承接；新增 `AI-TA-01..12`（reviewer `ai-turn-action-code-reviewer`，2026-12-20，已验证）。其余既有 AC 状态不变。
+> **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 AI Turn / turn-scoped Action v1 合入本 canonical 的 §3、§4.1–§4.2、§5–§8。旧 `AC-AIC-10` 已由 `AI-TA-11` 替代（映射见 supersession history）；新增 `AI-TA-01..12`。
 
-> **2026-12-30 v1.2.0 delta merge（human 按当前证据 Release `AI-CONTEXT-ASSIST-01-R1`）**：已将 [SPEC-0035](../0035-order-context-assistant/spec.md) 的可选客户订单/售后上下文、BFF 形状校验、AI 服务所有权校验/安全快照与失败语义合入 §3.1、§3.4、§4.3、§5–§9、§11；新增 `AC-AIC-15..22`（AC-AIC-18/20 已验证，其余有引用；真实模型 live/UAT/第二客户 live NOT RUN）。旧 AC 未 supersede。storefront UI 行为无独立 canonical，保留在 SPEC-0035 change record。F3 eval 断言与 session-reuse residual 由 human 2026-12-30 接受为 follow-up。
+> **2026-12-30 v1.2.0 delta merge（human 按当前证据 Release `AI-CONTEXT-ASSIST-01-R1`）**：已将 [SPEC-0035](../0035-order-context-assistant/spec.md) 的可选客户订单/售后上下文、BFF 形状校验、AI 服务所有权校验/安全快照与失败语义合入 §3.1、§3.4、§4.3、§5–§9、§11；新增 `AC-AIC-15..22`；真实模型 live/UAT/第二客户 live 仍未运行。旧 AC 未 supersede。storefront UI 行为无独立 canonical，保留在 SPEC-0035 change record。F3 eval 断言与 session-reuse residual 由 human 2026-12-30 接受为 follow-up。
 
 ## 1. 目标/非目标
 
@@ -76,64 +76,62 @@ adr: [0001, 0020, 0050]
 
 ## 4. 验收标准（AC）
 
-| AC | 行为 | 检查类型 | 检查引用 | 状态 |
-|---|---|---|---|---|
-| AC-AIC-01 | disabled/user/message/rate limit 拒绝 | 测试 | `service_test.go:TestChatRejectsDisabledRateLimitedAndInvalid` | 有引用 |
-| AC-AIC-02 | message >2000 runes 拒绝 | 测试 | `chat_validation_test.go:TestChatRejectsTooLongMessage` | 有引用 |
-| AC-AIC-03 | 请求超时 120s | 契约检查 | `service.go:streamTimeout`；**无直接测试** | 未验证 |
-| AC-AIC-04 | daily/global budget 拒绝；usage load 失败 Unavailable | 测试 | `service_test.go:TestChatRejectsExhaustedTokenBudget`；`usage_test.go` | 有引用 |
-| AC-AIC-05 | breaker open/stream failure/success reset | 测试 | `breaker_test.go:TestCircuitBreakerOpensAndRecovers`；`service_test.go:TestChatSendsErrorEventWhenModelFails` | 有引用 |
-| AC-AIC-06 | delta/tool/error/done；空答案 error | 测试 | `service_test.go:TestChatStreamsDeltasAndPersistsTurn`/`TestChatSendsErrorEventWhenModelFails` | 有引用 |
-| AC-AIC-07 | session load/append；20 msgs/30m；append 失败不影响答案 | 契约检查 | `session.go`；**无直接测试** | 未验证 |
-| AC-AIC-08 | admin 选 admin agent；不加载用户偏好 | 测试 | `service_test.go:TestChatSelectsAdminAgent` | 有引用 |
-| AC-AIC-09 | 非 admin 偏好 prompt/attribution；空偏好不发 | 测试 | `preferences_test.go`；`preferences_integration_test.go` | 有引用 |
-| AC-AIC-10 | draft 事件：sink/recent；drafts=nil 转发 tool JSON | 测试 | `service_test.go:TestChatEmitsDraftEventFromDraftCartTool` | historical（superseded by AI-TA-11） |
-| AC-AIC-11 | usage 记录 prompt/completion/cost；失败只 warn | 契约检查 | **无 chat 直接测试**（仅 usage store 测试） | 未验证 |
-| AC-AIC-12 | AI 失败不影响浏览/下单/支付主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
-| AC-AIC-13 | session_id 默认/截断 64 | 契约检查 | `service.go:sessionID`；**无直接测试** | 未验证 |
-| AC-AIC-14 | session key 稳定且按 user 隔离 | 测试 | `chat_validation_test.go:TestSessionKeyIsScopedAndStable` | 有引用 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIC-01 | disabled/user/message/rate limit 拒绝 |
+| AC-AIC-02 | message >2000 runes 拒绝 |
+| AC-AIC-03 | 请求超时 120s |
+| AC-AIC-04 | daily/global budget 拒绝；usage load 失败 Unavailable |
+| AC-AIC-05 | breaker open/stream failure/success reset |
+| AC-AIC-06 | delta/tool/error/done；空答案 error |
+| AC-AIC-07 | session load/append；20 msgs/30m；append 失败不影响答案 |
+| AC-AIC-08 | admin 选 admin agent；不加载用户偏好 |
+| AC-AIC-09 | 非 admin 偏好 prompt/attribution；空偏好不发 |
+| AC-AIC-10 | draft 事件：sink/recent；drafts=nil 转发 tool JSON |
+| AC-AIC-11 | usage 记录 prompt/completion/cost；失败只 warn |
+| AC-AIC-12 | AI 失败不影响浏览/下单/支付主链路 |
+| AC-AIC-13 | session_id 默认/截断 64 |
+| AC-AIC-14 | session key 稳定且按 user 隔离 |
 
 ### 4.1 AC supersession history
 
-| 被替代 AC | 状态 | superseded_by | release | 审查者/日期 |
-|---|---|---|---|---|
-| AC-AIC-10 | historical | AI-TA-11 | AI-TURN-ACTION-01-R1 | ai-turn-action-code-reviewer / 2026-12-20 |
+| 被替代 AC | superseded_by | release |
+|---|---|---|
+| AC-AIC-10 | AI-TA-11 | AI-TURN-ACTION-01-R1 |
 
 `AC-AIC-10` 的“sink 或 PopRecent、drafts=nil 转发 tool JSON”已被 `AI-TA-11` 的“只发当前 turn sink 产出、无 sink 不发、PopRecent 退役”替代；旧原文保留在上一表。
 
 ### 4.2 Turn/Action v1 AC（合入自 SPEC-0032）
 
-状态、检查类型、检查引用与审查者转录自独立 CODE-REVIEW R2 PASS（`ai-turn-action-code-reviewer`，2026-12-20）。
-
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| AI-TA-01 已接受 Chat 的每个 AI/SSE 事件（含 BFF 合成 mid-stream error）携带同服务器签发 turn 身份；首个事件前错误无可见 turn；客户端不能指定/覆盖 | 已验证 | test | `internal/services/ai/turn_integration_test.go::TestTurnIdentityAndSingleFlight`；`internal/platform/bff/aistream_test.go::TestProxyAIStreamForwardsTurnActionAndKeepsTurnIDOnSynthesizedError` | ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-02 同一 `(user, session)` 单活跃 turn；并发冲突在模型/工具前拒绝，0 会话/业务改动 | 已验证 | test | `internal/services/ai/turn_integration_test.go::TestTurnIdentityAndSingleFlight` | ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-03 成功/失败/取消/超时释放槽；terminal commit 以 active lease 原子 fencing，失租旧 turn 不能 append/done；崩溃残留有界过期后可再次发起，无自动恢复 | 已验证 | test | `internal/services/ai/turn_integration_test.go::TestTurnTerminalCommitFencesLostLease`；`internal/services/ai/turn_integration_test.go::TestTurnCancelReleasesAndNextTurnWorks` ；`internal/services/ai/turn_integration_test.go::TestTurnCommitKeysShareRedisClusterSlot`| ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-04 失败/取消/超时/空答案不追加 assistant 历史；既有历史保留 | 已验证 | test | `internal/services/ai/turn_integration_test.go::TestTurnCancelReleasesAndNextTurnWorks`；`internal/services/ai/turn_integration_test.go::TestTurnCommitFailureFailsClosedWithoutHistory`；`internal/services/ai/service_test.go::TestChatSendsErrorEventWhenModelFails` | ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-05 `draft_cart` 与 admin campaign HITL 草案绑定 owner+生成 turn；admin HITL Start 还须请求 turn 与 action turn 一致且来自同一 admin Chat；Cart 允许同 owner 后续 turn 确认先前成功草案；跨 owner、生成 turn 未成功/过期、未知/旧 unbound 不写 | 已验证 | test | `internal/services/ai/turn_action_integration_test.go::TestCartDraftRequiresSuccessfulTurnAndAllowsPriorDraftConfirmation`；`internal/services/ai/turn_action_integration_test.go::TestAdminCampaignActionStartRequiresSameTurnAndConsumesOnce`；`internal/services/ai/turn_action_integration_test.go::TestAdminCampaignOldUnboundCheckpointCanNotConfirm` ；`internal/services/ai/turn_action_integration_test.go::TestTurnMultipleRealCartActionsFailWholeTurn`；`internal/services/ai/turn_action_integration_test.go::TestTurnMultipleRealCampaignActionsFailWholeTurn`| ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-06 成功 turn 的确认保留既有价格/库存/幂等/未关闭草案语义且只写一次 | 已验证 | test | `internal/services/ai/turn_action_integration_test.go::TestCartDraftRequiresSuccessfulTurnAndAllowsPriorDraftConfirmation`；`internal/services/gateway/cart_draft_test.go::TestConfirmCartDraftRejectsPriceAndStockChanges`；`internal/services/gateway/cart_draft_test.go::TestConfirmCartDraftReportsUnclosedComplete` | ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-07 旧 Chat 客户端与既有成功 `draft_cart` 流程兼容（fixture 可迁移、断言不放宽）；新增字段 additive；不再重放 PopRecent 旧草案 | 已验证 | test | `internal/services/ai/service_test.go::TestChatStreamsDeltasAndPersistsTurn`；`internal/services/ai/service_test.go::TestChatDoesNotEmitPreviousTurnRecentDraft`；`internal/services/ai/turn_action_integration_test.go::TestCartDraftRequiresSuccessfulTurnAndAllowsPriorDraftConfirmation` | ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-08 不新增 AI 写工具/写 RPC，只读 allowlist 不变；admin campaign HITL 原有审批权限与 promotion 写入语义保持（Start 新增同一 Chat turn 绑定） | 已验证 | contract | `internal/services/ai/turn_action_integration_test.go::TestAIDependenciesStayReadOnly`；`internal/services/admin/ai_hitl_test.go::TestStartCampaignDraftAdminToGRPCActualSeam` | ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-09 Redis/Turn 状态连接/写失败→UNAVAILABLE 且在模型/工具前 fail-closed，缺失记录才 NOT_FOUND；含 fault-injection，AI 故障不影响主链路 | 已验证 | test | `internal/services/ai/turn_integration_test.go::TestTurnCommitFailureFailsClosedWithoutHistory`；`internal/services/ai/turn_integration_test.go::TestCartDraftTurnStateErrorMapsToUnavailable` ；`internal/services/ai/turn_action_integration_test.go::TestTurnAcquireFailureFailsBeforeAgent`；`internal/services/ai/turn_action_integration_test.go::TestTurnActionSaveFailureFailsClosedBeforeHistory`；`internal/services/ai/turn_action_integration_test.go::TestStartActionLoadClaimAndDoneFailuresFailClosed`| ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-10 并发/race：同会话并发一胜一冲突、同草案并发确认至多一次 Cart 写入；同 turn >1 action-bearing proposal 时整个 turn 失败（无 done/history/action） | 已验证 | test | `internal/services/ai/turn_integration_test.go::TestTurnMultipleActionProposalsFailWholeTurn`；`internal/services/ai/turn_integration_test.go::TestTurnIdentityAndSingleFlight`；`internal/services/ai/turn_action_integration_test.go::TestAdminCampaignActionStartRequiresSameTurnAndConsumesOnce` ；`internal/services/ai/turn_action_integration_test.go::TestTurnMultipleRealCartActionsFailWholeTurn`；`internal/services/ai/turn_action_integration_test.go::TestTurnMultipleRealCampaignActionsFailWholeTurn`；`internal/services/cart/cart_integration_test.go::TestConfirmCartDraftConcurrentOnce`| ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-11 v1 不再通过 PopRecent 跨 turn/跨 session 重放 draft；无本 turn sink 不发 draft；Release 时将 SPEC-0007 AC-AIC-10 标 historical | 已验证 | test | `internal/services/ai/service_test.go::TestChatDoesNotEmitPreviousTurnRecentDraft`；`internal/services/ai/service_test.go::TestChatDoesNotEmitDraftFromToolJSONWithoutActionSink` | ai-turn-action-code-reviewer / 2026-12-20 |
-| AI-TA-12 admin Chat UI 可流式显示回答/tool/campaign draft action 与 turn/action 身份；发起审核只用同 turn_id/action_id 并接既有 Start/确认/Abort；失败无 fallback；旧 direct Start 按钮禁用，admin-web typecheck/build 及既有 Playwright E2E 同 head 两次通过 | 已验证 | test | `frontend/apps/admin-web/src/__tests__/adminAiStream.spec.ts`；`frontend/e2e/admin-ai-turn-action.spec.ts` | ai-turn-action-code-reviewer / 2026-12-20 |
+| AC | 验收标准 |
+|---|---|
+| AI-TA-01 | 已接受 Chat 的每个 AI/SSE 事件（含 BFF 合成 mid-stream error）携带同服务器签发 turn 身份；首个事件前错误无可见 turn；客户端不能指定/覆盖 |
+| AI-TA-02 | 同一 `(user, session)` 单活跃 turn；并发冲突在模型/工具前拒绝，0 会话/业务改动 |
+| AI-TA-03 | 成功/失败/取消/超时释放槽；terminal commit 以 active lease 原子 fencing，失租旧 turn 不能 append/done；崩溃残留有界过期后可再次发起，无自动恢复 |
+| AI-TA-04 | 失败/取消/超时/空答案不追加 assistant 历史；既有历史保留 |
+| AI-TA-05 | `draft_cart` 与 admin campaign HITL 草案绑定 owner+生成 turn；admin HITL Start 还须请求 turn 与 action turn 一致且来自同一 admin Chat；Cart 允许同 owner 后续 turn 确认先前成功草案；跨 owner、生成 turn 未成功/过期、未知/旧 unbound 不写 |
+| AI-TA-06 | 成功 turn 的确认保留既有价格/库存/幂等/未关闭草案语义且只写一次 |
+| AI-TA-07 | 旧 Chat 客户端与既有成功 `draft_cart` 流程兼容（fixture 可迁移、断言不放宽）；新增字段 additive；不再重放 PopRecent 旧草案 |
+| AI-TA-08 | 不新增 AI 写工具/写 RPC，只读 allowlist 不变；admin campaign HITL 原有审批权限与 promotion 写入语义保持（Start 新增同一 Chat turn 绑定） |
+| AI-TA-09 | Redis/Turn 状态连接/写失败→UNAVAILABLE 且在模型/工具前 fail-closed，缺失记录才 NOT_FOUND；含 fault-injection，AI 故障不影响主链路 |
+| AI-TA-10 | 并发/race：同会话并发一胜一冲突、同草案并发确认至多一次 Cart 写入；同 turn >1 action-bearing proposal 时整个 turn 失败（无 done/history/action） |
+| AI-TA-11 | v1 不再通过 PopRecent 跨 turn/跨 session 重放 draft；无本 turn sink 不发 draft；Release 时将 SPEC-0007 AC-AIC-10 标 historical |
+| AI-TA-12 | admin Chat UI 可流式显示回答/tool/campaign draft action 与 turn/action 身份；发起审核只用同 turn_id/action_id 并接既有 Start/确认/Abort；失败无 fallback；旧 direct Start 按钮禁用，admin-web typecheck/build 及既有 Playwright E2E 同 head 两次通过 |
 
 ### 4.3 客户记录上下文 AC（合入自 SPEC-0035）
 
-状态、检查类型、检查引用与审查者转录自独立 CODE-REVIEW（reviewer-ai-context，2026-12-29 首轮 PASS；2026-12-30 复审 PASS）。旧 AC 未 supersede。
+以下 AC 合入自 SPEC-0035；旧 AC 未 supersede。
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| AC-AIC-15 订单详情页入口：打开订单详情页的“问 AI”后，当前订单自动成为活动上下文，客户无需重新输入订单号；回答使用当前订单可读取的数据，不编造状态/金额/动作 | 有引用 | test | `internal/services/ai/chat_context_test.go::TestChatInjectsOrderContextWithoutPersistingSnapshot`；`frontend/e2e/storefront-ai-context.spec.ts` order case；真实模型 live/UAT NOT RUN | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-16 售后详情页入口：打开售后详情页的“问 AI”后，当前售后单自动成为主要上下文；关联订单只经当前用户有权访问的现有读取路径获取，并区分两类记录 | 有引用 | test | `internal/services/ai/chat_context_test.go::TestChatInjectsAfterSaleContext`；`frontend/e2e/storefront-ai-context.spec.ts` after-sale case；真实模型 live/UAT NOT RUN | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-17 所有权与安全：上下文不构成授权；user_id 只来自服务端；非本人、不存在、格式错误或类型不匹配的上下文不读取/不展示、不泄露存在性；会话/turn/偏好隔离保持 | 有引用 | test | `internal/services/ai/chat_context_test.go::TestResolveChatContextOwnershipAndErrors`/`TestChatRejectsBadContextBeforeModel`/`TestChatAdminIgnoresContextAndMissingContextUnchanged`；`internal/services/gateway/ai_handlers_test.go::TestAIChatForwardsOptionalContextAndUsesTokenUserID`；`internal/services/order/service.go:GetOrder`；第二客户 live 越权 NOT RUN | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-18 上下文生命周期与兼容：活动上下文可见且可移除；通用入口无上下文；切换记录不静默复用上一记录；旧客户端无上下文字段行为不变 | 已验证 | test | `frontend/apps/storefront-web/stores/aiAssistant.test.ts`；`frontend/apps/storefront-web/utils/ai-context.test.ts`；`frontend/e2e/storefront-ai-context.spec.ts` order removal/general case 与 delayed old-episode stream case；`internal/services/gateway/ai_handlers_test.go::TestAIChatOldRequestHasNoContext` | reviewer-ai-context / 2026-12-29 (re-review bcfdd97) |
-| AC-AIC-19 上下文回答：基于当前权威记录/只读工具结果；在数据支持时给出当前状态、下一步和适用政策/已有页面入口；不编造或承诺结果；失败时明确无法确认 | 有引用 | test | `internal/services/ai/chat_context_test.go::TestContextSnapshotExcludesPIIAndFreeText`/`TestChatInjectsOrderContextWithoutPersistingSnapshot`/`TestChatInjectsAfterSaleContext`；`deploy/eval/context-cases.yaml`；真实模型 live 回答质量 NOT RUN | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-20 只读与回归：不新增订单/售后写入 RPC、写入工具、业务状态；不执行取消/退款/确认收货等动作；现有 draft/Turn/Action/偏好/会话行为不变 | 已验证 | test; contract | `internal/services/ai/turn_action_integration_test.go::TestAIDependenciesStayReadOnly`；`internal/services/ai/preferences_test.go`；目标包 `go test`/`go test -race` PASS；diff 无新工具/RPC/写路径/持久化/ADR | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-21 失败隔离：AI 关闭/模型/工具失败不阻断订单/售后页面和主链路；上下文入口遵守 AI 可用性；失败不产生伪造回答或业务状态 | 有引用 | test; contract | `internal/services/ai/chat_context_test.go::TestChatRejectsBadContextBeforeModel`；`internal/services/gateway/ai_handlers_test.go::TestAIChatRejectsInvalidContextBeforeCallingAI`/`TestAIChatMapsAIStreamUnavailable`/`TestAIChatMapsFirstStreamRecvContextErrors`；`frontend/e2e/storefront-ai-context.spec.ts` disabled/failure cases；真实 provider 失败/手工 UAT NOT RUN | reviewer-ai-context / 2026-12-29 (re-review bcfdd97) |
-| AC-AIC-22 可复跑验证：提供覆盖订单/售后上下文、无上下文/通用回退、越权/不存在/格式错误及工具失败的评测/测试；真实模型 live 结果未跑前不得声称已验证 | 有引用 | test; contract | `cmd/ai-eval/main_test.go`；`deploy/eval/context-cases.yaml`；真实模型 live eval NOT RUN（UAT `AI_PROVIDER=mock`） | reviewer-ai-context / 2026-12-29 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIC-15 | 订单详情页入口：打开订单详情页的“问 AI”后，当前订单自动成为活动上下文，客户无需重新输入订单号；回答使用当前订单可读取的数据，不编造状态/金额/动作 |
+| AC-AIC-16 | 售后详情页入口：打开售后详情页的“问 AI”后，当前售后单自动成为主要上下文；关联订单只经当前用户有权访问的现有读取路径获取，并区分两类记录 |
+| AC-AIC-17 | 所有权与安全：上下文不构成授权；user_id 只来自服务端；非本人、不存在、格式错误或类型不匹配的上下文不读取/不展示、不泄露存在性；会话/turn/偏好隔离保持 |
+| AC-AIC-18 | 上下文生命周期与兼容：活动上下文可见且可移除；通用入口无上下文；切换记录不静默复用上一记录；旧客户端无上下文字段行为不变 |
+| AC-AIC-19 | 上下文回答：基于当前权威记录/只读工具结果；在数据支持时给出当前状态、下一步和适用政策/已有页面入口；不编造或承诺结果；失败时明确无法确认 |
+| AC-AIC-20 | 只读与回归：不新增订单/售后写入 RPC、写入工具、业务状态；不执行取消/退款/确认收货等动作；现有 draft/Turn/Action/偏好/会话行为不变 |
+| AC-AIC-21 | 失败隔离：AI 关闭/模型/工具失败不阻断订单/售后页面和主链路；上下文入口遵守 AI 可用性；失败不产生伪造回答或业务状态 |
+| AC-AIC-22 | 可复跑验证：提供覆盖订单/售后上下文、无上下文/通用回退、越权/不存在/格式错误及工具失败的评测/测试；真实模型 live 结果未跑前不得声称已验证 |
 
 ## 5. 状态所有权
 

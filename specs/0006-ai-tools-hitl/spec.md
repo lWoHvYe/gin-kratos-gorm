@@ -19,7 +19,7 @@ adr: [0019, 0050]
 
 # SPEC-0006 — ai-tools-hitl（as-is module contract，backfilled）
 
-> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS，不声称 AC-VERIFIED。AC 状态保持审查者填写（`有引用/未验证`），known gaps 仍开放。
+> 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
 > **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 turn-scoped `draft_cart`/admin HITL Action 行为合入 §3.2–§3.3、§5–§8；完整 `AI-TA-01..12` 验收表见 [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。既有 AC-AIH 状态不变（turn/action 约束为新增，不 supersede 既有 AC）。
 
@@ -67,21 +67,21 @@ adr: [0019, 0050]
 
 ## 4. 验收标准（AC）
 
-| AC | 行为 | 检查类型 | 检查引用 | 状态 |
-|---|---|---|---|---|
-| AC-AIH-01 | 订单/售后工具只用 context user；缺 user/越权拒绝；admin 聚合无 user scope | 测试 | `internal/services/ai/tools_test.go:TestOrderToolsUseContextUserOnly`/`TestAfterSaleToolEnforcesOwnership`/`TestAdminToolsAggregateWithoutUserScope` | 有引用 |
-| AC-AIH-02 | 列表/搜索 max 10；搜索 page_size 默认 5、上限 10 | 测试 | `cart_draft_tool_test.go:TestSearchProductsClampsPageSize` | 有引用 |
-| AC-AIH-03 | 商品/政策/知识库工具返回受控摘要 | 测试 | `tools_test.go:TestPolicyToolAnswersFromCuratedText`/`TestKnowledgeToolReturnsIndexedPassages`；`agent_test.go:TestMockAgentCallsCatalogTool` | 有引用 |
-| AC-AIH-04 | `draft_cart`：1–10 行/qty 1–99/SKU ENABLED/price>0/库存足够/read-only/需身份 | 测试 | `cart_draft_tool_test.go:TestDraftCartValidatesAndSavesDraft`/`RejectsInvalidInputs`/`RejectsDisabledSkuAndInsufficientStock`/`RequiresIdentity` | 有引用 |
-| AC-AIH-05 | `draft_cart` Redis 10m/recent 5/Get/Complete 校验 user+owner/幂等 | 契约检查 | `cart_draft_store.go:14-110`；**无直接测试** | 未验证 |
-| AC-AIH-06 | `campaign_draft` 只返回 DRAFT 不写 DB；preview 用 context user | 测试 | `tools_test.go:TestCampaignDraftIsNeverPersisted`/`TestPreviewCampaignUsesDraftEvaluation` | 有引用 |
-| AC-AIH-07 | Start：Enabled/cache/uid 校验；ADK interrupt；checkpoint/owner/meta 30m；不写 DB | 测试 | `adk_hitl_test.go:TestDraftReviewAgentInterruptsAndResumes`；`adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry` | 有引用 |
-| AC-AIH-08 | Check：属主/绑定 hash/campaign/rule；INTERRUPTED/FAILED -> CONFIRMING | 测试 | `adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry`/`TestHitlCASKeepsSavedTerminal` | 有引用 |
-| AC-AIH-09 | Resume：仅 CONFIRMING；CAS -> SAVED；SAVED 幂等；关闭 checkpoint | 测试 | `adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry`；`adk_hitl_test.go:TestDraftReviewAgentInterruptsAndResumes` | 有引用 |
-| AC-AIH-10 | Abort：owner；INTERRUPTED/CONFIRMING -> FAILED+reason；SAVED 不回退 | 测试 | `adk_hitl_redis_test.go:TestHitlSaveFailureThenFailedThenRetry`/`TestHitlCASKeepsSavedTerminal` | 有引用 |
-| AC-AIH-11 | HITL CAS：缺 meta -> NotFound；损坏/非法源 -> Conflict；FAILED 不能直接 Resume | 测试 | `adk_hitl_redis_test.go:TestHitlCASKeepsSavedTerminal`/`TestHitlCASRejectsIllegalSource`/`TestHitlCASMissingAndCorruptMeta` | 有引用 |
-| AC-AIH-12 | AI 工具/HITL 失败不影响浏览/下单/支付主链路 | 契约检查 | **无 check ref（架构不变量）** | 未验证 |
-| AC-AIH-13 | 读取工具（商品/订单/售后）5s 超时；`draft_cart` 未套用 | 契约检查 | `tools.go:toolTimeout`；**无直接测试** | 未验证 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIH-01 | 订单/售后工具只用 context user；缺 user/越权拒绝；admin 聚合无 user scope |
+| AC-AIH-02 | 列表/搜索 max 10；搜索 page_size 默认 5、上限 10 |
+| AC-AIH-03 | 商品/政策/知识库工具返回受控摘要 |
+| AC-AIH-04 | `draft_cart`：1–10 行/qty 1–99/SKU ENABLED/price>0/库存足够/read-only/需身份 |
+| AC-AIH-05 | `draft_cart` Redis 10m/recent 5/Get/Complete 校验 user+owner/幂等 |
+| AC-AIH-06 | `campaign_draft` 只返回 DRAFT 不写 DB；preview 用 context user |
+| AC-AIH-07 | Start：Enabled/cache/uid 校验；ADK interrupt；checkpoint/owner/meta 30m；不写 DB |
+| AC-AIH-08 | Check：属主/绑定 hash/campaign/rule；INTERRUPTED/FAILED -> CONFIRMING |
+| AC-AIH-09 | Resume：仅 CONFIRMING；CAS -> SAVED；SAVED 幂等；关闭 checkpoint |
+| AC-AIH-10 | Abort：owner；INTERRUPTED/CONFIRMING -> FAILED+reason；SAVED 不回退 |
+| AC-AIH-11 | HITL CAS：缺 meta -> NotFound；损坏/非法源 -> Conflict；FAILED 不能直接 Resume |
+| AC-AIH-12 | AI 工具/HITL 失败不影响浏览/下单/支付主链路 |
+| AC-AIH-13 | 读取工具（商品/订单/售后）5s 超时；`draft_cart` 未套用 |
 
 ### 4.1 Action-facing Turn/Action AC 指针
 

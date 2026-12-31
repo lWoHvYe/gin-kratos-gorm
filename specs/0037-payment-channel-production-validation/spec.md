@@ -146,10 +146,10 @@ adr: [0054]
 
 ## 项目验收与契约约定
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| PAYCHAN-01 非 dev 的 payment/gateway/seckill 在既有 mock/secret 校验通过、otherwise-valid 配置下因无真实 provider 启动 fail-fast；在监听/服务/创建 mock intent 前退出；错误明确说明 mock 仅 dev、无真实 production provider | 已验证 | test | `internal/platform/config/payment_production_test.go:TestPaymentProductionNonDevFailsClosed`；`internal/platform/config/config_ha_test.go` 的 production tests；`scripts/payment-production-guard-smoke.sh`（`make test-payment-production-guard`） | reviewer-payment-codereview / 2026-12-30 |
-| PAYCHAN-02 非 dev 不暴露 mock-pay/unsigned mock callback；PAYMENT_MOCK_ENABLED=true 拒绝、PAYMENT_SECRET 既有要求及优先级保持；任何环境变量组合或 etcd/配置 service 标签覆盖都不能绕过 provider 门禁 | 已验证 | test; contract | `internal/platform/config/payment_production_test.go:TestPaymentProductionGatePreservesExistingSecurityErrors/TestPaymentProductionGateIgnoresProviderChannelBypass/TestPaymentProductionGateIgnoresEtcdServiceLabel/TestPaymentProductionEtcdLabelDoesNotBypassExistingSecretScopes`；`internal/platform/config/config.go:validateStartup/validateSecrets/validatePaymentProduction`；`internal/services/gateway/router_test.go:TestMockPayRouteIsOptIn` | reviewer-payment-codereview / 2026-12-30 |
-| PAYCHAN-03 dev mock 支付路径、mock-pay opt-in、seckill worker 与 payment/refund/settlement/recovery 回归保持通过 | 已验证 | test | `internal/platform/config/payment_production_test.go:TestPaymentProductionDevKeepsMock`；`internal/services/gateway` full PASS；`internal/services/payment` full `-race`（真实 MySQL+NATS）；`internal/services/seckill` full `-race`（真实 MySQL+Redis+NATS）；`internal/services/gateway/router_test.go:TestMockPayRouteIsOptIn` | reviewer-payment-codereview / 2026-12-30 |
-| PAYCHAN-04 门禁表达真实 provider 能力；本 change 不新增真实 provider/SDK、非 mock channel、schema/proto/event/migration；未来真实 provider 须新 Spec/ADR | 已验证 | test; contract | `internal/platform/config/payment_production_test.go` matrix/etcd/override negatives；diff audit 无 SDK/provider/channel/schema/proto/event/migration；`docs/adr/0054-payment-production-provider-gate.md`；`docs/runbooks/payment-production-validation.md` | reviewer-payment-codereview / 2026-12-30 |
-| PAYCHAN-05 runbook/部署文档/Release 记录明确生产支付不可用、fail-fast、旧非 dev 实例必须停止/排空、回滚和后续 provider 接入边界；不宣称生产可支付 | 已验证 | contract | `docs/runbooks/payment-production-validation.md`；`docs/production-ha.md`；`docs/ops.md`；`docs/etcd-config.md`；`docs/services/{payment,gateway,seckill}.md`；`specs/0013-payment-core/spec.md` §11；`specs/0004-seckill/spec.md` §14 | reviewer-payment-codereview / 2026-12-30；Release record/canonical merge 已写入并经 post-Release 确认 |
+| AC | 验收标准 |
+|---|---|
+| PAYCHAN-01 | 非 dev 的 payment/gateway/seckill 在既有 mock/secret 校验通过、otherwise-valid 配置下因无真实 provider 启动 fail-fast；在监听/服务/创建 mock intent 前退出；错误明确说明 mock 仅 dev、无真实 production provider |
+| PAYCHAN-02 | 非 dev 不暴露 mock-pay/unsigned mock callback；PAYMENT_MOCK_ENABLED=true 拒绝、PAYMENT_SECRET 既有要求及优先级保持；任何环境变量组合或 etcd/配置 service 标签覆盖都不能绕过 provider 门禁 |
+| PAYCHAN-03 | dev mock 支付路径、mock-pay opt-in、seckill worker 与 payment/refund/settlement/recovery 回归保持通过 |
+| PAYCHAN-04 | 门禁表达真实 provider 能力；本 change 不新增真实 provider/SDK、非 mock channel、schema/proto/event/migration；未来真实 provider 须新 Spec/ADR |
+| PAYCHAN-05 | runbook/部署文档/Release 记录明确生产支付不可用、fail-fast、旧非 dev 实例必须停止/排空、回滚和后续 provider 接入边界；不宣称生产可支付 |

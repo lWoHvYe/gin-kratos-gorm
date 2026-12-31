@@ -193,7 +193,7 @@ pnpm test:e2e
 - Bind every test claim to the exact HEAD.
 - Money, inventory, permissions and cross-service recovery need `-race` or
   fault-injection evidence; a happy path is not enough.
-- AC 只定义行为；旧 Spec 的 AC 状态/check refs 仅作历史，不据此声称当前已验证。
+- AC 只定义行为；旧 Spec 的 AC 验证表已按 ADR-0055 清理，历史记录见 Git。
   Verification responsibility is in Tasks and Review.
 - Evidence is proof, not contract: default **not committed**; put it in
   `.tmp/review/<change_id>/` or a PR/CI artifact. Include `【测试范围】` and
@@ -221,8 +221,8 @@ make governance-check-test                  # checker fixtures
 ```
 
 - CI runs the same check in `.github/workflows/docs.yml`; `BASE_SHA` comes from the PR base (push: `before`), with `HEAD~1` fallback.
-- Mechanical checks only: Markdown relative link existence (anchors are not validated), `supersedes`/AC history/canonical inventory structure, and forbidden paths in the diff when `BASE_SHA` is provided. It no longer parses current AC status/check type/check refs.
-- Legacy 5-column AC tables keep their historical `historical` requirement; new 2-column AC tables use the supersession history mapping. New 3-column and legacy 5-column history mappings are both supported.
+- Mechanical checks only: Markdown relative link existence (anchors are not validated), `supersedes`/AC history/canonical inventory structure, and forbidden paths in the diff when `BASE_SHA` is provided. It no longer parses AC status/check type/check refs.
+- All Specs use 2-column behavior AC tables and 3-column supersession history mappings. The checker accepts only 3-column history mappings; the repository test rejects legacy AC tables.
 - Scanner scope: current `docs/**` + `specs/**` + AGENTS/README/Spec + `.specify/memory|templates`; it excludes `docs/implementation|collab|lead|archive`, `*/evidence/`, `*/qc-reports/`, `.tmp/`, `review-tracking*`.
 - No `BASE_SHA`: forbidden-path check is skipped with a warning; overall checker may still print PASS. Anchors, semantics, and whether verification was actually performed are not covered.
 - Passing this check is not review approval: use `/speckit-analyze`, tests, and independent review for semantic judgment.

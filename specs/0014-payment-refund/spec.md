@@ -32,16 +32,16 @@
 
 ## 3. AC
 
-| AC | behavior | check type | check ref | status |
-|---|---|---|---|---|
-| AC-R1 | Refund 资格/上限/幂等 | test | 直接 Refund 无测试；`ac39_mismatch_test.go`/`ac41_dup_test.go` 仅 non-effective 路径（未验证） | — |
-| AC-R2 | intent 聚合 PARTIALLY/REFUNDED | test | 无 PARTIALLY 直接断言；`refund_batch_test.go` 仅全额 REFUNDED（未验证） | — |
-| AC-R3 | refunded outbox 字段/order_refunded | test | `ac39_mismatch_test.go`；`ac41_dup_test.go` | — |
-| AC-R4 | RefundOrder key 必填/零写 | test | `service_test.go`（TestRefundOrderRequiresIdempotencyKey） | — |
-| AC-R5 | RefundOrder 多 intent 分配/部分续退 | test | `settlement_integration_test.go`（分配+同 key 全量重试；部分续退未验证） | — |
-| AC-R6 | RefundBatch all-or-none/指纹/expected_total | test | `refund_batch_test.go`；`refund_batch_integration_test.go` | — |
-| AC-R7 | GetRefundByKey 只读 | test | `refund_lookup_test.go`；`refund_lookup_integration_test.go` | — |
-| AC-R8 | ListRefunds 分页 | test | 无测试（未验证） | — |
+| AC | 验收标准 |
+|---|---|
+| AC-R1 | Refund 资格/上限/幂等 |
+| AC-R2 | intent 聚合 PARTIALLY/REFUNDED |
+| AC-R3 | refunded outbox 字段/order_refunded |
+| AC-R4 | RefundOrder key 必填/零写 |
+| AC-R5 | RefundOrder 多 intent 分配/部分续退 |
+| AC-R6 | RefundBatch all-or-none/指纹/expected_total |
+| AC-R7 | GetRefundByKey 只读 |
+| AC-R8 | ListRefunds 分页 |
 
 ## 4. 所有权
 

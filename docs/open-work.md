@@ -2,9 +2,9 @@
 
 > **快照**：2026-12-20 整理（核对至 2026-12-20 16:48 Asia/Shanghai；HEAD `2f694c5`）。上次完整快照：2026-12-11；2026-12-19 曾整理。本次按来源核对 2026-12-20 的 canonical merge，并把已完成/已关闭/已失效项从主表移出（见 §5）。2026-12-20 本次编辑前 `main` 相对 `origin/main` 为 **16 ahead / 0 behind**（本地领先、未推送；`git status --short` 为空）；本次文档修改尚未提交/推送，交付时需再确认。
 >
-> **本文件是视图，不是状态权威。** AC 只定义行为；旧 Spec 表中的验证状态/check refs 只是历史快照，不再作为当前验证或 Release 依据。当前验证判断看 Tasks/Review、代码/测试与实际证据；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准；AI/P0–P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称已验收或 Release。
+> **本文件是视图，不是状态权威。** AC 只定义行为；本快照中的旧验证标签只是历史记录，不再作为当前验证或 Release 依据。当前验证判断看 Tasks/Review、代码/测试与实际证据；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准；AI/P0–P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称已验收或 Release。
 >
-> **2026-12-31 治理更新：** AC 验证状态/check refs 退出当前治理（ADR-0055，Proposed，待 human 批准）；本快照中的“已验证/未验证/有引用”只保留为当时的历史记录，不重新解释为当前结论。
+> **2026-12-31 治理更新：** ADR-0055 已获 human 批准，旧 Spec 的 AC 验证表已清理；本快照中的“已验证/未验证/有引用”只保留为当时的历史记录，不重新解释为当前结论。
 >
 > **维护方式**：不随每次 change 更新。只在 P0/P1 关闭或新增、来源状态实质变化、或快照已误导时更新。平时看来源；需要时看本文件。
 

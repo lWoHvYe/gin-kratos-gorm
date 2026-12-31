@@ -54,14 +54,14 @@ or decide refund admission/execution.
 
 ## 6. AC
 
-| AC | behavior | check ref | status |
-|---|---|---|---|
-| S1 | lifecycle transitions/CAS/terminal states | `service_test.go` partial | 未验证 |
-| S2 | amount/line ledger/refund quote; goods cap vs amount-only rejection; remainder release | `TestAC12RefundCappedByCapturedRemaining`/`TestAfterSaleAmountLedgerUsesCaptured`/`TestResponsibilityChangeReleasesRefundRemainder` | 有引用 |
-| S3 | return/restock worker/task states; last-task/stale-owner serialization | `TestRestockCompletionLastTwoTasksSerialized`/`TestRestockCompletionStaleOwnerIgnored` | 有引用 |
-| S4 | responsibility/freight hold; CUSTOMER change releases freight reservation | `TestResponsibilityChangeReleasesRefundRemainder`；responsibility tests partial | 有引用 |
-| S5 | refund case/task command; terminal safety/release | `TestApplyRefundCaseResult*`/refund ops tests | 有引用 |
-| S6 | cross-ref admission/execution/stock boundaries | 0002/0016/inventory | 有引用 |
+| AC | 验收标准 |
+|---|---|
+| S1 | lifecycle transitions/CAS/terminal states |
+| S2 | amount/line ledger/refund quote; goods cap vs amount-only rejection; remainder release |
+| S3 | return/restock worker/task states; last-task/stale-owner serialization |
+| S4 | responsibility/freight hold; CUSTOMER change releases freight reservation |
+| S5 | refund case/task command; terminal safety/release |
+| S6 | cross-ref admission/execution/stock boundaries |
 
 ## 7. Known gaps
 

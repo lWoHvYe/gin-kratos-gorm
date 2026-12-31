@@ -127,13 +127,10 @@ def _markdown_tables(text):
 
 
 def check_spec_supersession(root=ROOT):
-    """Check the small, machine-readable supersedes -> historical AC chain.
+    """Check the small, machine-readable supersedes -> AC history chain.
 
     This deliberately does not try to understand prose or review semantic
-    correctness; it only checks the table/field pointers required by ADR-0047.
-    Legacy AC tables with a status column still require ``historical``. New
-    behavior-only AC tables use the supersession history row as the lifecycle
-    record and need no status column.
+    correctness; it only checks the table/field pointers required by ADR-0055.
     """
     specs = {}
     for f in sorted(root.glob("specs/*/spec.md")):
@@ -169,18 +166,15 @@ def check_spec_supersession(root=ROOT):
                 continue
             target_text = target.read_text(encoding="utf-8")
             target_rel = target.relative_to(root)
-            old_status = None
-            old_found = False
             history_row = None
-            history_status_idx = None
             history_superseded_idx = None
             for header, rows in _markdown_tables(target_text):
                 is_history = any("被替代 ac" in c.lower() for c in header)
-                status_idx = next(
-                    (i for i, c in enumerate(header)
-                     if c.strip().lower().startswith(("状态", "status"))),
-                    None,
-                )
+                if is_history and header != ["被替代 AC", "superseded_by", "release"]:
+                    FAILS.append(
+                        f"{target_rel}: AC supersession history 必须为 "
+                        "'被替代 AC | superseded_by | release'"
+                    )
                 superseded_idx = next(
                     (i for i, c in enumerate(header)
                      if c.strip().lower() == "superseded_by"),
@@ -192,26 +186,11 @@ def check_spec_supersession(root=ROOT):
                     if is_history:
                         if row[0].strip("* ") == old_ac:
                             history_row = row
-                            history_status_idx = status_idx
                             history_superseded_idx = superseded_idx
                         continue
-                    if status_idx is not None and status_idx >= len(row):
-                        continue
-                    if row[0].split()[0].split("(")[0].strip("* ") == old_ac:
-                        old_found = True
-                        if status_idx is not None:
-                            old_status = row[status_idx]
-            if not old_found:
-                FAILS.append(f"{rel}: supersedes 旧 AC 在 {target_rel} 不存在 -> {old_ac}")
-            elif old_status is not None and "historical" not in old_status.lower():
-                FAILS.append(f"{rel}: supersedes 的旧 AC 未标 historical -> {target_id} {old_ac}")
             if history_row is None:
-                FAILS.append(f"{rel}: {target_rel} 缺 AC supersession history 行 -> {old_ac}")
+                FAILS.append(f"{rel}: {target_rel} 缺旧 AC 的 supersession history 行 -> {old_ac}")
                 continue
-            if (history_status_idx is not None
-                    and (history_status_idx >= len(history_row)
-                         or "historical" not in history_row[history_status_idx].lower())):
-                FAILS.append(f"{rel}: AC history 行须为 historical -> {old_ac}")
             if (history_superseded_idx is None
                     or history_superseded_idx >= len(history_row)
                     or not history_row[history_superseded_idx].strip("* ")):

@@ -32,16 +32,16 @@
 - 旧 consumer：cutover 后不再处理 `order.refund_requested`；legacy 由 0016 LEGACY case 迁移。
 - outbox：Payment 只写 `payment.succeeded/failed`；`payment.refunded` 由 0016 executor 写。
 
-## 3. AC（状态由审查者写）
+## 3. AC
 
-| AC | behavior | check type | check ref | status | 审查者/日期 |
-|---|---|---|---|---|---|
-| AC-S1 | settlement claim/finish/lease/attempts | test | `settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-S2 | MarkPaid 失败重试/永久失败 | test | `t5_ac43_test.go`；`settlement_task_integration_test.go` | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case | test | `payment/refund_orchestrator_guard_test.go`（correction fact）；`payment/ac_s3s4_test.go` TestAC_S3DuplicateSettlementWritesCorrectionOnly（settlement dup 负例） | 有引用 | reviewer-refund-domain 2026-12-04；reviewer-s3s4 2026-12-06 |
-| AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case | test | `payment/refund_orchestrator_guard_test.go`（cancel fact）；`payment/ac_s3s4_test.go` TestAC_S4D11CancelWritesCorrectionOnly（D11 cancel 负例） | 有引用 | reviewer-refund-domain 2026-12-04；reviewer-s3s4 2026-12-06 |
-| AC-S5 | TCC seckill skip/fallback/失败映射 | test | `tcc_behavior_test.go`（seckill 跳过 pricing；regular 走 pricing；mapOrderError 映射） | 有引用 | reviewer-refund-domain 2026-12-04 |
-| AC-S6 | 旧 refund consumer 退役、无 Payment 直退 | arch/test | `scripts/check-refund-writers.sh`；`TestPaymentOldRefundAPIsDisabled`；`TestRunRefundConsumerFlagOnDoesNotSubscribe` | 有引用 | reviewer-refund-domain 2026-12-04 |
+| AC | 验收标准 |
+|---|---|
+| AC-S1 | settlement claim/finish/lease/attempts |
+| AC-S2 | MarkPaid 失败重试/永久失败 |
+| AC-S3 | 非重试失败不直接退款；Order 依据 payment.succeeded 建 case |
+| AC-S4 | D11 CancelOrder 后 Payment 不退款；Order 建 cancel case |
+| AC-S5 | TCC seckill skip/fallback/失败映射 |
+| AC-S6 | 旧 refund consumer 退役、无 Payment 直退 |
 
 ## 4. 所有权
 
@@ -106,11 +106,11 @@
 - `GetSettlementTask` returns state/attempts/dtm_gid/version/last_error; `ReplaySettlementTask` requires expected_version/operator/ticket/reason.
 - Callback duplicate: no double task/settlement; MarkPaid timeout: task retry/FAILED_PERMANENT/manual replay; old/legacy gid rejected; no auto retry.
 
-### 10.4 AC（状态由审查者写）
+### 10.4 AC
 
-| AC | behavior | type | check ref | status | authority |
-|---|---|---|---|---|---|
-| P4 | TCC replay pointer only | test | `settlement_replay_test.go`；`admin/settlement_replay_handlers_test.go` | 有引用 | 0002 AC-61/ADR-0034 |
+| AC | 验收标准 |
+|---|---|
+| P4 | TCC replay pointer only |
 
 ### 10.5 Known gaps
 

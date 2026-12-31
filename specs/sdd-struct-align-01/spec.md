@@ -75,31 +75,13 @@
 
 | 必备问题 | 回答 |
 |---|---|
-| 业务规则与验收标准 | AC-1…AC-6 见验收状态表；工具链行为，无业务规则。金额/状态/并发不适用。 |
-| 状态所有权 | 无业务状态；Spec/AC 状态只在验收表，运行状态在台账。 |
+| 业务规则与验收标准 | AC-1…AC-6 见 User Scenarios & Testing 与 FR-001…FR-006；工具链行为，无业务规则。金额/状态/并发不适用。 |
+| 状态所有权 | 无业务状态；工具链结果与旧验收记录见 Git 历史。 |
 | 契约与异常恢复 | 路径解析通过 env/`feature.json`；缺 spec/plan/tasks fail-closed；不迁移旧路径；设计决策见 `docs/adr/0009-spec-kit-dual-layout.md`。 |
 | 可达性检查 | `get_feature_paths`：`.specify/scripts/bash/common.sh:163-230`；JSON 输出：`.specify/scripts/bash/check-prerequisites.sh:20`；`--paths-only` 的 `FEATURE_SPEC`：`:110-125`；fail-closed：`:139-169`；`create-new-feature.sh` 默认 `SPECS_DIR=specs`：`:280`、`FEATURE_DIR/SPEC_FILE`：`:424-425`。 |
 | 假设与不确定性 | 见 §Assumptions；Spec Kit 升级/核心模板变化时需复核路径与 preset。 |
 | 业务裁决题 | D-1 布局：A 双布局（人类 2026-11-27）；D-2 Spec.md 指针：A 加一行（人类 2026-11-27）。无其他。 |
-| 验收状态表 | 见下。 |
 | 延期清单 | 无。 |
-
-## 验收状态表
-
-AC-1…AC-6 与 FR-001…FR-006 一一对应。
-
-> 历史验收表：本表只记录 ADR-0009 试点结果；AC-4/5 不再作为当前证据。
-
-| AC 编号 | 状态 | 检查类型 | 证据路径 | 审查者 |
-|---|---|---|---|---|
-| AC-1 | 已验证 | 契约检查 | FR-001；`--json --require-spec` exit 0，`FEATURE_DIR` = `specs/sdd-struct-align-01`；`--paths-only --json` exit 0，`FEATURE_SPEC` = 该目录 `spec.md`；见 `docs/collab/qc-reports/REV-SDD-STRUCT-ALIGN-01-SPEC.md` §2 | reviewer-syntax |
-| AC-2 | 已验证 | 契约检查 | FR-002；`SPECIFY_FEATURE_DIRECTORY=specs/sdd-struct-align-01 ... --json --require-tasks --include-tasks` → exit 0，`AVAILABLE_DOCS:["tasks.md"]`；报告 §2 | reviewer-syntax |
-| AC-3 | 已验证 | 契约检查 | FR-003；缺 plan/tasks/spec/目录 → exit 1（`/tmp/sdd-review/{noplan,notasks,nospec,nodir}`）；报告 §2 | reviewer-syntax |
-| AC-4 | 已验证 | 契约检查 | FR-004；`git diff 6a66ea5 -- docs/specs/0001/0002` = 0 行；`git diff 6a66ea5 -- Spec.md` = 1 added/0 deleted（仅末行指针，现有索引行未改）；见报告 §0B | reviewer-syntax |
-| AC-5 | 已验证 | 契约检查 | FR-005；`specs/README.md` 存在（28 行），覆盖双布局/`docs/specs/` 边界/一个 Spec 一个验收表/`feature.json` 不提交/迁移另立/模板命令；见报告 §0B | reviewer-syntax |
-| AC-6 | 已验证 | 契约检查 | FR-006；`resolve-template.sh spec-template` 输出含 `## 附录 A 对照`；`specify preset list` enabled/Templates 1；报告 §2 | reviewer-syntax |
-
-> AC↔FR 映射：AC-1=FR-001、AC-2=FR-002、AC-3=FR-003、AC-4=FR-004、AC-5=FR-005、AC-6=FR-006。AC-1 已验证（B1 消解：`--json --require-spec` 的 `FEATURE_DIR` + `--paths-only --json` 的 `FEATURE_SPEC`）；AC-4/AC-5 实现阶段已验证（见报告 §0B）。
 
 ## 延期清单
 

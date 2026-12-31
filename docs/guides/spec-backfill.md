@@ -4,7 +4,7 @@
 >
 > **状态快照：2026-12-20（核对 HEAD `2f694c5`）。** 本文件是回填**计划/完成记录**的非规范视图，不是模块行为契约：canonical 归属/状态以 [specs/README.md](../../specs/README.md) 的 canonical inventory 与各 `specs/<id>/spec.md` 为准（ADR-0046/47）；本文件不写 AC/Release，也不得据此声称已验证。
 >
-> **2026-12-31 后续：** 本次 AC 治理调整（ADR-0055，Proposed，待 human 批准）取消当前 AC 验证台账；本文件中的旧回填记录、Pilot 指标和历史 AC 文本原样保留，不得据此导出新的验证结论。新的回填/变更按 [spec-guide.md](spec-guide.md) §3 执行，不重建 AC 验证台账。
+> **2026-12-31 后续：** ADR-0055 已获 human 批准，旧 Spec 的 AC 验证表已清理；本文件中的旧回填记录、Pilot 指标和历史 AC 文本原样保留为记录，不得据此导出新的验证结论。新的回填/变更按 [spec-guide.md](spec-guide.md) §3 执行，不重建 AC 验证台账。
 
 ## 1. 模型
 

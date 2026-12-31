@@ -57,15 +57,15 @@
 
 ## 8. AC
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| AC-L1 锁身份/唯一键 | 未验证 | test | Payment `refund_ops_lock_test.go`（待实现） | — |
-| AC-L2 所有退款写路径命中锁、零写 | 未验证 | test | `refund_ops_lock_refund_test.go`（待实现） | — |
-| AC-L3 批量 all-or-none + 排序 | 未验证 | test | `refund_ops_lock_batch_test.go`（待实现） | — |
-| AC-L4 租约/fence/过期接管 | 未验证 | test + oracle | `refund_ops_lock_lease_test.go`（待实现） | — |
-| AC-L5 `REFUND_OPS_LOCKED` 可重试、不丢退款 | 未验证 | test | 消费者重试/批次重试测试（待实现） | — |
-| AC-L6 鉴权/审计/metric | 未验证 | test + metric | admin token 测试 + metric 断言（待实现） | — |
-| AC-L7 迁移/回滚/无锁路径 | 未验证 | test | migration + no-lock regression（待实现） | — |
+| AC | 验收标准 |
+|---|---|
+| AC-L1 | 锁身份/唯一键 |
+| AC-L2 | 所有退款写路径命中锁、零写 |
+| AC-L3 | 批量 all-or-none + 排序 |
+| AC-L4 | 租约/fence/过期接管 |
+| AC-L5 | `REFUND_OPS_LOCKED` 可重试、不丢退款 |
+| AC-L6 | 鉴权/审计/metric |
+| AC-L7 | 迁移/回滚/无锁路径 |
 
 ## 9. 验收/依赖
 

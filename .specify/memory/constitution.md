@@ -1,6 +1,6 @@
 # 项目宪法 v9.0.0
 
-> 2026-12-31 v9.0.0（AC-VERIFICATION-GOV-01，待 human 批准）：AC 回归行为契约，验证工作由 Tasks 与 Review 承担；既有 AC 状态/检查引用作为历史保留。操作流程见 AGENTS 和 docs/guides/spec-guide.md。
+> 2026-12-31 v9.0.0（AC-VERIFICATION-GOV-01，human 2026-12-31 批准）：AC 回归行为契约，验证工作由 Tasks 与 Review 承担；旧 Spec 的 AC 验证表已清理，历史记录见 Git。操作流程见 AGENTS 和 docs/guides/spec-guide.md。
 
 ## I. Spec 是行为契约
 

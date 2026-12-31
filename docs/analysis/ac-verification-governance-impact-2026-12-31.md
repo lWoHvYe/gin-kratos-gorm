@@ -4,6 +4,8 @@
 **基线：** `origin/main` `3663ade63eeca2fa4a2d6e00e143e024a52e7b07`，已包含治理提案
 **依据：** [AC 验证治理提案](../proposals/ac-verification-governance-proposal.md)
 
+> **实施后补充（2026-12-31）：** human 批准 ADR-0055 时同时批准清理旧 Spec。下文的“先保留旧表/不批量迁移”是实施前分析记录；最终实施已将全部 Spec 的行为 AC 表迁移为两列，移除纯验证台账和 `AC→check` 表，删除旧格式兼容解析，并统一历史映射为三列。行为文本、known gaps、Release/决策记录保留（旧 Release 记录中的逐条 AC 状态行已移除）；被清理的验证明细可从 Git 历史恢复。本补充优先于下文的兼容计划。
+
 ## 结论
 
 提案方向成立，但需要先澄清三点再实施：

@@ -38,7 +38,7 @@
 
 ### 3.1 AC 内容规范（2026-12-30 human 批准，仅采纳 AC 部分）
 
-本规则来自 author verification pilot 的部分采纳，并于 2026-12-31 纳入 AC 台账简化：只规范 AC 内容；当前 AC 表不再维护验证字段或 check refs，验证由 Tasks 和 Review 承担。既有 Spec 中的旧字段只作历史保留。
+本规则来自 author verification pilot 的部分采纳，并于 2026-12-31 纳入 AC 台账简化：只规范 AC 内容；当前 AC 表不再维护验证字段或 check refs，验证由 Tasks 和 Review 承担。旧 Spec 的验证表已在同一批准下清理，旧记录见 Git。
 
 - AC 的行为单元格只写人类已决定的目标行为：关键场景、条件、可观察结果、对外错误码/事件/状态语义。不要把当前实现事实、“已经完成”或内部机制写进行为。
 - 没有人类决定的目标行为，写 `[NEEDS CLARIFICATION]` 或 Known Gap；作者不擅自推导目标。
@@ -46,7 +46,7 @@
 - 测试函数、代码位置、oracle 留在测试、PR 或 Review；实际命令、退出码、HEAD、运行结果放 `.tmp/review/<change_id>/` 或 PR，不写入 AC 表。
 - 一条 AC 对应一个可独立判断的对外可观察结果；行锁、CAS、唯一约束、事务边界、同事务 Outbox 等内部约束归 INV/ADR，可在 AC/INV 间相互引用，不重复描述。
 - 每条新增/变更 INV 必须有验证责任：相关 AC 及 Tasks 中的验证工作，或 `N/A + 理由`；不在 Spec 中建立全量/全局 check-ref 映射。
-- 现有 as-is canonical 的旧 AC 在本次未触及时继续按遗留基线理解，不批量重写，也不宣称它们已符合本规范。
+- 现有 as-is canonical 的旧 AC 行为原文保留；本次清理只移除验证字段，不修改行为/缺口，也不把旧验收标签当当前结论。
 
 ### 3.2 Tasks 与 Review 的验证责任
 
@@ -75,10 +75,10 @@
 
 - **每个 domain/capability 只有一个 canonical spec**，是长期行为权威（如 seckill = SPEC-0004；当前权威归属表见 [specs/README.md 的 Canonical inventory](../../specs/README.md)）。`specs/<id>/spec.md` 新建的 feature/change packet 是本次 change 的 delta/历史记录，不是第二份长期权威。
 - **修改已有行为的 change 必须从 canonical spec 起步**：在 change spec 明示受影响的 canonical spec 和条款/AC；clarify、plan、implement 都针对该基线，不能只在新建目录写新行为而让旧 canonical spec 继续声称相反规则。
-- **Release 时执行 delta merge**：把批准后的行为/AC 合入 canonical spec；被替换的旧条款/AC 保留旧原文和明确的 `superseded by <spec/AC>` 映射。旧表中原有的历史验证状态/引用只作历史保留；新格式 AC 表不再增加这些字段。新 change packet 写 `supersedes`，被部分替代的 canonical spec 写明确指针，`specs/README.md` 的当前权威映射同步更新；不能只在 Release record 里声称替代。
+- **Release 时执行 delta merge**：把批准后的行为/AC 合入 canonical spec；被替换的旧条款/AC 保留旧原文和明确的 `superseded by <spec/AC>` 映射。AC 表不增加验证状态/检查引用；旧验证细节只在 Git 历史。新 change packet 写 `supersedes`，被部分替代的 canonical spec 写明确指针，`specs/README.md` 的当前权威映射同步更新；不能只在 Release record 里声称替代。
 - **change packet 的最小 delta 表**（不是普通行为全文的重写，也不是 DSL）：在 change spec 开头写 `## Change delta`，逐行给 `operation ∈ ADDED/MODIFIED/REMOVED | canonical reference | 变化 | 结果`；Release 后把结果标为 `merged <release>` 并指向 canonical 的当前条款。没有 delta 表而只靠 prose/`supersedes` 的 change packet 不满足结构要求。
-- **partial AC supersession 必须有历史映射**：在 canonical 的 AC 表后面维护 `### AC supersession history`。新格式映射为 `| 被替代 AC | superseded_by | release |`；`superseded_by` 指向当前 AC/条款，旧 AC 原文保留。新格式 AC 表没有 `状态` 列时，由这张映射表表达替代关系，不为了 `historical` 标记恢复验证状态列；旧 5 列映射表原样保留为历史，不批量迁移。旧验证状态/引用若存在不得据新规则改为已验证。新的 `supersedes: ["SPEC-0004 AC-SECK-11"]` 必须与这张表互为指针，不能只写在任一侧。`supersedes` 仅支持单行 JSON-ish 列表（如示例），不要用 YAML block list。
-- 现有 `scripts/governance_check.py` 做轻量结构检查：`supersedes` 的目标 spec/AC 存在、存在对应 AC history 映射、change packet 有 `## Change delta` 小节、canonical inventory 链接存在、pending merge 有 owner/expiry。旧表若仍有状态列，旧 AC 必须为 `historical`；2 列新表不要求恢复验证状态列。检查不再校验当前 AC 的检查引用/类型/状态，`superseded_by` 只校验非空，语义仍由 reviewer/human 判断。检查只认这些表/字段，不解析自然语言。
+- **partial AC supersession 必须有历史映射**：在 canonical 的 AC 表后面维护 `### AC supersession history`，映射统一为 `| 被替代 AC | superseded_by | release |`；`superseded_by` 指向当前 AC/条款，旧 AC 编号与行为归属保留，已存在的 AC 行为原文不因清理删除。新的 `supersedes: ["SPEC-0004 AC-SECK-11"]` 必须与这张表互为指针，不能只写在任一侧。`supersedes` 仅支持单行 JSON-ish 列表（如示例），不要用 YAML block list。
+- 现有 `scripts/governance_check.py` 做轻量结构检查：`supersedes` 的目标 spec/AC 存在、存在对应 AC history 映射、change packet 有 `## Change delta` 小节、canonical inventory 链接存在、pending merge 有 owner/expiry。检查不再校验 AC 的检查引用/类型/状态；历史映射只接受 3 列，`superseded_by` 只校验非空，语义仍由 reviewer/human 判断。仓库测试禁止旧 5 列 AC/映射回归；检查只认这些表/字段，不解析自然语言。
 - **change packet 保留为可审计历史**，plan/tasks 是它的派生品；不要用多个 feature spec 当当前行为真相。partial supersede 也必须显式关联。
 - **结构可自动检查，语义仍需 reviewer/human**：ADR-0047 的结构检查保留并适配 ADR-0055；不新增 workflow/角色/状态，canonical merge 正确性仍由 review/Release 核对。Docs CI 通过不代表验证发生或流程有效。
 

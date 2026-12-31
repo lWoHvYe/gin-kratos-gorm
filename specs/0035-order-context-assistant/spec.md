@@ -133,16 +133,16 @@ adr: [0001, 0020]
 
 ## 项目验收与契约约定
 
-| AC | 状态 | 检查类型 | 检查引用 | 审查者/日期 |
-|---|---|---|---|---|
-| AC-AIC-15 订单详情页入口：打开订单详情页的“问 AI”后，当前订单自动成为活动上下文，客户无需重新输入订单号；回答使用当前订单可读取的数据，不编造状态/金额/动作 | 有引用 | test | `internal/services/ai/chat_context_test.go::TestChatInjectsOrderContextWithoutPersistingSnapshot`；`frontend/e2e/storefront-ai-context.spec.ts` order case；真实模型 live/UAT NOT RUN | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-16 售后详情页入口：打开售后详情页的“问 AI”后，当前售后单自动成为主要上下文；关联订单只经当前用户有权访问的现有读取路径获取，并区分两类记录 | 有引用 | test | `internal/services/ai/chat_context_test.go::TestChatInjectsAfterSaleContext`；`frontend/e2e/storefront-ai-context.spec.ts` after-sale case；真实模型 live/UAT NOT RUN | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-17 所有权与安全：上下文不构成授权；user_id 只来自服务端；非本人、不存在、格式错误或类型不匹配的上下文不读取/不展示、不泄露存在性；会话/turn/偏好隔离保持 | 有引用 | test | `internal/services/ai/chat_context_test.go::TestResolveChatContextOwnershipAndErrors`/`TestChatRejectsBadContextBeforeModel`/`TestChatAdminIgnoresContextAndMissingContextUnchanged`；`internal/services/gateway/ai_handlers_test.go::TestAIChatForwardsOptionalContextAndUsesTokenUserID`；`internal/services/order/service.go:GetOrder`；第二客户 live 越权 NOT RUN | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-18 上下文生命周期与兼容：活动上下文可见且可移除；通用入口无上下文；切换记录不静默复用上一记录；旧客户端无上下文字段行为不变 | 已验证 | test | `frontend/apps/storefront-web/stores/aiAssistant.test.ts`；`frontend/apps/storefront-web/utils/ai-context.test.ts`；`frontend/e2e/storefront-ai-context.spec.ts` order removal/general case 与 delayed old-episode stream case；`internal/services/gateway/ai_handlers_test.go::TestAIChatOldRequestHasNoContext` | reviewer-ai-context / 2026-12-29 (re-review bcfdd97) |
-| AC-AIC-19 上下文回答：基于当前权威记录/只读工具结果；在数据支持时给出当前状态、下一步和适用政策/已有页面入口；不编造或承诺结果；失败时明确无法确认 | 有引用 | test | `internal/services/ai/chat_context_test.go::TestContextSnapshotExcludesPIIAndFreeText`/`TestChatInjectsOrderContextWithoutPersistingSnapshot`/`TestChatInjectsAfterSaleContext`；`deploy/eval/context-cases.yaml`；真实模型 live 回答质量 NOT RUN | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-20 只读与回归：不新增订单/售后写入 RPC、写入工具、业务状态；不执行取消/退款/确认收货等动作；现有 draft/Turn/Action/偏好/会话行为不变 | 已验证 | test; contract | `internal/services/ai/turn_action_integration_test.go::TestAIDependenciesStayReadOnly`；`internal/services/ai/preferences_test.go`；目标包 `go test`/`go test -race` PASS；diff 无新工具/RPC/写路径/持久化/ADR | reviewer-ai-context / 2026-12-29 |
-| AC-AIC-21 失败隔离：AI 关闭/模型/工具失败不阻断订单/售后页面和主链路；上下文入口遵守 AI 可用性；失败不产生伪造回答或业务状态 | 有引用 | test; contract | `internal/services/ai/chat_context_test.go::TestChatRejectsBadContextBeforeModel`；`internal/services/gateway/ai_handlers_test.go::TestAIChatRejectsInvalidContextBeforeCallingAI`/`TestAIChatMapsAIStreamUnavailable`/`TestAIChatMapsFirstStreamRecvContextErrors`；`frontend/e2e/storefront-ai-context.spec.ts` disabled/failure cases；真实 provider 失败/手工 UAT NOT RUN | reviewer-ai-context / 2026-12-29 (re-review bcfdd97) |
-| AC-AIC-22 可复跑验证：提供覆盖订单/售后上下文、无上下文/通用回退、越权/不存在/格式错误及工具失败的评测/测试；真实模型 live 结果未跑前不得声称已验证 | 有引用 | test; contract | `cmd/ai-eval/main_test.go`；`deploy/eval/context-cases.yaml`；真实模型 live eval NOT RUN（UAT `AI_PROVIDER=mock`） | reviewer-ai-context / 2026-12-29 |
+| AC | 验收标准 |
+|---|---|
+| AC-AIC-15 | 订单详情页入口：打开订单详情页的“问 AI”后，当前订单自动成为活动上下文，客户无需重新输入订单号；回答使用当前订单可读取的数据，不编造状态/金额/动作 |
+| AC-AIC-16 | 售后详情页入口：打开售后详情页的“问 AI”后，当前售后单自动成为主要上下文；关联订单只经当前用户有权访问的现有读取路径获取，并区分两类记录 |
+| AC-AIC-17 | 所有权与安全：上下文不构成授权；user_id 只来自服务端；非本人、不存在、格式错误或类型不匹配的上下文不读取/不展示、不泄露存在性；会话/turn/偏好隔离保持 |
+| AC-AIC-18 | 上下文生命周期与兼容：活动上下文可见且可移除；通用入口无上下文；切换记录不静默复用上一记录；旧客户端无上下文字段行为不变 |
+| AC-AIC-19 | 上下文回答：基于当前权威记录/只读工具结果；在数据支持时给出当前状态、下一步和适用政策/已有页面入口；不编造或承诺结果；失败时明确无法确认 |
+| AC-AIC-20 | 只读与回归：不新增订单/售后写入 RPC、写入工具、业务状态；不执行取消/退款/确认收货等动作；现有 draft/Turn/Action/偏好/会话行为不变 |
+| AC-AIC-21 | 失败隔离：AI 关闭/模型/工具失败不阻断订单/售后页面和主链路；上下文入口遵守 AI 可用性；失败不产生伪造回答或业务状态 |
+| AC-AIC-22 | 可复跑验证：提供覆盖订单/售后上下文、无上下文/通用回退、越权/不存在/格式错误及工具失败的评测/测试；真实模型 live 结果未跑前不得声称已验证 |
 
 ## 状态所有权与不变量
 
@@ -191,7 +191,6 @@ adr: [0001, 0020]
 | source | SPEC-0035 / 沿用 ADR-0001、ADR-0020；human 2026-12-29 批准 Spec 1.0.0；human 2026-12-30 明确指示按当前证据 Release |
 | scope | 客户订单/售后详情页上下文助手；optional `AIChatContext`（order/after_sale + ref）、BFF 形状校验、AI 服务所有权校验/安全快照、storefront context episode/入口/移除、`cmd/ai-eval` context 评测与 7 个 case；无新工具/RPC/写入/业务状态/DB migration |
 | merged canonical | SPEC-0007 v1.2.0 §3.1/§3.4/§4.3/§5–§9/§11；SPEC-0021 v1.1.0 §3/§4；`specs/README.md`；storefront UI 无独立 canonical，保留在本 change record；AC-AIC-15..22；旧 AC 未 supersede |
-| AC | AC-AIC-18/20 已验证；AC-AIC-15/16/17/19/21/22 有引用（真实模型 live eval、真实模型手工 UAT、第二客户 live 越权 NOT RUN）；reviewer-ai-context 首轮/复审 PASS，F1/F2/F4/F5 关闭、F3 部分关闭 |
 | test evidence | Go 目标包 test、`-race`、`vet`、`proto-guard`、`governance_check`、`git diff --check` PASS；storefront Vitest 19、typecheck/build PASS；Playwright 5 用例 PASS（route-stub AI/business API）； reviewer 独立重跑同结果；真实模型 live 与手工 UAT NOT RUN |
 | known_limitation | human 2026-12-30 明确按当前证据 Release，live 验证保留为 known limitation；UAT `AI_PROVIDER=mock` 且新 BFF/AI 未部署到 UAT；真实模型 live context eval/手工 UAT/第二客户 live 越权未运行；F3 eval 断言与 session-reuse residual 由 human 接受为 follow-up；human_spot_check 未做；Playwright 使用 route-stub，不替代真实后端/模型 seam |
 | rollback | 移除可选 context 的消费、AI 快照注入与 storefront 入口/episode；旧客户端不传 field 5、既有 Chat 行为保留；无数据迁移/业务状态清理/新 Redis key；如回滚须另立 human 批准 change |

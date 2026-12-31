@@ -37,7 +37,7 @@
 | seckill | [SPEC-0004](0004-seckill/spec.md) | canonical | v1.5.0（2026-12-30 Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`）；已合入 SPEC-0025/SPEC-0033/SPEC-0036/SPEC-0037 的生产支付启动门禁、资格恢复与 per_user_limit 合同；旧 AC 替代见 §4.2；release-target audit 的 human waiver 与 known gaps 见 spec |
 | catalog | [SPEC-0005](0005-catalog/spec.md) | canonical | backfill baseline |
 | inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.3.0（2026-12-30 Release `SECKILL-ORDER-RECOVERY-01-R1`）；G2/G3/G4 修复（G4 closed by SPEC-0031），G5 由 ADR-0048 修正；G7 closed（SPEC-0024 merge）；known gaps 与直接测试缺口见 §8；旧 AC 替代映射见 §4.1 |
-| ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | canonical | v1.1.0（2026-12-20 合入 SPEC-0032 turn-scoped action/Start 绑定/错误映射，AI-TA-05..12 的 action-facing 约束）；`domain: ai` 只是粗分类；这是独立 capability |
+| ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | canonical | v1.2.0（2026-12-31 合入 SPEC-0038：`draft_cart` 纳入 5 秒工具预算、超时/依赖失败不发布成功草案，新增 AI-DCT-01..04；2026-12-20 已合入 SPEC-0032 turn-scoped action/Start 绑定）；`domain: ai` 只是粗分类；这是独立 capability |
 | ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | canonical | v1.2.0（2026-12-30 合入 SPEC-0035 客户订单/售后上下文）；旧 AC 未 supersede；真实模型 live/UAT/第二客户 live 未运行，见 known gaps |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | canonical | 独立 capability |
 | ai-provider | [SPEC-0009](0009-ai-provider/spec.md) | canonical | 独立 capability |
@@ -71,6 +71,7 @@
 | [SPEC-0035](0035-order-context-assistant/spec.md) | SPEC-0007 §3.1/§3.4/§4.3 + SPEC-0021 §4 | **merged 2026-12-30** | Release `AI-CONTEXT-ASSIST-01-R1`；真实模型 live/UAT/第二客户 live 未运行；F3 eval 断言与 session-reuse 由 human 接受为 follow-up；storefront UI 随 change record 保留 |
 | [SPEC-0036](0036-seckill-per-user-limit/spec.md) | SPEC-0004 §3.1/AC-SECK-06/13/§9 Gap1 | **merged 2026-12-30** | Release `SECKILL-PER-USER-LIMIT-01-R1`；human 2026-12-30 approved Spec+ADR-0053+high-risk；PRE-REVIEW/CODE-REVIEW 记录见 SPEC-0036；human waived release-target audit；旧 AC 映射见 §4.4；admin UI change record 保留在 SPEC-0036；无 schema/proto/event/migration |
 | [SPEC-0037](0037-payment-channel-production-validation/spec.md) | SPEC-0013 payment production mode + SPEC-0021 gateway + SPEC-0004 seckill | **merged 2026-12-30** | Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`；human 2026-12-30 approved SPEC-0037+ADR-0054+high-risk（含生产阻断、旧实例需停排）；PRE-REVIEW/CODE-REVIEW 记录见 SPEC-0037；本 change 不接真实 SDK；非 dev payment/gateway/seckill 因无真实 provider fail-fast，dev mock 保留；无 schema/proto/event/migration |
+| [SPEC-0038](0038-ai-draft-cart-timeout/spec.md) | SPEC-0006 §3.1/§4/§9 | **merged 2026-12-31** | Release `AI-DRAFT-CART-TIMEOUT-01-R1`；`draft_cart` 同受 5 秒工具预算；超时/依赖失败不返回成功草案或发布提案；AI-DCT-01..04 合入；其他工具与 Chat 总时限不变；无 schema/proto/event/migration |
 
 ### 明确缺口 / historical
 

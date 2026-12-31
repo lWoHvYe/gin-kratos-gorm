@@ -45,6 +45,11 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 	return utils.InferTool("draft_cart",
 		"Build a read-only cart draft from explicit SKU ids and quantities. Revalidates price and stock. Never writes the cart; the user must confirm in the UI.",
 		func(ctx context.Context, in draftCartInput) (cartDraft, error) {
+			ctx, cancel := context.WithTimeout(ctx, toolTimeout)
+			defer cancel()
+			if err := ctx.Err(); err != nil {
+				return cartDraft{}, err
+			}
 			if len(in.Items) == 0 || len(in.Items) > 10 {
 				return cartDraft{}, errInvalidDraft("items must contain 1-10 lines")
 			}
@@ -54,12 +59,18 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 				NextAction: "confirm_in_ui",
 			}
 			for _, line := range in.Items {
+				if err := ctx.Err(); err != nil {
+					return cartDraft{}, err
+				}
 				if line.SkuID <= 0 || line.Quantity <= 0 || line.Quantity > 99 {
 					return cartDraft{}, errInvalidDraft("invalid sku or quantity")
 				}
 				sku, err := catalog.GetSku(ctx, &pb.GetSkuRequest{SkuId: line.SkuID})
 				if err != nil {
 					metrics.AIToolCalls.WithLabelValues("draft_cart", "error").Inc()
+					return cartDraft{}, err
+				}
+				if err := ctx.Err(); err != nil {
 					return cartDraft{}, err
 				}
 				if sku.GetStatus() != "ENABLED" || sku.GetPriceCent() <= 0 {
@@ -70,6 +81,9 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 					metrics.AIToolCalls.WithLabelValues("draft_cart", "error").Inc()
 					return cartDraft{}, err
 				}
+				if err := ctx.Err(); err != nil {
+					return cartDraft{}, err
+				}
 				if stock.GetAvailable() < int64(line.Quantity) {
 					return cartDraft{}, errInvalidDraft("insufficient stock")
 				}
@@ -78,11 +92,21 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 					Quantity: line.Quantity, Available: stock.GetAvailable(),
 					StockTimestamp: time.Now().Unix(),
 				}
-				if p, err := catalog.GetProduct(ctx, &pb.GetProductRequest{Id: sku.GetSpuId()}); err == nil {
+				p, err := catalog.GetProduct(ctx, &pb.GetProductRequest{Id: sku.GetSpuId()})
+				if err != nil && ctx.Err() != nil {
+					return cartDraft{}, ctx.Err()
+				}
+				if err == nil {
 					item.Name = p.GetName()
+				}
+				if err := ctx.Err(); err != nil {
+					return cartDraft{}, err
 				}
 				out.Items = append(out.Items, item)
 				out.TotalCent += item.PriceCent * int64(item.Quantity)
+			}
+			if err := ctx.Err(); err != nil {
+				return cartDraft{}, err
 			}
 			if drafts != nil {
 				uid, ok := userIDFromContext(ctx)
@@ -90,6 +114,10 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 					return cartDraft{}, errInvalidDraft("identity is required")
 				}
 				if err := drafts.Save(ctx, out.DraftID, uid, out); err != nil {
+					recordActionError(ctx, err)
+					return cartDraft{}, err
+				}
+				if err := ctx.Err(); err != nil {
 					recordActionError(ctx, err)
 					return cartDraft{}, err
 				}

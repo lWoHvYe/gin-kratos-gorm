@@ -1,9 +1,9 @@
 # AI Runtime v2 —— AI 能力重做设计提案（rev 0.5）
 
-> **状态：Proposed（设计草案 rev 0.5：rev 0.2/0.3 并入两轮独立评审与“直接切换”指示；rev 0.4 按 human 指示新增 §14 社区对标与扩展蓝图；rev 0.5 按 human 指示改用独立仓 2A 试点载体，见 §12-7 与 [ai-2a-pilot-plan.md](ai-2a-pilot-plan.md)）**。不是 canonical spec，不构成任何 AC/Release 依据；未获人类批准前不得据此修改产品代码。**SPEC-0040 立项后本文件归档，以 change packet 为唯一输入**（防止悬置为影子权威）。
+> **状态：Proposed（设计草案 rev 0.5：rev 0.2/0.3 并入两轮独立评审与“直接切换”指示；rev 0.4 按 human 指示新增 §14 社区对标与扩展蓝图；rev 0.5 按 human 指示改用独立仓 2A 试点载体，见 §12-7 与 mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`（Approved））**。不是 canonical spec，不构成任何 AC/Release 依据；未获人类批准前不得据此修改产品代码。**SPEC-0040 立项后本文件归档，以 change packet 为唯一输入**（防止悬置为影子权威）。
 > **日期**：2027-01-01。作者：lead（作者帽）。
 > **评审记录**（不提交）：[DESIGN-REVIEW-ARCH.md](../../.tmp/review/AI-RUNTIME-V2-DESIGN/DESIGN-REVIEW-ARCH.md)、[DESIGN-REVIEW-GOV.md](../../.tmp/review/AI-RUNTIME-V2-DESIGN/DESIGN-REVIEW-GOV.md)。本 rev 逐条响应该两份报告的 BLOCKER/MAJOR；MINOR 采纳情况见文末。
-> **决策输入**：human 2027-01-01 指示——(1) 扩展 AI 的目标之一是**以电商场景验证 AI 框架（Eino ADK）能力**；(2) 不必背历史包袱，AI 实现必要时整个重做，**不做兼容、不做新老并行（无 strangler / 无 coexistence / 无 flag 回退窗口），直接切换**；(3) 执行中的 SPEC-0039 已停止；(4) **载体按多仓治理权威稿路径 2A 执行：新 AI 服务落独立仓 `mall-ai`（名称待批），本仓转为契约与服务的消费方**——本文中“storefront/admin-web/BFF 同 repo 同步发布”“同一 change 内落地”等单仓原子发布前提相应修订为“跨仓契约 PR + 版本锁定 + 各自独立合入 + 部署次序披露”，顶层方案与切换细则见 [ai-2a-pilot-plan.md](ai-2a-pilot-plan.md)，待人类批准后生效。
+> **决策输入**：human 2027-01-01 指示——(1) 扩展 AI 的目标之一是**以电商场景验证 AI 框架（Eino ADK）能力**；(2) 不必背历史包袱，AI 实现必要时整个重做，**不做兼容、不做新老并行（无 strangler / 无 coexistence / 无 flag 回退窗口），直接切换**；(3) 执行中的 SPEC-0039 已停止；(4) **载体按多仓治理权威稿路径 2A 执行：新 AI 服务落独立仓 `mall-ai`（名称已批），本仓转为契约与服务的消费方**——本文中“storefront/admin-web/BFF 同 repo 同步发布”“同一 change 内落地”等单仓原子发布前提相应修订为“跨仓契约 PR + 版本锁定 + 各自独立合入 + 部署次序披露”，顶层方案与切换细则见 mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`（human 2027-01-01 批准 D-7a/b/d，裁决与执行记录见其 §10）。
 > **关联**：SPEC-0006..0011（六份 ai canonical，见 [specs/README.md](../../specs/README.md)）、[SPEC-0032](../../specs/0032-ai-turn-action-protocol/spec.md)、[SPEC-0039](../../specs/0039-ai-context-session-binding/spec.md)、ADR-0019..0024/0050/0056、[ai-design.md](../ai-design.md)、[ai-roadmap.md](../ai-roadmap.md)、[ai-hardening-review.md](../ai-hardening-review.md)。
 
 ## 1. 目的与原则
@@ -196,7 +196,7 @@ v2 不自动吸收旧缺口——旧实现删除会使“无直接测试”的�
 4. **AI-READY-UAT-01 口径裁决**：§5-5 选项 A（维持：live 为 known limitation）或 B（收紧：live 为 v2 各阶段 Release 门）。
 5. **C8/D6 取舍**：RAG 管线迁移做/不做/后置（评审建议后置，且明确覆盖面小于 rev 0.1 宣称）。
 6. **§9 known gaps 债务规则**批准。
-7. **载体与 2A 试点（rev 0.5 新增）**：批准 [ai-2a-pilot-plan.md](ai-2a-pilot-plan.md)——mall-ai 独立仓、契约域切分（C-A/C-B/C-C）、P-1/P0/阶段顺序、N/A 证据范围与 D-7a..d；批准本项不等于批准 1–6，仍逐项独立裁决。
+7. **载体与 2A 试点（rev 0.5 新增）**：批准 ai-2a-pilot-plan.md——mall-ai 独立仓、契约域切分（C-A/C-B/C-C）、P-1/P0/阶段顺序、N/A 证据范围与 D-7a..d。**✅ 已批准（human 2027-01-01，D-7a/b/d）**：正文现居 mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`，裁决记录见其 §10.1 与该仓 ADR-0001；批准本项不等于批准 1–6，1–6 仍逐项独立裁决。
 
 批准 1-6 后按 §6 顺序开 SPEC-0040（`/speckit-specify`），本文件归档为输入。
 

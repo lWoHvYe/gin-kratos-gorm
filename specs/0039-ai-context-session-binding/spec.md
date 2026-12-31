@@ -2,14 +2,14 @@
 id: SPEC-0039
 title: AI Chat 上下文会话绑定与历史隔离
 status: approved
-version: 1.1.0
+version: 1.2.0
 updated_at: 2027-01-01
 owner: lead
 approved_by: human
 approved_at: 2026-12-31
 change_id: AI-CONTEXT-SESSION-BIND-01
 domain: ai
-supersedes: []
+supersedes: ["SPEC-0007 AC-AIC-18", "SPEC-0007 AC-AIC-20"]
 superseded_by: null
 adr: [0056]
 ---
@@ -18,20 +18,23 @@ adr: [0056]
 
 **Feature Branch**: `0039-ai-context-session-binding`
 **Created**: 2026-12-31
-**Status**: Approved 1.1.0（human 2026-12-31 初批；human 2027-01-01 确认 B1 修订：升级后所有旧会话对新版本失效、新会话全部使用版本化范围；PRE-REVIEW 复审与实现尚未完成）
+**Status**: Approved 1.2.0（human 2026-12-31 初批；human 2027-01-01 确认 B1 修订：升级后所有旧会话对新版本失效、新会话全部使用版本化范围，并确认 B3 canonical merge 范围及 AC-AIC-18/20 会话兼容子句的部分 supersession；PRE-REVIEW 复审与实现尚未完成）
 **Input**: 2026-12-31 human 要求选择一个明显大于 `draft_cart` 超时修复的 AI 相关需求再走一次 Spec Kit pilot。本 change 选取 [SPEC-0007](../../specs/0007-ai-chat/spec.md) §3.4 保留的服务端 follow-up：当前只有 storefront 用独立 episode/session 规避上下文复用，AI 服务本身不按 `AIChatContext` 重键 session，第三方客户端或手写请求仍可把其他上下文的历史带入当前回答。本 change 让服务端在既有可选上下文路径上强制会话历史隔离，同时保持身份、授权、只读、Turn/Action 和业务语义不变。
 
 > **2027-01-01 v1.1.0 修订（高风险 PRE-REVIEW B1，human 确认）**：新版本对上下文、无上下文和 admin 会话全部使用新的版本化会话命名空间，升级后不再读取任何旧 base 会话；所有在途会话需要重新开始。旧键不迁移、不删除、不重写，在最后一次旧版本写入后按既有 30 分钟空闲 TTL 过期。滚动发布期间尚未升级的旧实例仍按旧行为运行；回滚旧版本只读旧 base，未过期的旧键会恢复旧行为。新版本不读取旧格式历史，但不能宣称旧键或旧实例行为已消失。
+
+> **2027-01-01 v1.2.0 修订（高风险 PRE-REVIEW B3，human 确认）**：canonical merge 范围扩展到 SPEC-0007 §3.1/§3.3/§3.4/§4/§5/§6/§8/§9；AC-AIC-18 的旧客户端会话兼容子句与 AC-AIC-20 的“现有…会话行为不变”子句分别由 `AI-CSB-04/06` 部分承接。旧 AC 原文与其他条款保留；Release 时在 SPEC-0007 §4.1 写 history mapping，未新增 B1 之外的行为。
 
 ## Change delta
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| MODIFIED | [SPEC-0007](../0007-ai-chat/spec.md) §3.3/§3.4 | 客户上下文 Chat 的模型历史按服务端验证的上下文记录分范围；无上下文与 admin 也使用新的版本化范围，升级后不读取旧 base 会话；Turn/Action 等语义保持 | pending Release |
-| ADDED | [SPEC-0007](../0007-ai-chat/spec.md) §4 | 新增 `AI-CSB-01..06`：同上下文连续性、跨上下文隔离、校验/安全、生命周期与兼容、Turn/Action 不变、升级/回滚与并发边界 | pending Release |
+| MODIFIED | [SPEC-0007](../0007-ai-chat/spec.md) §3.1/§3.3/§3.4/§5/§6/§8/§9 | 客户上下文 Chat 的模型历史按服务端验证的上下文记录分范围；无上下文与 admin 也使用新的版本化范围，升级后不读取旧 base 会话；Turn/Action、身份、只读等语义保持，旧会话失效及滚动/回滚边界同步到 canonical | pending Release |
+| ADDED | [SPEC-0007](../0007-ai-chat/spec.md) §4.4 | 新增 `AI-CSB-01..06`：同上下文连续性、跨上下文隔离、校验/安全、生命周期与兼容、Turn/Action 不变、升级/回滚与并发边界 | pending Release |
+| MODIFIED | [SPEC-0007](../0007-ai-chat/spec.md) §4.1 / AC-AIC-18, AC-AIC-20 | 仅对 AC-AIC-18 的旧客户端会话兼容子句与 AC-AIC-20 的“现有…会话行为不变”子句做部分 supersession，由 `AI-CSB-04/06` 承接；旧 AC 原文、上下文 UI/所有权与只读/Turn/Action/偏好条款保持；Release 时记录 AC history mapping | pending Release |
 | REMOVED | [SPEC-0007](../0007-ai-chat/spec.md) §3.4/§9 | Release 合入后移除“服务端不强制第三方客户端按 context 重键 session”的 residual；真实模型 live/UAT 等无关缺口保留 | pending Release |
 
-本 change 不新增独立 canonical；[SPEC-0007](../0007-ai-chat/spec.md) 仍是 AI Chat 的长期权威。`supersedes` 为空：本次是新增会话隔离行为，不替代既有 `AC-AIC-*` 或 `AI-TA-*`。改变会话分区和兼容/回滚方式的决定记录在 ADR-0056。
+本 change 不新增独立 canonical；[SPEC-0007](../0007-ai-chat/spec.md) 仍是 AI Chat 的长期权威。`supersedes` 仅指向 `AC-AIC-18` 和 `AC-AIC-20` 的会话兼容子句；旧 AC 原文与其他条款保留，其余 `AC-AIC-*`/`AI-TA-*` 不被替代。Release 时在 SPEC-0007 §4.1 增加这两条部分替代的历史映射，并由 §4.4 的 `AI-CSB-04/06` 承接当前行为。改变会话分区和兼容/回滚方式的决定记录在 ADR-0056。
 
 ## User Scenarios & Testing *(mandatory)*
 

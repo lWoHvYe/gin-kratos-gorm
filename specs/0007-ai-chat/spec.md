@@ -98,8 +98,12 @@ adr: [0001, 0020, 0050]
 | 被替代 AC | superseded_by | release |
 |---|---|---|
 | AC-AIC-10 | AI-TA-11 | AI-TURN-ACTION-01-R1 |
+| AC-AIC-18 | AI-CSB-04, AI-CSB-06（仅旧客户端会话兼容子句；其余上下文 UI/所有权条款保留） | pending（计划 AI-CONTEXT-SESSION-BIND-01-R1） |
+| AC-AIC-20 | AI-CSB-04, AI-CSB-06（仅“现有…会话行为不变”的会话子句；只读/Turn/Action/偏好条款保留） | pending（计划 AI-CONTEXT-SESSION-BIND-01-R1） |
 
 `AC-AIC-10` 的“sink 或 PopRecent、drafts=nil 转发 tool JSON”已被 `AI-TA-11` 的“只发当前 turn sink 产出、无 sink 不发、PopRecent 退役”替代；旧原文保留在上一表。
+
+> **Pending human Release（SPEC-0039 / 计划 `AI-CONTEXT-SESSION-BIND-01-R1`）**：上表新增两行只声明未来部分替代的 pending 指针，目的是让 SPEC-0039 的 `supersedes` 结构检查有对应映射；canonical 当前行为与 AC 原文尚未合入新行为，须由 T019 在 human Release 时最终合并并替换 pending release 值。该映射不构成 Release 或当前行为。
 
 ### 4.2 Turn/Action v1 AC（合入自 SPEC-0032）
 

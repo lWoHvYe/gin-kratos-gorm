@@ -26,7 +26,7 @@
 
 **Constraints**: 历史范围不是授权、身份或业务幂等键；上下文仍只读；AI 失败不影响浏览/下单/支付；不修改生成物、schema、proto、工具 allowlist、BFF 或 storefront。
 
-**Scale/Scope**: 仅 AI Chat 的客户可选上下文会话历史分区；订单与售后两类既有上下文；不影响 admin、无上下文 Chat、Turn/Action、draft、HITL、偏好或业务服务。
+**Scale/Scope**: AI Chat 的模型历史分区与版本化 session 命名空间：上下文、无上下文与 admin 全部改用新键，旧 base 会话对新版本不可读并全部不续；上下文、无上下文与 admin 的请求校验/错误语义、Turn/Action、draft、HITL、偏好和业务服务行为保持。
 
 ## Constitution Check
 
@@ -52,7 +52,7 @@ specs/0039-ai-context-session-binding/
 └── checklists/requirements.md
 
 docs/adr/0056-ai-context-session-binding.md   # ACCEPTED 2026-12-31；B1 v1.1.0 修订 2027-01-01
-specs/0007-ai-chat/spec.md                    # canonical release merge at human Release
+specs/0007-ai-chat/spec.md                    # human Release delta: §3.1/§3.3/§3.4/§4.1/§4.4/§5/§6/§8/§9; AC-AIC-18/20 partial history
 specs/README.md                               # canonical/change-packet index at Release
 docs/adr/README.md                            # ADR index
 ```
@@ -74,7 +74,7 @@ internal/services/ai/
 └── …existing tests             # 仅因内部 fake 接口变化做必要编译适配
 ```
 
-**Structure Decision**: 单 Go 模块、单 AI 服务内部变更。业务、BFF、前端、proto 和数据库目录不改。`docs/ai-design.md` 与 `docs/ai-roadmap.md` 在 Release 时记录最终行为与关闭的 follow-up；不成为第二份 canonical。
+**Structure Decision**: 单 Go 模块、单 AI 服务内部变更。业务、BFF、前端、proto 和数据库目录不改。`docs/ai-design.md` 与 `docs/ai-roadmap.md` 在 Release 时记录最终行为与关闭的 follow-up；不成为第二份 canonical。SPEC-0007 的 Release 合并范围按 §3.1/§3.3/§3.4/§4.1/§4.4/§5/§6/§8/§9 执行，并对 AC-AIC-18/20 的会话兼容子句保留旧文并写部分 supersession history；此处只允许为满足 `supersedes` 结构检查暂存 pending 映射指针，不把新行为写成 current。
 
 ## 设计
 

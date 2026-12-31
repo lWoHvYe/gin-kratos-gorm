@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.2（2026-12-30 SPEC-0037 Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`；C1–C8 AC 状态仍以本表/reviewer 为准；PAYCHAN-01..05 见 §3.1）** |
+| status | **approved 1.2（2026-12-30 SPEC-0037 Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`；C1–C8 行为见 §3；PAYCHAN-01..05 见 §3.1）** |
 | owner | lead |
 | version/base | v1.2.0 / v0.2（backfill addendum 2026-12-13） / code `e5a0de0`；Spec HEAD `e5a0de0`；2026-12-04 refund executor delta；2026-12-30 SPEC-0037 production gate |
 | release | `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`（human 2026-12-30；SPEC-0037 partial merge；production payment unavailable until a real-provider change） |
@@ -163,8 +163,8 @@
 
 | Gap | owner/expiry |
 |---|---|
-| `SPEC-0016` F1–F31 planned refs missing/AC 有引用 | lead/Payment, 2026-12-31 |
-| 0016 F1–F31 仍 有引用；无独立 oracle | lead/Payment, 2026-12-31 |
+| `SPEC-0016` F1–F31：planned refs missing / 缺少直接验证 | lead/Payment, 2026-12-31 |
+| 0016 F1–F31 仍缺少直接验证；无独立 oracle | lead/Payment, 2026-12-31 |
 | P2 `payment.succeeded/failed` no consumer test | Payment, 2026-12-31 |
 
 ### 10.7 State transitions（as-is）

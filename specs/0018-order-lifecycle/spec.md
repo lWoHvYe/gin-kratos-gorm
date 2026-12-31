@@ -79,7 +79,7 @@ domain: order
 
 ## 4. AC
 
-> 状态为回填提议；由审查者独立确认。`未验证` 表示当前仓库无可复跑 check ref。
+> AC 行为由本表定义；验证责任在 Tasks 与 Review，历史验收细节见 Git 与对应 Release 记录。
 
 | AC | 验收标准 |
 |---|---|
@@ -250,7 +250,7 @@ domain: order
 |---|---|
 | O2 produced event matrix no single oracle; add contract test | Order, 2026-12-31 |
 | O5 negative for PARTIALLY_REFUNDED/REFUNDED | Order, 2026-12-31 |
-| 0016 F1–F31 planned refs missing / AC 有引用 | lead/Payment, 2026-12-31 |
+| 0016 F1–F31：planned refs missing / 缺少直接验证 | lead/Payment, 2026-12-31 |
 
 ### 12.8 State transitions（as-is）
 
@@ -348,7 +348,7 @@ domain: order
 | INV44-AC-4（Order | 段）同 refund_id 重放（含 terminal replay/outbox 清理后）不重复 append；不同组并发退款各产生至多一条 group-scope 请求 |
 | INV44-AC-5 | POST/REVIEW 组不发 release；多组的四个 PRE 来源走同一条 group-scope 路径；legacy_24h 多组不写 release 并保留 follow-up |
 
-> 来源：SPEC-0024 §3 的 `INV44-AC-1/2/4/5`（Order 相关部分）；Inventory 相关 `INV44-AC-3/4/6` 见 SPEC-0028 §4。未改变其他 AC 状态。
+> 来源：SPEC-0024 §3 的 `INV44-AC-1/2/4/5`（Order 相关部分）；Inventory 相关 `INV44-AC-3/4/6` 见 SPEC-0028 §4。未改变其他 AC 行为。
 
 ### 13.4 Known gaps / follow-up
 

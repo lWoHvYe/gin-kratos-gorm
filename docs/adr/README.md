@@ -1,7 +1,7 @@
 # ADR / addendum index
 
 > **记录索引，非现行政策。** 现行政策以 [宪法](../../.specify/memory/constitution.md) 和 [AGENTS](../../AGENTS.md) 为准。
-> 当前树保留 43 个 ADR（全部 current）；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
+> 当前树保留的 ADR 及状态见下表；历史/草稿 ADR 已移出，历史正文见 git（`git show 565c8ec:<path>`）。
 
 ## ADR-0007 current set（人工索引）
 
@@ -70,6 +70,7 @@
 | [`0053-seckill-per-user-limit-contract.md`](0053-seckill-per-user-limit-contract.md) | 0053 — Seckill per_user_limit 单件合同 | **ACCEPTED 2026-12-30（human approved Spec+ADR and high-risk；Release `SECKILL-PER-USER-LIMIT-01-R1`；target audit waived by human）** |
 | [`0054-payment-production-provider-gate.md`](0054-payment-production-provider-gate.md) | 0054 — 支付生产模式：无真实 Provider 时非 dev fail-fast | **ACCEPTED 2026-12-30（human approved SPEC-0037+ADR-0054+high-risk；Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`；merged 2026-12-30）** |
 | [`0055-ac-verification-governance.md`](0055-ac-verification-governance.md) | 0055 — AC 回归行为契约，验证责任回到 Tasks 与 Review | **ACCEPTED 2026-12-31（human 批准；替代 ADR-0031/0045/0046/0047/0051 的 AC 验证台账部分；旧 Spec 验证表已清理）** |
+| [`0056-ai-context-session-binding.md`](0056-ai-context-session-binding.md) | 0056 — AI Chat 上下文会话绑定与历史隔离 | **ACCEPTED 2026-12-31；v1.1.0 B1 修订 2027-01-01（所有旧会话对新版本失效；PRE-REVIEW 复审、实现与 Release 待完成）** |
 
 ## 当前治理决策（人工提示）
 

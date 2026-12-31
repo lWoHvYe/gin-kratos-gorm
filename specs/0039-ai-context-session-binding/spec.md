@@ -1,10 +1,12 @@
 ---
 id: SPEC-0039
 title: AI Chat 上下文会话绑定与历史隔离
-status: draft
-version: 0.1.0
+status: approved
+version: 1.0.0
 updated_at: 2026-12-31
 owner: lead
+approved_by: human
+approved_at: 2026-12-31
 change_id: AI-CONTEXT-SESSION-BIND-01
 domain: ai
 supersedes: []
@@ -16,7 +18,7 @@ adr: [0056]
 
 **Feature Branch**: `0039-ai-context-session-binding`
 **Created**: 2026-12-31
-**Status**: Draft 0.1.0（待 human Spec/ADR 批准）
+**Status**: Approved 1.0.0（human 2026-12-31 批准 SPEC-0039+ADR-0056，并选择按高风险流程执行；PRE-REVIEW 与实现尚未完成）
 **Input**: 2026-12-31 human 要求选择一个明显大于 `draft_cart` 超时修复的 AI 相关需求再走一次 Spec Kit pilot。本 change 选取 [SPEC-0007](../../specs/0007-ai-chat/spec.md) §3.4 保留的服务端 follow-up：当前只有 storefront 用独立 episode/session 规避上下文复用，AI 服务本身不按 `AIChatContext` 重键 session，第三方客户端或手写请求仍可把其他上下文的历史带入当前回答。本 change 让服务端在既有可选上下文路径上强制会话历史隔离，同时保持身份、授权、只读、Turn/Action 和业务语义不变。
 
 ## Change delta
@@ -82,7 +84,7 @@ adr: [0056]
 
 ## Clarifications
 
-本 change 不新增澄清门；采用以下已写入 Assumptions 的默认边界：服务端按“用户 + 客户端 session_id + 已校验上下文 kind/ref”形成模型历史范围；同一范围恢复自身未过期历史；Turn/Action 等仍使用既有客户端 session 语义；旧会话不自动迁移，最多按既有 TTL 过期。human 在 Spec/ADR 批准时一并确认这些边界。
+本 change 不新增澄清门；采用以下已写入 Assumptions 的默认边界：服务端按“用户 + 客户端 session_id + 已校验上下文 kind/ref”形成模型历史范围；同一范围恢复自身未过期历史；Turn/Action 等仍使用既有客户端 session 语义；旧会话不自动迁移，最多按既有 TTL 过期。human 2026-12-31 批准这些边界，并选择按高风险流程执行；实现前还需独立 PRE-REVIEW。
 
 ## Requirements *(mandatory)*
 

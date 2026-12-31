@@ -1,8 +1,8 @@
 # Implementation Plan: AI Chat 上下文会话绑定与历史隔离
 
 **Branch**: `0039-ai-context-session-binding` | **Date**: 2026-12-31 | **Spec**: [spec.md](./spec.md)
-**ADR**: [ADR-0056](../../docs/adr/0056-ai-context-session-binding.md)（proposed；与 SPEC-0039 一起等待 human 批准）
-**Risk**: 普通风险（安全/隐私敏感，但不改变资金、库存、权限/审批、跨服务状态机、迁移或业务写入）。按完整原生路径、严格负例/兼容/并发 race 验证和独立代码/测试审查交付；不新增高风险分类。
+**ADR**: [ADR-0056](../../docs/adr/0056-ai-context-session-binding.md)（ACCEPTED 2026-12-31；human 批准 SPEC-0039+ADR-0056 并选择高风险流程）
+**Risk**: 高风险（human 2026-12-31 明确选择；安全/隐私敏感的会话分区，不改变资金、库存、权限/审批、跨服务状态机、迁移或业务写入）。按 [high-risk-review.md](../../docs/guides/high-risk-review.md) 执行：实现前独立 PRE-REVIEW，实现后独立 CODE-REVIEW，核心 seam 红先行，负例/并发/race，以及真实 Redis 会话存储 seam 在同一 head 连续两次通过。
 
 ## Summary
 
@@ -33,9 +33,9 @@
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
 - **I 行为契约**：SPEC-0039 只定义连续性、隔离、错误、兼容和回滚行为；范围派生与键编码属于本 plan/ADR-0056。PASS。
-- **II 人类决定与审查**：Spec/ADR 尚未批准，本阶段不实现产品代码；实现前需 human 批准 SPEC-0039+ADR-0056。安全/隐私敏感但非高风险类别；按完整原生路径和独立代码/测试审查。若 human 认定为安全入口高风险，则在 implement 前补 PRE-REVIEW，不自行豁免。PASS（带 human gate）。
+- **II 人类决定与审查**：human 2026-12-31 批准 SPEC-0039+ADR-0056+高风险流程。实现前必须由独立上下文完成 PRE-REVIEW 并 PASS，实施后完成独立 CODE-REVIEW；作者不自行豁免，不越过 human Release。PASS（带高风险双审查门）。
 - **III 工程不变量**：C4 要求身份只来自服务端、AI 只读、失败不影响主链路；本次只改历史范围，不增加写入、授权或工具，不改变失败隔离。C1 既有 turn fencing/append 语义不变，无跨服务写。PASS。
-- **IV 验证与流程**：行为测试必须经真实 Chat 入口与上下文校验路径，断言模型收到的历史、session 读写范围与副作用；计划中的负例、真实 Redis（可用时）、兼容、并发/race 与治理检查在 Tasks 中安排。不使用 helper/unit 或 Docs CI 代替行为证明。PASS。
+- **IV 验证与流程**：行为测试必须经真实 Chat 入口与上下文校验路径，断言模型收到的历史、session 读写范围与副作用；计划中的负例、真实 Redis 会话存储 seam（同 head 两次）、兼容、并发/race 与治理检查在 Tasks 中安排。不使用 helper/unit 或 Docs CI 代替行为证明。PASS。
 - **V 提交边界**：只提交 Spec/ADR/plan/tasks/checklist、代码/测试和 Release record/canonical 更新；`.tmp/review`、运行日志与临时探针不提交。PASS。
 
 无 Constitution violation，无需 Complexity Tracking。
@@ -67,7 +67,7 @@ internal/services/ai/
 ├── session.go                   # 内部 session scope；范围键派生；Redis/memory Load/Append
 ├── service.go                   # Chat 只把范围传给 sessions；其他 session_id 消费者不变
 ├── session_scope_test.go        # 新：键稳定/域分离/碰撞/旧键兼容
-├── session_redis_test.go        # 新：条件真实 Redis 读写/TTL/20 条/范围隔离
+├── session_redis_test.go        # 新：真实 Redis + Chat 入口的会话范围/TTL/20 条 seam
 ├── service_context_session_test.go  # 新：真实 Chat 入口的连续性/隔离/负例/兼容/并发
 ├── service_test.go              # 更新内部 fake sessionStore 接口
 ├── chat_context_test.go         # 更新 resolveChatContext 返回签名并保留既有所有权负例
@@ -121,13 +121,13 @@ type sessionScope struct {
 
 - **先红后绿**：先写范围键/服务行为测试，让“当前只按 client session 读取历史”的实现失败；再实现并通过。断言具体上下文内容、模型输入、session 读写次数/键范围、错误分类和副作用，不只断言存在某个字段。
 - **真实 Chat 入口**：用 scope-aware 内存 store 与捕获模型输入/响应内容的 agent，顺序执行同上下文追问、A→B→无上下文→A、order/after_sale 同 ref、非法/非本人/不存在/依赖失败、admin/无上下文/不同用户，以及同 client session 的 active-turn 冲突。
-- **键与持久化**：单元测试验证键稳定性、完整域分离、长度/控制字符/伪造输入的不可碰撞性和旧 `sessionKey` 不变；`TEST_REDIS_ADDR` 可用时验证真实 Redis 中不同范围不互相读取、追加与 TTL/裁剪；环境缺失时记录跳过，不能把 fake 当真实 Redis。
+- **键与持久化（真实 seam）**：单元测试验证键稳定性、完整域分离、长度/控制字符/伪造输入的不可碰撞性和旧 `sessionKey` 不变；另用真实 Redis（当前本机 `redis-ai-turn-test` 映射 `127.0.0.1:6380`，通过 `TEST_REDIS_ADDR` 注入）经真实 Chat 入口验证不同范围不互相读取、追加与 TTL/裁剪，并在同一 head 连续运行两次。真实 Redis 不可用时必须停下并取得 human 书面 waiver，不能用 fake/跳过冒充；fake 只用于服务逻辑的正负例补充。
 - **回归**：AI 包全量、目标/全量 `-race`、`go vet`、`gofmt`、`git diff --check`、治理检查、`make tmp-check`；既有 turn/action/draft、偏好、上下文 PII/所有权负例回归。无 proto/BFF/前端变更，不把 Docs CI 当行为证明。
-- **风险边界**：不要求真实模型 live 才能证明会话隔离；它不能替代 session/store 的真实行为测试。真实模型/UAT 的既有缺口不因本 change 关闭。
+- **高风险测试真实性**：核心 seam 测试先红后绿；负例断言错误分类、状态不变和 0 副作用/调用；A→B→A 覆盖非首个上下文；真实 Chat+Redis 会话存储 seam 同 head 两次，并加并发/race。真实模型 live 不能替代确定性的 session/store 行为测试；其既有质量缺口不因本 change 关闭。
 
 ## 项目约束（仅列本变更实际受约束的项）
 
 - **ADR/INV**：[ADR-0056](../../docs/adr/0056-ai-context-session-binding.md) 是本 change 的机制决策，不得在 plan 外另行发明范围语义；[ADR-0020](../../docs/adr/0020-ai-chat-orchestration.md) 的会话 TTL、失败隔离及除历史范围外的决定保持；[ADR-0001](../../docs/adr/0001-internal-trust.md) 的身份/信任边界不变。上下文 MUST 仍不作为授权；历史范围 MUST NOT 影响 Turn/Action/业务确认。
 - **状态所有权 / 异常恢复**：AI 服务是会话历史唯一写入方；每个请求由服务端派生范围，Turn/Action 仍是既有 owner。成功 turn 由既有 terminal commit 线性化，之后才 append；append 失败不改变已交付答案。失败/取消/过期/上下文校验失败不追加历史；无跨范围回滚或补偿。崩溃/超时由现有 turn lease TTL 与 session TTL 恢复，无新后台任务。
-- **测试**：见上；新增行为使用真实 Chat 入口 + 上下文校验 + session 范围读写；真实 Redis 可用时另跑，条件跳过必须如实记录。普通风险仍需负例、兼容和并发/race，不把测试补丁当作实现后的唯一证据。
+- **测试**：见上；新增行为使用真实 Chat 入口 + 上下文校验 + session 范围读写；高风险要求真实 Redis seam 同 head 两次、负例、兼容和并发/race。真实 Redis 不可用必须停下并取得 human 书面 waiver；不把 fake/unit/precheck/Docs CI 当作行为证明。
 - **范围**：只改 `internal/services/ai` 与 ADR/Spec/plan/tasks/Release 记录；不改 turn/action/preferences/session TTL/constant、BFF、前端、proto、工具、业务服务或数据模型。Task 中发现需要改变 Turn/Action 语义、增加 API 或迁移即停止回 Spec/ADR，不顺手扩展。

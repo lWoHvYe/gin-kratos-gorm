@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 |---|---|
-| Status | **proposed（待 human 与 SPEC-0039 一并批准）** |
+| Status | **ACCEPTED 2026-12-31（human 批准 SPEC-0039+ADR-0056，并选择按高风险流程执行；PRE-REVIEW、实现与 Release 尚未完成）** |
 | Change ID | `AI-CONTEXT-SESSION-BIND-01` |
-| Tier | 普通风险（安全/隐私敏感；不改变资金、库存、权限/审批、跨服务状态机或迁移） |
+| Tier | 高风险（human 2026-12-31 明确选择；安全/隐私敏感的会话分区，不改变资金、库存、权限/审批、跨服务状态机或迁移） |
 | Date | 2026-12-31 |
 | Deciders | human（最终批准）；lead（作者） |
 | Related Spec | [SPEC-0039](../../specs/0039-ai-context-session-binding/spec.md) |
@@ -25,11 +25,11 @@ AI 客户 Chat 已支持可选 `AIChatContext {kind, ref}`。服务端会以当�
 
 | question | decision | owner | status | approved_by | date |
 |---|---|---|---|---|---|
-| 同记录、同 client session 再次对话是否延续历史 | 延续该上下文范围自身未过期历史；要全新 episode 由客户端使用新 session_id | author | open | — | — |
-| 上下文历史与无上下文历史是否互通 | 不互通；首次带上下文不继承通用历史，移除上下文也不继承上下文历史 | author | open | — | — |
-| 上下文切换是否改变 Turn/Action/draft/配额语义 | 不改变；仍使用既有 client session、owner、turn/action 与幂等规则 | author | open | — | — |
-| 旧上下文 session 是否迁移 | 不迁移、不启发式重建；新上下文范围不读取旧范围，旧数据按既有 30 分钟 TTL 过期 | author | open | — | — |
-| 是否新增 proto/会话 API | 不新增；客户端 `session_id` 与请求/响应字段不变 | author | open | — | — |
+| 同记录、同 client session 再次对话是否延续历史 | 延续该上下文范围自身未过期历史；要全新 episode 由客户端使用新 session_id | author | closed | human | 2026-12-31 |
+| 上下文历史与无上下文历史是否互通 | 不互通；首次带上下文不继承通用历史，移除上下文也不继承上下文历史 | author | closed | human | 2026-12-31 |
+| 上下文切换是否改变 Turn/Action/draft/配额语义 | 不改变；仍使用既有 client session、owner、turn/action 与幂等规则 | author | closed | human | 2026-12-31 |
+| 旧上下文 session 是否迁移 | 不迁移、不启发式重建；新上下文范围不读取旧范围，旧数据按既有 30 分钟 TTL 过期 | author | closed | human | 2026-12-31 |
+| 是否新增 proto/会话 API | 不新增；客户端 `session_id` 与请求/响应字段不变 | author | closed | human | 2026-12-31 |
 
 ## 决策
 
@@ -103,7 +103,7 @@ AI 客户 Chat 已支持可选 `AIChatContext {kind, ref}`。服务端会以当�
 - SPEC-0039 的 `AI-CSB-01..06` 定义可判定的行为；由 Tasks/Review 安排真实 Chat 入口、上下文校验、会话存储/Redis 分区、负例、兼容、升级/回滚及并发/race 验证。
 - 必要的源码 oracle 包括：同范围回到自身历史；A→B→A、上下文→无上下文、order/after_sale 同 ref 无串用；非法/非本人/不存在/失败上下文零会话读写和零模型调用；admin/无上下文旧行为；同 client session 的 turn 冲突；构造 session_id 不碰撞；旧无上下文会话仍可读；新范围 TTL/回滚不可达。
 - 本 ADR 不把 helper 测试或 Docs CI 当作行为证明；真实模型 live 不用于证明确定性的 session 分区，其既有质量缺口仍按 SPEC-0007 记录。
-- 本 ADR 未改变高风险分类所需的资金/库存/权限/审批/迁移路径；实施与最终 Release 仍需 human gate 和正常代码/测试审查。若实现发现需要新协议、迁移或权限语义变化，必须回退 scope 并重新评审。
+- human 2026-12-31 明确选择按高风险流程执行。实施前必须取得独立 PRE-REVIEW PASS，实施后完成独立 CODE-REVIEW；真实会话存储 seam 在同一 head 连续两次通过，并补负例、并发/race。若真实 Redis 不可用，必须停下并取得 human 书面 waiver，不能用 fake/跳过冒充。最终 Release 仍由 human 决定；若实现发现需要新协议、迁移或权限语义变化，必须回退 scope 并重新评审。
 
 ## 后果
 

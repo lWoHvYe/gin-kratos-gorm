@@ -17,6 +17,10 @@ type AIEventStream interface {
 	Recv() (*aiv1.AIChatEvent, error)
 }
 
+// synthesizedInterruptError is the frame written when the upstream stream
+// breaks mid-turn (SPEC-0042 SSE2-AC-03; C-B cb/wire-mapping turn_id rule).
+const synthesizedInterruptError = "assistant stream interrupted"
+
 type aiEvent struct {
 	Type            string `json:"type"`
 	Delta           string `json:"delta,omitempty"`
@@ -98,7 +102,7 @@ func ProxyAIStream(c *gin.Context, stream AIEventStream) {
 			return
 		}
 		if recvErr != nil {
-			write(aiEvent{Type: "error", Error: "assistant stream interrupted", TurnID: lastTurnID})
+			write(aiEvent{Type: "error", Error: synthesizedInterruptError, TurnID: lastTurnID})
 			return
 		}
 		if ev == nil {

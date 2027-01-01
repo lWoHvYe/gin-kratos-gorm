@@ -369,6 +369,15 @@ var (
 		Name: "mall_ai_circuit_open",
 		Help: "Whether the assistant provider circuit is open.",
 	})
+
+	// AIUnknownEvents counts SSE-forwarded events degraded as unknown:
+	// kind=unknown-type (type not in the C-B v2 vocabulary, incl. v1 "tool"),
+	// bad-payload (payload_json failed to parse) and interrupt-reserved
+	// (reserved vocabulary, never emitted in stage 2). Spec: SPEC-0042.
+	AIUnknownEvents = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_unknown_events_total",
+		Help: "Assistant stream events skipped by unknown-type degradation, by service and kind.",
+	}, []string{"service", "kind"})
 )
 
 func init() {
@@ -379,6 +388,7 @@ func init() {
 		RefundCaseBacklog, RefundCaseOldestSeconds,
 		AIRequests, AIDuration, AIToolCalls, AITokens, AIRateLimited, AIInfo,
 		AIBudgetExceeded, AICostCents, AICircuitState, AIRAGUpdates, AIRAGSearch, AIRAGEmpty,
+		AIUnknownEvents,
 		AIRAGDocuments, AIRAGBuildSeconds, AIRAGVersions, AIRAGConsumerPending,
 		AIRAGTruncated, AIRAGRebuildFailures, QuotesCleaned,
 		InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,

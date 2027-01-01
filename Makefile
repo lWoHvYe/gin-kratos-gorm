@@ -194,7 +194,7 @@ lint-new:
 	@case "$(BASE_SHA)" in ""|0000000000000000000000000000000000000000) echo "BASE_SHA required"; exit 2;; esac
 	golangci-lint run --new-from-rev="$(BASE_SHA)" --config .golangci.yml ./...
 
-verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard api-check
+verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard api-check contracts-ai-check
 	@echo "verify: OK"
 
 governance-check:
@@ -247,6 +247,10 @@ alerts-check:
 
 contract-check:
 	./scripts/check-contracts.sh
+
+contracts-ai-check:
+	./scripts/check-contracts-ai.sh --self-test
+	./scripts/check-contracts-ai.sh
 
 chaos:
 	./scripts/chaos-nats.sh

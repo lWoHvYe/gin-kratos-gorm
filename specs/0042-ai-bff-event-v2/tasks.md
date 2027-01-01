@@ -41,8 +41,8 @@
 
 **Independent Test**：`scripts/check-contracts-ai.sh` 自测 + 场景 harness 独立跑。
 
-- [ ] T017 [US3] `scripts/check-contracts-ai.sh` 按 research R5 判定矩阵实现：默认模式=semver tag PASS/登记伪版本（e52bc1c）PASS+披露行/其余 FAIL+指引；`--require-tag`=仅 tag PASS；内置自测 fixture 两形态分别钉"默认 PASS + require-tag FAIL"与"双 FAIL"；接入 `make verify`（默认模式，联调分支可绿）+ main-merge 检查清单（--require-tag）+ docs/contracts.md 说明行；附带核验 `origin/main` go.mod 无草稿引用并记录（SC-004，SSE2-AC-11）
-- [ ] T018 [US3] `docs/openapi/gateway.yaml`/`docs/openapi/admin.yaml` AI chat SSE 描述切 v2 事件集（响应体仍 `type: string`；FR-011）；`scripts/check-contracts.sh` openapi drift 门保持绿
+- [x] T017 [US3] `scripts/check-contracts-ai.sh` 按 research R5 判定矩阵实现：默认模式=semver tag PASS/登记伪版本（e52bc1c）PASS+披露行/其余 FAIL+指引；`--require-tag`=仅 tag PASS；内置自测 fixture 两形态分别钉"默认 PASS + require-tag FAIL"与"双 FAIL"；接入 `make verify`（默认模式，联调分支可绿）+ main-merge 检查清单（--require-tag）+ docs/contracts.md 说明行；附带核验 `origin/main` go.mod 无草稿引用并记录（SC-004，SSE2-AC-11）
+- [x] T018 [US3] `docs/openapi/gateway.yaml`/`docs/openapi/admin.yaml` AI chat SSE 描述切 v2 事件集（响应体仍 `type: string`；FR-011）；`scripts/check-contracts.sh` openapi drift 门保持绿
 
 ## Phase 6: Polish & 收口（含跨切面验证）
 

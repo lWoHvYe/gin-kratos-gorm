@@ -141,3 +141,8 @@ git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD
 2. P1-8 的 S3/S4 与 C4/C5（按 SPEC-0013 §7 / SPEC-0015 §7 核对）；P1-1R 原 AC-58 已 historical，残余“F/B 12 条”需按 §15.2 复核。
 3. P2 的 AI hardening #2–#5、Seckill S4 剩余 HA/load/WAF/k6/runbook、Frontend 支付状态、HA/Ambient，以及 P3 deferred/文档债。
 4. **完整 pilot**：2026-12-20 完成 SPEC-0027 / `ALERT-COVERAGE-01-R1`（P3-8）与 INV-44（P2-10）合并；后续可从剩余项选下一个独立、可复跑的项；不要选缺少权威来源的 §3.1 两项。
+
+## 阶段 5 前置闸移交（2027-01-02，root 登记）
+
+- **BFF 客户端超时对齐**（brief 在 mall-ai `specs/0045-hitl-v2/cross-repo/bff-ai-timeout.md`）：服务端已修 120s，本仓 gateway/admin→ai 客户端 1s 默认待核修；走本仓 bug extension（assess→fix→test），owner lead / expiry 阶段 5 出口前。
+- **storefront-ai-context SSR fetch route-mock 绕过**：测试环境债，随上项一并评估。

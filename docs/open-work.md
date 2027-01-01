@@ -4,6 +4,8 @@
 >
 > **本文件是视图，不是状态权威。** AC 只定义行为；本快照中的旧验证标签只是历史记录，不再作为当前验证或 Release 依据。当前验证判断看 Tasks/Review、代码/测试与实际证据；运行状态以代码/接口契约与 Spec/ADR 的 Release/Gate record 为准；裁决/冻结以相关 ADR/Spec 记录为准；AI/P0–P3 以 [ai-roadmap](ai-roadmap.md)、[roadmap-status](roadmap-status.md) 为准。冲突时以来源为准；不得用本文件声称已验收或 Release。
 >
+> **2027-01-01 AI Runtime v2 / 2A 更新**：SPEC-0039 已停止并由 mall-ai ADR-0002 supersede；AI 域 canonical specs（SPEC-0006..0011/0032/0038）已迁入 mall-ai 仓，本仓仅留指针；known-gaps 分类快照见 mall-ai `docs/open-work.md`；SPEC-0040（阶段 1）正在 mall-ai 实施。本快照中的旧 AI 条目仅保留为历史视图，不再作为 AI 当前状态依据。
+>
 > **2026-12-31 治理更新：** ADR-0055 已获 human 批准，旧 Spec 的 AC 验证表已清理；本快照中的“已验证/未验证/有引用”只保留为当时的历史记录，不重新解释为当前结论。
 >
 > **维护方式**：不随每次 change 更新。只在 P0/P1 关闭或新增、来源状态实质变化、或快照已误导时更新。平时看来源；需要时看本文件。

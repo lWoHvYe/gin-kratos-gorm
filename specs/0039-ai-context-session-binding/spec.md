@@ -1,7 +1,7 @@
 ---
 id: SPEC-0039
 title: AI Chat 上下文会话绑定与历史隔离
-status: approved
+status: superseded
 version: 1.2.0
 updated_at: 2027-01-01
 owner: lead
@@ -10,11 +10,13 @@ approved_at: 2026-12-31
 change_id: AI-CONTEXT-SESSION-BIND-01
 domain: ai
 supersedes: ["SPEC-0007 AC-AIC-18", "SPEC-0007 AC-AIC-20"]
-superseded_by: null
+superseded_by: "ADR-0002 (mall-ai)：AI-CSB-01..06 去向；SPEC-0007 §4.1/§9"
 adr: [0056]
 ---
 
 # Feature Specification: AI Chat 上下文会话绑定与历史隔离
+
+> **2027-01-01（ADR-0002 / SPEC-0040 阶段 1）**：本 SPEC 已停止，并由 mall-ai `docs/adr/0002-spec-0039-adr-0056-supersede.md` 显式 supersede；AI-CSB-01..06 去向与阶段 3 承接边界见 ADR-0002，SPEC-0007 §4.1/§9 已完成 §7a 同步；本仓仅保留历史记录/指针（`specs/README.md` 历史行）。
 
 **Feature Branch**: `0039-ai-context-session-binding`
 **Created**: 2026-12-31

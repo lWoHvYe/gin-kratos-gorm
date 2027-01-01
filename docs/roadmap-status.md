@@ -99,3 +99,8 @@ C                           functional dev+UAT; production split off
 2. P3 only after those contract/governance items close.
 
 P3-8 live Prometheus firing coverage completed 2026-12-20: SPEC-0027 / `ALERT-COVERAGE-01-R1` (23/23 firing tests + registry guard).
+
+
+## 2027-01-01 AI Runtime v2 / 2A note
+
+- SPEC-0039（AI Chat 上下文会话绑定）已停止并按 [mall-governance pilot](../../mall-governance/pilots/ai-2a/ai-2a-pilot-plan.md) / mall-ai ADR-0002 supersede；AI 域 canonical specs 已迁入 mall-ai 仓；SPEC-0040（`AI-RUNTIME-V2-01`，阶段 1）在 mall-ai 推进，当前本仓仅汇总/指针。

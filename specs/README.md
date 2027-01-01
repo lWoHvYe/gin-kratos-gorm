@@ -73,6 +73,7 @@
 | [SPEC-0036](0036-seckill-per-user-limit/spec.md) | SPEC-0004 §3.1/AC-SECK-06/13/§9 Gap1 | **merged 2026-12-30** | Release `SECKILL-PER-USER-LIMIT-01-R1`；human 2026-12-30 approved Spec+ADR-0053+high-risk；PRE-REVIEW/CODE-REVIEW 记录见 SPEC-0036；human waived release-target audit；旧 AC 映射见 §4.4；admin UI change record 保留在 SPEC-0036；无 schema/proto/event/migration |
 | [SPEC-0037](0037-payment-channel-production-validation/spec.md) | SPEC-0013 payment production mode + SPEC-0021 gateway + SPEC-0004 seckill | **merged 2026-12-30** | Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`；human 2026-12-30 approved SPEC-0037+ADR-0054+high-risk（含生产阻断、旧实例需停排）；PRE-REVIEW/CODE-REVIEW 记录见 SPEC-0037；本 change 不接真实 SDK；非 dev payment/gateway/seckill 因无真实 provider fail-fast，dev mock 保留；无 schema/proto/event/migration |
 | [SPEC-0038（本仓指针）](0038-ai-draft-cart-timeout/spec.md) | SPEC-0006 §3.1/§4/§9（canonical 已迁 mall-ai） | **merged 2026-12-31; authority migrated to mall-ai 2027-01-01** | Release `AI-DRAFT-CART-TIMEOUT-01-R1`；`draft_cart` 同受 5 秒工具预算；超时/依赖失败不返回成功草案或发布提案；AI-DCT-01..04 合入；其他工具与 Chat 总时限不变；无 schema/proto/event/migration |
+| [SPEC-0039（本仓历史指针）](0039-ai-context-session-binding/spec.md) | SPEC-0007 §4.1/§9（canonical 已迁 mall-ai） | **stopped; superseded by mall-ai ADR-0002 (2027-01-01)** | AI-CONTEXT-SESSION-BIND-01；human 2027-01-01 批准按提案 §7a 完整包 supersede；AI-CSB-01..06 去向见 mall-ai ADR-0002；本仓保留停止记录/指针 |
 
 ### 明确缺口 / historical
 

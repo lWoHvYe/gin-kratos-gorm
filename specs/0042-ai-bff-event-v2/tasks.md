@@ -49,7 +49,7 @@
 - [x] T019 全量回归：`go vet ./...` + `go test -race ./internal/... -count=1` + `go test ./internal/services/gateway/ -run 'AIChat|CBSce' -count=2`（实现后同 head 双跑）+ 前端双跑记录；附 origin/main 无草稿引用核验行（SC-004）；证据 `.tmp/review/AI-STREAM-V2-01-consumer/`
 - [x] T020 [P] BINDING consumer 行状态更新回报：写交接文本（本仓分支/SHA/绑定 pseudo-version/验证结论）入 `.tmp/.../BINDING-CONSUMER-HANDOFF.md`——**不直接写 mall-ai 仓**（单写会话规则），交 root/mall-ai 会话落行；**含 interrupt"已知类型、warn、不转发、不断流"从严裁决一条供契约 owner 认可**（N2，跨仓可见行为）
 - [x] T021 [P] `specs/README.md` 0042 行状态随本包推进更新（draft→待审），Change delta 映射位注保持
-- [ ] T022 `/speckit-converge` 闭环：残余缺口回写 tasks 或声明 Converged；作者交接声明（含 T027 真 UAT 栈、T028 锁 v1.1.0 重测、SPEC-0021/0022 canonical 回写三项已知延后项与依赖；**并为 Release record 备妥披露输入**：排空切换窗口、新旧互读不假设、v1 `tool` 降级容忍面——SSE2-AC-10）
+- [x] T022 `/speckit-converge` 闭环（Phase 7 追加 T024 已闭环、T025 留联合阶段）：残余缺口回写 tasks 或声明 Converged；作者交接声明（含 T027 真 UAT 栈、T028 锁 v1.1.0 重测、SPEC-0021/0022 canonical 回写三项已知延后项与依赖；**并为 Release record 备妥披露输入**：排空切换窗口、新旧互读不假设、v1 `tool` 降级容忍面——SSE2-AC-10）
 - [ ] T023（延后，依赖 T031 tag）锁 `contracts/ai v1.1.0` 重测全链（guard 登记伪版本随锁 tag 移除）+ Release 时 canonical 回写按 spec 映射位注执行：SPEC-0021 §4 锚句原句保留+historical 注（流错误部分 superseded，quota/限流仍现行）+ §5 新增 `G12..` 行回指 SSE2-AC ID；SPEC-0022 §2 新条款 + §5 `A10` 行 + §6 gap 收敛，均带 dated pointer；本会话不执行，交接披露
 
 ## Dependencies & Completion Order
@@ -68,3 +68,8 @@
 - **MVP = Phase 2 + US1**：BFF 单点 v2 + 降级可观测 + 场景 CDC 绿——已可独立验证 SSE2-AC-01..06（对外行为主面）。
 - 增量 2 = US2（前端重做，独立验收）；增量 3 = US3 机制门；收口 = Phase 6。
 - 每步提交到 `0042-ai-bff-event-v2`；红证据先于实现提交到 `.tmp/`。
+
+## Phase 7: Convergence (2027-01-01)
+
+- [x] T024 Wire the cb-events TS regeneration into the contract drift gate: `scripts/check-contracts.sh` must run `node packages/api/scripts/gen-cb-events.mjs` (needs go available) before `git diff --exit-code -- frontend/packages/api/src/generated` so schema/binding changes cannot land with a stale `generated/cb-events.ts` per plan:research R3 / contracts/sse-forwarding §4 (partial — regeneration currently covers only OpenAPI outputs; vitest version-header is a partial mitigation)
+- [ ] T025 Execute the storefront v2 E2E scripts (`storefront-ai-context.spec.ts` v2/degradation/stream-cut cases) on the UAT stack 同 head×2 and archive evidence per US2 + Clarifications Q1 (partial — scripts authored and local vitest coverage green; browser execution blocked by unavailable stack, deferred to mall-ai T029 joint phase by human ruling)

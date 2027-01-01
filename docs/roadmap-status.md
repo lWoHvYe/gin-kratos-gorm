@@ -34,7 +34,7 @@ P0-P3 item is done.
 | Production backup/restore, A/B/C rollback | deferred | C fixture/UAT migration and restore rehearsed; no production-sized backup or A/B production rollback because there is no large-scale production |
 | Multi payment intent captured aggregation | done | `GetPaymentByOrder` sums settled intents; `RefundOrder` allocates across captured intents with order-level idempotency; `order_refunded_cent` keeps the Order projection correct; integration tests cover aggregation and retry |
 | B inventory replay gRPC/BFF | done | CLI plus `ReplayInventoryOperation` gRPC and admin `POST /inventory/operations/:id/replay`; integration test and live 404 route check |
-| #38 AI mesh live 403 | done | live UAT check: AI-sa ListProducts succeeds, CreateProduct returns PermissionDenied; `scripts/check-ai-mesh.sh` |
+| #38 AI mesh live 403 | done | live UAT check: AI-sa ListProducts succeeds, CreateProduct returns PermissionDenied; mall-ai 仓 `scripts/check-ai-mesh.sh`（2027-01-01 迁移） |
 | Typed outbox event schema | done | every current core outbox event type has a typed schema in `internal/platform/events`; `outbox.Append` validates payloads and rejects unknown event types; registry-completeness test included |
 | OpenAPI/proto/TS consistency | done | `make contract-check` runs proto guard, typed event tests, bidirectional admin/gateway route parity and regenerates TS with a clean-diff check |
 | Migration runner lock/failure marking | done | see P0.1b |

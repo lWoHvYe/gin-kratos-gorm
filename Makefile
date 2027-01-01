@@ -20,7 +20,7 @@ COMPOSE := docker compose $(COMPOSE_ENV_ARG) \
 	-f $(COMPOSE_DIR)/infra.yml \
 	-f $(COMPOSE_DIR)/services.yml
 
-SERVICES := gateway admin identity catalog inventory cart pricing order payment fulfillment aftersales seckill ai
+SERVICES := gateway admin identity catalog inventory cart pricing order payment fulfillment aftersales seckill
 INFRA_SERVICES := mysql redis nats dtm
 OBS_SERVICES := prometheus alertmanager grafana
 K8S_DIR := deploy/k8s
@@ -48,7 +48,7 @@ export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUM
 endif
 
 .PHONY: help build test fmt fmt-check vet run-infra run-observability \
-	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo ai-eval clean tmp-check api-check \
+	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo clean tmp-check api-check \
 	k8s-images k8s-import k8s-render k8s-lint k8s-render-ha k8s-lint-ha k8s-ha-verify k8s-deploy mesh-smoke \
 	frontend-install frontend-build frontend-test frontend-images seckill-s1 seckill-s2 seckill-s3 seckill-integration status \
 	governance-check governance-check-test hooks
@@ -80,7 +80,6 @@ help:
 	@echo "  chaos                             NATS outage + Redis outage chaos (Docker)"
 	@echo "  arch                              architecture/import guard"
 	@echo "  migrations-check                  outbox migrations only where the table exists"
-	@echo "  ai-eval                           live AI quality/latency cases (needs stack)"
 	@echo "  seed-demo                         apply the demo catalog to the k3s MySQL"
 	@echo "  ambient-recover                   recover expired Ambient workload certs"
 	@echo "  wire                              regenerate Wire injectors for gateway/admin/order/payment"
@@ -229,9 +228,6 @@ fault-split-uat:
 fault-split-worker-uat:
 	./scripts/fault-split-worker-uat.sh
 
-check-ai-mesh:
-	./scripts/check-ai-mesh.sh
-
 rehearse-c-migration:
 	./scripts/rehearse-c-migration.sh
 
@@ -260,15 +256,6 @@ chaos:
 catalog-stock-rebuild:
 	$(GO) run ./cmd/catalog-stock-rebuild -dsn "$$CATALOG_MYSQL_DSN" -inventory "$${INVENTORY_ADDR:-inventory:9003}"
 
-ai-pref-eval:
-	$(GO) run ./cmd/ai-pref-eval
-
-ai-rag-eval:
-	$(GO) run ./cmd/ai-rag-eval -cases deploy/eval/rag-cases.yaml
-
-ai-eval:
-	$(GO) run ./cmd/ai-eval -cases deploy/eval/ai-cases.yaml
-
 seed-demo:
 	./scripts/seed-demo-catalog.sh --k8s
 
@@ -286,9 +273,6 @@ test-integration:
 	@echo ">> consumer DLQ (NATS)"
 	TEST_NATS_URL=$${TEST_NATS_URL:-nats://127.0.0.1:4222} \
 		$(GO) test ./internal/platform/consumer -run TestConsumerDeadLetters -count=1
-	@echo ">> AI RAG (Redis Search)"
-	TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
-		$(GO) test ./internal/services/ai -run 'TestRAGRedis|TestRenewRAGLock|TestPreferencesAreUserScoped|TestOpenRAGFollower|TestRunRAGFollower|TestRAGBuildDue|TestChatEmitsOwnerScopedPreferenceAttribution|TestHitl' -count=1
 	@echo ">> seckill admission Lua (Redis)"
 	TEST_REDIS_ADDR=$${TEST_REDIS_ADDR:-127.0.0.1:6379} \
 		$(GO) test ./internal/services/seckill -run TestReserveScript -count=1

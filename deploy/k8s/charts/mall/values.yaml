@@ -169,7 +169,7 @@ seckill:
 ai:
   # The assistant is optional; disabling it hides the BFF route.
   # 2026-11-23 (H5): production default is off until the Mesh live UAT
-  # (scripts/check-ai-mesh.sh) passes on the narrowed authorization matrix.
+  # (mall-ai 仓 scripts/check-ai-mesh.sh) passes on the narrowed authorization matrix.
   # dev/UAT overlays may enable it explicitly.
   enabled: false
   provider: mock

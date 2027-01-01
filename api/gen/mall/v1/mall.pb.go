@@ -16177,1667 +16177,6 @@ func (x *ReplaySeckillDLQReply) GetErrors() string {
 	return ""
 }
 
-// AIChatContext is an optional page record hint for customer chat. It is
-// never an identity or authorization source; the AI service resolves it
-// through the user-scoped order/after-sale read paths.
-type AIChatContext struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"` // order | after_sale
-	Ref           string                 `protobuf:"bytes,2,opt,name=ref,proto3" json:"ref,omitempty"`   // public order_no / after_sale_no
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AIChatContext) Reset() {
-	*x = AIChatContext{}
-	mi := &file_mall_v1_mall_proto_msgTypes[224]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AIChatContext) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AIChatContext) ProtoMessage() {}
-
-func (x *AIChatContext) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[224]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AIChatContext.ProtoReflect.Descriptor instead.
-func (*AIChatContext) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{224}
-}
-
-func (x *AIChatContext) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
-func (x *AIChatContext) GetRef() string {
-	if x != nil {
-		return x.Ref
-	}
-	return ""
-}
-
-type AIChatRequest struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Message   string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	UserId    int64                  `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// admin selects the operations agent. Only the admin BFF sets it.
-	Admin bool `protobuf:"varint,4,opt,name=admin,proto3" json:"admin,omitempty"`
-	// Optional customer page context. Admin requests ignore it.
-	Context       *AIChatContext `protobuf:"bytes,5,opt,name=context,proto3" json:"context,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AIChatRequest) Reset() {
-	*x = AIChatRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[225]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AIChatRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AIChatRequest) ProtoMessage() {}
-
-func (x *AIChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[225]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AIChatRequest.ProtoReflect.Descriptor instead.
-func (*AIChatRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{225}
-}
-
-func (x *AIChatRequest) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
-func (x *AIChatRequest) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
-}
-
-func (x *AIChatRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *AIChatRequest) GetAdmin() bool {
-	if x != nil {
-		return x.Admin
-	}
-	return false
-}
-
-func (x *AIChatRequest) GetContext() *AIChatContext {
-	if x != nil {
-		return x.Context
-	}
-	return nil
-}
-
-type FeedbackSummaryRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Days          int32                  `protobuf:"varint,1,opt,name=days,proto3" json:"days,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *FeedbackSummaryRequest) Reset() {
-	*x = FeedbackSummaryRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[226]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *FeedbackSummaryRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*FeedbackSummaryRequest) ProtoMessage() {}
-
-func (x *FeedbackSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[226]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use FeedbackSummaryRequest.ProtoReflect.Descriptor instead.
-func (*FeedbackSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{226}
-}
-
-func (x *FeedbackSummaryRequest) GetDays() int32 {
-	if x != nil {
-		return x.Days
-	}
-	return 0
-}
-
-type KnowledgeSearchRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
-	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KnowledgeSearchRequest) Reset() {
-	*x = KnowledgeSearchRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[227]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KnowledgeSearchRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KnowledgeSearchRequest) ProtoMessage() {}
-
-func (x *KnowledgeSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[227]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KnowledgeSearchRequest.ProtoReflect.Descriptor instead.
-func (*KnowledgeSearchRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{227}
-}
-
-func (x *KnowledgeSearchRequest) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
-func (x *KnowledgeSearchRequest) GetLimit() int32 {
-	if x != nil {
-		return x.Limit
-	}
-	return 0
-}
-
-type KnowledgeDoc struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Content       string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	Kind          string                 `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
-	Score         float64                `protobuf:"fixed64,5,opt,name=score,proto3" json:"score,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KnowledgeDoc) Reset() {
-	*x = KnowledgeDoc{}
-	mi := &file_mall_v1_mall_proto_msgTypes[228]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KnowledgeDoc) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KnowledgeDoc) ProtoMessage() {}
-
-func (x *KnowledgeDoc) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[228]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KnowledgeDoc.ProtoReflect.Descriptor instead.
-func (*KnowledgeDoc) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{228}
-}
-
-func (x *KnowledgeDoc) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *KnowledgeDoc) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *KnowledgeDoc) GetContent() string {
-	if x != nil {
-		return x.Content
-	}
-	return ""
-}
-
-func (x *KnowledgeDoc) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
-func (x *KnowledgeDoc) GetScore() float64 {
-	if x != nil {
-		return x.Score
-	}
-	return 0
-}
-
-type KnowledgeSearchReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Docs          []*KnowledgeDoc        `protobuf:"bytes,1,rep,name=docs,proto3" json:"docs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KnowledgeSearchReply) Reset() {
-	*x = KnowledgeSearchReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[229]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KnowledgeSearchReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KnowledgeSearchReply) ProtoMessage() {}
-
-func (x *KnowledgeSearchReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[229]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KnowledgeSearchReply.ProtoReflect.Descriptor instead.
-func (*KnowledgeSearchReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{229}
-}
-
-func (x *KnowledgeSearchReply) GetDocs() []*KnowledgeDoc {
-	if x != nil {
-		return x.Docs
-	}
-	return nil
-}
-
-type GetCartDraftRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DraftId       string                 `protobuf:"bytes,1,opt,name=draft_id,json=draftId,proto3" json:"draft_id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetCartDraftRequest) Reset() {
-	*x = GetCartDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[230]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetCartDraftRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetCartDraftRequest) ProtoMessage() {}
-
-func (x *GetCartDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[230]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetCartDraftRequest.ProtoReflect.Descriptor instead.
-func (*GetCartDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{230}
-}
-
-func (x *GetCartDraftRequest) GetDraftId() string {
-	if x != nil {
-		return x.DraftId
-	}
-	return ""
-}
-
-func (x *GetCartDraftRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-type CartDraftReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DraftJson     string                 `protobuf:"bytes,1,opt,name=draft_json,json=draftJson,proto3" json:"draft_json,omitempty"`
-	Confirmed     bool                   `protobuf:"varint,2,opt,name=confirmed,proto3" json:"confirmed,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CartDraftReply) Reset() {
-	*x = CartDraftReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[231]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CartDraftReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CartDraftReply) ProtoMessage() {}
-
-func (x *CartDraftReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[231]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CartDraftReply.ProtoReflect.Descriptor instead.
-func (*CartDraftReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{231}
-}
-
-func (x *CartDraftReply) GetDraftJson() string {
-	if x != nil {
-		return x.DraftJson
-	}
-	return ""
-}
-
-func (x *CartDraftReply) GetConfirmed() bool {
-	if x != nil {
-		return x.Confirmed
-	}
-	return false
-}
-
-type CompleteCartDraftRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DraftId       string                 `protobuf:"bytes,1,opt,name=draft_id,json=draftId,proto3" json:"draft_id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CompleteCartDraftRequest) Reset() {
-	*x = CompleteCartDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[232]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CompleteCartDraftRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CompleteCartDraftRequest) ProtoMessage() {}
-
-func (x *CompleteCartDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[232]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CompleteCartDraftRequest.ProtoReflect.Descriptor instead.
-func (*CompleteCartDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{232}
-}
-
-func (x *CompleteCartDraftRequest) GetDraftId() string {
-	if x != nil {
-		return x.DraftId
-	}
-	return ""
-}
-
-func (x *CompleteCartDraftRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-type AIPreferences struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	PreferredCategories []string               `protobuf:"bytes,1,rep,name=preferred_categories,json=preferredCategories,proto3" json:"preferred_categories,omitempty"`
-	PreferredBrands     []string               `protobuf:"bytes,2,rep,name=preferred_brands,json=preferredBrands,proto3" json:"preferred_brands,omitempty"`
-	BudgetMinCent       int64                  `protobuf:"varint,3,opt,name=budget_min_cent,json=budgetMinCent,proto3" json:"budget_min_cent,omitempty"`
-	BudgetMaxCent       int64                  `protobuf:"varint,4,opt,name=budget_max_cent,json=budgetMaxCent,proto3" json:"budget_max_cent,omitempty"`
-	Sizes               []string               `protobuf:"bytes,5,rep,name=sizes,proto3" json:"sizes,omitempty"`
-	UpdatedAt           int64                  `protobuf:"varint,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
-}
-
-func (x *AIPreferences) Reset() {
-	*x = AIPreferences{}
-	mi := &file_mall_v1_mall_proto_msgTypes[233]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AIPreferences) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AIPreferences) ProtoMessage() {}
-
-func (x *AIPreferences) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[233]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AIPreferences.ProtoReflect.Descriptor instead.
-func (*AIPreferences) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{233}
-}
-
-func (x *AIPreferences) GetPreferredCategories() []string {
-	if x != nil {
-		return x.PreferredCategories
-	}
-	return nil
-}
-
-func (x *AIPreferences) GetPreferredBrands() []string {
-	if x != nil {
-		return x.PreferredBrands
-	}
-	return nil
-}
-
-func (x *AIPreferences) GetBudgetMinCent() int64 {
-	if x != nil {
-		return x.BudgetMinCent
-	}
-	return 0
-}
-
-func (x *AIPreferences) GetBudgetMaxCent() int64 {
-	if x != nil {
-		return x.BudgetMaxCent
-	}
-	return 0
-}
-
-func (x *AIPreferences) GetSizes() []string {
-	if x != nil {
-		return x.Sizes
-	}
-	return nil
-}
-
-func (x *AIPreferences) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-type GetAIPreferencesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetAIPreferencesRequest) Reset() {
-	*x = GetAIPreferencesRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[234]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetAIPreferencesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetAIPreferencesRequest) ProtoMessage() {}
-
-func (x *GetAIPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[234]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetAIPreferencesRequest.ProtoReflect.Descriptor instead.
-func (*GetAIPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{234}
-}
-
-func (x *GetAIPreferencesRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-type SetAIPreferencesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Preferences   *AIPreferences         `protobuf:"bytes,2,opt,name=preferences,proto3" json:"preferences,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SetAIPreferencesRequest) Reset() {
-	*x = SetAIPreferencesRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[235]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SetAIPreferencesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SetAIPreferencesRequest) ProtoMessage() {}
-
-func (x *SetAIPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[235]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SetAIPreferencesRequest.ProtoReflect.Descriptor instead.
-func (*SetAIPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{235}
-}
-
-func (x *SetAIPreferencesRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *SetAIPreferencesRequest) GetPreferences() *AIPreferences {
-	if x != nil {
-		return x.Preferences
-	}
-	return nil
-}
-
-type ClearAIPreferencesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ClearAIPreferencesRequest) Reset() {
-	*x = ClearAIPreferencesRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[236]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ClearAIPreferencesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ClearAIPreferencesRequest) ProtoMessage() {}
-
-func (x *ClearAIPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[236]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ClearAIPreferencesRequest.ProtoReflect.Descriptor instead.
-func (*ClearAIPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{236}
-}
-
-func (x *ClearAIPreferencesRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-type OpsBriefRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Days          int32                  `protobuf:"varint,1,opt,name=days,proto3" json:"days,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *OpsBriefRequest) Reset() {
-	*x = OpsBriefRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[237]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OpsBriefRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OpsBriefRequest) ProtoMessage() {}
-
-func (x *OpsBriefRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[237]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use OpsBriefRequest.ProtoReflect.Descriptor instead.
-func (*OpsBriefRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{237}
-}
-
-func (x *OpsBriefRequest) GetDays() int32 {
-	if x != nil {
-		return x.Days
-	}
-	return 0
-}
-
-type OpsFeedbackRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Day           string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
-	Rating        int32                  `protobuf:"varint,2,opt,name=rating,proto3" json:"rating,omitempty"`
-	Comment       string                 `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
-	AdminUserId   int64                  `protobuf:"varint,4,opt,name=admin_user_id,json=adminUserId,proto3" json:"admin_user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *OpsFeedbackRequest) Reset() {
-	*x = OpsFeedbackRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[238]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OpsFeedbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OpsFeedbackRequest) ProtoMessage() {}
-
-func (x *OpsFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[238]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use OpsFeedbackRequest.ProtoReflect.Descriptor instead.
-func (*OpsFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{238}
-}
-
-func (x *OpsFeedbackRequest) GetDay() string {
-	if x != nil {
-		return x.Day
-	}
-	return ""
-}
-
-func (x *OpsFeedbackRequest) GetRating() int32 {
-	if x != nil {
-		return x.Rating
-	}
-	return 0
-}
-
-func (x *OpsFeedbackRequest) GetComment() string {
-	if x != nil {
-		return x.Comment
-	}
-	return ""
-}
-
-func (x *OpsFeedbackRequest) GetAdminUserId() int64 {
-	if x != nil {
-		return x.AdminUserId
-	}
-	return 0
-}
-
-type OpsBriefReply struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Summary        string                 `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
-	TotalOrders    int64                  `protobuf:"varint,2,opt,name=total_orders,json=totalOrders,proto3" json:"total_orders,omitempty"`
-	PaidOrders     int64                  `protobuf:"varint,3,opt,name=paid_orders,json=paidOrders,proto3" json:"paid_orders,omitempty"`
-	PaidCent       int64                  `protobuf:"varint,4,opt,name=paid_cent,json=paidCent,proto3" json:"paid_cent,omitempty"`
-	AfterSales     int64                  `protobuf:"varint,5,opt,name=after_sales,json=afterSales,proto3" json:"after_sales,omitempty"`
-	RefundedCent   int64                  `protobuf:"varint,6,opt,name=refunded_cent,json=refundedCent,proto3" json:"refunded_cent,omitempty"`
-	LowStock       int64                  `protobuf:"varint,7,opt,name=low_stock,json=lowStock,proto3" json:"low_stock,omitempty"`
-	FromUnix       int64                  `protobuf:"varint,8,opt,name=from_unix,json=fromUnix,proto3" json:"from_unix,omitempty"`
-	ToUnix         int64                  `protobuf:"varint,9,opt,name=to_unix,json=toUnix,proto3" json:"to_unix,omitempty"`
-	GeneratedAt    int64                  `protobuf:"varint,10,opt,name=generated_at,json=generatedAt,proto3" json:"generated_at,omitempty"`
-	ExceptionLinks []string               `protobuf:"bytes,11,rep,name=exception_links,json=exceptionLinks,proto3" json:"exception_links,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *OpsBriefReply) Reset() {
-	*x = OpsBriefReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[239]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OpsBriefReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OpsBriefReply) ProtoMessage() {}
-
-func (x *OpsBriefReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[239]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use OpsBriefReply.ProtoReflect.Descriptor instead.
-func (*OpsBriefReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{239}
-}
-
-func (x *OpsBriefReply) GetSummary() string {
-	if x != nil {
-		return x.Summary
-	}
-	return ""
-}
-
-func (x *OpsBriefReply) GetTotalOrders() int64 {
-	if x != nil {
-		return x.TotalOrders
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetPaidOrders() int64 {
-	if x != nil {
-		return x.PaidOrders
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetPaidCent() int64 {
-	if x != nil {
-		return x.PaidCent
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetAfterSales() int64 {
-	if x != nil {
-		return x.AfterSales
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetRefundedCent() int64 {
-	if x != nil {
-		return x.RefundedCent
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetLowStock() int64 {
-	if x != nil {
-		return x.LowStock
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetFromUnix() int64 {
-	if x != nil {
-		return x.FromUnix
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetToUnix() int64 {
-	if x != nil {
-		return x.ToUnix
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetGeneratedAt() int64 {
-	if x != nil {
-		return x.GeneratedAt
-	}
-	return 0
-}
-
-func (x *OpsBriefReply) GetExceptionLinks() []string {
-	if x != nil {
-		return x.ExceptionLinks
-	}
-	return nil
-}
-
-type StartCampaignDraftRequest struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	UserId int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// Legacy draft fields 2-9 are not inputs to the Chat-originated v1 path;
-	// they must be ignored by the server and are never a fallback.
-	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Type          string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
-	ThresholdCent int64  `protobuf:"varint,4,opt,name=threshold_cent,json=thresholdCent,proto3" json:"threshold_cent,omitempty"`
-	DiscountCent  int64  `protobuf:"varint,5,opt,name=discount_cent,json=discountCent,proto3" json:"discount_cent,omitempty"`
-	Percent       int32  `protobuf:"varint,6,opt,name=percent,proto3" json:"percent,omitempty"`
-	Days          int32  `protobuf:"varint,7,opt,name=days,proto3" json:"days,omitempty"`
-	BudgetCent    int64  `protobuf:"varint,8,opt,name=budget_cent,json=budgetCent,proto3" json:"budget_cent,omitempty"`
-	PerUserLimit  int32  `protobuf:"varint,9,opt,name=per_user_limit,json=perUserLimit,proto3" json:"per_user_limit,omitempty"`
-	// Required v1 action identity: the successful admin Chat turn and its action.
-	TurnId        string `protobuf:"bytes,10,opt,name=turn_id,json=turnId,proto3" json:"turn_id,omitempty"`
-	ActionId      string `protobuf:"bytes,11,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StartCampaignDraftRequest) Reset() {
-	*x = StartCampaignDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[240]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StartCampaignDraftRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartCampaignDraftRequest) ProtoMessage() {}
-
-func (x *StartCampaignDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[240]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StartCampaignDraftRequest.ProtoReflect.Descriptor instead.
-func (*StartCampaignDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{240}
-}
-
-func (x *StartCampaignDraftRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *StartCampaignDraftRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *StartCampaignDraftRequest) GetType() string {
-	if x != nil {
-		return x.Type
-	}
-	return ""
-}
-
-func (x *StartCampaignDraftRequest) GetThresholdCent() int64 {
-	if x != nil {
-		return x.ThresholdCent
-	}
-	return 0
-}
-
-func (x *StartCampaignDraftRequest) GetDiscountCent() int64 {
-	if x != nil {
-		return x.DiscountCent
-	}
-	return 0
-}
-
-func (x *StartCampaignDraftRequest) GetPercent() int32 {
-	if x != nil {
-		return x.Percent
-	}
-	return 0
-}
-
-func (x *StartCampaignDraftRequest) GetDays() int32 {
-	if x != nil {
-		return x.Days
-	}
-	return 0
-}
-
-func (x *StartCampaignDraftRequest) GetBudgetCent() int64 {
-	if x != nil {
-		return x.BudgetCent
-	}
-	return 0
-}
-
-func (x *StartCampaignDraftRequest) GetPerUserLimit() int32 {
-	if x != nil {
-		return x.PerUserLimit
-	}
-	return 0
-}
-
-func (x *StartCampaignDraftRequest) GetTurnId() string {
-	if x != nil {
-		return x.TurnId
-	}
-	return ""
-}
-
-func (x *StartCampaignDraftRequest) GetActionId() string {
-	if x != nil {
-		return x.ActionId
-	}
-	return ""
-}
-
-type CampaignDraftReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CheckpointId  string                 `protobuf:"bytes,1,opt,name=checkpoint_id,json=checkpointId,proto3" json:"checkpoint_id,omitempty"`
-	DraftJson     string                 `protobuf:"bytes,2,opt,name=draft_json,json=draftJson,proto3" json:"draft_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CampaignDraftReply) Reset() {
-	*x = CampaignDraftReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[241]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CampaignDraftReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CampaignDraftReply) ProtoMessage() {}
-
-func (x *CampaignDraftReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[241]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CampaignDraftReply.ProtoReflect.Descriptor instead.
-func (*CampaignDraftReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{241}
-}
-
-func (x *CampaignDraftReply) GetCheckpointId() string {
-	if x != nil {
-		return x.CheckpointId
-	}
-	return ""
-}
-
-func (x *CampaignDraftReply) GetDraftJson() string {
-	if x != nil {
-		return x.DraftJson
-	}
-	return ""
-}
-
-type AbortCampaignDraftRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	CheckpointId  string                 `protobuf:"bytes,2,opt,name=checkpoint_id,json=checkpointId,proto3" json:"checkpoint_id,omitempty"`
-	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AbortCampaignDraftRequest) Reset() {
-	*x = AbortCampaignDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[242]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AbortCampaignDraftRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AbortCampaignDraftRequest) ProtoMessage() {}
-
-func (x *AbortCampaignDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[242]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AbortCampaignDraftRequest.ProtoReflect.Descriptor instead.
-func (*AbortCampaignDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{242}
-}
-
-func (x *AbortCampaignDraftRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *AbortCampaignDraftRequest) GetCheckpointId() string {
-	if x != nil {
-		return x.CheckpointId
-	}
-	return ""
-}
-
-func (x *AbortCampaignDraftRequest) GetReason() string {
-	if x != nil {
-		return x.Reason
-	}
-	return ""
-}
-
-type ResumeCampaignDraftRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	CheckpointId  string                 `protobuf:"bytes,2,opt,name=checkpoint_id,json=checkpointId,proto3" json:"checkpoint_id,omitempty"`
-	CampaignCode  string                 `protobuf:"bytes,3,opt,name=campaign_code,json=campaignCode,proto3" json:"campaign_code,omitempty"`
-	RuleCode      string                 `protobuf:"bytes,4,opt,name=rule_code,json=ruleCode,proto3" json:"rule_code,omitempty"`
-	Campaign      *Campaign              `protobuf:"bytes,5,opt,name=campaign,proto3" json:"campaign,omitempty"`
-	Rule          *PromotionRule         `protobuf:"bytes,6,opt,name=rule,proto3" json:"rule,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ResumeCampaignDraftRequest) Reset() {
-	*x = ResumeCampaignDraftRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[243]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ResumeCampaignDraftRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ResumeCampaignDraftRequest) ProtoMessage() {}
-
-func (x *ResumeCampaignDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[243]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ResumeCampaignDraftRequest.ProtoReflect.Descriptor instead.
-func (*ResumeCampaignDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{243}
-}
-
-func (x *ResumeCampaignDraftRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *ResumeCampaignDraftRequest) GetCheckpointId() string {
-	if x != nil {
-		return x.CheckpointId
-	}
-	return ""
-}
-
-func (x *ResumeCampaignDraftRequest) GetCampaignCode() string {
-	if x != nil {
-		return x.CampaignCode
-	}
-	return ""
-}
-
-func (x *ResumeCampaignDraftRequest) GetRuleCode() string {
-	if x != nil {
-		return x.RuleCode
-	}
-	return ""
-}
-
-func (x *ResumeCampaignDraftRequest) GetCampaign() *Campaign {
-	if x != nil {
-		return x.Campaign
-	}
-	return nil
-}
-
-func (x *ResumeCampaignDraftRequest) GetRule() *PromotionRule {
-	if x != nil {
-		return x.Rule
-	}
-	return nil
-}
-
-type FeedbackDaySummary struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Day           string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
-	Helpful       int64                  `protobuf:"varint,2,opt,name=helpful,proto3" json:"helpful,omitempty"`
-	NotHelpful    int64                  `protobuf:"varint,3,opt,name=not_helpful,json=notHelpful,proto3" json:"not_helpful,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *FeedbackDaySummary) Reset() {
-	*x = FeedbackDaySummary{}
-	mi := &file_mall_v1_mall_proto_msgTypes[244]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *FeedbackDaySummary) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*FeedbackDaySummary) ProtoMessage() {}
-
-func (x *FeedbackDaySummary) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[244]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use FeedbackDaySummary.ProtoReflect.Descriptor instead.
-func (*FeedbackDaySummary) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{244}
-}
-
-func (x *FeedbackDaySummary) GetDay() string {
-	if x != nil {
-		return x.Day
-	}
-	return ""
-}
-
-func (x *FeedbackDaySummary) GetHelpful() int64 {
-	if x != nil {
-		return x.Helpful
-	}
-	return 0
-}
-
-func (x *FeedbackDaySummary) GetNotHelpful() int64 {
-	if x != nil {
-		return x.NotHelpful
-	}
-	return 0
-}
-
-type FeedbackComment struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Day           string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
-	Comment       string                 `protobuf:"bytes,2,opt,name=comment,proto3" json:"comment,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *FeedbackComment) Reset() {
-	*x = FeedbackComment{}
-	mi := &file_mall_v1_mall_proto_msgTypes[245]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *FeedbackComment) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*FeedbackComment) ProtoMessage() {}
-
-func (x *FeedbackComment) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[245]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use FeedbackComment.ProtoReflect.Descriptor instead.
-func (*FeedbackComment) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{245}
-}
-
-func (x *FeedbackComment) GetDay() string {
-	if x != nil {
-		return x.Day
-	}
-	return ""
-}
-
-func (x *FeedbackComment) GetComment() string {
-	if x != nil {
-		return x.Comment
-	}
-	return ""
-}
-
-type FeedbackSummaryReply struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	Total              int64                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
-	Helpful            int64                  `protobuf:"varint,2,opt,name=helpful,proto3" json:"helpful,omitempty"`
-	NotHelpful         int64                  `protobuf:"varint,3,opt,name=not_helpful,json=notHelpful,proto3" json:"not_helpful,omitempty"`
-	Days               []*FeedbackDaySummary  `protobuf:"bytes,4,rep,name=days,proto3" json:"days,omitempty"`
-	NotHelpfulComments []*FeedbackComment     `protobuf:"bytes,5,rep,name=not_helpful_comments,json=notHelpfulComments,proto3" json:"not_helpful_comments,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
-}
-
-func (x *FeedbackSummaryReply) Reset() {
-	*x = FeedbackSummaryReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[246]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *FeedbackSummaryReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*FeedbackSummaryReply) ProtoMessage() {}
-
-func (x *FeedbackSummaryReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[246]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use FeedbackSummaryReply.ProtoReflect.Descriptor instead.
-func (*FeedbackSummaryReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{246}
-}
-
-func (x *FeedbackSummaryReply) GetTotal() int64 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
-}
-
-func (x *FeedbackSummaryReply) GetHelpful() int64 {
-	if x != nil {
-		return x.Helpful
-	}
-	return 0
-}
-
-func (x *FeedbackSummaryReply) GetNotHelpful() int64 {
-	if x != nil {
-		return x.NotHelpful
-	}
-	return 0
-}
-
-func (x *FeedbackSummaryReply) GetDays() []*FeedbackDaySummary {
-	if x != nil {
-		return x.Days
-	}
-	return nil
-}
-
-func (x *FeedbackSummaryReply) GetNotHelpfulComments() []*FeedbackComment {
-	if x != nil {
-		return x.NotHelpfulComments
-	}
-	return nil
-}
-
-type AIFeedbackRequest struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	// rating is 1 (helpful) or -1 (not helpful).
-	Rating  int32  `protobuf:"varint,2,opt,name=rating,proto3" json:"rating,omitempty"`
-	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
-	// Set by the BFF from the access token; never by the model.
-	UserId        int64 `protobuf:"varint,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AIFeedbackRequest) Reset() {
-	*x = AIFeedbackRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[247]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AIFeedbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AIFeedbackRequest) ProtoMessage() {}
-
-func (x *AIFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[247]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AIFeedbackRequest.ProtoReflect.Descriptor instead.
-func (*AIFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{247}
-}
-
-func (x *AIFeedbackRequest) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
-func (x *AIFeedbackRequest) GetRating() int32 {
-	if x != nil {
-		return x.Rating
-	}
-	return 0
-}
-
-func (x *AIFeedbackRequest) GetComment() string {
-	if x != nil {
-		return x.Comment
-	}
-	return ""
-}
-
-func (x *AIFeedbackRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-type AIChatEvent struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// type is one of: delta, tool, done, error, attribution, draft.
-	Type  string `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
-	Delta string `protobuf:"bytes,2,opt,name=delta,proto3" json:"delta,omitempty"`
-	Tool  string `protobuf:"bytes,3,opt,name=tool,proto3" json:"tool,omitempty"`
-	Error string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
-	// draft_json is set when type=draft (cart draft or campaign draft action).
-	DraftJson string `protobuf:"bytes,5,opt,name=draft_json,json=draftJson,proto3" json:"draft_json,omitempty"`
-	// attribution_json is set when type=attribution. It lists the explicit,
-	// user-scoped preference fields that shaped this answer; it never contains
-	// another user's data or raw prompt text.
-	AttributionJson string `protobuf:"bytes,6,opt,name=attribution_json,json=attributionJson,proto3" json:"attribution_json,omitempty"`
-	// Server-issued turn identity; identical on every event of the same turn.
-	TurnId string `protobuf:"bytes,7,opt,name=turn_id,json=turnId,proto3" json:"turn_id,omitempty"`
-	// action_id/action_type identify the one turn-scoped action draft, if any.
-	ActionId      string `protobuf:"bytes,8,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
-	ActionType    string `protobuf:"bytes,9,opt,name=action_type,json=actionType,proto3" json:"action_type,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AIChatEvent) Reset() {
-	*x = AIChatEvent{}
-	mi := &file_mall_v1_mall_proto_msgTypes[248]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AIChatEvent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AIChatEvent) ProtoMessage() {}
-
-func (x *AIChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[248]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AIChatEvent.ProtoReflect.Descriptor instead.
-func (*AIChatEvent) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{248}
-}
-
-func (x *AIChatEvent) GetType() string {
-	if x != nil {
-		return x.Type
-	}
-	return ""
-}
-
-func (x *AIChatEvent) GetDelta() string {
-	if x != nil {
-		return x.Delta
-	}
-	return ""
-}
-
-func (x *AIChatEvent) GetTool() string {
-	if x != nil {
-		return x.Tool
-	}
-	return ""
-}
-
-func (x *AIChatEvent) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *AIChatEvent) GetDraftJson() string {
-	if x != nil {
-		return x.DraftJson
-	}
-	return ""
-}
-
-func (x *AIChatEvent) GetAttributionJson() string {
-	if x != nil {
-		return x.AttributionJson
-	}
-	return ""
-}
-
-func (x *AIChatEvent) GetTurnId() string {
-	if x != nil {
-		return x.TurnId
-	}
-	return ""
-}
-
-func (x *AIChatEvent) GetActionId() string {
-	if x != nil {
-		return x.ActionId
-	}
-	return ""
-}
-
-func (x *AIChatEvent) GetActionType() string {
-	if x != nil {
-		return x.ActionType
-	}
-	return ""
-}
-
 type ReconciliationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// run_date is the business date (YYYY-MM-DD); required.
@@ -17848,7 +16187,7 @@ type ReconciliationRequest struct {
 
 func (x *ReconciliationRequest) Reset() {
 	*x = ReconciliationRequest{}
-	mi := &file_mall_v1_mall_proto_msgTypes[249]
+	mi := &file_mall_v1_mall_proto_msgTypes[224]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17860,7 +16199,7 @@ func (x *ReconciliationRequest) String() string {
 func (*ReconciliationRequest) ProtoMessage() {}
 
 func (x *ReconciliationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[249]
+	mi := &file_mall_v1_mall_proto_msgTypes[224]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17873,7 +16212,7 @@ func (x *ReconciliationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconciliationRequest.ProtoReflect.Descriptor instead.
 func (*ReconciliationRequest) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{249}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{224}
 }
 
 func (x *ReconciliationRequest) GetRunDate() string {
@@ -17895,7 +16234,7 @@ type ReconciliationRun struct {
 
 func (x *ReconciliationRun) Reset() {
 	*x = ReconciliationRun{}
-	mi := &file_mall_v1_mall_proto_msgTypes[250]
+	mi := &file_mall_v1_mall_proto_msgTypes[225]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17907,7 +16246,7 @@ func (x *ReconciliationRun) String() string {
 func (*ReconciliationRun) ProtoMessage() {}
 
 func (x *ReconciliationRun) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[250]
+	mi := &file_mall_v1_mall_proto_msgTypes[225]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17920,7 +16259,7 @@ func (x *ReconciliationRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconciliationRun.ProtoReflect.Descriptor instead.
 func (*ReconciliationRun) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{250}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{225}
 }
 
 func (x *ReconciliationRun) GetService() string {
@@ -17965,7 +16304,7 @@ type ReconciliationDiff struct {
 
 func (x *ReconciliationDiff) Reset() {
 	*x = ReconciliationDiff{}
-	mi := &file_mall_v1_mall_proto_msgTypes[251]
+	mi := &file_mall_v1_mall_proto_msgTypes[226]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17977,7 +16316,7 @@ func (x *ReconciliationDiff) String() string {
 func (*ReconciliationDiff) ProtoMessage() {}
 
 func (x *ReconciliationDiff) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[251]
+	mi := &file_mall_v1_mall_proto_msgTypes[226]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17990,7 +16329,7 @@ func (x *ReconciliationDiff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconciliationDiff.ProtoReflect.Descriptor instead.
 func (*ReconciliationDiff) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{251}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{226}
 }
 
 func (x *ReconciliationDiff) GetRunDate() string {
@@ -18045,7 +16384,7 @@ type ReconciliationReply struct {
 
 func (x *ReconciliationReply) Reset() {
 	*x = ReconciliationReply{}
-	mi := &file_mall_v1_mall_proto_msgTypes[252]
+	mi := &file_mall_v1_mall_proto_msgTypes[227]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18057,7 +16396,7 @@ func (x *ReconciliationReply) String() string {
 func (*ReconciliationReply) ProtoMessage() {}
 
 func (x *ReconciliationReply) ProtoReflect() protoreflect.Message {
-	mi := &file_mall_v1_mall_proto_msgTypes[252]
+	mi := &file_mall_v1_mall_proto_msgTypes[227]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18070,7 +16409,7 @@ func (x *ReconciliationReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconciliationReply.ProtoReflect.Descriptor instead.
 func (*ReconciliationReply) Descriptor() ([]byte, []int) {
-	return file_mall_v1_mall_proto_rawDescGZIP(), []int{252}
+	return file_mall_v1_mall_proto_rawDescGZIP(), []int{227}
 }
 
 func (x *ReconciliationReply) GetRuns() []*ReconciliationRun {
@@ -19506,139 +17845,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x15ReplaySeckillDLQReply\x12\x1a\n" +
 	"\breplayed\x18\x01 \x01(\x05R\breplayed\x12\x18\n" +
 	"\askipped\x18\x02 \x01(\x05R\askipped\x12\x16\n" +
-	"\x06errors\x18\x03 \x01(\tR\x06errors\"5\n" +
-	"\rAIChatContext\x12\x12\n" +
-	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x10\n" +
-	"\x03ref\x18\x02 \x01(\tR\x03ref\"\xa9\x01\n" +
-	"\rAIChatRequest\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\x12\x17\n" +
-	"\auser_id\x18\x03 \x01(\x03R\x06userId\x12\x14\n" +
-	"\x05admin\x18\x04 \x01(\bR\x05admin\x120\n" +
-	"\acontext\x18\x05 \x01(\v2\x16.mall.v1.AIChatContextR\acontext\",\n" +
-	"\x16FeedbackSummaryRequest\x12\x12\n" +
-	"\x04days\x18\x01 \x01(\x05R\x04days\"D\n" +
-	"\x16KnowledgeSearchRequest\x12\x14\n" +
-	"\x05query\x18\x01 \x01(\tR\x05query\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\"x\n" +
-	"\fKnowledgeDoc\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\tR\acontent\x12\x12\n" +
-	"\x04kind\x18\x04 \x01(\tR\x04kind\x12\x14\n" +
-	"\x05score\x18\x05 \x01(\x01R\x05score\"A\n" +
-	"\x14KnowledgeSearchReply\x12)\n" +
-	"\x04docs\x18\x01 \x03(\v2\x15.mall.v1.KnowledgeDocR\x04docs\"I\n" +
-	"\x13GetCartDraftRequest\x12\x19\n" +
-	"\bdraft_id\x18\x01 \x01(\tR\adraftId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\"M\n" +
-	"\x0eCartDraftReply\x12\x1d\n" +
-	"\n" +
-	"draft_json\x18\x01 \x01(\tR\tdraftJson\x12\x1c\n" +
-	"\tconfirmed\x18\x02 \x01(\bR\tconfirmed\"N\n" +
-	"\x18CompleteCartDraftRequest\x12\x19\n" +
-	"\bdraft_id\x18\x01 \x01(\tR\adraftId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\"\xf2\x01\n" +
-	"\rAIPreferences\x121\n" +
-	"\x14preferred_categories\x18\x01 \x03(\tR\x13preferredCategories\x12)\n" +
-	"\x10preferred_brands\x18\x02 \x03(\tR\x0fpreferredBrands\x12&\n" +
-	"\x0fbudget_min_cent\x18\x03 \x01(\x03R\rbudgetMinCent\x12&\n" +
-	"\x0fbudget_max_cent\x18\x04 \x01(\x03R\rbudgetMaxCent\x12\x14\n" +
-	"\x05sizes\x18\x05 \x03(\tR\x05sizes\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\x06 \x01(\x03R\tupdatedAt\"2\n" +
-	"\x17GetAIPreferencesRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\"l\n" +
-	"\x17SetAIPreferencesRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\x128\n" +
-	"\vpreferences\x18\x02 \x01(\v2\x16.mall.v1.AIPreferencesR\vpreferences\"4\n" +
-	"\x19ClearAIPreferencesRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\"%\n" +
-	"\x0fOpsBriefRequest\x12\x12\n" +
-	"\x04days\x18\x01 \x01(\x05R\x04days\"|\n" +
-	"\x12OpsFeedbackRequest\x12\x10\n" +
-	"\x03day\x18\x01 \x01(\tR\x03day\x12\x16\n" +
-	"\x06rating\x18\x02 \x01(\x05R\x06rating\x12\x18\n" +
-	"\acomment\x18\x03 \x01(\tR\acomment\x12\"\n" +
-	"\radmin_user_id\x18\x04 \x01(\x03R\vadminUserId\"\xef\x02\n" +
-	"\rOpsBriefReply\x12\x18\n" +
-	"\asummary\x18\x01 \x01(\tR\asummary\x12!\n" +
-	"\ftotal_orders\x18\x02 \x01(\x03R\vtotalOrders\x12\x1f\n" +
-	"\vpaid_orders\x18\x03 \x01(\x03R\n" +
-	"paidOrders\x12\x1b\n" +
-	"\tpaid_cent\x18\x04 \x01(\x03R\bpaidCent\x12\x1f\n" +
-	"\vafter_sales\x18\x05 \x01(\x03R\n" +
-	"afterSales\x12#\n" +
-	"\rrefunded_cent\x18\x06 \x01(\x03R\frefundedCent\x12\x1b\n" +
-	"\tlow_stock\x18\a \x01(\x03R\blowStock\x12\x1b\n" +
-	"\tfrom_unix\x18\b \x01(\x03R\bfromUnix\x12\x17\n" +
-	"\ato_unix\x18\t \x01(\x03R\x06toUnix\x12!\n" +
-	"\fgenerated_at\x18\n" +
-	" \x01(\x03R\vgeneratedAt\x12'\n" +
-	"\x0fexception_links\x18\v \x03(\tR\x0eexceptionLinks\"\xd3\x02\n" +
-	"\x19StartCampaignDraftRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\x12%\n" +
-	"\x0ethreshold_cent\x18\x04 \x01(\x03R\rthresholdCent\x12#\n" +
-	"\rdiscount_cent\x18\x05 \x01(\x03R\fdiscountCent\x12\x18\n" +
-	"\apercent\x18\x06 \x01(\x05R\apercent\x12\x12\n" +
-	"\x04days\x18\a \x01(\x05R\x04days\x12\x1f\n" +
-	"\vbudget_cent\x18\b \x01(\x03R\n" +
-	"budgetCent\x12$\n" +
-	"\x0eper_user_limit\x18\t \x01(\x05R\fperUserLimit\x12\x17\n" +
-	"\aturn_id\x18\n" +
-	" \x01(\tR\x06turnId\x12\x1b\n" +
-	"\taction_id\x18\v \x01(\tR\bactionId\"X\n" +
-	"\x12CampaignDraftReply\x12#\n" +
-	"\rcheckpoint_id\x18\x01 \x01(\tR\fcheckpointId\x12\x1d\n" +
-	"\n" +
-	"draft_json\x18\x02 \x01(\tR\tdraftJson\"q\n" +
-	"\x19AbortCampaignDraftRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12#\n" +
-	"\rcheckpoint_id\x18\x02 \x01(\tR\fcheckpointId\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xf7\x01\n" +
-	"\x1aResumeCampaignDraftRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12#\n" +
-	"\rcheckpoint_id\x18\x02 \x01(\tR\fcheckpointId\x12#\n" +
-	"\rcampaign_code\x18\x03 \x01(\tR\fcampaignCode\x12\x1b\n" +
-	"\trule_code\x18\x04 \x01(\tR\bruleCode\x12-\n" +
-	"\bcampaign\x18\x05 \x01(\v2\x11.mall.v1.CampaignR\bcampaign\x12*\n" +
-	"\x04rule\x18\x06 \x01(\v2\x16.mall.v1.PromotionRuleR\x04rule\"a\n" +
-	"\x12FeedbackDaySummary\x12\x10\n" +
-	"\x03day\x18\x01 \x01(\tR\x03day\x12\x18\n" +
-	"\ahelpful\x18\x02 \x01(\x03R\ahelpful\x12\x1f\n" +
-	"\vnot_helpful\x18\x03 \x01(\x03R\n" +
-	"notHelpful\"=\n" +
-	"\x0fFeedbackComment\x12\x10\n" +
-	"\x03day\x18\x01 \x01(\tR\x03day\x12\x18\n" +
-	"\acomment\x18\x02 \x01(\tR\acomment\"\xe4\x01\n" +
-	"\x14FeedbackSummaryReply\x12\x14\n" +
-	"\x05total\x18\x01 \x01(\x03R\x05total\x12\x18\n" +
-	"\ahelpful\x18\x02 \x01(\x03R\ahelpful\x12\x1f\n" +
-	"\vnot_helpful\x18\x03 \x01(\x03R\n" +
-	"notHelpful\x12/\n" +
-	"\x04days\x18\x04 \x03(\v2\x1b.mall.v1.FeedbackDaySummaryR\x04days\x12J\n" +
-	"\x14not_helpful_comments\x18\x05 \x03(\v2\x18.mall.v1.FeedbackCommentR\x12notHelpfulComments\"}\n" +
-	"\x11AIFeedbackRequest\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x16\n" +
-	"\x06rating\x18\x02 \x01(\x05R\x06rating\x12\x18\n" +
-	"\acomment\x18\x03 \x01(\tR\acomment\x12\x17\n" +
-	"\auser_id\x18\x04 \x01(\x03R\x06userId\"\x82\x02\n" +
-	"\vAIChatEvent\x12\x12\n" +
-	"\x04type\x18\x01 \x01(\tR\x04type\x12\x14\n" +
-	"\x05delta\x18\x02 \x01(\tR\x05delta\x12\x12\n" +
-	"\x04tool\x18\x03 \x01(\tR\x04tool\x12\x14\n" +
-	"\x05error\x18\x04 \x01(\tR\x05error\x12\x1d\n" +
-	"\n" +
-	"draft_json\x18\x05 \x01(\tR\tdraftJson\x12)\n" +
-	"\x10attribution_json\x18\x06 \x01(\tR\x0fattributionJson\x12\x17\n" +
-	"\aturn_id\x18\a \x01(\tR\x06turnId\x12\x1b\n" +
-	"\taction_id\x18\b \x01(\tR\bactionId\x12\x1f\n" +
-	"\vaction_type\x18\t \x01(\tR\n" +
-	"actionType\"2\n" +
+	"\x06errors\x18\x03 \x01(\tR\x06errors\"2\n" +
 	"\x15ReconciliationRequest\x12\x19\n" +
 	"\brun_date\x18\x01 \x01(\tR\arunDate\"x\n" +
 	"\x11ReconciliationRun\x12\x18\n" +
@@ -19846,24 +18053,7 @@ const file_mall_v1_mall_proto_rawDesc = "" +
 	"\x10GetQualification\x12'.mall.v1.GetSeckillQualificationRequest\x1a\x1d.mall.v1.SeckillQualification\x12Q\n" +
 	"\x11GetPublicActivity\x12\".mall.v1.GetSeckillActivityRequest\x1a\x18.mall.v1.SeckillActivity\x12[\n" +
 	"\x14ListPublicActivities\x12%.mall.v1.ListSeckillActivitiesRequest\x1a\x1c.mall.v1.SeckillActivityList\x12M\n" +
-	"\tReplayDLQ\x12 .mall.v1.ReplaySeckillDLQRequest\x1a\x1e.mall.v1.ReplaySeckillDLQReply2\x82\t\n" +
-	"\tAIService\x126\n" +
-	"\x04Chat\x12\x16.mall.v1.AIChatRequest\x1a\x14.mall.v1.AIChatEvent0\x01\x12<\n" +
-	"\x0eSubmitFeedback\x12\x1a.mall.v1.AIFeedbackRequest\x1a\x0e.mall.v1.Empty\x12Q\n" +
-	"\x0fFeedbackSummary\x12\x1f.mall.v1.FeedbackSummaryRequest\x1a\x1d.mall.v1.FeedbackSummaryReply\x12Q\n" +
-	"\x0fSearchKnowledge\x12\x1f.mall.v1.KnowledgeSearchRequest\x1a\x1d.mall.v1.KnowledgeSearchReply\x12E\n" +
-	"\fGetCartDraft\x12\x1c.mall.v1.GetCartDraftRequest\x1a\x17.mall.v1.CartDraftReply\x12F\n" +
-	"\x11CompleteCartDraft\x12!.mall.v1.CompleteCartDraftRequest\x1a\x0e.mall.v1.Empty\x12J\n" +
-	"\x0eGetPreferences\x12 .mall.v1.GetAIPreferencesRequest\x1a\x16.mall.v1.AIPreferences\x12J\n" +
-	"\x0eSetPreferences\x12 .mall.v1.SetAIPreferencesRequest\x1a\x16.mall.v1.AIPreferences\x12F\n" +
-	"\x10ClearPreferences\x12\".mall.v1.ClearAIPreferencesRequest\x1a\x0e.mall.v1.Empty\x12<\n" +
-	"\bOpsBrief\x12\x18.mall.v1.OpsBriefRequest\x1a\x16.mall.v1.OpsBriefReply\x128\n" +
-	"\x0eLatestOpsBrief\x12\x0e.mall.v1.Empty\x1a\x16.mall.v1.OpsBriefReply\x12:\n" +
-	"\vOpsFeedback\x12\x1b.mall.v1.OpsFeedbackRequest\x1a\x0e.mall.v1.Empty\x12U\n" +
-	"\x12StartCampaignDraft\x12\".mall.v1.StartCampaignDraftRequest\x1a\x1b.mall.v1.CampaignDraftReply\x12I\n" +
-	"\x12CheckCampaignDraft\x12#.mall.v1.ResumeCampaignDraftRequest\x1a\x0e.mall.v1.Empty\x12J\n" +
-	"\x13ResumeCampaignDraft\x12#.mall.v1.ResumeCampaignDraftRequest\x1a\x0e.mall.v1.Empty\x12H\n" +
-	"\x12AbortCampaignDraft\x12\".mall.v1.AbortCampaignDraftRequest\x1a\x0e.mall.v1.EmptyB;Z9github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
+	"\tReplayDLQ\x12 .mall.v1.ReplaySeckillDLQRequest\x1a\x1e.mall.v1.ReplaySeckillDLQReplyB;Z9github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
 
 var (
 	file_mall_v1_mall_proto_rawDescOnce sync.Once
@@ -19877,7 +18067,7 @@ func file_mall_v1_mall_proto_rawDescGZIP() []byte {
 	return file_mall_v1_mall_proto_rawDescData
 }
 
-var file_mall_v1_mall_proto_msgTypes = make([]protoimpl.MessageInfo, 253)
+var file_mall_v1_mall_proto_msgTypes = make([]protoimpl.MessageInfo, 228)
 var file_mall_v1_mall_proto_goTypes = []any{
 	(*Empty)(nil),                                  // 0: mall.v1.Empty
 	(*User)(nil),                                   // 1: mall.v1.User
@@ -20103,35 +18293,10 @@ var file_mall_v1_mall_proto_goTypes = []any{
 	(*ReleaseSeckillReservationRequest)(nil),       // 221: mall.v1.ReleaseSeckillReservationRequest
 	(*ReplaySeckillDLQRequest)(nil),                // 222: mall.v1.ReplaySeckillDLQRequest
 	(*ReplaySeckillDLQReply)(nil),                  // 223: mall.v1.ReplaySeckillDLQReply
-	(*AIChatContext)(nil),                          // 224: mall.v1.AIChatContext
-	(*AIChatRequest)(nil),                          // 225: mall.v1.AIChatRequest
-	(*FeedbackSummaryRequest)(nil),                 // 226: mall.v1.FeedbackSummaryRequest
-	(*KnowledgeSearchRequest)(nil),                 // 227: mall.v1.KnowledgeSearchRequest
-	(*KnowledgeDoc)(nil),                           // 228: mall.v1.KnowledgeDoc
-	(*KnowledgeSearchReply)(nil),                   // 229: mall.v1.KnowledgeSearchReply
-	(*GetCartDraftRequest)(nil),                    // 230: mall.v1.GetCartDraftRequest
-	(*CartDraftReply)(nil),                         // 231: mall.v1.CartDraftReply
-	(*CompleteCartDraftRequest)(nil),               // 232: mall.v1.CompleteCartDraftRequest
-	(*AIPreferences)(nil),                          // 233: mall.v1.AIPreferences
-	(*GetAIPreferencesRequest)(nil),                // 234: mall.v1.GetAIPreferencesRequest
-	(*SetAIPreferencesRequest)(nil),                // 235: mall.v1.SetAIPreferencesRequest
-	(*ClearAIPreferencesRequest)(nil),              // 236: mall.v1.ClearAIPreferencesRequest
-	(*OpsBriefRequest)(nil),                        // 237: mall.v1.OpsBriefRequest
-	(*OpsFeedbackRequest)(nil),                     // 238: mall.v1.OpsFeedbackRequest
-	(*OpsBriefReply)(nil),                          // 239: mall.v1.OpsBriefReply
-	(*StartCampaignDraftRequest)(nil),              // 240: mall.v1.StartCampaignDraftRequest
-	(*CampaignDraftReply)(nil),                     // 241: mall.v1.CampaignDraftReply
-	(*AbortCampaignDraftRequest)(nil),              // 242: mall.v1.AbortCampaignDraftRequest
-	(*ResumeCampaignDraftRequest)(nil),             // 243: mall.v1.ResumeCampaignDraftRequest
-	(*FeedbackDaySummary)(nil),                     // 244: mall.v1.FeedbackDaySummary
-	(*FeedbackComment)(nil),                        // 245: mall.v1.FeedbackComment
-	(*FeedbackSummaryReply)(nil),                   // 246: mall.v1.FeedbackSummaryReply
-	(*AIFeedbackRequest)(nil),                      // 247: mall.v1.AIFeedbackRequest
-	(*AIChatEvent)(nil),                            // 248: mall.v1.AIChatEvent
-	(*ReconciliationRequest)(nil),                  // 249: mall.v1.ReconciliationRequest
-	(*ReconciliationRun)(nil),                      // 250: mall.v1.ReconciliationRun
-	(*ReconciliationDiff)(nil),                     // 251: mall.v1.ReconciliationDiff
-	(*ReconciliationReply)(nil),                    // 252: mall.v1.ReconciliationReply
+	(*ReconciliationRequest)(nil),                  // 224: mall.v1.ReconciliationRequest
+	(*ReconciliationRun)(nil),                      // 225: mall.v1.ReconciliationRun
+	(*ReconciliationDiff)(nil),                     // 226: mall.v1.ReconciliationDiff
+	(*ReconciliationReply)(nil),                    // 227: mall.v1.ReconciliationReply
 }
 var file_mall_v1_mall_proto_depIdxs = []int32{
 	1,   // 0: mall.v1.LoginReply.user:type_name -> mall.v1.User
@@ -20204,390 +18369,351 @@ var file_mall_v1_mall_proto_depIdxs = []int32{
 	183, // 67: mall.v1.CreateAfterSaleRequest.items:type_name -> mall.v1.AfterSaleItem
 	196, // 68: mall.v1.LineRefundList.lines:type_name -> mall.v1.LineRefund
 	203, // 69: mall.v1.SeckillActivityList.activities:type_name -> mall.v1.SeckillActivity
-	224, // 70: mall.v1.AIChatRequest.context:type_name -> mall.v1.AIChatContext
-	228, // 71: mall.v1.KnowledgeSearchReply.docs:type_name -> mall.v1.KnowledgeDoc
-	233, // 72: mall.v1.SetAIPreferencesRequest.preferences:type_name -> mall.v1.AIPreferences
-	139, // 73: mall.v1.ResumeCampaignDraftRequest.campaign:type_name -> mall.v1.Campaign
-	140, // 74: mall.v1.ResumeCampaignDraftRequest.rule:type_name -> mall.v1.PromotionRule
-	244, // 75: mall.v1.FeedbackSummaryReply.days:type_name -> mall.v1.FeedbackDaySummary
-	245, // 76: mall.v1.FeedbackSummaryReply.not_helpful_comments:type_name -> mall.v1.FeedbackComment
-	250, // 77: mall.v1.ReconciliationReply.runs:type_name -> mall.v1.ReconciliationRun
-	251, // 78: mall.v1.ReconciliationReply.diffs:type_name -> mall.v1.ReconciliationDiff
-	2,   // 79: mall.v1.IdentityService.Register:input_type -> mall.v1.RegisterRequest
-	3,   // 80: mall.v1.IdentityService.Login:input_type -> mall.v1.LoginRequest
-	4,   // 81: mall.v1.IdentityService.Refresh:input_type -> mall.v1.RefreshRequest
-	5,   // 82: mall.v1.IdentityService.Logout:input_type -> mall.v1.LogoutRequest
-	7,   // 83: mall.v1.IdentityService.GetUser:input_type -> mall.v1.GetUserRequest
-	12,  // 84: mall.v1.IdentityService.CreateAddress:input_type -> mall.v1.CreateAddressRequest
-	13,  // 85: mall.v1.IdentityService.UpdateAddress:input_type -> mall.v1.UpdateAddressRequest
-	14,  // 86: mall.v1.IdentityService.DeleteAddress:input_type -> mall.v1.DeleteAddressRequest
-	15,  // 87: mall.v1.IdentityService.SetDefaultAddress:input_type -> mall.v1.SetDefaultAddressRequest
-	7,   // 88: mall.v1.IdentityService.ListAddresses:input_type -> mall.v1.GetUserRequest
-	8,   // 89: mall.v1.IdentityService.ListUsers:input_type -> mall.v1.ListUsersRequest
-	10,  // 90: mall.v1.IdentityService.SetUserStatus:input_type -> mall.v1.SetUserStatusRequest
-	31,  // 91: mall.v1.CatalogService.GetProduct:input_type -> mall.v1.GetProductRequest
-	32,  // 92: mall.v1.CatalogService.ListProducts:input_type -> mall.v1.ListProductsRequest
-	35,  // 93: mall.v1.CatalogService.GetSku:input_type -> mall.v1.GetSkuRequest
-	19,  // 94: mall.v1.CatalogService.CreateCategory:input_type -> mall.v1.CreateCategoryRequest
-	20,  // 95: mall.v1.CatalogService.UpdateCategory:input_type -> mall.v1.UpdateCategoryRequest
-	21,  // 96: mall.v1.CatalogService.DeleteCategory:input_type -> mall.v1.DeleteCategoryRequest
-	0,   // 97: mall.v1.CatalogService.ListCategories:input_type -> mall.v1.Empty
-	24,  // 98: mall.v1.CatalogService.CreateBrand:input_type -> mall.v1.CreateBrandRequest
-	25,  // 99: mall.v1.CatalogService.UpdateBrand:input_type -> mall.v1.UpdateBrandRequest
-	26,  // 100: mall.v1.CatalogService.DeleteBrand:input_type -> mall.v1.DeleteBrandRequest
-	0,   // 101: mall.v1.CatalogService.ListBrands:input_type -> mall.v1.Empty
-	37,  // 102: mall.v1.CatalogService.CreateProduct:input_type -> mall.v1.CreateProductRequest
-	38,  // 103: mall.v1.CatalogService.UpdateProduct:input_type -> mall.v1.UpdateProductRequest
-	39,  // 104: mall.v1.CatalogService.DeleteProduct:input_type -> mall.v1.DeleteProductRequest
-	44,  // 105: mall.v1.CatalogService.SetProductStatus:input_type -> mall.v1.SetProductStatusRequest
-	33,  // 106: mall.v1.CatalogService.ListAdminProducts:input_type -> mall.v1.ListAdminProductsRequest
-	31,  // 107: mall.v1.CatalogService.GetAdminProduct:input_type -> mall.v1.GetProductRequest
-	40,  // 108: mall.v1.CatalogService.CreateSku:input_type -> mall.v1.CreateSkuRequest
-	41,  // 109: mall.v1.CatalogService.UpdateSku:input_type -> mall.v1.UpdateSkuRequest
-	42,  // 110: mall.v1.CatalogService.DeleteSku:input_type -> mall.v1.DeleteSkuRequest
-	43,  // 111: mall.v1.CatalogService.SetSkuStatus:input_type -> mall.v1.SetSkuStatusRequest
-	46,  // 112: mall.v1.InventoryService.GetStock:input_type -> mall.v1.GetStockRequest
-	52,  // 113: mall.v1.InventoryService.BatchGetStock:input_type -> mall.v1.BatchGetStockRequest
-	53,  // 114: mall.v1.InventoryService.Reserve:input_type -> mall.v1.ReserveRequest
-	53,  // 115: mall.v1.InventoryService.Confirm:input_type -> mall.v1.ReserveRequest
-	53,  // 116: mall.v1.InventoryService.Release:input_type -> mall.v1.ReserveRequest
-	59,  // 117: mall.v1.InventoryService.AdminAdjustStock:input_type -> mall.v1.AdminAdjustStockRequest
-	60,  // 118: mall.v1.InventoryService.ListStocks:input_type -> mall.v1.ListStocksRequest
-	62,  // 119: mall.v1.InventoryService.ListLowStock:input_type -> mall.v1.ListLowStockRequest
-	63,  // 120: mall.v1.InventoryService.ReplayInventoryOperation:input_type -> mall.v1.ReplayInventoryOperationRequest
-	64,  // 121: mall.v1.InventoryService.ReplayInventoryOperationScoped:input_type -> mall.v1.ReplayInventoryOperationScopedRequest
-	48,  // 122: mall.v1.InventoryService.AllocateOrder:input_type -> mall.v1.AllocateOrderRequest
-	66,  // 123: mall.v1.InventoryService.Restock:input_type -> mall.v1.RestockRequest
-	83,  // 124: mall.v1.InventoryService.TccTryConfirm:input_type -> mall.v1.TccPaymentRequest
-	83,  // 125: mall.v1.InventoryService.TccConfirm:input_type -> mall.v1.TccPaymentRequest
-	83,  // 126: mall.v1.InventoryService.TccCancelConfirm:input_type -> mall.v1.TccPaymentRequest
-	83,  // 127: mall.v1.InventoryService.TccQueryConfirm:input_type -> mall.v1.TccPaymentRequest
-	56,  // 128: mall.v1.InventoryService.CheckOrderReady:input_type -> mall.v1.CheckOrderReadyRequest
-	211, // 129: mall.v1.InventoryService.AllocateSeckillStock:input_type -> mall.v1.AllocateSeckillStockRequest
-	212, // 130: mall.v1.InventoryService.ReleaseSeckillStock:input_type -> mall.v1.ReleaseSeckillStockRequest
-	213, // 131: mall.v1.InventoryService.GetSeckillStock:input_type -> mall.v1.GetSeckillStockRequest
-	217, // 132: mall.v1.InventoryService.HoldSeckillStock:input_type -> mall.v1.HoldSeckillStockRequest
-	218, // 133: mall.v1.InventoryService.ReleaseSeckillHold:input_type -> mall.v1.ReleaseSeckillHoldRequest
-	220, // 134: mall.v1.InventoryService.CreateSeckillReservation:input_type -> mall.v1.CreateSeckillReservationRequest
-	221, // 135: mall.v1.InventoryService.ReleaseSeckillReservation:input_type -> mall.v1.ReleaseSeckillReservationRequest
-	69,  // 136: mall.v1.CartService.GetCart:input_type -> mall.v1.GetCartRequest
-	70,  // 137: mall.v1.CartService.AddItem:input_type -> mall.v1.AddItemRequest
-	71,  // 138: mall.v1.CartService.ConfirmCartDraft:input_type -> mall.v1.ConfirmCartDraftRequest
-	72,  // 139: mall.v1.CartService.UpdateItem:input_type -> mall.v1.UpdateItemRequest
-	73,  // 140: mall.v1.CartService.RemoveItem:input_type -> mall.v1.RemoveItemRequest
-	74,  // 141: mall.v1.CartService.ClearSelected:input_type -> mall.v1.ClearCartRequest
-	77,  // 142: mall.v1.PricingService.CreateQuote:input_type -> mall.v1.QuoteRequest
-	81,  // 143: mall.v1.PricingService.GetQuote:input_type -> mall.v1.GetQuoteRequest
-	82,  // 144: mall.v1.PricingService.LockCoupon:input_type -> mall.v1.LockCouponRequest
-	82,  // 145: mall.v1.PricingService.UnlockCoupon:input_type -> mall.v1.LockCouponRequest
-	82,  // 146: mall.v1.PricingService.ConsumeCoupon:input_type -> mall.v1.LockCouponRequest
-	83,  // 147: mall.v1.PricingService.TccTryConsume:input_type -> mall.v1.TccPaymentRequest
-	83,  // 148: mall.v1.PricingService.TccConfirmConsume:input_type -> mall.v1.TccPaymentRequest
-	83,  // 149: mall.v1.PricingService.TccCancelConsume:input_type -> mall.v1.TccPaymentRequest
-	83,  // 150: mall.v1.PricingService.TccQueryConsume:input_type -> mall.v1.TccPaymentRequest
-	95,  // 151: mall.v1.OrderService.CreateOrder:input_type -> mall.v1.CreateOrderRequest
-	219, // 152: mall.v1.OrderService.CreateSeckillOrder:input_type -> mall.v1.CreateSeckillOrderRequest
-	97,  // 153: mall.v1.OrderService.CreateOrderInner:input_type -> mall.v1.CreateOrderInnerRequest
-	98,  // 154: mall.v1.OrderService.CancelOrder:input_type -> mall.v1.CancelOrderRequest
-	104, // 155: mall.v1.OrderService.CancelOrderInner:input_type -> mall.v1.CancelOrderInnerRequest
-	105, // 156: mall.v1.OrderService.MarkPaid:input_type -> mall.v1.MarkPaidRequest
-	106, // 157: mall.v1.OrderService.SettleZero:input_type -> mall.v1.SettleZeroRequest
-	107, // 158: mall.v1.OrderService.GetOrder:input_type -> mall.v1.GetOrderRequest
-	108, // 159: mall.v1.OrderService.ListOrders:input_type -> mall.v1.ListOrdersRequest
-	110, // 160: mall.v1.OrderService.GetOrderStats:input_type -> mall.v1.StatsRequest
-	83,  // 161: mall.v1.OrderService.TccTryMarkPaid:input_type -> mall.v1.TccPaymentRequest
-	83,  // 162: mall.v1.OrderService.TccConfirmMarkPaid:input_type -> mall.v1.TccPaymentRequest
-	83,  // 163: mall.v1.OrderService.TccCancelMarkPaid:input_type -> mall.v1.TccPaymentRequest
-	83,  // 164: mall.v1.OrderService.TccQueryMarkPaid:input_type -> mall.v1.TccPaymentRequest
-	99,  // 165: mall.v1.OrderService.AuthorizeShipment:input_type -> mall.v1.ShipmentPermitRequest
-	99,  // 166: mall.v1.OrderService.BlockShipmentForRefund:input_type -> mall.v1.ShipmentPermitRequest
-	86,  // 167: mall.v1.OrderService.AdmitRefund:input_type -> mall.v1.AdmitRefundRequest
-	88,  // 168: mall.v1.OrderService.GetLegacyResolution:input_type -> mall.v1.GetLegacyResolutionRequest
-	89,  // 169: mall.v1.OrderService.ResolveLegacyResolution:input_type -> mall.v1.ResolveLegacyResolutionRequest
-	90,  // 170: mall.v1.OrderService.ResumeLegacyResolution:input_type -> mall.v1.ResumeLegacyResolutionRequest
-	101, // 171: mall.v1.OrderService.ReportGroupShortage:input_type -> mall.v1.ReportGroupShortageRequest
-	102, // 172: mall.v1.OrderService.ChooseShortageResolution:input_type -> mall.v1.ChooseShortageResolutionRequest
-	103, // 173: mall.v1.OrderService.GetShortageCase:input_type -> mall.v1.GetShortageCaseRequest
-	249, // 174: mall.v1.OrderService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
-	116, // 175: mall.v1.PaymentService.CreateIntent:input_type -> mall.v1.CreateIntentRequest
-	117, // 176: mall.v1.PaymentService.GetIntent:input_type -> mall.v1.GetIntentRequest
-	118, // 177: mall.v1.PaymentService.GetPaymentByOrder:input_type -> mall.v1.GetPaymentByOrderRequest
-	119, // 178: mall.v1.PaymentService.ListOrderIntents:input_type -> mall.v1.ListOrderIntentsRequest
-	121, // 179: mall.v1.PaymentService.Callback:input_type -> mall.v1.CallbackRequest
-	127, // 180: mall.v1.PaymentService.Refund:input_type -> mall.v1.RefundRequest
-	123, // 181: mall.v1.PaymentService.RefundOrder:input_type -> mall.v1.RefundOrderRequest
-	125, // 182: mall.v1.PaymentService.VerifyPayment:input_type -> mall.v1.VerifyPaymentRequest
-	129, // 183: mall.v1.PaymentService.ListRefunds:input_type -> mall.v1.ListRefundsRequest
-	131, // 184: mall.v1.PaymentService.GetRefundByKey:input_type -> mall.v1.GetRefundByKeyRequest
-	136, // 185: mall.v1.PaymentService.RefundBatch:input_type -> mall.v1.RefundBatchRequest
-	133, // 186: mall.v1.PaymentService.GetRefundExecutions:input_type -> mall.v1.GetRefundExecutionsRequest
-	249, // 187: mall.v1.PaymentService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
-	112, // 188: mall.v1.PaymentService.GetSettlementTask:input_type -> mall.v1.GetSettlementTaskRequest
-	114, // 189: mall.v1.PaymentService.ReplaySettlementTask:input_type -> mall.v1.ReplaySettlementTaskRequest
-	149, // 190: mall.v1.PromotionService.EvaluatePromotions:input_type -> mall.v1.PromotionEvaluateRequest
-	150, // 191: mall.v1.PromotionService.EvaluateDraft:input_type -> mall.v1.EvaluateDraftRequest
-	155, // 192: mall.v1.PromotionService.ReservePromotions:input_type -> mall.v1.PromotionReserveRequest
-	157, // 193: mall.v1.PromotionService.ConfirmPromotions:input_type -> mall.v1.PromotionOrderRequest
-	157, // 194: mall.v1.PromotionService.ReleasePromotions:input_type -> mall.v1.PromotionOrderRequest
-	139, // 195: mall.v1.PromotionService.CreateCampaign:input_type -> mall.v1.Campaign
-	141, // 196: mall.v1.PromotionService.CreateCampaignWithRule:input_type -> mall.v1.CreateCampaignWithRuleRequest
-	143, // 197: mall.v1.PromotionService.GetCampaignWithRuleByCode:input_type -> mall.v1.GetCampaignWithRuleByCodeRequest
-	139, // 198: mall.v1.PromotionService.UpdateCampaign:input_type -> mall.v1.Campaign
-	147, // 199: mall.v1.PromotionService.SetCampaignStatus:input_type -> mall.v1.SetPromotionStatusRequest
-	0,   // 200: mall.v1.PromotionService.ListCampaigns:input_type -> mall.v1.Empty
-	140, // 201: mall.v1.PromotionService.CreatePromotion:input_type -> mall.v1.PromotionRule
-	140, // 202: mall.v1.PromotionService.UpdatePromotion:input_type -> mall.v1.PromotionRule
-	147, // 203: mall.v1.PromotionService.SetPromotionStatus:input_type -> mall.v1.SetPromotionStatusRequest
-	145, // 204: mall.v1.PromotionService.ListPromotions:input_type -> mall.v1.PromotionListRequest
-	158, // 205: mall.v1.PromotionService.ListPromotionReservations:input_type -> mall.v1.ListPromotionReservationsRequest
-	163, // 206: mall.v1.FulfillmentService.CreateShipment:input_type -> mall.v1.CreateShipmentRequest
-	164, // 207: mall.v1.FulfillmentService.Ship:input_type -> mall.v1.ShipRequest
-	165, // 208: mall.v1.FulfillmentService.CancelIfCreated:input_type -> mall.v1.CancelIfCreatedRequest
-	167, // 209: mall.v1.FulfillmentService.Receive:input_type -> mall.v1.ReceiveRequest
-	168, // 210: mall.v1.FulfillmentService.GetShipment:input_type -> mall.v1.GetShipmentRequest
-	169, // 211: mall.v1.FulfillmentService.GetShipmentByOrder:input_type -> mall.v1.GetShipmentByOrderRequest
-	170, // 212: mall.v1.FulfillmentService.ListShipments:input_type -> mall.v1.ListShipmentsRequest
-	175, // 213: mall.v1.FulfillmentService.RecordTrackingEvent:input_type -> mall.v1.RecordTrackingEventRequest
-	179, // 214: mall.v1.FulfillmentService.ConfirmReceipt:input_type -> mall.v1.ConfirmReceiptRequest
-	180, // 215: mall.v1.FulfillmentService.OpenReceiptDispute:input_type -> mall.v1.OpenReceiptDisputeRequest
-	181, // 216: mall.v1.FulfillmentService.ResolveReceiptDispute:input_type -> mall.v1.ResolveReceiptDisputeRequest
-	178, // 217: mall.v1.FulfillmentService.ListTrackingEvents:input_type -> mall.v1.ListTrackingEventsRequest
-	172, // 218: mall.v1.FulfillmentService.CreateCarrier:input_type -> mall.v1.Carrier
-	172, // 219: mall.v1.FulfillmentService.UpdateCarrier:input_type -> mall.v1.Carrier
-	174, // 220: mall.v1.FulfillmentService.SetCarrierStatus:input_type -> mall.v1.SetCarrierStatusRequest
-	0,   // 221: mall.v1.FulfillmentService.ListCarriers:input_type -> mall.v1.Empty
-	187, // 222: mall.v1.AfterSalesService.CreateAfterSale:input_type -> mall.v1.CreateAfterSaleRequest
-	188, // 223: mall.v1.AfterSalesService.GetAfterSale:input_type -> mall.v1.GetAfterSaleRequest
-	192, // 224: mall.v1.AfterSalesService.Approve:input_type -> mall.v1.ApproveRequest
-	189, // 225: mall.v1.AfterSalesService.SubmitReturnTracking:input_type -> mall.v1.SubmitReturnTrackingRequest
-	190, // 226: mall.v1.AfterSalesService.ReceiveReturn:input_type -> mall.v1.ReceiveReturnRequest
-	193, // 227: mall.v1.AfterSalesService.Refund:input_type -> mall.v1.RefundAfterSaleRequest
-	191, // 228: mall.v1.AfterSalesService.ListAfterSales:input_type -> mall.v1.ListAfterSalesRequest
-	110, // 229: mall.v1.AfterSalesService.GetAfterSaleStats:input_type -> mall.v1.StatsRequest
-	195, // 230: mall.v1.AfterSalesService.PreviewRefundQuote:input_type -> mall.v1.PreviewRefundQuoteRequest
-	198, // 231: mall.v1.AfterSalesService.ListLineRefunds:input_type -> mall.v1.ListLineRefundsRequest
-	199, // 232: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:input_type -> mall.v1.AuthorizeCrossWarehouseRestockRequest
-	200, // 233: mall.v1.AfterSalesService.DetermineResponsibility:input_type -> mall.v1.DetermineResponsibilityRequest
-	201, // 234: mall.v1.AfterSalesService.VerifyRestockAuthorization:input_type -> mall.v1.VerifyRestockAuthorizationRequest
-	204, // 235: mall.v1.SeckillService.CreateActivity:input_type -> mall.v1.CreateSeckillActivityRequest
-	205, // 236: mall.v1.SeckillService.UpdateActivity:input_type -> mall.v1.UpdateSeckillActivityRequest
-	206, // 237: mall.v1.SeckillService.GetActivity:input_type -> mall.v1.GetSeckillActivityRequest
-	207, // 238: mall.v1.SeckillService.ListActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
-	209, // 239: mall.v1.SeckillService.PublishActivity:input_type -> mall.v1.SeckillActivityCommand
-	209, // 240: mall.v1.SeckillService.PauseActivity:input_type -> mall.v1.SeckillActivityCommand
-	209, // 241: mall.v1.SeckillService.WarmupActivity:input_type -> mall.v1.SeckillActivityCommand
-	209, // 242: mall.v1.SeckillService.GetActivityStock:input_type -> mall.v1.SeckillActivityCommand
-	214, // 243: mall.v1.SeckillService.Reserve:input_type -> mall.v1.ReserveSeckillRequest
-	215, // 244: mall.v1.SeckillService.GetQualification:input_type -> mall.v1.GetSeckillQualificationRequest
-	206, // 245: mall.v1.SeckillService.GetPublicActivity:input_type -> mall.v1.GetSeckillActivityRequest
-	207, // 246: mall.v1.SeckillService.ListPublicActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
-	222, // 247: mall.v1.SeckillService.ReplayDLQ:input_type -> mall.v1.ReplaySeckillDLQRequest
-	225, // 248: mall.v1.AIService.Chat:input_type -> mall.v1.AIChatRequest
-	247, // 249: mall.v1.AIService.SubmitFeedback:input_type -> mall.v1.AIFeedbackRequest
-	226, // 250: mall.v1.AIService.FeedbackSummary:input_type -> mall.v1.FeedbackSummaryRequest
-	227, // 251: mall.v1.AIService.SearchKnowledge:input_type -> mall.v1.KnowledgeSearchRequest
-	230, // 252: mall.v1.AIService.GetCartDraft:input_type -> mall.v1.GetCartDraftRequest
-	232, // 253: mall.v1.AIService.CompleteCartDraft:input_type -> mall.v1.CompleteCartDraftRequest
-	234, // 254: mall.v1.AIService.GetPreferences:input_type -> mall.v1.GetAIPreferencesRequest
-	235, // 255: mall.v1.AIService.SetPreferences:input_type -> mall.v1.SetAIPreferencesRequest
-	236, // 256: mall.v1.AIService.ClearPreferences:input_type -> mall.v1.ClearAIPreferencesRequest
-	237, // 257: mall.v1.AIService.OpsBrief:input_type -> mall.v1.OpsBriefRequest
-	0,   // 258: mall.v1.AIService.LatestOpsBrief:input_type -> mall.v1.Empty
-	238, // 259: mall.v1.AIService.OpsFeedback:input_type -> mall.v1.OpsFeedbackRequest
-	240, // 260: mall.v1.AIService.StartCampaignDraft:input_type -> mall.v1.StartCampaignDraftRequest
-	243, // 261: mall.v1.AIService.CheckCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
-	243, // 262: mall.v1.AIService.ResumeCampaignDraft:input_type -> mall.v1.ResumeCampaignDraftRequest
-	242, // 263: mall.v1.AIService.AbortCampaignDraft:input_type -> mall.v1.AbortCampaignDraftRequest
-	6,   // 264: mall.v1.IdentityService.Register:output_type -> mall.v1.LoginReply
-	6,   // 265: mall.v1.IdentityService.Login:output_type -> mall.v1.LoginReply
-	6,   // 266: mall.v1.IdentityService.Refresh:output_type -> mall.v1.LoginReply
-	0,   // 267: mall.v1.IdentityService.Logout:output_type -> mall.v1.Empty
-	1,   // 268: mall.v1.IdentityService.GetUser:output_type -> mall.v1.User
-	11,  // 269: mall.v1.IdentityService.CreateAddress:output_type -> mall.v1.Address
-	11,  // 270: mall.v1.IdentityService.UpdateAddress:output_type -> mall.v1.Address
-	0,   // 271: mall.v1.IdentityService.DeleteAddress:output_type -> mall.v1.Empty
-	0,   // 272: mall.v1.IdentityService.SetDefaultAddress:output_type -> mall.v1.Empty
-	16,  // 273: mall.v1.IdentityService.ListAddresses:output_type -> mall.v1.AddressList
-	9,   // 274: mall.v1.IdentityService.ListUsers:output_type -> mall.v1.UserList
-	1,   // 275: mall.v1.IdentityService.SetUserStatus:output_type -> mall.v1.User
-	30,  // 276: mall.v1.CatalogService.GetProduct:output_type -> mall.v1.Product
-	34,  // 277: mall.v1.CatalogService.ListProducts:output_type -> mall.v1.ProductList
-	29,  // 278: mall.v1.CatalogService.GetSku:output_type -> mall.v1.Sku
-	17,  // 279: mall.v1.CatalogService.CreateCategory:output_type -> mall.v1.Category
-	17,  // 280: mall.v1.CatalogService.UpdateCategory:output_type -> mall.v1.Category
-	0,   // 281: mall.v1.CatalogService.DeleteCategory:output_type -> mall.v1.Empty
-	18,  // 282: mall.v1.CatalogService.ListCategories:output_type -> mall.v1.CategoryList
-	22,  // 283: mall.v1.CatalogService.CreateBrand:output_type -> mall.v1.Brand
-	22,  // 284: mall.v1.CatalogService.UpdateBrand:output_type -> mall.v1.Brand
-	0,   // 285: mall.v1.CatalogService.DeleteBrand:output_type -> mall.v1.Empty
-	23,  // 286: mall.v1.CatalogService.ListBrands:output_type -> mall.v1.BrandList
-	30,  // 287: mall.v1.CatalogService.CreateProduct:output_type -> mall.v1.Product
-	30,  // 288: mall.v1.CatalogService.UpdateProduct:output_type -> mall.v1.Product
-	0,   // 289: mall.v1.CatalogService.DeleteProduct:output_type -> mall.v1.Empty
-	0,   // 290: mall.v1.CatalogService.SetProductStatus:output_type -> mall.v1.Empty
-	34,  // 291: mall.v1.CatalogService.ListAdminProducts:output_type -> mall.v1.ProductList
-	30,  // 292: mall.v1.CatalogService.GetAdminProduct:output_type -> mall.v1.Product
-	29,  // 293: mall.v1.CatalogService.CreateSku:output_type -> mall.v1.Sku
-	29,  // 294: mall.v1.CatalogService.UpdateSku:output_type -> mall.v1.Sku
-	0,   // 295: mall.v1.CatalogService.DeleteSku:output_type -> mall.v1.Empty
-	29,  // 296: mall.v1.CatalogService.SetSkuStatus:output_type -> mall.v1.Sku
-	45,  // 297: mall.v1.InventoryService.GetStock:output_type -> mall.v1.Stock
-	61,  // 298: mall.v1.InventoryService.BatchGetStock:output_type -> mall.v1.StockList
-	54,  // 299: mall.v1.InventoryService.Reserve:output_type -> mall.v1.ReserveReply
-	0,   // 300: mall.v1.InventoryService.Confirm:output_type -> mall.v1.Empty
-	0,   // 301: mall.v1.InventoryService.Release:output_type -> mall.v1.Empty
-	45,  // 302: mall.v1.InventoryService.AdminAdjustStock:output_type -> mall.v1.Stock
-	61,  // 303: mall.v1.InventoryService.ListStocks:output_type -> mall.v1.StockList
-	61,  // 304: mall.v1.InventoryService.ListLowStock:output_type -> mall.v1.StockList
-	0,   // 305: mall.v1.InventoryService.ReplayInventoryOperation:output_type -> mall.v1.Empty
-	65,  // 306: mall.v1.InventoryService.ReplayInventoryOperationScoped:output_type -> mall.v1.ReplayInventoryOperationScopedResponse
-	51,  // 307: mall.v1.InventoryService.AllocateOrder:output_type -> mall.v1.AllocateOrderReply
-	45,  // 308: mall.v1.InventoryService.Restock:output_type -> mall.v1.Stock
-	0,   // 309: mall.v1.InventoryService.TccTryConfirm:output_type -> mall.v1.Empty
-	0,   // 310: mall.v1.InventoryService.TccConfirm:output_type -> mall.v1.Empty
-	0,   // 311: mall.v1.InventoryService.TccCancelConfirm:output_type -> mall.v1.Empty
-	84,  // 312: mall.v1.InventoryService.TccQueryConfirm:output_type -> mall.v1.TccQueryReply
-	58,  // 313: mall.v1.InventoryService.CheckOrderReady:output_type -> mall.v1.CheckOrderReadyReply
-	210, // 314: mall.v1.InventoryService.AllocateSeckillStock:output_type -> mall.v1.SeckillStock
-	210, // 315: mall.v1.InventoryService.ReleaseSeckillStock:output_type -> mall.v1.SeckillStock
-	210, // 316: mall.v1.InventoryService.GetSeckillStock:output_type -> mall.v1.SeckillStock
-	210, // 317: mall.v1.InventoryService.HoldSeckillStock:output_type -> mall.v1.SeckillStock
-	210, // 318: mall.v1.InventoryService.ReleaseSeckillHold:output_type -> mall.v1.SeckillStock
-	54,  // 319: mall.v1.InventoryService.CreateSeckillReservation:output_type -> mall.v1.ReserveReply
-	0,   // 320: mall.v1.InventoryService.ReleaseSeckillReservation:output_type -> mall.v1.Empty
-	68,  // 321: mall.v1.CartService.GetCart:output_type -> mall.v1.Cart
-	68,  // 322: mall.v1.CartService.AddItem:output_type -> mall.v1.Cart
-	68,  // 323: mall.v1.CartService.ConfirmCartDraft:output_type -> mall.v1.Cart
-	68,  // 324: mall.v1.CartService.UpdateItem:output_type -> mall.v1.Cart
-	68,  // 325: mall.v1.CartService.RemoveItem:output_type -> mall.v1.Cart
-	0,   // 326: mall.v1.CartService.ClearSelected:output_type -> mall.v1.Empty
-	80,  // 327: mall.v1.PricingService.CreateQuote:output_type -> mall.v1.Quote
-	80,  // 328: mall.v1.PricingService.GetQuote:output_type -> mall.v1.Quote
-	0,   // 329: mall.v1.PricingService.LockCoupon:output_type -> mall.v1.Empty
-	0,   // 330: mall.v1.PricingService.UnlockCoupon:output_type -> mall.v1.Empty
-	0,   // 331: mall.v1.PricingService.ConsumeCoupon:output_type -> mall.v1.Empty
-	0,   // 332: mall.v1.PricingService.TccTryConsume:output_type -> mall.v1.Empty
-	0,   // 333: mall.v1.PricingService.TccConfirmConsume:output_type -> mall.v1.Empty
-	0,   // 334: mall.v1.PricingService.TccCancelConsume:output_type -> mall.v1.Empty
-	84,  // 335: mall.v1.PricingService.TccQueryConsume:output_type -> mall.v1.TccQueryReply
-	94,  // 336: mall.v1.OrderService.CreateOrder:output_type -> mall.v1.Order
-	94,  // 337: mall.v1.OrderService.CreateSeckillOrder:output_type -> mall.v1.Order
-	94,  // 338: mall.v1.OrderService.CreateOrderInner:output_type -> mall.v1.Order
-	94,  // 339: mall.v1.OrderService.CancelOrder:output_type -> mall.v1.Order
-	0,   // 340: mall.v1.OrderService.CancelOrderInner:output_type -> mall.v1.Empty
-	94,  // 341: mall.v1.OrderService.MarkPaid:output_type -> mall.v1.Order
-	94,  // 342: mall.v1.OrderService.SettleZero:output_type -> mall.v1.Order
-	94,  // 343: mall.v1.OrderService.GetOrder:output_type -> mall.v1.Order
-	109, // 344: mall.v1.OrderService.ListOrders:output_type -> mall.v1.OrderList
-	111, // 345: mall.v1.OrderService.GetOrderStats:output_type -> mall.v1.OrderStats
-	0,   // 346: mall.v1.OrderService.TccTryMarkPaid:output_type -> mall.v1.Empty
-	0,   // 347: mall.v1.OrderService.TccConfirmMarkPaid:output_type -> mall.v1.Empty
-	0,   // 348: mall.v1.OrderService.TccCancelMarkPaid:output_type -> mall.v1.Empty
-	84,  // 349: mall.v1.OrderService.TccQueryMarkPaid:output_type -> mall.v1.TccQueryReply
-	0,   // 350: mall.v1.OrderService.AuthorizeShipment:output_type -> mall.v1.Empty
-	0,   // 351: mall.v1.OrderService.BlockShipmentForRefund:output_type -> mall.v1.Empty
-	87,  // 352: mall.v1.OrderService.AdmitRefund:output_type -> mall.v1.AdmitRefundReply
-	91,  // 353: mall.v1.OrderService.GetLegacyResolution:output_type -> mall.v1.LegacyResolution
-	91,  // 354: mall.v1.OrderService.ResolveLegacyResolution:output_type -> mall.v1.LegacyResolution
-	91,  // 355: mall.v1.OrderService.ResumeLegacyResolution:output_type -> mall.v1.LegacyResolution
-	100, // 356: mall.v1.OrderService.ReportGroupShortage:output_type -> mall.v1.ShortageCase
-	100, // 357: mall.v1.OrderService.ChooseShortageResolution:output_type -> mall.v1.ShortageCase
-	100, // 358: mall.v1.OrderService.GetShortageCase:output_type -> mall.v1.ShortageCase
-	252, // 359: mall.v1.OrderService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
-	115, // 360: mall.v1.PaymentService.CreateIntent:output_type -> mall.v1.Intent
-	115, // 361: mall.v1.PaymentService.GetIntent:output_type -> mall.v1.Intent
-	115, // 362: mall.v1.PaymentService.GetPaymentByOrder:output_type -> mall.v1.Intent
-	120, // 363: mall.v1.PaymentService.ListOrderIntents:output_type -> mall.v1.IntentList
-	122, // 364: mall.v1.PaymentService.Callback:output_type -> mall.v1.CallbackReply
-	0,   // 365: mall.v1.PaymentService.Refund:output_type -> mall.v1.Empty
-	124, // 366: mall.v1.PaymentService.RefundOrder:output_type -> mall.v1.RefundOrderReply
-	126, // 367: mall.v1.PaymentService.VerifyPayment:output_type -> mall.v1.VerifyPaymentReply
-	130, // 368: mall.v1.PaymentService.ListRefunds:output_type -> mall.v1.RefundList
-	128, // 369: mall.v1.PaymentService.GetRefundByKey:output_type -> mall.v1.Refund
-	138, // 370: mall.v1.PaymentService.RefundBatch:output_type -> mall.v1.RefundBatchReply
-	134, // 371: mall.v1.PaymentService.GetRefundExecutions:output_type -> mall.v1.RefundExecutionList
-	252, // 372: mall.v1.PaymentService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
-	113, // 373: mall.v1.PaymentService.GetSettlementTask:output_type -> mall.v1.SettlementTask
-	113, // 374: mall.v1.PaymentService.ReplaySettlementTask:output_type -> mall.v1.SettlementTask
-	154, // 375: mall.v1.PromotionService.EvaluatePromotions:output_type -> mall.v1.PromotionEvaluation
-	154, // 376: mall.v1.PromotionService.EvaluateDraft:output_type -> mall.v1.PromotionEvaluation
-	156, // 377: mall.v1.PromotionService.ReservePromotions:output_type -> mall.v1.PromotionReserveReply
-	0,   // 378: mall.v1.PromotionService.ConfirmPromotions:output_type -> mall.v1.Empty
-	0,   // 379: mall.v1.PromotionService.ReleasePromotions:output_type -> mall.v1.Empty
-	139, // 380: mall.v1.PromotionService.CreateCampaign:output_type -> mall.v1.Campaign
-	142, // 381: mall.v1.PromotionService.CreateCampaignWithRule:output_type -> mall.v1.CampaignWithRule
-	142, // 382: mall.v1.PromotionService.GetCampaignWithRuleByCode:output_type -> mall.v1.CampaignWithRule
-	139, // 383: mall.v1.PromotionService.UpdateCampaign:output_type -> mall.v1.Campaign
-	0,   // 384: mall.v1.PromotionService.SetCampaignStatus:output_type -> mall.v1.Empty
-	144, // 385: mall.v1.PromotionService.ListCampaigns:output_type -> mall.v1.CampaignList
-	140, // 386: mall.v1.PromotionService.CreatePromotion:output_type -> mall.v1.PromotionRule
-	140, // 387: mall.v1.PromotionService.UpdatePromotion:output_type -> mall.v1.PromotionRule
-	0,   // 388: mall.v1.PromotionService.SetPromotionStatus:output_type -> mall.v1.Empty
-	146, // 389: mall.v1.PromotionService.ListPromotions:output_type -> mall.v1.PromotionRuleList
-	160, // 390: mall.v1.PromotionService.ListPromotionReservations:output_type -> mall.v1.PromotionReservationList
-	162, // 391: mall.v1.FulfillmentService.CreateShipment:output_type -> mall.v1.Shipment
-	162, // 392: mall.v1.FulfillmentService.Ship:output_type -> mall.v1.Shipment
-	166, // 393: mall.v1.FulfillmentService.CancelIfCreated:output_type -> mall.v1.CancelIfCreatedReply
-	162, // 394: mall.v1.FulfillmentService.Receive:output_type -> mall.v1.Shipment
-	162, // 395: mall.v1.FulfillmentService.GetShipment:output_type -> mall.v1.Shipment
-	162, // 396: mall.v1.FulfillmentService.GetShipmentByOrder:output_type -> mall.v1.Shipment
-	171, // 397: mall.v1.FulfillmentService.ListShipments:output_type -> mall.v1.ShipmentList
-	162, // 398: mall.v1.FulfillmentService.RecordTrackingEvent:output_type -> mall.v1.Shipment
-	162, // 399: mall.v1.FulfillmentService.ConfirmReceipt:output_type -> mall.v1.Shipment
-	182, // 400: mall.v1.FulfillmentService.OpenReceiptDispute:output_type -> mall.v1.ReceiptDispute
-	182, // 401: mall.v1.FulfillmentService.ResolveReceiptDispute:output_type -> mall.v1.ReceiptDispute
-	177, // 402: mall.v1.FulfillmentService.ListTrackingEvents:output_type -> mall.v1.TrackingEventList
-	172, // 403: mall.v1.FulfillmentService.CreateCarrier:output_type -> mall.v1.Carrier
-	172, // 404: mall.v1.FulfillmentService.UpdateCarrier:output_type -> mall.v1.Carrier
-	172, // 405: mall.v1.FulfillmentService.SetCarrierStatus:output_type -> mall.v1.Carrier
-	173, // 406: mall.v1.FulfillmentService.ListCarriers:output_type -> mall.v1.CarrierList
-	184, // 407: mall.v1.AfterSalesService.CreateAfterSale:output_type -> mall.v1.AfterSale
-	184, // 408: mall.v1.AfterSalesService.GetAfterSale:output_type -> mall.v1.AfterSale
-	184, // 409: mall.v1.AfterSalesService.Approve:output_type -> mall.v1.AfterSale
-	184, // 410: mall.v1.AfterSalesService.SubmitReturnTracking:output_type -> mall.v1.AfterSale
-	184, // 411: mall.v1.AfterSalesService.ReceiveReturn:output_type -> mall.v1.AfterSale
-	184, // 412: mall.v1.AfterSalesService.Refund:output_type -> mall.v1.AfterSale
-	185, // 413: mall.v1.AfterSalesService.ListAfterSales:output_type -> mall.v1.AfterSaleList
-	186, // 414: mall.v1.AfterSalesService.GetAfterSaleStats:output_type -> mall.v1.AfterSaleStats
-	194, // 415: mall.v1.AfterSalesService.PreviewRefundQuote:output_type -> mall.v1.RefundQuote
-	197, // 416: mall.v1.AfterSalesService.ListLineRefunds:output_type -> mall.v1.LineRefundList
-	0,   // 417: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:output_type -> mall.v1.Empty
-	184, // 418: mall.v1.AfterSalesService.DetermineResponsibility:output_type -> mall.v1.AfterSale
-	202, // 419: mall.v1.AfterSalesService.VerifyRestockAuthorization:output_type -> mall.v1.VerifyRestockAuthorizationReply
-	203, // 420: mall.v1.SeckillService.CreateActivity:output_type -> mall.v1.SeckillActivity
-	203, // 421: mall.v1.SeckillService.UpdateActivity:output_type -> mall.v1.SeckillActivity
-	203, // 422: mall.v1.SeckillService.GetActivity:output_type -> mall.v1.SeckillActivity
-	208, // 423: mall.v1.SeckillService.ListActivities:output_type -> mall.v1.SeckillActivityList
-	203, // 424: mall.v1.SeckillService.PublishActivity:output_type -> mall.v1.SeckillActivity
-	203, // 425: mall.v1.SeckillService.PauseActivity:output_type -> mall.v1.SeckillActivity
-	203, // 426: mall.v1.SeckillService.WarmupActivity:output_type -> mall.v1.SeckillActivity
-	210, // 427: mall.v1.SeckillService.GetActivityStock:output_type -> mall.v1.SeckillStock
-	216, // 428: mall.v1.SeckillService.Reserve:output_type -> mall.v1.SeckillQualification
-	216, // 429: mall.v1.SeckillService.GetQualification:output_type -> mall.v1.SeckillQualification
-	203, // 430: mall.v1.SeckillService.GetPublicActivity:output_type -> mall.v1.SeckillActivity
-	208, // 431: mall.v1.SeckillService.ListPublicActivities:output_type -> mall.v1.SeckillActivityList
-	223, // 432: mall.v1.SeckillService.ReplayDLQ:output_type -> mall.v1.ReplaySeckillDLQReply
-	248, // 433: mall.v1.AIService.Chat:output_type -> mall.v1.AIChatEvent
-	0,   // 434: mall.v1.AIService.SubmitFeedback:output_type -> mall.v1.Empty
-	246, // 435: mall.v1.AIService.FeedbackSummary:output_type -> mall.v1.FeedbackSummaryReply
-	229, // 436: mall.v1.AIService.SearchKnowledge:output_type -> mall.v1.KnowledgeSearchReply
-	231, // 437: mall.v1.AIService.GetCartDraft:output_type -> mall.v1.CartDraftReply
-	0,   // 438: mall.v1.AIService.CompleteCartDraft:output_type -> mall.v1.Empty
-	233, // 439: mall.v1.AIService.GetPreferences:output_type -> mall.v1.AIPreferences
-	233, // 440: mall.v1.AIService.SetPreferences:output_type -> mall.v1.AIPreferences
-	0,   // 441: mall.v1.AIService.ClearPreferences:output_type -> mall.v1.Empty
-	239, // 442: mall.v1.AIService.OpsBrief:output_type -> mall.v1.OpsBriefReply
-	239, // 443: mall.v1.AIService.LatestOpsBrief:output_type -> mall.v1.OpsBriefReply
-	0,   // 444: mall.v1.AIService.OpsFeedback:output_type -> mall.v1.Empty
-	241, // 445: mall.v1.AIService.StartCampaignDraft:output_type -> mall.v1.CampaignDraftReply
-	0,   // 446: mall.v1.AIService.CheckCampaignDraft:output_type -> mall.v1.Empty
-	0,   // 447: mall.v1.AIService.ResumeCampaignDraft:output_type -> mall.v1.Empty
-	0,   // 448: mall.v1.AIService.AbortCampaignDraft:output_type -> mall.v1.Empty
-	264, // [264:449] is the sub-list for method output_type
-	79,  // [79:264] is the sub-list for method input_type
-	79,  // [79:79] is the sub-list for extension type_name
-	79,  // [79:79] is the sub-list for extension extendee
-	0,   // [0:79] is the sub-list for field type_name
+	225, // 70: mall.v1.ReconciliationReply.runs:type_name -> mall.v1.ReconciliationRun
+	226, // 71: mall.v1.ReconciliationReply.diffs:type_name -> mall.v1.ReconciliationDiff
+	2,   // 72: mall.v1.IdentityService.Register:input_type -> mall.v1.RegisterRequest
+	3,   // 73: mall.v1.IdentityService.Login:input_type -> mall.v1.LoginRequest
+	4,   // 74: mall.v1.IdentityService.Refresh:input_type -> mall.v1.RefreshRequest
+	5,   // 75: mall.v1.IdentityService.Logout:input_type -> mall.v1.LogoutRequest
+	7,   // 76: mall.v1.IdentityService.GetUser:input_type -> mall.v1.GetUserRequest
+	12,  // 77: mall.v1.IdentityService.CreateAddress:input_type -> mall.v1.CreateAddressRequest
+	13,  // 78: mall.v1.IdentityService.UpdateAddress:input_type -> mall.v1.UpdateAddressRequest
+	14,  // 79: mall.v1.IdentityService.DeleteAddress:input_type -> mall.v1.DeleteAddressRequest
+	15,  // 80: mall.v1.IdentityService.SetDefaultAddress:input_type -> mall.v1.SetDefaultAddressRequest
+	7,   // 81: mall.v1.IdentityService.ListAddresses:input_type -> mall.v1.GetUserRequest
+	8,   // 82: mall.v1.IdentityService.ListUsers:input_type -> mall.v1.ListUsersRequest
+	10,  // 83: mall.v1.IdentityService.SetUserStatus:input_type -> mall.v1.SetUserStatusRequest
+	31,  // 84: mall.v1.CatalogService.GetProduct:input_type -> mall.v1.GetProductRequest
+	32,  // 85: mall.v1.CatalogService.ListProducts:input_type -> mall.v1.ListProductsRequest
+	35,  // 86: mall.v1.CatalogService.GetSku:input_type -> mall.v1.GetSkuRequest
+	19,  // 87: mall.v1.CatalogService.CreateCategory:input_type -> mall.v1.CreateCategoryRequest
+	20,  // 88: mall.v1.CatalogService.UpdateCategory:input_type -> mall.v1.UpdateCategoryRequest
+	21,  // 89: mall.v1.CatalogService.DeleteCategory:input_type -> mall.v1.DeleteCategoryRequest
+	0,   // 90: mall.v1.CatalogService.ListCategories:input_type -> mall.v1.Empty
+	24,  // 91: mall.v1.CatalogService.CreateBrand:input_type -> mall.v1.CreateBrandRequest
+	25,  // 92: mall.v1.CatalogService.UpdateBrand:input_type -> mall.v1.UpdateBrandRequest
+	26,  // 93: mall.v1.CatalogService.DeleteBrand:input_type -> mall.v1.DeleteBrandRequest
+	0,   // 94: mall.v1.CatalogService.ListBrands:input_type -> mall.v1.Empty
+	37,  // 95: mall.v1.CatalogService.CreateProduct:input_type -> mall.v1.CreateProductRequest
+	38,  // 96: mall.v1.CatalogService.UpdateProduct:input_type -> mall.v1.UpdateProductRequest
+	39,  // 97: mall.v1.CatalogService.DeleteProduct:input_type -> mall.v1.DeleteProductRequest
+	44,  // 98: mall.v1.CatalogService.SetProductStatus:input_type -> mall.v1.SetProductStatusRequest
+	33,  // 99: mall.v1.CatalogService.ListAdminProducts:input_type -> mall.v1.ListAdminProductsRequest
+	31,  // 100: mall.v1.CatalogService.GetAdminProduct:input_type -> mall.v1.GetProductRequest
+	40,  // 101: mall.v1.CatalogService.CreateSku:input_type -> mall.v1.CreateSkuRequest
+	41,  // 102: mall.v1.CatalogService.UpdateSku:input_type -> mall.v1.UpdateSkuRequest
+	42,  // 103: mall.v1.CatalogService.DeleteSku:input_type -> mall.v1.DeleteSkuRequest
+	43,  // 104: mall.v1.CatalogService.SetSkuStatus:input_type -> mall.v1.SetSkuStatusRequest
+	46,  // 105: mall.v1.InventoryService.GetStock:input_type -> mall.v1.GetStockRequest
+	52,  // 106: mall.v1.InventoryService.BatchGetStock:input_type -> mall.v1.BatchGetStockRequest
+	53,  // 107: mall.v1.InventoryService.Reserve:input_type -> mall.v1.ReserveRequest
+	53,  // 108: mall.v1.InventoryService.Confirm:input_type -> mall.v1.ReserveRequest
+	53,  // 109: mall.v1.InventoryService.Release:input_type -> mall.v1.ReserveRequest
+	59,  // 110: mall.v1.InventoryService.AdminAdjustStock:input_type -> mall.v1.AdminAdjustStockRequest
+	60,  // 111: mall.v1.InventoryService.ListStocks:input_type -> mall.v1.ListStocksRequest
+	62,  // 112: mall.v1.InventoryService.ListLowStock:input_type -> mall.v1.ListLowStockRequest
+	63,  // 113: mall.v1.InventoryService.ReplayInventoryOperation:input_type -> mall.v1.ReplayInventoryOperationRequest
+	64,  // 114: mall.v1.InventoryService.ReplayInventoryOperationScoped:input_type -> mall.v1.ReplayInventoryOperationScopedRequest
+	48,  // 115: mall.v1.InventoryService.AllocateOrder:input_type -> mall.v1.AllocateOrderRequest
+	66,  // 116: mall.v1.InventoryService.Restock:input_type -> mall.v1.RestockRequest
+	83,  // 117: mall.v1.InventoryService.TccTryConfirm:input_type -> mall.v1.TccPaymentRequest
+	83,  // 118: mall.v1.InventoryService.TccConfirm:input_type -> mall.v1.TccPaymentRequest
+	83,  // 119: mall.v1.InventoryService.TccCancelConfirm:input_type -> mall.v1.TccPaymentRequest
+	83,  // 120: mall.v1.InventoryService.TccQueryConfirm:input_type -> mall.v1.TccPaymentRequest
+	56,  // 121: mall.v1.InventoryService.CheckOrderReady:input_type -> mall.v1.CheckOrderReadyRequest
+	211, // 122: mall.v1.InventoryService.AllocateSeckillStock:input_type -> mall.v1.AllocateSeckillStockRequest
+	212, // 123: mall.v1.InventoryService.ReleaseSeckillStock:input_type -> mall.v1.ReleaseSeckillStockRequest
+	213, // 124: mall.v1.InventoryService.GetSeckillStock:input_type -> mall.v1.GetSeckillStockRequest
+	217, // 125: mall.v1.InventoryService.HoldSeckillStock:input_type -> mall.v1.HoldSeckillStockRequest
+	218, // 126: mall.v1.InventoryService.ReleaseSeckillHold:input_type -> mall.v1.ReleaseSeckillHoldRequest
+	220, // 127: mall.v1.InventoryService.CreateSeckillReservation:input_type -> mall.v1.CreateSeckillReservationRequest
+	221, // 128: mall.v1.InventoryService.ReleaseSeckillReservation:input_type -> mall.v1.ReleaseSeckillReservationRequest
+	69,  // 129: mall.v1.CartService.GetCart:input_type -> mall.v1.GetCartRequest
+	70,  // 130: mall.v1.CartService.AddItem:input_type -> mall.v1.AddItemRequest
+	71,  // 131: mall.v1.CartService.ConfirmCartDraft:input_type -> mall.v1.ConfirmCartDraftRequest
+	72,  // 132: mall.v1.CartService.UpdateItem:input_type -> mall.v1.UpdateItemRequest
+	73,  // 133: mall.v1.CartService.RemoveItem:input_type -> mall.v1.RemoveItemRequest
+	74,  // 134: mall.v1.CartService.ClearSelected:input_type -> mall.v1.ClearCartRequest
+	77,  // 135: mall.v1.PricingService.CreateQuote:input_type -> mall.v1.QuoteRequest
+	81,  // 136: mall.v1.PricingService.GetQuote:input_type -> mall.v1.GetQuoteRequest
+	82,  // 137: mall.v1.PricingService.LockCoupon:input_type -> mall.v1.LockCouponRequest
+	82,  // 138: mall.v1.PricingService.UnlockCoupon:input_type -> mall.v1.LockCouponRequest
+	82,  // 139: mall.v1.PricingService.ConsumeCoupon:input_type -> mall.v1.LockCouponRequest
+	83,  // 140: mall.v1.PricingService.TccTryConsume:input_type -> mall.v1.TccPaymentRequest
+	83,  // 141: mall.v1.PricingService.TccConfirmConsume:input_type -> mall.v1.TccPaymentRequest
+	83,  // 142: mall.v1.PricingService.TccCancelConsume:input_type -> mall.v1.TccPaymentRequest
+	83,  // 143: mall.v1.PricingService.TccQueryConsume:input_type -> mall.v1.TccPaymentRequest
+	95,  // 144: mall.v1.OrderService.CreateOrder:input_type -> mall.v1.CreateOrderRequest
+	219, // 145: mall.v1.OrderService.CreateSeckillOrder:input_type -> mall.v1.CreateSeckillOrderRequest
+	97,  // 146: mall.v1.OrderService.CreateOrderInner:input_type -> mall.v1.CreateOrderInnerRequest
+	98,  // 147: mall.v1.OrderService.CancelOrder:input_type -> mall.v1.CancelOrderRequest
+	104, // 148: mall.v1.OrderService.CancelOrderInner:input_type -> mall.v1.CancelOrderInnerRequest
+	105, // 149: mall.v1.OrderService.MarkPaid:input_type -> mall.v1.MarkPaidRequest
+	106, // 150: mall.v1.OrderService.SettleZero:input_type -> mall.v1.SettleZeroRequest
+	107, // 151: mall.v1.OrderService.GetOrder:input_type -> mall.v1.GetOrderRequest
+	108, // 152: mall.v1.OrderService.ListOrders:input_type -> mall.v1.ListOrdersRequest
+	110, // 153: mall.v1.OrderService.GetOrderStats:input_type -> mall.v1.StatsRequest
+	83,  // 154: mall.v1.OrderService.TccTryMarkPaid:input_type -> mall.v1.TccPaymentRequest
+	83,  // 155: mall.v1.OrderService.TccConfirmMarkPaid:input_type -> mall.v1.TccPaymentRequest
+	83,  // 156: mall.v1.OrderService.TccCancelMarkPaid:input_type -> mall.v1.TccPaymentRequest
+	83,  // 157: mall.v1.OrderService.TccQueryMarkPaid:input_type -> mall.v1.TccPaymentRequest
+	99,  // 158: mall.v1.OrderService.AuthorizeShipment:input_type -> mall.v1.ShipmentPermitRequest
+	99,  // 159: mall.v1.OrderService.BlockShipmentForRefund:input_type -> mall.v1.ShipmentPermitRequest
+	86,  // 160: mall.v1.OrderService.AdmitRefund:input_type -> mall.v1.AdmitRefundRequest
+	88,  // 161: mall.v1.OrderService.GetLegacyResolution:input_type -> mall.v1.GetLegacyResolutionRequest
+	89,  // 162: mall.v1.OrderService.ResolveLegacyResolution:input_type -> mall.v1.ResolveLegacyResolutionRequest
+	90,  // 163: mall.v1.OrderService.ResumeLegacyResolution:input_type -> mall.v1.ResumeLegacyResolutionRequest
+	101, // 164: mall.v1.OrderService.ReportGroupShortage:input_type -> mall.v1.ReportGroupShortageRequest
+	102, // 165: mall.v1.OrderService.ChooseShortageResolution:input_type -> mall.v1.ChooseShortageResolutionRequest
+	103, // 166: mall.v1.OrderService.GetShortageCase:input_type -> mall.v1.GetShortageCaseRequest
+	224, // 167: mall.v1.OrderService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
+	116, // 168: mall.v1.PaymentService.CreateIntent:input_type -> mall.v1.CreateIntentRequest
+	117, // 169: mall.v1.PaymentService.GetIntent:input_type -> mall.v1.GetIntentRequest
+	118, // 170: mall.v1.PaymentService.GetPaymentByOrder:input_type -> mall.v1.GetPaymentByOrderRequest
+	119, // 171: mall.v1.PaymentService.ListOrderIntents:input_type -> mall.v1.ListOrderIntentsRequest
+	121, // 172: mall.v1.PaymentService.Callback:input_type -> mall.v1.CallbackRequest
+	127, // 173: mall.v1.PaymentService.Refund:input_type -> mall.v1.RefundRequest
+	123, // 174: mall.v1.PaymentService.RefundOrder:input_type -> mall.v1.RefundOrderRequest
+	125, // 175: mall.v1.PaymentService.VerifyPayment:input_type -> mall.v1.VerifyPaymentRequest
+	129, // 176: mall.v1.PaymentService.ListRefunds:input_type -> mall.v1.ListRefundsRequest
+	131, // 177: mall.v1.PaymentService.GetRefundByKey:input_type -> mall.v1.GetRefundByKeyRequest
+	136, // 178: mall.v1.PaymentService.RefundBatch:input_type -> mall.v1.RefundBatchRequest
+	133, // 179: mall.v1.PaymentService.GetRefundExecutions:input_type -> mall.v1.GetRefundExecutionsRequest
+	224, // 180: mall.v1.PaymentService.GetReconciliation:input_type -> mall.v1.ReconciliationRequest
+	112, // 181: mall.v1.PaymentService.GetSettlementTask:input_type -> mall.v1.GetSettlementTaskRequest
+	114, // 182: mall.v1.PaymentService.ReplaySettlementTask:input_type -> mall.v1.ReplaySettlementTaskRequest
+	149, // 183: mall.v1.PromotionService.EvaluatePromotions:input_type -> mall.v1.PromotionEvaluateRequest
+	150, // 184: mall.v1.PromotionService.EvaluateDraft:input_type -> mall.v1.EvaluateDraftRequest
+	155, // 185: mall.v1.PromotionService.ReservePromotions:input_type -> mall.v1.PromotionReserveRequest
+	157, // 186: mall.v1.PromotionService.ConfirmPromotions:input_type -> mall.v1.PromotionOrderRequest
+	157, // 187: mall.v1.PromotionService.ReleasePromotions:input_type -> mall.v1.PromotionOrderRequest
+	139, // 188: mall.v1.PromotionService.CreateCampaign:input_type -> mall.v1.Campaign
+	141, // 189: mall.v1.PromotionService.CreateCampaignWithRule:input_type -> mall.v1.CreateCampaignWithRuleRequest
+	143, // 190: mall.v1.PromotionService.GetCampaignWithRuleByCode:input_type -> mall.v1.GetCampaignWithRuleByCodeRequest
+	139, // 191: mall.v1.PromotionService.UpdateCampaign:input_type -> mall.v1.Campaign
+	147, // 192: mall.v1.PromotionService.SetCampaignStatus:input_type -> mall.v1.SetPromotionStatusRequest
+	0,   // 193: mall.v1.PromotionService.ListCampaigns:input_type -> mall.v1.Empty
+	140, // 194: mall.v1.PromotionService.CreatePromotion:input_type -> mall.v1.PromotionRule
+	140, // 195: mall.v1.PromotionService.UpdatePromotion:input_type -> mall.v1.PromotionRule
+	147, // 196: mall.v1.PromotionService.SetPromotionStatus:input_type -> mall.v1.SetPromotionStatusRequest
+	145, // 197: mall.v1.PromotionService.ListPromotions:input_type -> mall.v1.PromotionListRequest
+	158, // 198: mall.v1.PromotionService.ListPromotionReservations:input_type -> mall.v1.ListPromotionReservationsRequest
+	163, // 199: mall.v1.FulfillmentService.CreateShipment:input_type -> mall.v1.CreateShipmentRequest
+	164, // 200: mall.v1.FulfillmentService.Ship:input_type -> mall.v1.ShipRequest
+	165, // 201: mall.v1.FulfillmentService.CancelIfCreated:input_type -> mall.v1.CancelIfCreatedRequest
+	167, // 202: mall.v1.FulfillmentService.Receive:input_type -> mall.v1.ReceiveRequest
+	168, // 203: mall.v1.FulfillmentService.GetShipment:input_type -> mall.v1.GetShipmentRequest
+	169, // 204: mall.v1.FulfillmentService.GetShipmentByOrder:input_type -> mall.v1.GetShipmentByOrderRequest
+	170, // 205: mall.v1.FulfillmentService.ListShipments:input_type -> mall.v1.ListShipmentsRequest
+	175, // 206: mall.v1.FulfillmentService.RecordTrackingEvent:input_type -> mall.v1.RecordTrackingEventRequest
+	179, // 207: mall.v1.FulfillmentService.ConfirmReceipt:input_type -> mall.v1.ConfirmReceiptRequest
+	180, // 208: mall.v1.FulfillmentService.OpenReceiptDispute:input_type -> mall.v1.OpenReceiptDisputeRequest
+	181, // 209: mall.v1.FulfillmentService.ResolveReceiptDispute:input_type -> mall.v1.ResolveReceiptDisputeRequest
+	178, // 210: mall.v1.FulfillmentService.ListTrackingEvents:input_type -> mall.v1.ListTrackingEventsRequest
+	172, // 211: mall.v1.FulfillmentService.CreateCarrier:input_type -> mall.v1.Carrier
+	172, // 212: mall.v1.FulfillmentService.UpdateCarrier:input_type -> mall.v1.Carrier
+	174, // 213: mall.v1.FulfillmentService.SetCarrierStatus:input_type -> mall.v1.SetCarrierStatusRequest
+	0,   // 214: mall.v1.FulfillmentService.ListCarriers:input_type -> mall.v1.Empty
+	187, // 215: mall.v1.AfterSalesService.CreateAfterSale:input_type -> mall.v1.CreateAfterSaleRequest
+	188, // 216: mall.v1.AfterSalesService.GetAfterSale:input_type -> mall.v1.GetAfterSaleRequest
+	192, // 217: mall.v1.AfterSalesService.Approve:input_type -> mall.v1.ApproveRequest
+	189, // 218: mall.v1.AfterSalesService.SubmitReturnTracking:input_type -> mall.v1.SubmitReturnTrackingRequest
+	190, // 219: mall.v1.AfterSalesService.ReceiveReturn:input_type -> mall.v1.ReceiveReturnRequest
+	193, // 220: mall.v1.AfterSalesService.Refund:input_type -> mall.v1.RefundAfterSaleRequest
+	191, // 221: mall.v1.AfterSalesService.ListAfterSales:input_type -> mall.v1.ListAfterSalesRequest
+	110, // 222: mall.v1.AfterSalesService.GetAfterSaleStats:input_type -> mall.v1.StatsRequest
+	195, // 223: mall.v1.AfterSalesService.PreviewRefundQuote:input_type -> mall.v1.PreviewRefundQuoteRequest
+	198, // 224: mall.v1.AfterSalesService.ListLineRefunds:input_type -> mall.v1.ListLineRefundsRequest
+	199, // 225: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:input_type -> mall.v1.AuthorizeCrossWarehouseRestockRequest
+	200, // 226: mall.v1.AfterSalesService.DetermineResponsibility:input_type -> mall.v1.DetermineResponsibilityRequest
+	201, // 227: mall.v1.AfterSalesService.VerifyRestockAuthorization:input_type -> mall.v1.VerifyRestockAuthorizationRequest
+	204, // 228: mall.v1.SeckillService.CreateActivity:input_type -> mall.v1.CreateSeckillActivityRequest
+	205, // 229: mall.v1.SeckillService.UpdateActivity:input_type -> mall.v1.UpdateSeckillActivityRequest
+	206, // 230: mall.v1.SeckillService.GetActivity:input_type -> mall.v1.GetSeckillActivityRequest
+	207, // 231: mall.v1.SeckillService.ListActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
+	209, // 232: mall.v1.SeckillService.PublishActivity:input_type -> mall.v1.SeckillActivityCommand
+	209, // 233: mall.v1.SeckillService.PauseActivity:input_type -> mall.v1.SeckillActivityCommand
+	209, // 234: mall.v1.SeckillService.WarmupActivity:input_type -> mall.v1.SeckillActivityCommand
+	209, // 235: mall.v1.SeckillService.GetActivityStock:input_type -> mall.v1.SeckillActivityCommand
+	214, // 236: mall.v1.SeckillService.Reserve:input_type -> mall.v1.ReserveSeckillRequest
+	215, // 237: mall.v1.SeckillService.GetQualification:input_type -> mall.v1.GetSeckillQualificationRequest
+	206, // 238: mall.v1.SeckillService.GetPublicActivity:input_type -> mall.v1.GetSeckillActivityRequest
+	207, // 239: mall.v1.SeckillService.ListPublicActivities:input_type -> mall.v1.ListSeckillActivitiesRequest
+	222, // 240: mall.v1.SeckillService.ReplayDLQ:input_type -> mall.v1.ReplaySeckillDLQRequest
+	6,   // 241: mall.v1.IdentityService.Register:output_type -> mall.v1.LoginReply
+	6,   // 242: mall.v1.IdentityService.Login:output_type -> mall.v1.LoginReply
+	6,   // 243: mall.v1.IdentityService.Refresh:output_type -> mall.v1.LoginReply
+	0,   // 244: mall.v1.IdentityService.Logout:output_type -> mall.v1.Empty
+	1,   // 245: mall.v1.IdentityService.GetUser:output_type -> mall.v1.User
+	11,  // 246: mall.v1.IdentityService.CreateAddress:output_type -> mall.v1.Address
+	11,  // 247: mall.v1.IdentityService.UpdateAddress:output_type -> mall.v1.Address
+	0,   // 248: mall.v1.IdentityService.DeleteAddress:output_type -> mall.v1.Empty
+	0,   // 249: mall.v1.IdentityService.SetDefaultAddress:output_type -> mall.v1.Empty
+	16,  // 250: mall.v1.IdentityService.ListAddresses:output_type -> mall.v1.AddressList
+	9,   // 251: mall.v1.IdentityService.ListUsers:output_type -> mall.v1.UserList
+	1,   // 252: mall.v1.IdentityService.SetUserStatus:output_type -> mall.v1.User
+	30,  // 253: mall.v1.CatalogService.GetProduct:output_type -> mall.v1.Product
+	34,  // 254: mall.v1.CatalogService.ListProducts:output_type -> mall.v1.ProductList
+	29,  // 255: mall.v1.CatalogService.GetSku:output_type -> mall.v1.Sku
+	17,  // 256: mall.v1.CatalogService.CreateCategory:output_type -> mall.v1.Category
+	17,  // 257: mall.v1.CatalogService.UpdateCategory:output_type -> mall.v1.Category
+	0,   // 258: mall.v1.CatalogService.DeleteCategory:output_type -> mall.v1.Empty
+	18,  // 259: mall.v1.CatalogService.ListCategories:output_type -> mall.v1.CategoryList
+	22,  // 260: mall.v1.CatalogService.CreateBrand:output_type -> mall.v1.Brand
+	22,  // 261: mall.v1.CatalogService.UpdateBrand:output_type -> mall.v1.Brand
+	0,   // 262: mall.v1.CatalogService.DeleteBrand:output_type -> mall.v1.Empty
+	23,  // 263: mall.v1.CatalogService.ListBrands:output_type -> mall.v1.BrandList
+	30,  // 264: mall.v1.CatalogService.CreateProduct:output_type -> mall.v1.Product
+	30,  // 265: mall.v1.CatalogService.UpdateProduct:output_type -> mall.v1.Product
+	0,   // 266: mall.v1.CatalogService.DeleteProduct:output_type -> mall.v1.Empty
+	0,   // 267: mall.v1.CatalogService.SetProductStatus:output_type -> mall.v1.Empty
+	34,  // 268: mall.v1.CatalogService.ListAdminProducts:output_type -> mall.v1.ProductList
+	30,  // 269: mall.v1.CatalogService.GetAdminProduct:output_type -> mall.v1.Product
+	29,  // 270: mall.v1.CatalogService.CreateSku:output_type -> mall.v1.Sku
+	29,  // 271: mall.v1.CatalogService.UpdateSku:output_type -> mall.v1.Sku
+	0,   // 272: mall.v1.CatalogService.DeleteSku:output_type -> mall.v1.Empty
+	29,  // 273: mall.v1.CatalogService.SetSkuStatus:output_type -> mall.v1.Sku
+	45,  // 274: mall.v1.InventoryService.GetStock:output_type -> mall.v1.Stock
+	61,  // 275: mall.v1.InventoryService.BatchGetStock:output_type -> mall.v1.StockList
+	54,  // 276: mall.v1.InventoryService.Reserve:output_type -> mall.v1.ReserveReply
+	0,   // 277: mall.v1.InventoryService.Confirm:output_type -> mall.v1.Empty
+	0,   // 278: mall.v1.InventoryService.Release:output_type -> mall.v1.Empty
+	45,  // 279: mall.v1.InventoryService.AdminAdjustStock:output_type -> mall.v1.Stock
+	61,  // 280: mall.v1.InventoryService.ListStocks:output_type -> mall.v1.StockList
+	61,  // 281: mall.v1.InventoryService.ListLowStock:output_type -> mall.v1.StockList
+	0,   // 282: mall.v1.InventoryService.ReplayInventoryOperation:output_type -> mall.v1.Empty
+	65,  // 283: mall.v1.InventoryService.ReplayInventoryOperationScoped:output_type -> mall.v1.ReplayInventoryOperationScopedResponse
+	51,  // 284: mall.v1.InventoryService.AllocateOrder:output_type -> mall.v1.AllocateOrderReply
+	45,  // 285: mall.v1.InventoryService.Restock:output_type -> mall.v1.Stock
+	0,   // 286: mall.v1.InventoryService.TccTryConfirm:output_type -> mall.v1.Empty
+	0,   // 287: mall.v1.InventoryService.TccConfirm:output_type -> mall.v1.Empty
+	0,   // 288: mall.v1.InventoryService.TccCancelConfirm:output_type -> mall.v1.Empty
+	84,  // 289: mall.v1.InventoryService.TccQueryConfirm:output_type -> mall.v1.TccQueryReply
+	58,  // 290: mall.v1.InventoryService.CheckOrderReady:output_type -> mall.v1.CheckOrderReadyReply
+	210, // 291: mall.v1.InventoryService.AllocateSeckillStock:output_type -> mall.v1.SeckillStock
+	210, // 292: mall.v1.InventoryService.ReleaseSeckillStock:output_type -> mall.v1.SeckillStock
+	210, // 293: mall.v1.InventoryService.GetSeckillStock:output_type -> mall.v1.SeckillStock
+	210, // 294: mall.v1.InventoryService.HoldSeckillStock:output_type -> mall.v1.SeckillStock
+	210, // 295: mall.v1.InventoryService.ReleaseSeckillHold:output_type -> mall.v1.SeckillStock
+	54,  // 296: mall.v1.InventoryService.CreateSeckillReservation:output_type -> mall.v1.ReserveReply
+	0,   // 297: mall.v1.InventoryService.ReleaseSeckillReservation:output_type -> mall.v1.Empty
+	68,  // 298: mall.v1.CartService.GetCart:output_type -> mall.v1.Cart
+	68,  // 299: mall.v1.CartService.AddItem:output_type -> mall.v1.Cart
+	68,  // 300: mall.v1.CartService.ConfirmCartDraft:output_type -> mall.v1.Cart
+	68,  // 301: mall.v1.CartService.UpdateItem:output_type -> mall.v1.Cart
+	68,  // 302: mall.v1.CartService.RemoveItem:output_type -> mall.v1.Cart
+	0,   // 303: mall.v1.CartService.ClearSelected:output_type -> mall.v1.Empty
+	80,  // 304: mall.v1.PricingService.CreateQuote:output_type -> mall.v1.Quote
+	80,  // 305: mall.v1.PricingService.GetQuote:output_type -> mall.v1.Quote
+	0,   // 306: mall.v1.PricingService.LockCoupon:output_type -> mall.v1.Empty
+	0,   // 307: mall.v1.PricingService.UnlockCoupon:output_type -> mall.v1.Empty
+	0,   // 308: mall.v1.PricingService.ConsumeCoupon:output_type -> mall.v1.Empty
+	0,   // 309: mall.v1.PricingService.TccTryConsume:output_type -> mall.v1.Empty
+	0,   // 310: mall.v1.PricingService.TccConfirmConsume:output_type -> mall.v1.Empty
+	0,   // 311: mall.v1.PricingService.TccCancelConsume:output_type -> mall.v1.Empty
+	84,  // 312: mall.v1.PricingService.TccQueryConsume:output_type -> mall.v1.TccQueryReply
+	94,  // 313: mall.v1.OrderService.CreateOrder:output_type -> mall.v1.Order
+	94,  // 314: mall.v1.OrderService.CreateSeckillOrder:output_type -> mall.v1.Order
+	94,  // 315: mall.v1.OrderService.CreateOrderInner:output_type -> mall.v1.Order
+	94,  // 316: mall.v1.OrderService.CancelOrder:output_type -> mall.v1.Order
+	0,   // 317: mall.v1.OrderService.CancelOrderInner:output_type -> mall.v1.Empty
+	94,  // 318: mall.v1.OrderService.MarkPaid:output_type -> mall.v1.Order
+	94,  // 319: mall.v1.OrderService.SettleZero:output_type -> mall.v1.Order
+	94,  // 320: mall.v1.OrderService.GetOrder:output_type -> mall.v1.Order
+	109, // 321: mall.v1.OrderService.ListOrders:output_type -> mall.v1.OrderList
+	111, // 322: mall.v1.OrderService.GetOrderStats:output_type -> mall.v1.OrderStats
+	0,   // 323: mall.v1.OrderService.TccTryMarkPaid:output_type -> mall.v1.Empty
+	0,   // 324: mall.v1.OrderService.TccConfirmMarkPaid:output_type -> mall.v1.Empty
+	0,   // 325: mall.v1.OrderService.TccCancelMarkPaid:output_type -> mall.v1.Empty
+	84,  // 326: mall.v1.OrderService.TccQueryMarkPaid:output_type -> mall.v1.TccQueryReply
+	0,   // 327: mall.v1.OrderService.AuthorizeShipment:output_type -> mall.v1.Empty
+	0,   // 328: mall.v1.OrderService.BlockShipmentForRefund:output_type -> mall.v1.Empty
+	87,  // 329: mall.v1.OrderService.AdmitRefund:output_type -> mall.v1.AdmitRefundReply
+	91,  // 330: mall.v1.OrderService.GetLegacyResolution:output_type -> mall.v1.LegacyResolution
+	91,  // 331: mall.v1.OrderService.ResolveLegacyResolution:output_type -> mall.v1.LegacyResolution
+	91,  // 332: mall.v1.OrderService.ResumeLegacyResolution:output_type -> mall.v1.LegacyResolution
+	100, // 333: mall.v1.OrderService.ReportGroupShortage:output_type -> mall.v1.ShortageCase
+	100, // 334: mall.v1.OrderService.ChooseShortageResolution:output_type -> mall.v1.ShortageCase
+	100, // 335: mall.v1.OrderService.GetShortageCase:output_type -> mall.v1.ShortageCase
+	227, // 336: mall.v1.OrderService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
+	115, // 337: mall.v1.PaymentService.CreateIntent:output_type -> mall.v1.Intent
+	115, // 338: mall.v1.PaymentService.GetIntent:output_type -> mall.v1.Intent
+	115, // 339: mall.v1.PaymentService.GetPaymentByOrder:output_type -> mall.v1.Intent
+	120, // 340: mall.v1.PaymentService.ListOrderIntents:output_type -> mall.v1.IntentList
+	122, // 341: mall.v1.PaymentService.Callback:output_type -> mall.v1.CallbackReply
+	0,   // 342: mall.v1.PaymentService.Refund:output_type -> mall.v1.Empty
+	124, // 343: mall.v1.PaymentService.RefundOrder:output_type -> mall.v1.RefundOrderReply
+	126, // 344: mall.v1.PaymentService.VerifyPayment:output_type -> mall.v1.VerifyPaymentReply
+	130, // 345: mall.v1.PaymentService.ListRefunds:output_type -> mall.v1.RefundList
+	128, // 346: mall.v1.PaymentService.GetRefundByKey:output_type -> mall.v1.Refund
+	138, // 347: mall.v1.PaymentService.RefundBatch:output_type -> mall.v1.RefundBatchReply
+	134, // 348: mall.v1.PaymentService.GetRefundExecutions:output_type -> mall.v1.RefundExecutionList
+	227, // 349: mall.v1.PaymentService.GetReconciliation:output_type -> mall.v1.ReconciliationReply
+	113, // 350: mall.v1.PaymentService.GetSettlementTask:output_type -> mall.v1.SettlementTask
+	113, // 351: mall.v1.PaymentService.ReplaySettlementTask:output_type -> mall.v1.SettlementTask
+	154, // 352: mall.v1.PromotionService.EvaluatePromotions:output_type -> mall.v1.PromotionEvaluation
+	154, // 353: mall.v1.PromotionService.EvaluateDraft:output_type -> mall.v1.PromotionEvaluation
+	156, // 354: mall.v1.PromotionService.ReservePromotions:output_type -> mall.v1.PromotionReserveReply
+	0,   // 355: mall.v1.PromotionService.ConfirmPromotions:output_type -> mall.v1.Empty
+	0,   // 356: mall.v1.PromotionService.ReleasePromotions:output_type -> mall.v1.Empty
+	139, // 357: mall.v1.PromotionService.CreateCampaign:output_type -> mall.v1.Campaign
+	142, // 358: mall.v1.PromotionService.CreateCampaignWithRule:output_type -> mall.v1.CampaignWithRule
+	142, // 359: mall.v1.PromotionService.GetCampaignWithRuleByCode:output_type -> mall.v1.CampaignWithRule
+	139, // 360: mall.v1.PromotionService.UpdateCampaign:output_type -> mall.v1.Campaign
+	0,   // 361: mall.v1.PromotionService.SetCampaignStatus:output_type -> mall.v1.Empty
+	144, // 362: mall.v1.PromotionService.ListCampaigns:output_type -> mall.v1.CampaignList
+	140, // 363: mall.v1.PromotionService.CreatePromotion:output_type -> mall.v1.PromotionRule
+	140, // 364: mall.v1.PromotionService.UpdatePromotion:output_type -> mall.v1.PromotionRule
+	0,   // 365: mall.v1.PromotionService.SetPromotionStatus:output_type -> mall.v1.Empty
+	146, // 366: mall.v1.PromotionService.ListPromotions:output_type -> mall.v1.PromotionRuleList
+	160, // 367: mall.v1.PromotionService.ListPromotionReservations:output_type -> mall.v1.PromotionReservationList
+	162, // 368: mall.v1.FulfillmentService.CreateShipment:output_type -> mall.v1.Shipment
+	162, // 369: mall.v1.FulfillmentService.Ship:output_type -> mall.v1.Shipment
+	166, // 370: mall.v1.FulfillmentService.CancelIfCreated:output_type -> mall.v1.CancelIfCreatedReply
+	162, // 371: mall.v1.FulfillmentService.Receive:output_type -> mall.v1.Shipment
+	162, // 372: mall.v1.FulfillmentService.GetShipment:output_type -> mall.v1.Shipment
+	162, // 373: mall.v1.FulfillmentService.GetShipmentByOrder:output_type -> mall.v1.Shipment
+	171, // 374: mall.v1.FulfillmentService.ListShipments:output_type -> mall.v1.ShipmentList
+	162, // 375: mall.v1.FulfillmentService.RecordTrackingEvent:output_type -> mall.v1.Shipment
+	162, // 376: mall.v1.FulfillmentService.ConfirmReceipt:output_type -> mall.v1.Shipment
+	182, // 377: mall.v1.FulfillmentService.OpenReceiptDispute:output_type -> mall.v1.ReceiptDispute
+	182, // 378: mall.v1.FulfillmentService.ResolveReceiptDispute:output_type -> mall.v1.ReceiptDispute
+	177, // 379: mall.v1.FulfillmentService.ListTrackingEvents:output_type -> mall.v1.TrackingEventList
+	172, // 380: mall.v1.FulfillmentService.CreateCarrier:output_type -> mall.v1.Carrier
+	172, // 381: mall.v1.FulfillmentService.UpdateCarrier:output_type -> mall.v1.Carrier
+	172, // 382: mall.v1.FulfillmentService.SetCarrierStatus:output_type -> mall.v1.Carrier
+	173, // 383: mall.v1.FulfillmentService.ListCarriers:output_type -> mall.v1.CarrierList
+	184, // 384: mall.v1.AfterSalesService.CreateAfterSale:output_type -> mall.v1.AfterSale
+	184, // 385: mall.v1.AfterSalesService.GetAfterSale:output_type -> mall.v1.AfterSale
+	184, // 386: mall.v1.AfterSalesService.Approve:output_type -> mall.v1.AfterSale
+	184, // 387: mall.v1.AfterSalesService.SubmitReturnTracking:output_type -> mall.v1.AfterSale
+	184, // 388: mall.v1.AfterSalesService.ReceiveReturn:output_type -> mall.v1.AfterSale
+	184, // 389: mall.v1.AfterSalesService.Refund:output_type -> mall.v1.AfterSale
+	185, // 390: mall.v1.AfterSalesService.ListAfterSales:output_type -> mall.v1.AfterSaleList
+	186, // 391: mall.v1.AfterSalesService.GetAfterSaleStats:output_type -> mall.v1.AfterSaleStats
+	194, // 392: mall.v1.AfterSalesService.PreviewRefundQuote:output_type -> mall.v1.RefundQuote
+	197, // 393: mall.v1.AfterSalesService.ListLineRefunds:output_type -> mall.v1.LineRefundList
+	0,   // 394: mall.v1.AfterSalesService.AuthorizeCrossWarehouseRestock:output_type -> mall.v1.Empty
+	184, // 395: mall.v1.AfterSalesService.DetermineResponsibility:output_type -> mall.v1.AfterSale
+	202, // 396: mall.v1.AfterSalesService.VerifyRestockAuthorization:output_type -> mall.v1.VerifyRestockAuthorizationReply
+	203, // 397: mall.v1.SeckillService.CreateActivity:output_type -> mall.v1.SeckillActivity
+	203, // 398: mall.v1.SeckillService.UpdateActivity:output_type -> mall.v1.SeckillActivity
+	203, // 399: mall.v1.SeckillService.GetActivity:output_type -> mall.v1.SeckillActivity
+	208, // 400: mall.v1.SeckillService.ListActivities:output_type -> mall.v1.SeckillActivityList
+	203, // 401: mall.v1.SeckillService.PublishActivity:output_type -> mall.v1.SeckillActivity
+	203, // 402: mall.v1.SeckillService.PauseActivity:output_type -> mall.v1.SeckillActivity
+	203, // 403: mall.v1.SeckillService.WarmupActivity:output_type -> mall.v1.SeckillActivity
+	210, // 404: mall.v1.SeckillService.GetActivityStock:output_type -> mall.v1.SeckillStock
+	216, // 405: mall.v1.SeckillService.Reserve:output_type -> mall.v1.SeckillQualification
+	216, // 406: mall.v1.SeckillService.GetQualification:output_type -> mall.v1.SeckillQualification
+	203, // 407: mall.v1.SeckillService.GetPublicActivity:output_type -> mall.v1.SeckillActivity
+	208, // 408: mall.v1.SeckillService.ListPublicActivities:output_type -> mall.v1.SeckillActivityList
+	223, // 409: mall.v1.SeckillService.ReplayDLQ:output_type -> mall.v1.ReplaySeckillDLQReply
+	241, // [241:410] is the sub-list for method output_type
+	72,  // [72:241] is the sub-list for method input_type
+	72,  // [72:72] is the sub-list for extension type_name
+	72,  // [72:72] is the sub-list for extension extendee
+	0,   // [0:72] is the sub-list for field type_name
 }
 
 func init() { file_mall_v1_mall_proto_init() }
@@ -20601,9 +18727,9 @@ func file_mall_v1_mall_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mall_v1_mall_proto_rawDesc), len(file_mall_v1_mall_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   253,
+			NumMessages:   228,
 			NumExtensions: 0,
-			NumServices:   12,
+			NumServices:   11,
 		},
 		GoTypes:           file_mall_v1_mall_proto_goTypes,
 		DependencyIndexes: file_mall_v1_mall_proto_depIdxs,

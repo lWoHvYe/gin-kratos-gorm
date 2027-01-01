@@ -2,7 +2,7 @@
 
 一个 domain/capability 只有一份 canonical active Spec；SPEC-0025 等 change packet 是 change 记录，不是第二份长期权威。状态/版本以本索引为准；AC 行为以 canonical Spec 的 `AC | 验收标准` 表为准，验证判断由 Tasks/Review 承担；Release 记录在 Spec/ADR；旧 ledger 已退役。
 
-> **2027-01-01 AI 域迁出（AI-2A P0 步骤 4）**：SPEC-0006..0011、SPEC-0032、SPEC-0038 的权威正文已迁入 **mall-ai** 仓 `specs/`；本仓对应目录只保留指针占位文件，不再保留正文。本仓 `specs/README.md` 对已迁条目只登记指针行；ADR 全部留本仓 `docs/adr/` 作历史，mall-ai `docs/adr/README.md` 重新起册并回链。
+> **2027-01-01 AI 域迁出（AI-2A P0 步骤 4）**：SPEC-0006..0011、SPEC-0032、SPEC-0038 的权威正文已迁入 **mall-ai** 仓 `specs/`；新增的 `ai-runtime` canonical v0（SPEC-0040，2027-01-01 Release `AI-RUNTIME-V2-01-R1`）亦在 mall-ai。本仓对应目录只保留指针占位文件，不再保留正文。本仓 `specs/README.md` 对已迁/新增条目只登记指针行；ADR 全部留本仓 `docs/adr/` 作历史，mall-ai `docs/adr/README.md` 重新起册并回链。
 > **Spec 权威（2026-12-20，ADR-0046）：一个 domain/capability 一份 canonical spec（长期行为权威）；`specs/<id>/` 的新 feature spec 是 change packet/delta。修改已有 domain 行为必须从 canonical spec 起步，Release 时合并回 canonical 并保留旧条款原文并写 `superseded_by` 映射；不能只在新 change 的 Release record 宣称替代。当前显式登记：**seckill canonical = SPEC-0004（v1.5.0，已合入 SPEC-0025 的 SECK-AC-1..9、SPEC-0033 的 SECK-REC-01..10、SPEC-0036 的 SECK-LIMIT-01..06、SPEC-0037 的生产支付启动门禁），SPEC-0025/SPEC-0033/SPEC-0036/SPEC-0037 是已合入的 change packet/历史记录**；**payment-core canonical = SPEC-0013（v1.2.0，已合入 SPEC-0037 的生产支付启动门禁）、gateway canonical = SPEC-0021（v1.2.0，已合入 SPEC-0037）**；**SPEC-0024 已于 2026-12-20 合入 SPEC-0018 §13、SPEC-0028 §3.4/§4 与 SPEC-0002 §3 INV-44（Order/Inventory AC 按 owner 分列），保留为 change packet/历史**；SPEC-0005 等 backfill 模块 spec 继续作为各自 domain canonical 直到显式替代（SPEC-0006..0011 的 ai 域权威已于 2027-01-01 迁至 mall-ai，本仓只留指针）；**fulfillment canonical = SPEC-0030（v1.0.0，approved 2026-12-20，Release `FULFILLMENT-CANONICAL-01-R1`）**。变更前三问见 [spec-guide §6](../docs/guides/spec-guide.md)。
 
 | ID | Title | Status | Version | Authority path | Owner | Supersedes | ADR |
@@ -38,12 +38,13 @@
 | seckill | [SPEC-0004](0004-seckill/spec.md) | canonical | v1.5.0（2026-12-30 Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`）；已合入 SPEC-0025/SPEC-0033/SPEC-0036/SPEC-0037 的生产支付启动门禁、资格恢复与 per_user_limit 合同；旧 AC 替代见 §4.2；release-target audit 的 human waiver 与 known gaps 见 spec |
 | catalog | [SPEC-0005](0005-catalog/spec.md) | canonical | backfill baseline |
 | inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.3.0（2026-12-30 Release `SECKILL-ORDER-RECOVERY-01-R1`）；G2/G3/G4 修复（G4 closed by SPEC-0031），G5 由 ADR-0048 修正；G7 closed（SPEC-0024 merge）；known gaps 与直接测试缺口见 §8；旧 AC 替代映射见 §4.1 |
-| ai-tools-hitl | 权威已迁至 mall-ai 仓 `specs/0006-ai-tools-hitl/spec.md`（本仓仅指针） | migrated to mall-ai | v1.2.0（2026-12-31 合入 SPEC-0038：`draft_cart` 纳入 5 秒工具预算、超时/依赖失败不发布成功草案，新增 AI-DCT-01..04；2026-12-20 已合入 SPEC-0032 turn-scoped action/Start 绑定）；`domain: ai` 只是粗分类；这是独立 capability |
-| ai-chat | 权威已迁至 mall-ai 仓 `specs/0007-ai-chat/spec.md`（本仓仅指针） | migrated to mall-ai | v1.2.0（2026-12-30 合入 SPEC-0035 客户订单/售后上下文）；旧 AC 未 supersede；真实模型 live/UAT/第二客户 live 未运行，见 known gaps |
+| ai-tools-hitl | 权威已迁至 mall-ai 仓 `specs/0006-ai-tools-hitl/spec.md`（本仓仅指针） | migrated to mall-ai | v1.2.1（2027-01-01 阶段 1 关闭 #1/#3；2026-12-31 合入 SPEC-0038：`draft_cart` 纳入 5 秒工具预算、超时/依赖失败不发布成功草案，新增 AI-DCT-01..04；2026-12-20 已合入 SPEC-0032 turn-scoped action/Start 绑定） |
+| ai-chat | 权威已迁至 mall-ai 仓 `specs/0007-ai-chat/spec.md`（本仓仅指针） | migrated to mall-ai | v1.2.2（2027-01-01 阶段 1 gap #4 关闭；2026-12-30 合入 SPEC-0035 客户订单/售后上下文）；旧 AC 未 supersede；真实模型 live/UAT/第二客户 live 为 known limitation |
 | ai-rag | 权威已迁至 mall-ai 仓 `specs/0008-ai-rag/spec.md`（本仓仅指针） | migrated to mall-ai | 独立 capability |
-| ai-provider | 权威已迁至 mall-ai 仓 `specs/0009-ai-provider/spec.md`（本仓仅指针） | migrated to mall-ai | 独立 capability |
+| ai-provider | 权威已迁至 mall-ai 仓 `specs/0009-ai-provider/spec.md`（本仓仅指针） | migrated to mall-ai | v1.0.1（2027-01-01 阶段 1 关闭 #1/#2/#3） |
 | ai-ops-brief | 权威已迁至 mall-ai 仓 `specs/0010-ai-ops-brief/spec.md`（本仓仅指针） | migrated to mall-ai | v1.1.0（2026-12-29 合入 SPEC-0034）；旧 AC 未 supersede |
 | ai-knowledge | 权威已迁至 mall-ai 仓 `specs/0011-ai-knowledge/spec.md`（本仓仅指针） | migrated to mall-ai | 独立 capability |
+| ai-runtime | 权威在 mall-ai 仓 `specs/0040-ai-runtime-v2/spec.md`（本仓仅指针） | new in mall-ai | canonical v0；2027-01-01 Release `AI-RUNTIME-V2-01-R1`（阶段 1：Eino v0.9.24、runtime 边界/中性词汇表/验证基建） |
 | payment-core | [SPEC-0013](0013-payment-core/spec.md) | canonical | v1.2.0（2026-12-30 Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`，合入 SPEC-0037 生产支付启动门禁）；intent/callback/read/outbox；不含 refund execution |
 | payment-settlement | [SPEC-0015](0015-payment-settlement/spec.md) | canonical | task/MarkPaid/TCC |
 | refund-orchestrator | [SPEC-0016](0016-refund-orchestrator/spec.md) | canonical | 统一退款领域；0012/0014 已 historical |
@@ -89,12 +90,13 @@
 |---|---|---|---|---|
 | SPEC-0004 | seckill | approved v1.3.0（backfill + SPEC-0025 partial merge + 2026-12-30 SPEC-0033 recovery） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
 | SPEC-0005 | catalog | approved v1.0.0（backfill） | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |
-| SPEC-0006 | ai-tools-hitl | approved v1.0.0（backfill） | 权威已迁至 mall-ai 仓 `specs/0006-ai-tools-hitl/spec.md`（本仓仅指针） | lead |
-| SPEC-0007 | ai-chat | approved v1.2.0（backfill + 2026-12-20 SPEC-0032 partial merge + 2026-12-30 SPEC-0035 context assistant partial merge） | 权威已迁至 mall-ai 仓 `specs/0007-ai-chat/spec.md`（本仓仅指针） | lead |
+| SPEC-0006 | ai-tools-hitl | approved v1.2.1（2027-01-01 阶段 1 gap 关闭） | 权威已迁至 mall-ai 仓 `specs/0006-ai-tools-hitl/spec.md`（本仓仅指针） | lead |
+| SPEC-0007 | ai-chat | approved v1.2.2（2027-01-01 阶段 1 gap 关闭，含 SPEC-0032/0035 历史合并） | 权威已迁至 mall-ai 仓 `specs/0007-ai-chat/spec.md`（本仓仅指针） | lead |
 | SPEC-0008 | ai-rag | approved v1.0.0（backfill） | 权威已迁至 mall-ai 仓 `specs/0008-ai-rag/spec.md`（本仓仅指针） | lead |
-| SPEC-0009 | ai-provider | approved v1.0.0（backfill） | 权威已迁至 mall-ai 仓 `specs/0009-ai-provider/spec.md`（本仓仅指针） | lead |
+| SPEC-0009 | ai-provider | approved v1.0.1（2027-01-01 阶段 1 gap 关闭） | 权威已迁至 mall-ai 仓 `specs/0009-ai-provider/spec.md`（本仓仅指针） | lead |
 | SPEC-0010 | ai-ops-brief | approved v1.1.0（backfill + 2026-12-29 SPEC-0034 partial merge） | 权威已迁至 mall-ai 仓 `specs/0010-ai-ops-brief/spec.md`（本仓仅指针） | lead |
 | SPEC-0011 | ai-knowledge | approved v1.0.0（backfill） | 权威已迁至 mall-ai 仓 `specs/0011-ai-knowledge/spec.md`（本仓仅指针） | lead |
+| SPEC-0040 | ai-runtime | canonical v0 / released 1.0.0（2027-01-01 Release `AI-RUNTIME-V2-01-R1`） | 权威在 mall-ai 仓 `specs/0040-ai-runtime-v2/spec.md`（本仓仅指针） | lead |
 
 > 回填计划、已完成 Pilot 与下一批候选见 [docs/guides/spec-backfill.md](../docs/guides/spec-backfill.md) §2/§7.1；模块行为契约仍以本索引与各 Spec 为准。
 

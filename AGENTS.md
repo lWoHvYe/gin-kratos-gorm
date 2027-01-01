@@ -1,10 +1,12 @@
-# AGENTS.md v7.3.0
+# AGENTS.md v7.3.1
 
 > 2026-12-31 v7.1.0（AC-VERIFICATION-GOV-01，human 2026-12-31 批准）：AC 回归行为契约，验证工作进入 Tasks/Review；旧 Spec 的 AC 验证表已清理。冲突以宪法 v9.0.0 为准。
 >
 > 2026-12-31 v7.2.0（human 2026-12-31 指示）：明确 repo-local 缓存与 `.tmp` 的统一使用规则；不改变 SDD gate。
 >
 > 2027-01-01 v7.3.0（human 2027-01-01 指示）：移除 `.tmp` 顶层白名单校验与 pre-commit 钩子——`.tmp/` 是 gitignored 的本地状态，CI 无法验证，本地散落文件也不应阻断提交；保留 repo-local 缓存路径约定，不改变 SDD gate。
+>
+> 2027-01-01 v7.3.1（human 指示，阶段 2 试点准备）：明确 AI 域/C-A/C-B 权威在 mall-ai、本仓只负责 C-C/BFF/frontend 消费与指针；默认 lead 直接工作、subagent 选择性使用，不设常驻多角色流水线。
 
 ## 0. 先读
 
@@ -15,6 +17,12 @@
 - 契约/DTM：[contracts.md](docs/contracts.md)、[dtm.md](docs/dtm.md)；ADR 索引：[docs/adr/README.md](docs/adr/README.md)。
 - Spec Kit 升级：[spec-kit-upgrade.md](docs/guides/spec-kit-upgrade.md)。
 - 团队交付节奏（非 SDD gate）：[delivery-contract.md](docs/guides/delivery-contract.md)。
+
+## 0.1 AI 域与跨仓协作
+
+- **权威边界**：AI 域 canonical（SPEC-0006..0011/0032/0038/0040）与 C-A/C-B 契约的权威在 **mall-ai**；本仓相关 AI specs/ADR 只保留历史或指针。不要在 gin 修改 AI canonical 或 C-A/C-B；需要变更时转 mall-ai 工作区/根工作区，按 human 决定和 cross-repo brief 执行。
+- **本仓责任**：C-C/`api/`、gateway/admin BFF、frontend 及其契约/测试。阶段 2（C-B/SSE v2）中 gin 是消费/BFF/frontend 适配方，按根工作区冻结的契约版本和 brief 在本仓执行；不得假设未冻结的跨仓接口。
+- **协作方式**：默认 lead 直接连续实现/调试/验证；subagent 仅用于独立审查、只读高输出调查或真正独立、边界冻结、低耦合的自包含任务。不设常驻多角色/六角色流水线；同一仓同一 worktree 只允许一个 writer。
 
 ## 1. 角色
 

@@ -334,7 +334,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description text/event-stream of assistant events (delta/tool/done/error) */
+                /** @description text/event-stream of C-B v2 assistant events (delta/tool_call/tool_result/interrupt/draft/attribution/usage/done/error; unknown types are skipped by the BFF without breaking the stream) */
                 200: {
                     headers: {
                         [name: string]: unknown;

@@ -1,8 +1,10 @@
 # ADR-0056: AI Chat 上下文会话绑定与历史隔离
 
+> **2027-01-01 历史状态**：本 ADR 随 SPEC-0039 停止，并由 mall-ai `docs/adr/0002-spec-0039-adr-0056-supersede.md` supersede；其决策 1–7 未实现，Release 从未完成。以下原文仅作历史/追溯保留，不再作为当前行为或实施依据。阶段 1（SPEC-0040 / AI-RUNTIME-V2-01）在 mall-ai 的审查/实现状态以 mall-ai ADR-0002、CODE-REVIEW 与 SPEC-0040 为准。
+
 | 项 | 值 |
 |---|---|
-| Status | **ACCEPTED 2026-12-31；v1.1.0 修订 2027-01-01（human 确认高风险 PRE-REVIEW B1：升级后所有会话使用新版本化范围，新版本不读取任何旧 base；PRE-REVIEW 复审、实现与 Release 尚未完成）** |
+| Status | **ACCEPTED 2026-12-31；v1.1.0 修订 2027-01-01；2027-01-01 停止并由 mall-ai ADR-0002 supersede（实现/Release 从未完成；历史记录，不再执行）** |
 | Change ID | `AI-CONTEXT-SESSION-BIND-01` |
 | Tier | 高风险（human 2026-12-31 明确选择；安全/隐私敏感的会话分区，不改变资金、库存、权限/审批、跨服务状态机或迁移） |
 | Date | 2026-12-31 |

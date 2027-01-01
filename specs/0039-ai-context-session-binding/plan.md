@@ -123,7 +123,7 @@ type sessionScope struct {
 - **先红后绿**：先写范围键/服务行为测试，让“当前只按 client session 读取历史”的实现失败；再实现并通过。断言具体上下文内容、模型输入、session 读写次数/键范围、错误分类和副作用，不只断言存在某个字段。真实 Redis legacy base 预置和读取拒绝必须在 T013 的真实 Chat+Redis seam 中执行，不能只用 fake/单测。
 - **真实 Chat 入口**：用 scope-aware 内存 store 与捕获模型输入/响应内容的 agent，顺序执行同上下文追问、A→B→无上下文→A、order/after_sale 同 ref、非法/非本人/不存在/依赖失败、admin/无上下文/不同用户，以及同 client session 的 active-turn 冲突；同时验证 append 失败/空回答生命周期和旧 base 任何路径都不可读。
 - **键与持久化（真实 seam）**：单元测试验证新键稳定性、完整域分离、长度/控制字符/伪造输入的不可碰撞性、带 context 与无 context 的新键不重叠且都不等于 legacy base；另用真实 Redis（当前本机 `redis-ai-turn-test` 映射 `127.0.0.1:6380`，通过 `TEST_REDIS_ADDR` 注入）经真实 Chat 入口预置 legacy base 并验证 context/no-context/admin 都不读取新版本内外旧键、新无上下文范围自身连续、上下文范围隔离、TTL/裁剪和回滚可达性，并在同一 head 连续运行两次。真实 Redis 不可用时必须停下并取得 human 书面 waiver，不能用 fake/跳过冒充；fake 只用于服务逻辑的正负例补充。
-- **回归**：AI 包全量、目标/全量 `-race`、`go vet`、`gofmt`、`git diff --check`、治理检查、`make tmp-check`；既有 turn/action/draft、偏好、上下文 PII/所有权负例回归。无 proto/BFF/前端变更，不把 Docs CI 当行为证明。
+- **回归**：AI 包全量、目标/全量 `-race`、`go vet`、`gofmt`、`git diff --check`、治理检查；既有 turn/action/draft、偏好、上下文 PII/所有权负例回归。无 proto/BFF/前端变更，不把 Docs CI 当行为证明。
 - **高风险测试真实性**：核心 seam 测试先红后绿；负例断言错误分类、状态不变和 0 副作用/调用；A→B→A 覆盖非首个上下文；真实 Chat+Redis 会话存储 seam 同 head 两次，并加并发/race。真实模型 live 不能替代确定性的 session/store 行为测试；其既有质量缺口不因本 change 关闭。旧 base 预置/读取拒绝、append 失败与空回答在真实 Redis seam 至少要有一个可执行的独立场景（详见 tasks T013）。
 
 ## 项目约束（仅列本变更实际受约束的项）

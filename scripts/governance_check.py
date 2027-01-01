@@ -72,6 +72,10 @@ def check_links(f, text):
             target = unquote(target.split("#")[0])
             if not target or re.match(r"^(https?|file|mailto|data):", target, re.I):
                 continue
+            # .tmp/ is gitignored local scratch (evidence/review); committed docs
+            # may reference it for local navigation, but GitHub/CI never has it.
+            if ".tmp" in pathlib.PurePosixPath(target).parts:
+                continue
             if target.startswith("/"):
                 target = target.lstrip("/")
             candidates = [f.parent / target, ROOT / target]
@@ -126,6 +130,11 @@ def _markdown_tables(text):
             i += 1
 
 
+def _is_migrated_pointer(text):
+    """True for the stub left when a canonical spec's authority moved to another repo."""
+    return not _frontmatter(text) and text.lstrip().startswith("# 权威已迁至")
+
+
 def check_spec_supersession(root=ROOT):
     """Check the small, machine-readable supersedes -> AC history chain.
 
@@ -165,6 +174,12 @@ def check_spec_supersession(root=ROOT):
                 FAILS.append(f"{rel}: supersedes 目标 spec 不存在 -> {target_id}")
                 continue
             target_text = target.read_text(encoding="utf-8")
+            if _is_migrated_pointer(target_text):
+                WARNS.append(
+                    f"{rel}: supersedes 目标 {target_id} 的权威已迁出本仓，"
+                    "本地无法校验其 AC history（由权威所在仓负责）"
+                )
+                continue
             target_rel = target.relative_to(root)
             history_row = None
             history_superseded_idx = None

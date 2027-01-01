@@ -45,18 +45,14 @@ still need `source scripts/dev-env.sh`.
 | `.tmp/golangci-cache` | `GOLANGCI_LINT_CACHE` |
 | `.tmp/gotmp` | `GOTMPDIR` |
 
-The only allowed top-level entries in `.tmp` are `bin`, `gocache`, `gotmp`,
-`gopath`, `modcache`, `golangci-cache`, `dockerconfig` and `review`.
-`make tmp-check` verifies this allowlist and `make verify` runs it. Do not
-create numbered or per-agent variants such as `gocache2`, `gocache-review`,
-`go-cache`, `gomodcache`, `modcache2` or `golangci-lint-cache`; add a new path
-only by changing both `scripts/dev-env.sh` and this section first. The legacy
-repo-root `.gocache` and `.gotmp` paths are not part of this layout.
-
-`build`, `test`, `vet`, `lint`, `lint-new`, `test-race` and `verify` depend on
-`tmp-check`, so a stray top-level `.tmp` entry fails immediately. Run
-`make hooks` once per checkout to install the tracked pre-commit hook
-`.githooks/pre-commit`; it runs the same check before every commit.
+`.tmp/` is gitignored local scratch, not a committed artifact. Keep the Go
+caches in the canonical paths above and avoid per-agent variants such as
+`gocache2`, `gocache-review`, `go-cache`, `gomodcache`, `modcache2` or
+`golangci-lint-cache`; add a new cache path only by changing both
+`scripts/dev-env.sh` and this section first. The legacy repo-root `.gocache`
+and `.gotmp` paths are not part of this layout. There is no automatic `.tmp`
+layout check: CI cannot see `.tmp`, so a local-only whitelist would not gate
+anything there.
 
 Go module changes require an explicit decision; `GOFLAGS=-mod=readonly` is
 intentional. `GOPROXY=off` is also intentional: it prevents a build/test from
@@ -116,15 +112,14 @@ make k8s-images
 Caches are gitignored (`.tmp/`) and are not part of the repo:
 
 ```bash
-make tmp-check
 du -sh .tmp/* 2>/dev/null | sort -h
 rm -rf .tmp/gocache .tmp/gotmp .tmp/gopath .tmp/modcache .tmp/golangci-cache
 ```
 
 A canonical cache directory may be cleared when disk is tight; the next build
 is slower and module downloads may need a proxy, but the source tree is
-unchanged. `make tmp-check` fails on any other top-level `.tmp` entry, including
-top-level log/probe files. Clean old change evidence from `.tmp/review/` after
+unchanged. Because `.tmp/` is local-only, stray log/probe files there neither
+fail CI nor get committed. Clean old change evidence from `.tmp/review/` after
 the change closes.
 
 A multi-GB `GOCACHE` is normal for this repo after repeated `go test -race`

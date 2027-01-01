@@ -1,8 +1,10 @@
-# AGENTS.md v7.2.0
+# AGENTS.md v7.3.0
 
 > 2026-12-31 v7.1.0（AC-VERIFICATION-GOV-01，human 2026-12-31 批准）：AC 回归行为契约，验证工作进入 Tasks/Review；旧 Spec 的 AC 验证表已清理。冲突以宪法 v9.0.0 为准。
 >
 > 2026-12-31 v7.2.0（human 2026-12-31 指示）：明确 repo-local 缓存与 `.tmp` 的统一使用规则；不改变 SDD gate。
+>
+> 2027-01-01 v7.3.0（human 2027-01-01 指示）：移除 `.tmp` 顶层白名单校验与 pre-commit 钩子——`.tmp/` 是 gitignored 的本地状态，CI 无法验证，本地散落文件也不应阻断提交；保留 repo-local 缓存路径约定，不改变 SDD gate。
 
 ## 0. 先读
 
@@ -69,8 +71,7 @@
 
 ## 6. 本地缓存与 `.tmp`
 
-- Go 命令统一先 `source scripts/dev-env.sh`，只用 [development.md §1](docs/development.md) 定义的 repo-local 路径；本地 `make` 目标也会自动注入并创建同一组路径，不依赖 agent 先读文档。不得再建 `gocache2`、`gocache-review`、`go-*`、`gomodcache`、`modcache2`、`golangci-lint-cache` 等变体；如确需调整路径，先同时改 `scripts/dev-env.sh`、`Makefile` 与 `docs/development.md` §1。
-- `.tmp` 顶层只允许 `bin/`、`gocache/`、`gotmp/`、`gopath/`、`modcache/`、`golangci-cache/`、`dockerconfig/`、`review/`。不得放顶层散文件或自建 `evidence-*/`、`review-*/`、镜像、render、probe 目录；临时探针放 `.tmp/review/<change_id>/scratch/`，随 change 清理。
+- Go 命令统一先 `source scripts/dev-env.sh`，使用 [development.md §1](docs/development.md) 定义的 repo-local 缓存路径；本地 `make` 目标也会自动注入并创建同一组路径，不依赖 agent 先读文档。`.tmp/` 已被 gitignore，缓存只在本地。
 - 脚本/测试不得依赖 `.tmp` 里的源码或手工文件；需要长期保留的 helper 提交到 `scripts/`（如 `scripts/ops-drill-nats/`），只有运行输出可以写 `.tmp`。
-- 审查/证据/脚本输出只放 `.tmp/review/<change_id>/`；change 合入或放弃后清理该目录，需要长期保留的内容写进 PR/CI 或正式记录。不得再建 `.tmp/evidence-*`、顶层日志或散落探针。
-- `make tmp-check` 校验上述白名单；`build`、`test`、`vet`、`lint`、`lint-new`、`test-race`、`verify` 都会先执行该检查。`make hooks` 安装 tracked `.githooks/pre-commit`，提交前也会自动检查。Go 缓存可以保留，但每个用途只能有一份；清理方式见 [development.md §1.3](docs/development.md)。
+- 审查/证据/脚本输出放 `.tmp/review/<change_id>/`；change 合入或放弃后清理该目录，需要长期保留的内容写进 PR/CI 或正式记录。
+- 提交的文档不得把 `.tmp/` 下的本地文件当作可解析链接目标（GitHub/CI 没有该目录）；引用本地证据用行内代码路径。清理方式见 [development.md §1.3](docs/development.md)。

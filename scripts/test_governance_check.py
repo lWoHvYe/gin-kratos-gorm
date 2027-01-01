@@ -33,6 +33,18 @@ class GovernanceCheckTest(unittest.TestCase):
         finally:
             gc.FAILS, gc.WARNS = old_fails, old_warns
 
+    def test_local_only_tmp_links_are_not_required_to_exist(self):
+        old_fails, old_warns = gc.FAILS, gc.WARNS
+        gc.FAILS, gc.WARNS = [], []
+        try:
+            with tempfile.TemporaryDirectory(dir=HERE) as td:
+                f = pathlib.Path(td) / "x.md"
+                f.write_text("[review](../../.tmp/review/X/REVIEW.md)\n", encoding="utf-8")
+                gc.check_links(f, f.read_text(encoding="utf-8"))
+            self.assertEqual(gc.FAILS, [])
+        finally:
+            gc.FAILS, gc.WARNS = old_fails, old_warns
+
     def test_checklists_are_committable_not_forbidden(self):
         self.assertIsNone(gc.FORBIDDEN.search("specs/x/checklists/requirements.md"))
         self.assertIsNotNone(gc.FORBIDDEN.search("specs/x/evidence/notes.md"))
@@ -132,6 +144,24 @@ class SpecAuthorityStructureTest(unittest.TestCase):
             self._write(root, "specs/0025-x/spec.md", """---\nid: SPEC-0025\nsupersedes: ["SPEC-0004 AC-1"]\n---\n\n## Change delta\n\n| op | ref | change | result |\n|---|---|---|---|\n""")
             gc.check_spec_supersession(root)
             self.assertEqual(gc.FAILS, [])
+
+    def test_migrated_pointer_target_skips_local_history_check(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            self._write(root, "specs/0007-x/spec.md", "# 权威已迁至 mall-ai\n")
+            self._write(root, "specs/0039-x/spec.md", """---
+id: SPEC-0039
+supersedes: ["SPEC-0007 AC-1"]
+---
+
+## Change delta
+
+| op | ref | change | result |
+|---|---|---|---|
+""")
+            gc.check_spec_supersession(root)
+            self.assertEqual(gc.FAILS, [])
+            self.assertTrue(any("权威已迁出本仓" in w for w in gc.WARNS))
 
     def test_inventory_pending_requires_owner_and_expiry(self):
         with tempfile.TemporaryDirectory() as td:

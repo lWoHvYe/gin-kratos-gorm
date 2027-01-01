@@ -49,10 +49,10 @@ export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUM
 endif
 
 .PHONY: help build test fmt fmt-check vet run-infra run-observability \
-	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo clean tmp-check api-check \
+	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo clean api-check \
 	k8s-images k8s-import k8s-render k8s-lint k8s-render-ha k8s-lint-ha k8s-ha-verify k8s-deploy mesh-smoke \
 	frontend-install frontend-build frontend-test frontend-images seckill-s1 seckill-s2 seckill-s3 seckill-integration status \
-	governance-check governance-check-test hooks
+	governance-check governance-check-test
 
 help:
 	@echo "mall - Go microservice mall (Kratos + Gin + database/sql + DTM)"
@@ -107,20 +107,18 @@ help:
 	@echo "  seckill-integration               run S1 + S2 + S3 integration smokes"
 	@echo "  status                            print repo/cluster/access handoff summary"
 	@echo "  clean                             remove ./bin"
-	@echo "  tmp-check                         fail when .tmp has non-canonical top-level entries"
-	@echo "  hooks                             install the tracked .githooks pre-commit check"
 	@echo ""
 	@echo "Compose files: $(COMPOSE_DIR)/infra.yml + $(COMPOSE_DIR)/services.yml"
 	@echo "Optional: cp $(COMPOSE_DIR)/.env.example $(COMPOSE_DIR)/.env"
 
-build: tmp-check
+build:
 	@mkdir -p bin
 	@set -e; for svc in $(SERVICES); do \
 		echo ">> go build -o bin/$$svc ./cmd/$$svc"; \
 		$(GO) build -o bin/$$svc ./cmd/$$svc; \
 	done
 
-test: tmp-check
+test:
 	$(GO) test ./...
 
 fmt:
@@ -132,7 +130,7 @@ fmt-check:
 		echo "gofmt required for:"; echo "$$out"; exit 1; \
 	fi
 
-vet: tmp-check
+vet:
 	$(GO) vet ./...
 
 run-infra:
@@ -189,14 +187,14 @@ api-check:
 	@cd api && $(GO) mod verify && $(GO) build ./... && $(GO) vet ./...
 	@echo "api-check: OK (api module builds standalone)"
 
-lint: tmp-check
+lint:
 	golangci-lint run --config .golangci.yml ./...
 
-lint-new: tmp-check
+lint-new:
 	@case "$(BASE_SHA)" in ""|0000000000000000000000000000000000000000) echo "BASE_SHA required"; exit 2;; esac
 	golangci-lint run --new-from-rev="$(BASE_SHA)" --config .golangci.yml ./...
 
-verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard tmp-check api-check
+verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard api-check
 	@echo "verify: OK"
 
 governance-check:
@@ -323,7 +321,7 @@ test-integration:
 		TEST_MYSQL_DSN="$$($$PWD/scripts/test-dsn.sh "$$TEST_MYSQL_DSN" seckill-recovery)" \
 		$(GO) test -race ./internal/integration -run 'TestSeckillRecovery' -count=1
 
-test-race: tmp-check
+test-race:
 	$(GO) test -race -p 1 ./internal/services/... ./internal/platform/...
 
 db-reset:
@@ -407,10 +405,3 @@ status:
 
 clean:
 	rm -rf bin
-
-tmp-check:
-	./scripts/check-tmp-layout.sh
-
-hooks:
-	git config core.hooksPath .githooks
-	@echo "hooks: core.hooksPath=.githooks"

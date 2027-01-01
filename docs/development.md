@@ -151,17 +151,24 @@ retired machine gate as “passed”; G-1…G-4 are manual checklists only.
 **not** include lint, Wire/protobuf freshness, the full CI gofmt range,
 governance docs checks or integration tests.
 
-`make verify-ci` is the local mirror of the Go/Docs workflows' offline checks:
-`verify` plus `ci-fmt` (gofmt over `cmd internal api/gen`), `lint-new`,
-`wire-fresh` (`make wire` + diff `cmd`), `proto-fresh` (`make proto` + diff
-`api/gen`), and `governance-check` + `governance-check-test`. It needs Go,
-Python, protoc and the Wire/protoc plugins in `.tmp/bin` (or PATH). BASE_SHA
-defaults to `origin/main`; fetch first and pass `BASE_SHA=<sha>` explicitly
-when the base is not `origin/main`. Integration tests (MySQL/NATS/Redis), UAT
-E2E and govulncheck remain separate because they need external services or the
-network; CI runs them too. Treat `make verify` as a development-time subset —
-**green `verify-ci` is the minimum for claiming local CI parity**, and B must
-still choose integration/vuln checks by risk layer.
+`make verify-ci` is the core local gate before commit/push: `ci-fmt` (gofmt
+over `cmd internal api/gen`), `vet`, `test` (`go test ./...`, which also
+compiles every `cmd` package) and `lint-new`. `lint-new` defaults BASE_SHA to
+`origin/main`; fetch first and pass `BASE_SHA=<sha>` explicitly when the base
+is not `origin/main`. It is intentionally **not** a mirror of all CI.
+
+Run the remaining checks on demand when touching the relevant area:
+`make test-race` (concurrency/shared state), `make wire-fresh` after DI/wire
+changes, `make proto-fresh` and `make proto-guard` after `api/proto` changes,
+`make api-check` after `api/` changes, `make contracts-ai-check` after
+`go.mod` or contract-binding changes, `make migrations-check` after migration
+changes, `make dtm-contract` after order/DTM wiring changes, and
+`make governance-check` / `make governance-check-test` after docs or checker
+changes. `make verify` remains the fuller local bundle (race tests, binary
+build and repo guards). Integration tests (MySQL/NATS/Redis), UAT E2E and
+govulncheck need external services or the network and stay CI/risk-based;
+temporary CI-only failures are acceptable, so do not treat `verify-ci` as
+full-CI proof.
 
 ## 3. Integration tests (real MySQL / NATS / Redis)
 

@@ -88,8 +88,8 @@ help:
 	@echo "  wire                              regenerate Wire injectors for gateway/admin/order/payment"
 	@echo "  proto                             regenerate api/gen from api/proto (requires protoc)"
 	@echo "  verify                            fmt-check + vet + test + build + arch + dtm-contract"
-	@echo "  verify-ci                         verify + ci-fmt + lint-new + wire/proto freshness + governance-check"
-	@echo "                                    (Go/Docs workflows' offline checks; integration and vuln scan stay separate)"
+	@echo "  verify-ci                         local pre-push core: ci-fmt + vet + test + lint-new"
+	@echo "                                    (BASE_SHA defaults to origin/main; full/risk-based checks stay separate)"
 	@echo "  governance-check                  docs/governance objective checks (BASE_SHA for diff check)"
 	@echo "  governance-check-test             unit tests for the governance checker"
 	@echo "  k8s-images                        build service and migration images for Kubernetes"
@@ -207,16 +207,14 @@ lint-new:
 verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard api-check contracts-ai-check
 	@echo "verify: OK"
 
-# Local mirror of the CI workflows' offline checks. Unlike `verify`, it also
-# runs the checks CI would otherwise run after a green verify: lint against a
-# base revision (default origin/main), Wire and protobuf generation freshness,
-# the full CI gofmt range, and the Docs governance check. Integration tests
-# (MySQL/NATS/Redis), the UAT E2E suite and govulncheck stay separate because
-# they need external services or the network.
-verify-ci: ci-fmt wire-fresh proto-fresh
+# Core local gate before commit/push: cheap checks that catch defects which
+# would otherwise surface late in CI. It deliberately does NOT mirror all of
+# CI. Race tests, the full binary build and repo guards stay in `verify`;
+# wire/proto freshness, api-check, contracts-ai-check, governance checks and
+# the migration/proto guards are run on demand by the touched area (or by CI).
+# Integration tests, UAT E2E and govulncheck need external services/network.
+verify-ci: ci-fmt vet test
 	@BASE_SHA="$${BASE_SHA:-origin/main}" $(MAKE) --no-print-directory lint-new
-	@BASE_SHA="$${BASE_SHA:-origin/main}" $(MAKE) --no-print-directory governance-check governance-check-test
-	@$(MAKE) --no-print-directory verify
 	@echo "verify-ci: OK"
 
 wire-fresh: wire

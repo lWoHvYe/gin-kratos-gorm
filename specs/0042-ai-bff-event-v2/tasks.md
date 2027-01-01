@@ -2,7 +2,7 @@
 
 **Input**: `specs/0042-ai-bff-event-v2/`（plan/research/data-model/contracts/quickstart）。
 **映射**：本包任务 ↔ mall-ai `0041` tasks T023–T028：T023=packet/plan/tasks/analyze（本文件完成即闭环）；US1 后端=其 T024；US3=其 T025；US2=其 T026；UAT 重定=其 T027（Q1 裁决：本地 route mock 口径，真栈留 T029）；其 T028 的锁 tag 重测/canonical 回写在 P6 尾部（依赖 T031 tag，本会话以草稿交付为界）。
-**硬门**：US1/US2 实施（T004 起）前必须完成 T00x PRE-REVIEW（高风险，AGENTS §4）；证据一律 `.tmp/review/AI-STREAM-V2-01-consumer/`，不提交。
+**硬门**：实施任务（T003 起）执行前必须完成 T002 PRE-REVIEW（高风险，AGENTS §4）；证据一律 `.tmp/review/AI-STREAM-V2-01-consumer/`，不提交。
 **Tests**：本包按高风险纪律全量含测试任务；red seam 先行；完成=工作已执行且达标，不是仅改码。
 
 ## Phase 1: Setup
@@ -13,7 +13,7 @@
 
 - [ ] T002 [Foundational] 高风险实施前独立预审：新上下文只读审 spec/plan/tasks/analyze/research/contracts + 冻结契约原件，报告写 `.tmp/review/AI-STREAM-V2-01-consumer/PRE-REVIEW.md`（不提交）；blocker 清零才允许进入 Phase 3+
 - [ ] T003 [Foundational] 在 `internal/platform/metrics/metrics.go` 增加 `AIUnknownEvents` CounterVec（label：`service`、`kind`∈{unknown-type,bad-payload,interrupt-reserved}）并注册（对齐现有 `AIRequests` 注册模式），保证测试可经 `testutil.ToFloat64` 断言
-- [ ] T004 [Foundational] [US3] 在 `internal/platform/bff/cb_scenarios_test.go` 建场景 harness：`go list -m -f {{.Dir}}` 解析 contracts/ai 模块目录 → 读 `cb/scenarios/*.yaml`（yaml.v3）→ 场景模型（`input_events`/`expected_events`/`expected_consumer_behavior`/`invariants`/`forbidden_events`）→ `input_events.payload` 序列化进 `AIChatEvent.PayloadJson`；harness 自检（7/7 可加载、映射确定）——先于降级实现存在即 red（SSE2-AC-06 前置）
+- [ ] T004 [Foundational] 在 `internal/platform/bff/cb_scenarios_test.go` 建场景 harness（US3 的 CDC 前置，归属见依赖段）：`go list -m -f {{.Dir}}` 解析 contracts/ai 模块目录 → 读 `cb/scenarios/*.yaml`（yaml.v3）→ 场景模型（`input_events`/`expected_events`/`expected_consumer_behavior`/`invariants`/`forbidden_events`）→ `input_events.payload` 序列化进 `AIChatEvent.PayloadJson`；harness 自检（7/7 可加载、映射确定）——先于降级实现存在即 red（SSE2-AC-06 前置）
 
 ## Phase 3: User Story 1 - BFF v2 转发与未知事件降级 (P1)
 
@@ -49,7 +49,7 @@
 - [ ] T019 全量回归：`go vet ./...` + `go test -race ./internal/... -count=1` + `go test ./internal/services/gateway/ -run 'AIChat|CBSce' -count=2`（实现后同 head 双跑）+ 前端双跑记录；证据 `.tmp/review/AI-STREAM-V2-01-consumer/`
 - [ ] T020 [P] BINDING consumer 行状态更新回报：写交接文本（本仓分支/SHA/绑定 pseudo-version/验证结论）入 `.tmp/.../BINDING-CONSUMER-HANDOFF.md`——**不直接写 mall-ai 仓**（单写会话规则），交 root/mall-ai 会话落行
 - [ ] T021 [P] `specs/README.md` 0042 行状态随本包推进更新（draft→待审），Change delta 映射位注保持
-- [ ] T022 `/speckit-converge` 闭环：残余缺口回写 tasks 或声明 Converged；作者交接声明（含 T027 真 UAT 栈、T028 锁 v1.1.0 重测、SPEC-0021/0022 canonical 回写=Release 时执行 三项已知延后项与依赖）
+- [ ] T022 `/speckit-converge` 闭环：残余缺口回写 tasks 或声明 Converged；作者交接声明（含 T027 真 UAT 栈、T028 锁 v1.1.0 重测、SPEC-0021/0022 canonical 回写三项已知延后项与依赖；**并为 Release record 备妥披露输入**：排空切换窗口、新旧互读不假设、v1 `tool` 降级容忍面——SSE2-AC-10）
 - [ ] T023（延后，依赖 T031 tag）锁 `contracts/ai v1.1.0` 重测全链 + guard 换 tag 口径复核 + Release 时回写 SPEC-0021 §4/§5/§6、SPEC-0022 §2/§5 条款（映射位按 spec Change delta 注）；本会话不执行，交接披露
 
 ## Dependencies & Completion Order

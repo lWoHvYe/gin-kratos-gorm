@@ -7,7 +7,8 @@ import ElementPlus from 'element-plus'
 
 const mockState = vi.hoisted(() => ({ frames: [] as Record<string, unknown>[] }))
 
-vi.mock('@mall/api', () => ({
+vi.mock('@mall/api', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   adminApi: {
     ai: {
       startCampaignDraft: vi.fn(),

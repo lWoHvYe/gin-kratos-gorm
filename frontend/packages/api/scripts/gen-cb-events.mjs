@@ -122,6 +122,15 @@ function main() {
     '  return (CB_EVENT_TYPES as readonly string[]).includes(type)',
     '}',
     '',
+    '// CBEventUnknown keeps an open index signature for forward compatibility,',
+    '// so plain switch-narrowing cannot drop it; use this guard for exact shapes.',
+    'export function isCBEvent<T extends CBEventTypeName>(',
+    '  event: CBEvent,',
+    '  type: T,',
+    `): event is Extract<CBEvent, { type: T }> {`,
+    '  return event.type === type',
+    '}',
+    '',
   )
 
   writeFileSync(OUT, lines.join('\n'))

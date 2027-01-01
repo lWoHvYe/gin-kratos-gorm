@@ -8,8 +8,11 @@ import { expect, test, type Page } from '@playwright/test'
 //
 // Run locally:
 //   pnpm --filter @mall/admin-web build
-//   pnpm --filter @mall/admin-web exec vite preview --port 4173 &
-//   WEB_BASE_URL=http://127.0.0.1:4173 pnpm exec playwright test --config=e2e/playwright.config.ts admin-ai-stream-v2
+//   pnpm --filter @mall/admin-web exec vite preview --port 4173 --strictPort --host 127.0.0.1 &
+//   WEB_BASE_URL=http://127.0.0.1:4173 WEB_HOST_RESOLVER=127.0.0.1 \
+//     pnpm exec playwright test --config=e2e/playwright.config.ts admin-ai-stream-v2
+// (WEB_HOST_RESOLVER must match the preview host: the shared config rewrites
+// the baseURL host through Chrome host-resolver rules.)
 
 function sse(frames: Record<string, unknown>[]): string {
   return frames.map(frame => `data: ${JSON.stringify(frame)}\n\n`).join('')
@@ -44,6 +47,10 @@ async function openChat(page: Page, stream: string): Promise<void> {
   await page.getByRole('button', { name: '发送', exact: true }).click()
 }
 
+function assistantBubble(page: Page) {
+  return page.locator('.message.assistant .bubble').last()
+}
+
 test('v2 tool round, usage and campaign_draft action render with an unknown frame tolerated', async ({ page }) => {
   await openChat(page, sse([
     { type: 'tool_call', turn_id: 't-e2e', payload: { name: 'list_my_orders', arguments: '{"limit":3}' } },
@@ -59,7 +66,7 @@ test('v2 tool round, usage and campaign_draft action render with an unknown fram
   await expect(action).toContainText('action: act-e2e', { useInnerText: true })
   await expect(page.locator('.tools')).toContainText('list_my_orders ✓')
   await expect(page.locator('.usage')).toContainText('tokens 165')
-  await expect(page.locator('.bubble').first()).toContainText('草案已生成')
+  await expect(assistantBubble(page)).toContainText('草案已生成')
 })
 
 test('stream cut without a terminal frame keeps the unfinished-turn fallback', async ({ page }) => {
@@ -67,8 +74,8 @@ test('stream cut without a terminal frame keeps the unfinished-turn fallback', a
     { type: 'delta', turn_id: 't-e2e', delta: '半句' },
     { type: 'future_event', turn_id: 't-e2e' },
   ]))
-  await expect(page.locator('.bubble').first()).toContainText('半句')
-  await expect(page.locator('.bubble').first()).toContainText('回复未完整结束')
+  await expect(assistantBubble(page)).toContainText('半句')
+  await expect(assistantBubble(page)).toContainText('回复未完整结束')
   await expect(page.locator('.action')).toHaveCount(0)
 })
 
@@ -77,5 +84,5 @@ test('BFF-synthesized error frame surfaces as the terminal message', async ({ pa
     { type: 'delta', turn_id: 't-e2e', delta: '前' },
     { type: 'error', error: 'assistant stream interrupted', turn_id: 't-e2e' },
   ]))
-  await expect(page.locator('.bubble').first()).toContainText('assistant stream interrupted')
+  await expect(assistantBubble(page)).toContainText('assistant stream interrupted')
 })

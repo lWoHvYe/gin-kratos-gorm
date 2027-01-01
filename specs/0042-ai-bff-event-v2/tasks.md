@@ -30,12 +30,12 @@
 
 **Independent Test**：`cd frontend && pnpm typecheck && pnpm test` + E2E route mock v2 三剧本；不依赖后端实现完成。
 
-- [ ] T011 [US2] RED：`frontend/packages/api/scripts/gen-cb-events.mjs` 生成脚本（模块目录 MUST 经仓库根 `go list -m -f '{{.Dir}}' github.com/lWoHvYe/mall-ai/contracts/ai` 解析，禁止手拼 GOMODCACHE 路径（大小写转义坑，N7）；读 `cb/events.schema.json` 产出判别联合到 `frontend/packages/api/src/generated/cb-events.ts`，版本头=go.mod 绑定 pseudo-version；9 类 + `CBEventUnknown` 兜底；per-type required 按 allOf if/then——data-model.md E5.`CBEvent`）；vitest `frontend/packages/api/src/__tests__/cbEvents.gen.spec.ts` 断言 union 分支/版本头与 go.mod 一致（先红：脚本不存在）
-- [ ] T012 [US2] 共享帧解析：`frontend/packages/api/src/sseFrames.ts` + vitest（分帧、坏帧 warn+skip、`done|error` 终态、未知 type→`CBEventUnknown` 告警不抛）；`frontend/apps/storefront-web/utils/sse.ts` 与 `frontend/packages/api/src/client.ts`（`AdminAIChatEvent`/`parseAdminAIChatChunk`）收敛引用生成类型，删除 v1 `tool` 语义（SSE2-AC-07/08 解析层）
-- [ ] T013 [US2] 新建 `frontend/apps/storefront-web/utils/aiEvents.ts`（`applyEvent` 纯函数化，组件外可测）并重接 `frontend/apps/storefront-web/components/AiAssistant.vue`：v2 判别联合——tool_call/tool_result 工具状态展示、usage 轻量展示、未知/坏帧单帧忽略（warn）、`turn_id` 进类型、断流/done 终止保持；vitest `utils/aiEvents.test.ts`
-- [ ] T014 [US2] `frontend/apps/admin-web/src/views/ai/AiChatView.vue` + `src/__tests__/adminAiStream.spec.ts`：v2 事件渲染与降级容忍；`campaign_draft` action 判定与 HITL 入口行为等值（不放宽）；`!finished` 兜底保持（SSE2-AC-08）
-- [ ] T015 [US2] E2E：`frontend/e2e/storefront-ai-context.spec.ts` 手写 v1 SSE fulfill 全部切 v2 事件流，并新增三剧本（单工具环+usage、未知类型/坏帧夹带、断流→error UI）；**新增** `frontend/e2e/admin-ai-stream-v2.spec.ts`（route-mock v2 剧本，含 campaign_draft 判定面）；`admin-ai-turn-action.spec.ts` 保持真 UAT 不 mock、仅加文件头注记（真栈断言重定随 T029；不得 mock 化，N5）；同 head 连跑两次记录（SSE2-AC-12 本地口径）
-- [ ] T016 [US2] 前端全门执行达标：`pnpm typecheck && pnpm test && pnpm build`（两 app + @mall/api）全绿，输出存证据目录（任务完成=全绿非仅改码）
+- [x] T011 [US2] RED：`frontend/packages/api/scripts/gen-cb-events.mjs` 生成脚本（模块目录 MUST 经仓库根 `go list -m -f '{{.Dir}}' github.com/lWoHvYe/mall-ai/contracts/ai` 解析，禁止手拼 GOMODCACHE 路径（大小写转义坑，N7）；读 `cb/events.schema.json` 产出判别联合到 `frontend/packages/api/src/generated/cb-events.ts`，版本头=go.mod 绑定 pseudo-version；9 类 + `CBEventUnknown` 兜底；per-type required 按 allOf if/then——data-model.md E5.`CBEvent`）；vitest `frontend/packages/api/src/__tests__/cbEvents.gen.spec.ts` 断言 union 分支/版本头与 go.mod 一致（先红：脚本不存在）
+- [x] T012 [US2] 共享帧解析：`frontend/packages/api/src/sseFrames.ts` + vitest（分帧、坏帧 warn+skip、`done|error` 终态、未知 type→`CBEventUnknown` 告警不抛）；`frontend/apps/storefront-web/utils/sse.ts` 与 `frontend/packages/api/src/client.ts`（`AdminAIChatEvent`/`parseAdminAIChatChunk`）收敛引用生成类型，删除 v1 `tool` 语义（SSE2-AC-07/08 解析层）
+- [x] T013 [US2] 新建 `frontend/apps/storefront-web/utils/aiEvents.ts`（`applyEvent` 纯函数化，组件外可测）并重接 `frontend/apps/storefront-web/components/AiAssistant.vue`：v2 判别联合——tool_call/tool_result 工具状态展示、usage 轻量展示、未知/坏帧单帧忽略（warn）、`turn_id` 进类型、断流/done 终止保持；vitest `utils/aiEvents.test.ts`
+- [x] T014 [US2] `frontend/apps/admin-web/src/views/ai/AiChatView.vue` + `src/__tests__/adminAiStream.spec.ts`：v2 事件渲染与降级容忍；`campaign_draft` action 判定与 HITL 入口行为等值（不放宽）；`!finished` 兜底保持（SSE2-AC-08）
+- [x] T015 [US2] E2E：`frontend/e2e/storefront-ai-context.spec.ts` 手写 v1 SSE fulfill 全部切 v2 事件流，并新增三剧本（单工具环+usage、未知类型/坏帧夹带、断流→error UI）；**新增** `frontend/e2e/admin-ai-stream-v2.spec.ts`（route-mock v2 剧本，含 campaign_draft 判定面）；`admin-ai-turn-action.spec.ts` 保持真 UAT 不 mock、仅加文件头注记（真栈断言重定随 T029；不得 mock 化，N5）；同 head 连跑两次记录（SSE2-AC-12 本地口径）
+- [x] T016 [US2] 前端全门执行达标：`pnpm typecheck && pnpm test && pnpm build`（两 app + @mall/api）全绿，输出存证据目录（任务完成=全绿非仅改码）
 
 ## Phase 5: User Story 3 - CDC 同源与版本闸门 (P2)
 

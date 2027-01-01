@@ -24,6 +24,8 @@ import type {
   Sku,
   Stock,
 } from './types'
+import { extractCBFrames, isCBTerminal } from './sseFrames'
+import type { CBEvent } from './generated/cb-events'
 
 interface RuntimeConfig {
   apiBase?: string
@@ -307,36 +309,14 @@ export const adminApi = {
 export { api as http, admin }
 export type { AdminUser, AfterSale, Brand, Campaign, Category, Order, Product, PromotionEvaluation, PromotionRule, Refund, SeckillActivity, SeckillStock, Shipment, Sku, Stock }
 
-export interface AdminAIChatEvent {
-  type: string
-  delta?: string
-  tool?: string
-  error?: string
-  draft_json?: string
-  attribution_json?: string
-  turn_id?: string
-  action_id?: string
-  action_type?: string
-}
+// C-B v2 chat frames: the generated union (generated/cb-events) is the type
+// authority and the shared parser (sseFrames) owns framing/degradation.
+// AdminAIChatEvent stays as the route-facing alias for existing imports.
+
+export type AdminAIChatEvent = CBEvent
 
 export function parseAdminAIChatChunk(buffer: string): { events: AdminAIChatEvent[]; rest: string } {
-  const blocks = buffer.split('\n\n')
-  const rest = blocks.pop() ?? ''
-  const events: AdminAIChatEvent[] = []
-  for (const block of blocks) {
-    const data = block
-      .split('\n')
-      .filter(line => line.startsWith('data:'))
-      .map(line => line.slice(5).trim())
-      .join('\n')
-    if (!data) continue
-    try {
-      events.push(JSON.parse(data) as AdminAIChatEvent)
-    } catch {
-      // Ignore malformed SSE frames; the server sends one JSON object per event.
-    }
-  }
-  return { events, rest }
+  return extractCBFrames(buffer)
 }
 
 /** Stream an admin Chat turn over the existing admin BFF SSE endpoint. */
@@ -376,7 +356,7 @@ export async function streamAdminAIChat(
     buffer = parsed.rest
     for (const event of parsed.events) {
       onEvent(event)
-      if (event.type === 'done' || event.type === 'error') return
+      if (isCBTerminal(event)) return
     }
   }
 }

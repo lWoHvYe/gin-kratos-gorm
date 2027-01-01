@@ -22,6 +22,7 @@ interface ChatMessage {
   role: 'user' | 'assistant'
   text: string
   tools: string[]
+  usage?: string
   action?: CampaignAction
   error?: string
 }
@@ -40,7 +41,19 @@ function parseDraft(raw: string): CampaignDraft | null {
 
 function applyEvent(message: ChatMessage, event: AdminAIChatEvent): void {
   if (event.type === 'delta' && event.delta) message.text += event.delta
-  if (event.type === 'tool' && event.tool) message.tools.push(event.tool)
+  if (event.type === 'tool_call') {
+    message.tools.push(event.payload.name)
+  }
+  if (event.type === 'tool_result') {
+    const mark = `${event.payload.name} ${event.payload.ok ? '✓' : '✗'}`
+    const index = message.tools.findIndex(tool => tool === event.payload.name)
+    if (index >= 0) message.tools[index] = mark
+    else message.tools.push(mark)
+  }
+  if (event.type === 'usage') {
+    const cost = event.payload.cost_cents !== undefined ? ` · ~${(event.payload.cost_cents / 100).toFixed(2)} 元` : ''
+    message.usage = `tokens ${event.payload.total_tokens}（prompt ${event.payload.prompt_tokens}/completion ${event.payload.completion_tokens}）${cost}`
+  }
   if (event.type === 'error') message.error = event.error || '助手暂时不可用，请稍后再试。'
   if (event.type === 'draft' && event.draft_json && event.action_type === 'campaign_draft') {
     const draft = parseDraft(event.draft_json)
@@ -125,6 +138,7 @@ function show(value: unknown): string { return JSON.stringify(value, null, 2) }
         <div v-for="(message, index) in messages" :key="index" :class="['message', message.role]">
           <div class="bubble">
             <div v-if="message.role === 'assistant' && message.tools.length" class="tools">工具：{{ message.tools.join(' → ') }}</div>
+            <div v-if="message.usage" class="usage">{{ message.usage }}</div>
             <div v-if="message.text" class="text">{{ message.text }}</div>
             <div v-if="message.error" class="error">{{ message.error }}</div>
             <div v-if="message.action" class="action">
@@ -172,6 +186,7 @@ function show(value: unknown): string { return JSON.stringify(value, null, 2) }
 .bubble { max-width: 86%; padding: 10px 12px; border-radius: 10px; background: #f8fafc; display: grid; gap: 8px; }
 .message.user .bubble { background: #eff6ff; }
 .tools { color: var(--mall-muted); font-size: 12px; }
+.usage { color: var(--mall-muted); font-size: 12px; }
 .text { white-space: pre-wrap; }
 .error { color: #b91c1c; white-space: pre-wrap; }
 .action { border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px; display: grid; gap: 8px; }

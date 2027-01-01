@@ -26,6 +26,7 @@
 - **权威边界**：AI 域 canonical（SPEC-0006..0011/0032/0038/0040）与 C-A/C-B 契约的权威在 **mall-ai**；本仓相关 AI specs/ADR 只保留历史或指针。不要在 gin 修改 AI canonical 或 C-A/C-B；需要变更时转 mall-ai 工作区/根工作区，按 human 决定和 cross-repo brief 执行。
 - **本仓责任**：C-C/`api/`、gateway/admin BFF、frontend 及其契约/测试。阶段 2（C-B/SSE v2）中 gin 是消费/BFF/frontend 适配方；SSE 行为涉及 mall-ai SPEC-0007 + `contracts/ai/` + 本仓 SPEC-0021/0022 多权威点，brief 须列全同步清单与合入顺序（契约 tag 先行、消费方锁版重测在后），并按其在本仓执行；不得假设未冻结的跨仓接口。
 - **协作方式**：默认 lead 直接连续实现/调试/验证；subagent 仅用于独立审查、只读高输出调查或边界冻结、低耦合、自包含的任务；不设常驻多角色/六角色流水线。并发协调：同一时刻一个仓至多一个写会话，交接声明所有权；写前查 `git status`；别仓状态现查远端；跨仓 brief 必须持久化（本仓 change packet/PR，不接受仅会话内文本）。
+- **机制优先与分级**：L-A 跨仓兼容安全主要由机制承接（mall-ai `contracts/ai/` C-B schema/scenarios、Draft SHA 绑定登记、本仓对 `contracts/ai` 的锁版 `cross-check`）；brief 承重 = 冻结版本 + 合入顺序 + 同步清单。L-B（指针/文档同步）走本仓纯文档通道，不进控制面、不需要 brief。
 
 ## 1. 角色
 

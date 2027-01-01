@@ -14,8 +14,8 @@ import (
 
 	"gin-kratos-gorm/internal/platform/metrics"
 
-	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/gin-gonic/gin"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"gopkg.in/yaml.v3"
 )
@@ -60,9 +60,9 @@ type cbScenario struct {
 	Inputs    []cbEvent `yaml:"input_events"`
 	Expected  []cbEvent `yaml:"expected_events"`
 	Consumer  *struct {
-		Forwarded      []string `yaml:"forwarded"`
-		DroppedWithWarn int     `yaml:"dropped_with_warn"`
-		StreamBroken   *bool    `yaml:"stream_broken"`
+		Forwarded       []string `yaml:"forwarded"`
+		DroppedWithWarn int      `yaml:"dropped_with_warn"`
+		StreamBroken    *bool    `yaml:"stream_broken"`
 	} `yaml:"expected_consumer_behavior"`
 	Invariants []string  `yaml:"invariants"`
 	Forbidden  []cbEvent `yaml:"forbidden_events"`

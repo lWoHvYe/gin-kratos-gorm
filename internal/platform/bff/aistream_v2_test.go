@@ -8,8 +8,8 @@ import (
 
 	"gin-kratos-gorm/internal/platform/metrics"
 
-	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/gin-gonic/gin"
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 

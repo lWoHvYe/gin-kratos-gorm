@@ -22,8 +22,8 @@ adr: []
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| MODIFIED | [SPEC-0021](0021-gateway/spec.md) §4/§6 | BFF SSE 转发事件集 → v2（9 类 + `payload_json`→SSE `payload` 映射，权威在 mall-ai `contracts/ai/cb/` @frozen e52bc1c）；未知事件类型正式 AC：skip + warn/metrics + 不断流；mid-stream error 合成复用 last known turn_id（回归保持） | pending |
-| MODIFIED | [SPEC-0022](0022-admin/spec.md) | admin Chat UI 路由/事件显示对 tool_call/tool_result/usage 的断言更新（AC ID 保留，属断言措辞/测试更新，非语义替代——对齐 mall-ai SPEC-0041 TA-07/12 分类） | pending |
+| MODIFIED | [SPEC-0021](../0021-gateway/spec.md) §4/§6 | BFF SSE 转发事件集 → v2（9 类 + `payload_json`→SSE `payload` 映射，权威在 mall-ai `contracts/ai/cb/` @frozen e52bc1c）；未知事件类型正式 AC：skip + warn/metrics + 不断流；mid-stream error 合成复用 last known turn_id（回归保持） | pending |
+| MODIFIED | [SPEC-0022](../0022-admin/spec.md) | admin Chat UI 路由/事件显示对 tool_call/tool_result/usage 的断言更新（AC ID 保留，属断言措辞/测试更新，非语义替代——对齐 mall-ai SPEC-0041 TA-07/12 分类） | pending |
 | ADDED | storefront/admin-web 消费行为 | 事件解析重做 + 降级 UI 容忍 + TS 生成链切版本（提案 §11 风险 2；验收 typecheck/vitest/E2E 同 head×2） | pending |
 | UNCHANGED | C-C api、业务服务、AI 域 canonical | 不触碰；引用 mall-ai 权威 | pending |
 

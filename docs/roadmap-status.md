@@ -103,4 +103,4 @@ P3-8 live Prometheus firing coverage completed 2026-12-20: SPEC-0027 / `ALERT-CO
 
 ## 2027-01-01 AI Runtime v2 / 2A note
 
-- SPEC-0039（AI Chat 上下文会话绑定）已停止并按 [mall-governance pilot](https://github.com/lWoHvYe/mall-governance/blob/main/pilots/ai-2a/ai-2a-pilot-plan.md) / mall-ai ADR-0002 supersede；AI 域 canonical specs 已迁入 mall-ai 仓；SPEC-0040（`AI-RUNTIME-V2-01`，阶段 1）在 mall-ai 推进，当前本仓仅汇总/指针。
+- SPEC-0039（AI Chat 上下文会话绑定）已停止并按 [mall-governance pilot](https://github.com/lWoHvYe/mall-governance/blob/main/pilots/ai-2a/ai-2a-pilot-plan.md) / mall-ai ADR-0002 supersede；AI 域 canonical specs 已迁入 mall-ai 仓；AI Runtime v2 阶段 1–3 已 Release：`AI-RUNTIME-V2-01-R1`（SPEC-0040）、`AI-STREAM-V2-01-R1`（SPEC-0041，C-B `contracts/ai v1.1.0`）、`AI-SESSION-V2-01-R1`（SPEC-0043，C-A `contracts/ai v1.2.0`）；当前本仓仅汇总/指针；下一阶段 B4 Guardrails（SPEC-0044）gate open（见 mall-governance pilot §10.26）。

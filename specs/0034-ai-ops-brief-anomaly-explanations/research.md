@@ -9,7 +9,7 @@
 
 **Rationale**: [spec.md](./spec.md) 的 Q2 已确定沿用现有载体；现有 [AiQualityView.vue](../../frontend/apps/admin-web/src/views/AiQualityView.vue) 已原样渲染 `brief.summary` 和 `brief.exception_links`。这样无需改 proto、OpenAPI、admin BFF 或新的展示组件，兼容性最小。
 
-**Evidence**: [`internal/services/ai/ops_brief.go`](../../internal/services/ai/ops_brief.go) 构造当前 summary 与低库存 links；[`frontend/apps/admin-web/src/views/AiQualityView.vue`](../../frontend/apps/admin-web/src/views/AiQualityView.vue) 直接展示两者。
+**Evidence**: `mall-ai/internal/services/ai/ops_brief.go`（原 gin 路径） 构造当前 summary 与低库存 links；[`frontend/apps/admin-web/src/views/AiQualityView.vue`](../../frontend/apps/admin-web/src/views/AiQualityView.vue) 直接展示两者。
 
 ## D2 — 后台链接必须带 `/admin` 部署前缀
 

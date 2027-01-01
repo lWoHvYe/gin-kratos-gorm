@@ -34,12 +34,12 @@
 
 | # | 现状（核对属实，个别表述已按评审修正） | v2 处置 | 验证的框架能力 |
 |---|---|---|---|
-| C1 | `toolAwareModel.Stream` 全量缓冲后重放“delta”（[tool_stream.go:38-84](../../internal/services/ai/tool_stream.go#L38-L84)）→ 伪流式，TTFB=全量生成 | 删除。改为**按端点形态分派的增量 merge-by-Index**（前提见 §4-D7：形态是端点事实，须先录制固化） | ADK 流式事件、chunk 合并、断流恢复 |
-| C2 | `mockModel` 固定剧本（[provider.go:55-144](../../internal/services/ai/provider.go#L55-L64)）→ CI 只验证管道，决策路径零覆盖 | 分两步：**阶段 1** 仅在测试/eval harness 内引入 YAML 场景 mock 引擎（经 runtime 注入，**默认 `AI_PROVIDER=mock` 的对外可观察行为不变**）；**阶段 2** 才替换默认 mock 剧本（record/replay 仅作升级回归网）。默认剧本替换触及 SPEC-0009 AC-AIP-02 且 mock 是 UAT 执行形态——列为行为 AC 变更、承接阶段 2（§8 行 3） | 框架对模型输出各种形态的处理 |
-| C3 | 手写确定性 `draftReviewAgent`（[adk_hitl.go:46-74](../../internal/services/ai/adk_hitl.go#L46-L74)）绕开模型驱动 interrupt | 重做，但**先回答 §4-D4 的四个结构性问题**；若结论是“resume 输出被抑制、仅作状态终结”，矩阵按实际验证面（窄于“全链路”）如实记录 | ADK interrupt/checkpoint/resume |
-| C4 | `ExecuteSequentially: true`（[adk_agent.go:113](../../internal/services/ai/adk_agent.go#L113)）从未对照验证 | 解除的**完整前置条件**：C1 按端点形态修好；FR-012 单 action 在并行交错下以 sink 计数的判定有 conformance 用例；工具级 5s 预算与 Chat 总时限的**并发计时口径**定稿；tool/delta 事件交错顺序进入 v2 事件契约并有断言；usage 归因顺序定稿 | 并行 tool_calls 分派与归并 |
-| C5 | 现状**已是两个 agent**（customer/admin 工具集互斥，[adk_agent.go:95-104](../../internal/services/ai/adk_agent.go#L95-L104)）——rev 0.1 表述过强，已更正。真问题是**客户 surface 内单 agent 混挂全域工具**（catalog/order/aftersale/cart/knowledge/policy，[tools.go](../../internal/services/ai/tools.go) 892 行） | 入口分发 + 域子 agent（§4-D5）；相对现状的增量如实表述 | AgentAsTool 协作（官方推荐模式，[agent_collaboration](https://www.cloudwego.io/zh/docs/eino/core_modules/eino_adk/agent_collaboration/)；区别于被 v0.9 劝退的 Agent Transfer，矩阵分行） |
-| C6 | Eino 类型渗入**9 个生产文件**（+11 测试）；`sessionStore` 接口契约即 `[]*schema.Message`（[session.go:16-19](../../internal/services/ai/session.go#L16-L19)） | `runtime` 包为唯一 Eino 边界；迁移面按 §4-D1 契约类型清单逐文件处理 | 升级爆炸半径可度量 |
+| C1 | `toolAwareModel.Stream` 全量缓冲后重放“delta”（`mall-ai/internal/services/ai/tool_stream.go#L38-L84`（tool_stream.go:38-84））→ 伪流式，TTFB=全量生成 | 删除。改为**按端点形态分派的增量 merge-by-Index**（前提见 §4-D7：形态是端点事实，须先录制固化） | ADK 流式事件、chunk 合并、断流恢复 |
+| C2 | `mockModel` 固定剧本（`mall-ai/internal/services/ai/provider.go#L55-L64`（provider.go:55-144））→ CI 只验证管道，决策路径零覆盖 | 分两步：**阶段 1** 仅在测试/eval harness 内引入 YAML 场景 mock 引擎（经 runtime 注入，**默认 `AI_PROVIDER=mock` 的对外可观察行为不变**）；**阶段 2** 才替换默认 mock 剧本（record/replay 仅作升级回归网）。默认剧本替换触及 SPEC-0009 AC-AIP-02 且 mock 是 UAT 执行形态——列为行为 AC 变更、承接阶段 2（§8 行 3） | 框架对模型输出各种形态的处理 |
+| C3 | 手写确定性 `draftReviewAgent`（`mall-ai/internal/services/ai/adk_hitl.go#L46-L74`（adk_hitl.go:46-74））绕开模型驱动 interrupt | 重做，但**先回答 §4-D4 的四个结构性问题**；若结论是“resume 输出被抑制、仅作状态终结”，矩阵按实际验证面（窄于“全链路”）如实记录 | ADK interrupt/checkpoint/resume |
+| C4 | `ExecuteSequentially: true`（`mall-ai/internal/services/ai/adk_agent.go#L113`（adk_agent.go:113））从未对照验证 | 解除的**完整前置条件**：C1 按端点形态修好；FR-012 单 action 在并行交错下以 sink 计数的判定有 conformance 用例；工具级 5s 预算与 Chat 总时限的**并发计时口径**定稿；tool/delta 事件交错顺序进入 v2 事件契约并有断言；usage 归因顺序定稿 | 并行 tool_calls 分派与归并 |
+| C5 | 现状**已是两个 agent**（customer/admin 工具集互斥，`mall-ai/internal/services/ai/adk_agent.go#L95-L104`（adk_agent.go:95-104））——rev 0.1 表述过强，已更正。真问题是**客户 surface 内单 agent 混挂全域工具**（catalog/order/aftersale/cart/knowledge/policy，`mall-ai/internal/services/ai/tools.go`（tools.go） 892 行） | 入口分发 + 域子 agent（§4-D5）；相对现状的增量如实表述 | AgentAsTool 协作（官方推荐模式，[agent_collaboration](https://www.cloudwego.io/zh/docs/eino/core_modules/eino_adk/agent_collaboration/)；区别于被 v0.9 劝退的 Agent Transfer，矩阵分行） |
+| C6 | Eino 类型渗入**9 个生产文件**（+11 测试）；`sessionStore` 接口契约即 `[]*schema.Message`（`mall-ai/internal/services/ai/session.go#L16-L19`（session.go:16-19）） | `runtime` 包为唯一 Eino 边界；迁移面按 §4-D1 契约类型清单逐文件处理 | 升级爆炸半径可度量 |
 | C7 | 会话按客户端 `session_id` 键控、隔离靠 storefront 规避（SPEC-0007 §9 gap5） | 服务端派生 scope（§4-D3 决策表）。**如实披露：v2 新命名空间上线一刻在途会话同样一次性作废——与 SPEC-0039 B1 是同一种悬崖，不是 D3 的相对优势**；D3 的相对优势只是“悬崖发生在 v2 切换点（本就要切）而非补丁的独立切换点” | 框架会话/checkpoint 状态边界 |
 | C8 | 手写 BM25+RRF+rerank+双写 registry；**`rag.go` 现状零 import eino**——“迁移”实为全新引入 | 拆“确属 Eino 组件（loader/splitter/indexer/retriever）”与“必然自研（版本化 alias/双写 registry/reconcile/rerank——eino-ext 未证有一等 rerank 抽象）”两部分；**取舍与排序由人类单独裁决**（§12-5），建议独立后置 change | Eino RAG data-pipeline |
 | C9 | 钉 v0.7.13；官方推荐 v0.9.x（[quickstart](https://www.cloudwego.io/zh/docs/eino/core_modules/eino_adk/agent_quickstart/)、[v0.9.24](https://github.com/cloudwego/eino/releases/tag/v0.9.24)） | 升级在**阶段 1 连现役代码一起升**并回归现役 AC（单 go.mod 下无“旁路升级”可言，rev 0.1 的阶段划分错误已更正）；升级前先从 v0.7.13 现役实现录制 fixture 作回归网（§5-2） | 0.x churn 承受力、升级回归有效性。破坏面清单（核实）：v0.8 AgentEvent callback→Middleware 不兼容、`AgentMiddleware` Deprecated（[v0.8 breaking](https://www.cloudwego.io/zh/docs/eino/release_notes_and_migration/eino_v0.8._-adk_middlewares/eino_v0.8_breaking_changes/)）；v0.9 `WrapModel` 工具列表修改不被 checkpoint/resume 继承（直接命中 `toolAwareModel.WithTools` 包装，[v0.9 migration notes](https://www.cloudwego.io/docs/eino/release_notes_and_migration/eino_v0.9._agentic-runtime/eino_v0.9_migration_notes/)）；新增 AgenticMessage 路径与 `*schema.Message` 并存——矩阵按两条路径分列 |
@@ -69,22 +69,22 @@ gateway / admin BFF ──gRPC stream──▶ ai service
   | history 装载 | 服务端 scope | AC-AIC-13/14、AI-CSB 目标（吸收 SPEC-0039） |
   | active-turn lease | 维持 `(user, client session)`（粗粒度超集，不外溢） | AI-TA-02 不变 |
   | draft/action 绑定 | 维持 owner/turn/action 现键 | AI-TA-05 不变 |
-  | preference 使用记录（现按 sessionID，[preferences.go:166](../../internal/services/ai/preferences.go#L166)） | 随 history 迁入 scope 或保持现键——spec 二选一并写理由 | AC-AIC-09 行为回归 |
-  | feedback 条目（现存原 client session_id，[feedback.go:16-45](../../internal/services/ai/feedback.go#L14-L45)） | 增记 scope 维度，保留 client session_id 字段 | 无 |
+  | preference 使用记录（现按 sessionID，`mall-ai/internal/services/ai/preferences.go#L166`（preferences.go:166）） | 随 history 迁入 scope 或保持现键——spec 二选一并写理由 | AC-AIC-09 行为回归 |
+  | feedback 条目（现存原 client session_id，`mall-ai/internal/services/ai/feedback.go#L14-L45`（feedback.go:16-45）） | 增记 scope 维度，保留 client session_id 字段 | 无 |
   | BFF 铸造 session_id | 不变 | SPEC-0021 不变 |
   | per-user 历史驻留总量 | 新定上限（scope 维度使并存窗口数上升）；spec 给数值或声明不设限理由 | 新增条款 |
 
   迁移悬崖披露见 C7。
 - **D4 HITL 模型驱动化——进入 spec 前必须回答的四个结构问题**（来自架构评审 BL-1，全部列为 SPEC 门，不得留给实现）：
-  1. **运行边界**：现行 Start 要求 turn done 后才建 checkpoint（[adk_hitl.go:110-125](../../internal/services/ai/adk_hitl.go#L110-L125)）；工具内 interrupt 只发生在 turn 提交前。二者调和方案（interrupt 发生在 turn 内、Start=同一 turn 的挂起态视图？还是允许一次“无 turn 归属的续跑”？）必须选定，且不得违反 AI-TA-02 单活跃 turn。
+  1. **运行边界**：现行 Start 要求 turn done 后才建 checkpoint（`mall-ai/internal/services/ai/adk_hitl.go#L110-L125`（adk_hitl.go:110-125））；工具内 interrupt 只发生在 turn 提交前。二者调和方案（interrupt 发生在 turn 内、Start=同一 turn 的挂起态视图？还是允许一次“无 turn 归属的续跑”？）必须选定，且不得违反 AI-TA-02 单活跃 turn。
   2. **resume 语义**：ADK resume=继续运行 agent，模型可能产生额外 tool_calls/第二个 action，与 FR-005 exact payload、FR-012 单 action 冲突，且续跑无 turn 身份/sink/done。若定案为“resume 输出抑制、仅作状态终结”，C3 的验证宣称缩窄为“interrupt+checkpoint 持久化”，矩阵如实；若允许续跑，须定义其 turn 归属与事件出口。
   3. **abort 语义**：定死“不 resume”（现状 CAS 语义，AC-AIH-10 保住）；“以拒绝反馈 resume 让模型改稿”被写边界否决，不作为选项。
   4. **checkpoint 权威**：模型驱动 checkpoint 携带完整 agent 消息态（体积上限、Redis 30m TTL 下的敏感度/重放面），而 draft_hash/turn/action 绑定不变式仍由旁路 meta 保证——写明谁是权威、resume 时如何校验防篡改。
   5. **in-turn interrupt 与终态提交前提的组合语义**（ROUND2 残留点，随 D4-1 一并定稿）：D2 的 `interrupt` 事件暗示中断发生在 turn 内，而现契约的终态提交以非空答案为前提（SPEC-0032 FR-004）——interrupted turn 是否算提交、done marker 语义、以及此时 `draft`/action 的发布窗口，须在 D4-1 决策时同批定义，纳入 §8 行 5 回归面。
   对外 Start/confirm/abort 契约（`turn_id`+`action_id`）与 admin UI 协议不变。
-- **D5 入口分发 + 域子 agent（AgentAsTool）。** 前提事实：子 Agent 默认**不向父发内部事件**（需 `EmitInternalEvents`）、**不继承父历史**（官方文档核实）。因此 spec 必须定义：draft/tool/usage 事件跨子 agent 边界的透出机制；本仓自定义 ctx sink（[context.go](../../internal/services/ai/context.go)）跨边界的传递契约（官方 SessionValues 共享不覆盖自定义 value，需验证用例）；子 agent 工具选择质量对 eval 基线的影响 → 阶段 5 出口须**先在阶段 4 结束点冻结 eval 基线**（数据集、指标、容差）再拆分。
+- **D5 入口分发 + 域子 agent（AgentAsTool）。** 前提事实：子 Agent 默认**不向父发内部事件**（需 `EmitInternalEvents`）、**不继承父历史**（官方文档核实）。因此 spec 必须定义：draft/tool/usage 事件跨子 agent 边界的透出机制；本仓自定义 ctx sink（`mall-ai/internal/services/ai/context.go`（context.go））跨边界的传递契约（官方 SessionValues 共享不覆盖自定义 value，需验证用例）；子 agent 工具选择质量对 eval 基线的影响 → 阶段 5 出口须**先在阶段 4 结束点冻结 eval 基线**（数据集、指标、容差）再拆分。
 - **D6 RAG 管线**：见 C8 拆分；本提案仅主张“若做，只做确属 Eino 抽象的部分；版本化 alias/registry/reconcile/rerank 保留自研”，排序与取舍由人类裁决。**共享存储切换约束**：RAG index/alias/pointer 是 build Job、consumer、follower 共用的运行态——切换必须保持该存储契约字节级兼容，或在同一 change 内把 build Job/consumer/follower 整体重切；不允许“半新半旧管线读写同一 alias”。
-- **D7 provider 形态事实化。** 撤销 rev 0.1 “DeepSeek 累计流是事实”的表述：真实端点是阿里云 MaaS OpenAI-compatible（[ai-design.md:250-255](../ai-design.md#L250-L255)），增量/累计、args 分片形态、reasoning 片段、提前 finalize **是每端点每模型的属性**。v2 ModelPolicy：每配置端点先录流固化形态 fixture，merge 按形态分派；现役代码 content 按累计取末条（[tool_stream.go:60](../../internal/services/ai/tool_stream.go#L60)）而 args 按增量拼接（:114）的混合假设在 conformance 中按端点 fixture 判生死。多 provider 仅留结构位，不预接第二真模型。
+- **D7 provider 形态事实化。** 撤销 rev 0.1 “DeepSeek 累计流是事实”的表述：真实端点是阿里云 MaaS OpenAI-compatible（[ai-design.md:250-255](../ai-design.md#L250-L255)），增量/累计、args 分片形态、reasoning 片段、提前 finalize **是每端点每模型的属性**。v2 ModelPolicy：每配置端点先录流固化形态 fixture，merge 按形态分派；现役代码 content 按累计取末条（`mall-ai/internal/services/ai/tool_stream.go#L60`（tool_stream.go:60））而 args 按增量拼接（:114）的混合假设在 conformance 中按端点 fixture 判生死。多 provider 仅留结构位，不预接第二真模型。
 
 ## 5. 验证体系
 

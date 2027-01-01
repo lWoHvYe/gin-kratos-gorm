@@ -43,6 +43,10 @@ jobs:
           --health-retries=20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Incremental lint diffs against BASE_SHA, which needs the parent
+          # commit to exist locally; the default shallow clone breaks that.
+          fetch-depth: 0
 
       - uses: actions/setup-go@v5
         with:

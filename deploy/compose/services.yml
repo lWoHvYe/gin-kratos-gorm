@@ -398,6 +398,8 @@ services:
     <<: *service-base
     build:
       <<: *build
+      # AI service source moved to mall-ai (P0 step 4); compose manifests stay in gin.
+      context: ../../../mall-ai
       args:
         SERVICE: ai
     image: mall/ai:${IMAGE_TAG:-dev}
@@ -441,6 +443,8 @@ services:
     <<: *service-base
     build:
       <<: *build
+      # AI service source moved to mall-ai (P0 step 4); compose manifests stay in gin.
+      context: ../../../mall-ai
       args:
         SERVICE: ai
     image: mall/ai:${IMAGE_TAG:-dev}

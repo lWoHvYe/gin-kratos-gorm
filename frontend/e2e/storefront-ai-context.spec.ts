@@ -48,6 +48,19 @@ async function loginDemo(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/$/)
 }
 
+async function stubSelfContainedAuth(page: Page): Promise<void> {
+  // Loopback runs (no live stack): register FIRST so every specific stub below
+  // takes precedence via newest-wins, and unstubbed APIs resolve to empty 200s.
+  await page.route(/\/api\/v1\//, route => route.fulfill({
+    status: 200, contentType: 'application/json', body: '{"items":[],"total":0}',
+  }))
+  await page.route(/\/api\/v1\/auth\/login$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ access_token: 'e2e-token', refresh_token: 'e2e-refresh', user: { nickname: 'E2E' } }),
+  }))
+}
+
 async function stubStatus(page: Page, enabled: boolean): Promise<void> {
   await page.route(/\/api\/v1\/ai\/status$/, route => route.fulfill({
     status: 200,
@@ -267,6 +280,7 @@ test('a delayed old-episode stream cannot write into the new conversation', asyn
 // above; execution follows the joint phase per the Q1 ruling): the v2
 // vocabulary, unknown-frame tolerance and stream-cut behaviour end to end.
 test('v2 tool round, usage and unknown frames degrade without breaking the turn', async ({ page }) => {
+  await stubSelfContainedAuth(page)
   await stubStatus(page, true)
   await page.route(/\/api\/v1\/ai\/chat$/, route => route.fulfill({
     status: 200,
@@ -302,6 +316,7 @@ test('v2 tool round, usage and unknown frames degrade without breaking the turn'
 })
 
 test('stream cut mid-turn keeps partial text without a crash', async ({ page }) => {
+  await stubSelfContainedAuth(page)
   await stubStatus(page, true)
   await page.route(/\/api\/v1\/ai\/chat$/, route => route.fulfill({
     status: 200,

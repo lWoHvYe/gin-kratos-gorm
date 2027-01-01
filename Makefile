@@ -48,8 +48,9 @@ override GOSUMDB := off
 export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUMDB
 endif
 
-.PHONY: help build test fmt fmt-check vet run-infra run-observability \
+.PHONY: help build test fmt fmt-check ci-fmt vet run-infra run-observability \
 	run-gateway run-admin run-service run-all db-reset dtm-smoke dtm-contract alerts-check contract-check e2e-phase15 e2e-warehouse-split create-split-fixture check-split-concurrency fault-split-uat rehearse-c-migration test-migrate-runner concurrency-phase15 test-race test-payment-production-guard test-integration chaos verify wire proto arch migrations-check seed-demo clean api-check \
+	verify-ci wire-fresh proto-fresh \
 	k8s-images k8s-import k8s-render k8s-lint k8s-render-ha k8s-lint-ha k8s-ha-verify k8s-deploy mesh-smoke \
 	frontend-install frontend-build frontend-test frontend-images seckill-s1 seckill-s2 seckill-s3 seckill-integration status \
 	governance-check governance-check-test
@@ -64,6 +65,7 @@ help:
 	@echo "  test                              run unit tests (go test ./...)"
 	@echo "  fmt                               gofmt all Go sources"
 	@echo "  fmt-check                         fail when gofmt would change files"
+	@echo "  ci-fmt                            fmt-check over the CI range (cmd internal api/gen)"
 	@echo "  vet                               run go vet ./..."
 	@echo "  run-infra                         start mysql, redis, nats, dtm"
 	@echo "  run-observability                 start prometheus + grafana (profile)"
@@ -86,6 +88,8 @@ help:
 	@echo "  wire                              regenerate Wire injectors for gateway/admin/order/payment"
 	@echo "  proto                             regenerate api/gen from api/proto (requires protoc)"
 	@echo "  verify                            fmt-check + vet + test + build + arch + dtm-contract"
+	@echo "  verify-ci                         verify + ci-fmt + lint-new + wire/proto freshness + governance-check"
+	@echo "                                    (Go/Docs workflows' offline checks; integration and vuln scan stay separate)"
 	@echo "  governance-check                  docs/governance objective checks (BASE_SHA for diff check)"
 	@echo "  governance-check-test             unit tests for the governance checker"
 	@echo "  k8s-images                        build service and migration images for Kubernetes"
@@ -126,6 +130,12 @@ fmt:
 
 fmt-check:
 	@out=$$(gofmt -l cmd internal); \
+	if [ -n "$$out" ]; then \
+		echo "gofmt required for:"; echo "$$out"; exit 1; \
+	fi
+
+ci-fmt:
+	@out=$$(gofmt -l cmd internal api/gen); \
 	if [ -n "$$out" ]; then \
 		echo "gofmt required for:"; echo "$$out"; exit 1; \
 	fi
@@ -196,6 +206,24 @@ lint-new:
 
 verify: fmt-check vet test test-race build arch dtm-contract migrations-check proto-guard api-check contracts-ai-check
 	@echo "verify: OK"
+
+# Local mirror of the CI workflows' offline checks. Unlike `verify`, it also
+# runs the checks CI would otherwise run after a green verify: lint against a
+# base revision (default origin/main), Wire and protobuf generation freshness,
+# the full CI gofmt range, and the Docs governance check. Integration tests
+# (MySQL/NATS/Redis), the UAT E2E suite and govulncheck stay separate because
+# they need external services or the network.
+verify-ci: ci-fmt wire-fresh proto-fresh
+	@BASE_SHA="$${BASE_SHA:-origin/main}" $(MAKE) --no-print-directory lint-new
+	@BASE_SHA="$${BASE_SHA:-origin/main}" $(MAKE) --no-print-directory governance-check governance-check-test
+	@$(MAKE) --no-print-directory verify
+	@echo "verify-ci: OK"
+
+wire-fresh: wire
+	@git diff --exit-code -- cmd
+
+proto-fresh: proto
+	@git diff --exit-code -- api/gen
 
 governance-check:
 	python3 scripts/governance_check.py --base "$(BASE_SHA)"

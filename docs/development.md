@@ -133,7 +133,8 @@ past your disk budget; the next build is slower, not wrong.
 
 `make lint` runs the full `golangci-lint` baseline and may report existing
 hits; `make lint-new BASE_SHA=<sha>` gates only new hits. `make verify` does
-not include lint. Keep `GOLANGCI_LINT_CACHE` inside `.tmp`.
+not include lint; `make verify-ci` does (BASE_SHA defaults to `origin/main`).
+Keep `GOLANGCI_LINT_CACHE` inside `.tmp`.
 
 ## 2. Build and unit tests
 
@@ -147,9 +148,20 @@ make verify
 retired machine gate as “passed”; G-1…G-4 are manual checklists only.
 
 `make verify` = fmt/vet/test/race/build/arch/dtm/migrations/proto; it does
-**not** include lint or integration tests. Full CI additionally runs lint,
-integration (MySQL/NATS/Redis), proto/migration guards and govulncheck. B must
-choose checks by risk layer, not treat `make verify` as full CI.
+**not** include lint, Wire/protobuf freshness, the full CI gofmt range,
+governance docs checks or integration tests.
+
+`make verify-ci` is the local mirror of the Go/Docs workflows' offline checks:
+`verify` plus `ci-fmt` (gofmt over `cmd internal api/gen`), `lint-new`,
+`wire-fresh` (`make wire` + diff `cmd`), `proto-fresh` (`make proto` + diff
+`api/gen`), and `governance-check` + `governance-check-test`. It needs Go,
+Python, protoc and the Wire/protoc plugins in `.tmp/bin` (or PATH). BASE_SHA
+defaults to `origin/main`; fetch first and pass `BASE_SHA=<sha>` explicitly
+when the base is not `origin/main`. Integration tests (MySQL/NATS/Redis), UAT
+E2E and govulncheck remain separate because they need external services or the
+network; CI runs them too. Treat `make verify` as a development-time subset —
+**green `verify-ci` is the minimum for claiming local CI parity**, and B must
+still choose integration/vuln checks by risk layer.
 
 ## 3. Integration tests (real MySQL / NATS / Redis)
 

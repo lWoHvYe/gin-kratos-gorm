@@ -188,6 +188,7 @@ make test        # go test ./...
 make test-race   # go test -race over services/platform
 make test-integration  # MySQL + NATS + Redis integration tests
 make verify      # fmt + vet + test + build + arch + DTM contract
+make verify-ci   # verify + lint + wire/proto freshness + gofmt/api+gen + governance (offline CI mirror)
 make wire        # regenerate committed Wire injectors
 make build       # build every service into ./bin
 make fmt         # gofmt

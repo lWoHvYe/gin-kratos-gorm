@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"gin-kratos-gorm/internal/platform/apperr"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // T1.4a evidence (SPEC-0002 v1.9 AC-51/AC-65, ADR-0007 Amendment 1 §4.1.2

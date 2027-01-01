@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gin-kratos-gorm/internal/platform/apperr"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // AC-27 / ADR-0007 §8 (Task state machine): a FAILED_PERMANENT refund task is terminal. The

@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"gin-kratos-gorm/internal/platform/apperr"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // This file implements the TCC Σ precheck only (SPEC-0002 v1.8 AC-65 / INV-48,

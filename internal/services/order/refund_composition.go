@@ -8,7 +8,7 @@ import (
 
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/refundpolicy"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // refundComposition is the validated line composition of one AdmitRefund

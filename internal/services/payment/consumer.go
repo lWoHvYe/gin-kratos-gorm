@@ -10,7 +10,7 @@ import (
 	"gin-kratos-gorm/internal/platform/consumer"
 	"gin-kratos-gorm/internal/platform/metrics"
 	"gin-kratos-gorm/internal/platform/mq"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 
 	"github.com/nats-io/nats.go"
 )

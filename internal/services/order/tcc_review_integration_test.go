@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"gin-kratos-gorm/internal/platform/apperr"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // AC-71 / T1 (ADR-0007 Amd1 AC-50 Addendum 0.6 §3.6/§7.2 W12): a TCC batch

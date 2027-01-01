@@ -9,7 +9,7 @@ import (
 
 	"gin-kratos-gorm/internal/platform/events"
 	"gin-kratos-gorm/internal/platform/inventoryfail"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

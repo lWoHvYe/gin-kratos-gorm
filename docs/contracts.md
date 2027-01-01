@@ -2,17 +2,20 @@
 
 ## Generated API
 
-`api/` is an **independent Go module** (`github.com/lWoHvYe/gin-kratos-gorm/api`,
-split in P-1 of the AI 2A pilot, 2027-01-01; governance pointer: mall-governance
-repo `pilots/ai-2a/ai-2a-pilot-plan.md`). The main module consumes it via
-`require` + a temporary `replace => ./api`; external consumers (mall-ai) lock
-published tags instead — see mall-governance `governance/ownership-matrix.md`
-(C-C). First release tag: `api/v1.0.0`.
+`api/` is an **independent Go module** (`github.com/lWoHvYe/gin-kratos-gorm/api/v2`,
+split in P-1 of the AI 2A pilot, 2027-01-01; v2 released after the D4 AIService
+cutout, 2027-01-01; governance pointer: mall-governance repo
+`pilots/ai-2a/ai-2a-pilot-plan.md`). The main module consumes it via `require`
+plus a temporary `replace => ./api` until the v2 tag is reachable; external
+consumers (mall-ai) lock published tags instead — see mall-governance
+`governance/ownership-matrix.md` (C-C). Release tags: `api/v1.0.0` (first formal
+version, pre-D4 content with old AIService) and `api/v2.0.0` (current major:
+`mall.v1.AIService` removed; C-A lives in mall-ai `contracts/ai v1.0.0`).
 
 All services use the single generated package:
 
 ```go
-import pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+import pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 ```
 
 Generated code is committed under `api/gen`; regenerate and commit it whenever

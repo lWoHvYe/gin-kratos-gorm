@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // AC-41: when another payment already settled the order, the non-effective

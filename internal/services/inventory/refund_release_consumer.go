@@ -14,7 +14,7 @@ import (
 	"gin-kratos-gorm/internal/platform/events"
 	"gin-kratos-gorm/internal/platform/mq"
 	"gin-kratos-gorm/internal/platform/outbox"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 
 	"github.com/nats-io/nats.go"
 )

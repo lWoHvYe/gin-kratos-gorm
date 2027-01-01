@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"gin-kratos-gorm/internal/platform/apperr"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // T1.4b1-R evidence (SPEC-0002 v1.9 AC-51/AC-65, C-04 RefundBatch, T1.4b1-R

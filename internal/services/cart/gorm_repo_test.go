@@ -3,7 +3,7 @@ package cart
 import (
 	"testing"
 
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 func TestCartGormRows(t *testing.T) {

@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package mall.v1;
 
-option go_package = "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1;mallv1";
+option go_package = "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1;mallv1";
 
 // RefundOpsService is the controlled, audited admin entry for the
 // REFUND_REQUIRED / refund-commitment manual actions (ADR-0015). It is

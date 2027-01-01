@@ -1029,7 +1029,7 @@ const file_mall_v1_refund_ops_proto_rawDesc = "" +
 	"\x05Retry\x12\x1e.mall.v1.RefundOpsRetryRequest\x1a\x1d.mall.v1.RefundOpsActionReply2\xc4\x01\n" +
 	"\x18RefundTaskCommandService\x12O\n" +
 	"\bPrecheck\x12\".mall.v1.RefundTaskPrecheckRequest\x1a\x1f.mall.v1.RefundTaskCommandReply\x12W\n" +
-	"\fApplyCommand\x12&.mall.v1.RefundTaskApplyCommandRequest\x1a\x1f.mall.v1.RefundTaskCommandReplyB;Z9github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1;mallv1b\x06proto3"
+	"\fApplyCommand\x12&.mall.v1.RefundTaskApplyCommandRequest\x1a\x1f.mall.v1.RefundTaskCommandReplyB>Z<github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1;mallv1b\x06proto3"
 
 var (
 	file_mall_v1_refund_ops_proto_rawDescOnce sync.Once

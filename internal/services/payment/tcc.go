@@ -9,7 +9,7 @@ import (
 
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/dtm"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 
 	"github.com/dtm-labs/client/dtmgrpc"
 	"google.golang.org/grpc/codes"

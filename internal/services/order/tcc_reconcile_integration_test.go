@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // T1.4b1-R2 evidence: the durable TCC reconcile worker settles Payment facts

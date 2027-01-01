@@ -11,7 +11,7 @@ import (
 
 	"gin-kratos-gorm/internal/platform/apperr"
 	"gin-kratos-gorm/internal/platform/events"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // AC-50 (SPEC-0002 v1.11 §4, AC-50/AC-69/AC-70; ADR-0007 Amd1 AC-50 Addendum

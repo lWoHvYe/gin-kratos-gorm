@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"testing"
 
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 // G3 producer seam: the durable inventory confirm retry event must carry each

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"gin-kratos-gorm/internal/platform/grpcx"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"os"
 	"strings"

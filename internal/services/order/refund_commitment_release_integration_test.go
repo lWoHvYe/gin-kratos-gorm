@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"gin-kratos-gorm/internal/platform/apperr"
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 )
 
 func seedReleaseCommitment(t *testing.T, db *sql.DB, orderNo, groupNo, refundID string, amount int64, state string) {

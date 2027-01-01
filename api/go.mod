@@ -1,4 +1,4 @@
-module github.com/lWoHvYe/gin-kratos-gorm/api
+module github.com/lWoHvYe/gin-kratos-gorm/api/v2
 
 go 1.27.0
 

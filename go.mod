@@ -15,7 +15,7 @@ require (
 	github.com/go-sql-driver/mysql v1.9.3
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/wire v0.7.0
-	github.com/lWoHvYe/gin-kratos-gorm/api v1.0.0
+	github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0
 	github.com/lWoHvYe/mall-ai/contracts/ai v1.0.0
 	github.com/nats-io/nats.go v1.42.0
 	github.com/prometheus/client_golang v1.22.0
@@ -121,4 +121,4 @@ require (
 	google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc // indirect
 )
 
-replace github.com/lWoHvYe/gin-kratos-gorm/api => ./api
+replace github.com/lWoHvYe/gin-kratos-gorm/api/v2 => ./api

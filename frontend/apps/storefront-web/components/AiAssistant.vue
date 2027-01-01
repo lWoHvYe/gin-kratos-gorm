@@ -38,6 +38,15 @@
         </p>
         <div v-for="(m, i) in messages" :key="i" :class="['ai-msg', m.role]">
           <span>{{ m.text }}</span>
+          <ul v-if="m.tools && m.tools.length" class="ai-tools">
+            <li v-for="(t, ti) in m.tools" :key="ti">
+              {{ t.state === 'running' ? '调用工具' : (t.state === 'ok' ? '工具完成' : '工具失败') }}：{{ t.name }}
+              <span v-if="t.summary"> — {{ t.summary }}{{ t.truncated ? '（已截断）' : '' }}</span>
+            </li>
+          </ul>
+          <p v-if="m.usage" class="ai-usage">
+            tokens {{ m.usage.totalTokens }}<span v-if="m.usage.costCents !== undefined"> · 约 {{ (m.usage.costCents / 100).toFixed(2) }} 元</span>
+          </p>
           <div v-if="m.attribution && attributionText(m.attribution)" class="ai-attribution">
             <span>{{ attributionText(m.attribution) }}</span>
             <button type="button" class="ai-link" @click="togglePrefs">调整偏好</button>
@@ -83,9 +92,11 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { isCBTerminal } from '@mall/api'
 import { useApi } from '~/composables/useApi'
 import { buildChatRequestBody } from '~/utils/ai-context'
 import { parseSSEChunk, type SSEEvent } from '~/utils/sse'
+import { applyCBEvent, type AssistantFragment, type ToolActivity, type UsageInfo } from '~/utils/aiEvents'
 import { useAiAssistant } from '~/stores/aiAssistant'
 
 interface DraftItem {
@@ -121,6 +132,9 @@ interface Message {
   draftSaving?: boolean
   draftConfirmed?: boolean
   draftClosed?: boolean
+  tools?: ToolActivity[]
+  usage?: UsageInfo
+  turnId?: string
 }
 
 const { token } = useApi()
@@ -265,22 +279,23 @@ async function scrollToEnd() {
 function applyEvent(index: number, ev: SSEEvent) {
   const message = messages.value[index]
   if (!message) return
-  if (ev.type === 'delta' && ev.delta) message.text += ev.delta
-  if (ev.type === 'draft' && ev.draft_json) {
-    try {
-      message.draft = JSON.parse(ev.draft_json) as CartDraft
-    } catch {
-      // Ignore malformed drafts; the assistant text remains the fallback.
-    }
+  // v2 frames reduce through the pure helper (utils/aiEvents): unknown
+  // vocabulary and bad payloads degrade per-frame, never break the turn.
+  if (!message.tools) message.tools = []
+  const frag: AssistantFragment = {
+    text: message.text,
+    draft: message.draft,
+    attribution: message.attribution,
+    tools: message.tools,
+    usage: message.usage,
+    turnId: message.turnId,
   }
-  if (ev.type === 'attribution' && ev.attribution_json) {
-    try {
-      message.attribution = JSON.parse(ev.attribution_json) as PreferenceAttribution
-    } catch {
-      // Attribution is informational; never break the answer on a bad frame.
-    }
-  }
-  if (ev.type === 'error') message.text = ev.error || '助手暂时不可用，请稍后再试。'
+  applyCBEvent(frag, ev)
+  message.text = frag.errorText ?? frag.text
+  if (frag.draft) message.draft = frag.draft as CartDraft
+  if (frag.attribution) message.attribution = frag.attribution as PreferenceAttribution
+  if (frag.usage) message.usage = frag.usage
+  if (frag.turnId) message.turnId = frag.turnId
 }
 
 async function confirmDraft(message: Message): Promise<void> {
@@ -369,7 +384,7 @@ async function send() {
         if (chatAbort !== controller || controller.signal.aborted) return
         applyEvent(index, ev)
         await scrollToEnd()
-        if (ev.type === 'done' || ev.type === 'error') return
+        if (isCBTerminal(ev)) return
       }
     }
   } catch (err) {
@@ -440,6 +455,8 @@ async function send() {
   background: #f1f5f9; color: #475569; font-size: 12px;
 }
 .ai-attribution button { border: 0; background: transparent; padding: 0; font-size: 12px; }
+.ai-tools { margin: 6px 0 0; padding-left: 18px; color: #64748b; font-size: 12px; }
+.ai-usage { margin: 4px 0 0; color: #94a3b8; font-size: 12px; }
 .ai-draft {
   margin-top: 8px; padding: 10px; border: 1px solid #dbeafe; border-radius: 8px;
   background: #f8fbff; font-size: 13px;

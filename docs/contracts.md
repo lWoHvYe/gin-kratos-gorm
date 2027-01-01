@@ -12,6 +12,12 @@ published tags instead — see mall-governance
 version, pre-D4 content with old AIService) and `api/v2.0.0` (current major:
 `mall.v1.AIService` removed; C-A lives in mall-ai `contracts/ai v1.0.0`).
 
+C-B consumer binding (SPEC-0042): feature branches may bind the BINDING-frozen
+draft pseudo-version of `github.com/lWoHvYe/mall-ai/contracts/ai`; merging to
+main requires a formal semver tag (`v1.1.0`, T023/T031). Enforced by
+`scripts/check-contracts-ai.sh` (dev mode + `--require-tag` main gate; wired
+into `make verify` as `contracts-ai-check`).
+
 All services use the single generated package:
 
 ```go

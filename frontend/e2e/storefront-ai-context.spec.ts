@@ -48,6 +48,19 @@ async function loginDemo(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/$/)
 }
 
+async function stubSelfContainedAuth(page: Page): Promise<void> {
+  // Loopback runs (no live stack): register FIRST so every specific stub below
+  // takes precedence via newest-wins, and unstubbed APIs resolve to empty 200s.
+  await page.route(/\/api\/v1\//, route => route.fulfill({
+    status: 200, contentType: 'application/json', body: '{"items":[],"total":0}',
+  }))
+  await page.route(/\/api\/v1\/auth\/login$/, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ access_token: 'e2e-token', refresh_token: 'e2e-refresh', user: { nickname: 'E2E' } }),
+  }))
+}
+
 async function stubStatus(page: Page, enabled: boolean): Promise<void> {
   await page.route(/\/api\/v1\/ai\/status$/, route => route.fulfill({
     status: 200,
@@ -261,4 +274,61 @@ test('a delayed old-episode stream cannot write into the new conversation', asyn
   expect(requests[0].context).toEqual({ kind: 'order', ref: 'ORD-E2E' })
   expect(requests[1].context).toBeUndefined()
   expect(requests[1].session_id).not.toBe(requests[0].session_id)
+})
+
+// SPEC-0042 v2 stream scripts (same UAT-stack convention as the context tests
+// above; execution follows the joint phase per the Q1 ruling): the v2
+// vocabulary, unknown-frame tolerance and stream-cut behaviour end to end.
+test('v2 tool round, usage and unknown frames degrade without breaking the turn', async ({ page }) => {
+  await stubSelfContainedAuth(page)
+  await stubStatus(page, true)
+  await page.route(/\/api\/v1\/ai\/chat$/, route => route.fulfill({
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+    body: [
+      'data: {"type":"tool_call","turn_id":"t-e2e","payload":{"name":"search_products","arguments":"{}"}}',
+      '',
+      'data: {"type":"future_event","turn_id":"t-e2e","payload":{"whatever":true}}',
+      '',
+      'data: {"type":"tool_result","turn_id":"t-e2e","payload":{"name":"search_products","ok":true,"summary":"找到 2 件商品","truncated":false}}',
+      '',
+      'data: {"type":"delta","turn_id":"t-e2e","delta":"为你找到两款"}',
+      '',
+      'data: {"type":"usage","turn_id":"t-e2e","payload":{"prompt_tokens":120,"completion_tokens":45,"total_tokens":165}}',
+      '',
+      'data: {"type":"done","turn_id":"t-e2e"}',
+      '',
+      '',
+    ].join('\n'),
+  }))
+  await stubBusinessApis(page)
+  await loginDemo(page)
+  await page.locator('header.store-header a[href="/orders"]').click()
+  await page.locator('a.order', { hasText: 'ORD-E2E' }).first().click()
+  await page.getByRole('button', { name: '问 AI 关于当前订单' }).click()
+  await page.getByLabel('问题').fill('有什么键盘推荐')
+  await page.getByRole('button', { name: '发送' }).click()
+  const assistant = page.locator('.ai-msg.assistant').last()
+  await expect(assistant).toContainText('为你找到两款')
+  await expect(assistant.locator('.ai-tools')).toContainText('search_products')
+  await expect(assistant.locator('.ai-tools')).toContainText('工具完成')
+  await expect(assistant.locator('.ai-usage')).toContainText('tokens 165')
+})
+
+test('stream cut mid-turn keeps partial text without a crash', async ({ page }) => {
+  await stubSelfContainedAuth(page)
+  await stubStatus(page, true)
+  await page.route(/\/api\/v1\/ai\/chat$/, route => route.fulfill({
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+    body: 'data: {"type":"delta","turn_id":"t-e2e","delta":"半句话"}\n\n',
+  }))
+  await stubBusinessApis(page)
+  await loginDemo(page)
+  await page.locator('header.store-header a[href="/orders"]').click()
+  await page.locator('a.order', { hasText: 'ORD-E2E' }).first().click()
+  await page.getByRole('button', { name: '问 AI 关于当前订单' }).click()
+  await page.getByLabel('问题').fill('随便问问')
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.locator('.ai-msg.assistant').last()).toContainText('半句话')
 })

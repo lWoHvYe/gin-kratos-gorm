@@ -9,10 +9,13 @@
     "axios": "1.21.1"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "gen:cb-events": "node scripts/gen-cb-events.mjs"
   },
   "devDependencies": {
     "@mall/tsconfig": "workspace:*",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
   }
 }

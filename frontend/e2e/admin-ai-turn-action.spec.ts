@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 // Real admin Chat → action → HITL path. It requires the normal UAT stack with
 // admin/AI enabled; a missing environment is a blocked prerequisite, not a
 // reason to silently fall back to the old direct Start endpoint.
+// SPEC-0042/Q1: this real-stack script stays un-mocked; its re-baselining for
+// the new default mock scenario belongs to the joint phase (mall-ai T029/T031).
 async function login(page: Page): Promise<void> {
   await page.goto('/admin/login')
   const inputs = page.locator('input')

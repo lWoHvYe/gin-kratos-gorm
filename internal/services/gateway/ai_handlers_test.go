@@ -12,7 +12,9 @@ import (
 
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
+	"gin-kratos-gorm/internal/platform/metrics"
 	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -168,6 +170,19 @@ func (s *gatewayAIChatServer) Chat(in *aiv1.AIChatRequest, stream grpc.ServerStr
 	if err := stream.Send(&aiv1.AIChatEvent{Type: "delta", Delta: "hello", TurnId: "turn-grpc"}); err != nil {
 		return err
 	}
+	// v2 vocabulary over the real C-A hop (SPEC-0042 SSE2-AC-01/02/05):
+	// payload_json-carrying events plus an unknown type mid-stream.
+	if err := stream.Send(&aiv1.AIChatEvent{Type: "tool_call", TurnId: "turn-grpc",
+		PayloadJson: `{"name":"search_products","arguments":"{\"query\":\"键\"}"}`}); err != nil {
+		return err
+	}
+	if err := stream.Send(&aiv1.AIChatEvent{Type: "ghost_event", TurnId: "turn-grpc"}); err != nil {
+		return err
+	}
+	if err := stream.Send(&aiv1.AIChatEvent{Type: "usage", TurnId: "turn-grpc",
+		PayloadJson: `{"prompt_tokens":2,"completion_tokens":3,"total_tokens":5}`}); err != nil {
+		return err
+	}
 	return stream.Send(&aiv1.AIChatEvent{Type: "done", TurnId: "turn-grpc"})
 }
 
@@ -200,6 +215,7 @@ func TestAIChatGatewayToDraftContractGRPCSeam(t *testing.T) {
 	}
 	srv := &gatewayAIChatServer{}
 	client := startGatewayAIChatServerForTest(t, srv)
+	baseUnknown := testutil.ToFloat64(metrics.AIUnknownEvents.WithLabelValues("gateway", "unknown-type"))
 	engine := NewEngine(nil, manager, &Clients{
 		AI:       client,
 		Identity: &fakeGatewayIdentity{status: "ACTIVE", version: 1},
@@ -216,7 +232,16 @@ func TestAIChatGatewayToDraftContractGRPCSeam(t *testing.T) {
 	if srv.got == nil || srv.got.GetUserId() != 7 || srv.got.GetContext().GetRef() != "ORD-1" || srv.got.GetMessage() != "hi" {
 		t.Fatalf("grpc server got = %+v", srv.got)
 	}
-	if !strings.Contains(rec.Body.String(), `"type":"delta"`) || !strings.Contains(rec.Body.String(), `"type":"done"`) {
-		t.Fatalf("SSE response missing draft-contract events: %s", rec.Body.String())
+	body := rec.Body.String()
+	for _, want := range []string{`"type":"delta"`, `"type":"tool_call"`, `"type":"usage"`, `"type":"done"`, `"total_tokens":5`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("SSE response missing %s: %s", want, body)
+		}
+	}
+	if strings.Contains(body, "ghost_event") || strings.Contains(body, "payload_json") {
+		t.Fatalf("unknown type or payload_json leaked through the real gRPC hop: %s", body)
+	}
+	if got := testutil.ToFloat64(metrics.AIUnknownEvents.WithLabelValues("gateway", "unknown-type")) - baseUnknown; got != 1 {
+		t.Fatalf("gateway-service degradation metric: got %v want 1", got)
 	}
 }

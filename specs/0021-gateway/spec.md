@@ -2,10 +2,10 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.2.0（backfill + 2026-12-30 SPEC-0035/SPEC-0037 partial merge；human 2026-12-13/2026-12-30）** |
+| status | **approved 1.3.0（backfill + 2026-12-30 SPEC-0035/0037 + 2027-01-01 SPEC-0042 partial merge；human 2026-12-13/2026-12-30/2027-01-01）** |
 | owner | lead |
 | approved_by | human 2026-12-13 |
-| version/base | 1.2.0 / `ee9b2e9` + SPEC-0035 + SPEC-0037 |
+| version/base | 1.3.0 / `ee9b2e9` + SPEC-0035 + SPEC-0037 + SPEC-0042 |
 | release | **AI-CONTEXT-ASSIST-01-R1**（human 2026-12-30；SPEC-0035 partial merge）；**PAYMENT-CHANNEL-PROD-VALIDATION-01-R1**（human 2026-12-30；SPEC-0037 partial merge） |
 | scope | public C-end BFF routing/auth/active-user/user_id rewrite/downstream calls/errors/timeouts/readiness |
 | non-goals | domain AC (order/payment/cart/after-sales); admin BFF; UI |
@@ -48,7 +48,7 @@
 
 Route groups as §2; error mapping via apperr. Public auth login/register/refresh/logout; handlers may return 400/401/403/404/409/422/429/500/503. OpenAPI is the public contract; public operations MUST declare `security: []`.
 
-- AI chat (`POST /api/v1/ai/chat`) 可在现有 JSON body 中带 optional `context = {kind: "order"|"after_sale", ref}`；BFF 校验 trim/长度/控制字符后转发为 `AIChatRequest.context`，缺省/null 保持旧行为。错误：形状非法 400；AI 通知的记录上下文不存在/非当前用户为泛化 404；依赖失败/Internal/Unknown 等为 503；既有配额/限流/流错误语义不变。不新增 route/RPC/event。
+- AI chat (`POST /api/v1/ai/chat`) 可在现有 JSON body 中带 optional `context = {kind: "order"|"after_sale", ref}`；BFF 校验 trim/长度/控制字符后转发为 `AIChatRequest.context`，缺省/null 保持旧行为。错误：形状非法 400；AI 通知的记录上下文不存在/非当前用户为泛化 404；依赖失败/Internal/Unknown 等为 503；既有配额/限流/错误语义不变。不新增 route/RPC。**SSE 事件集自 `AI-STREAM-V2-01-R1` 起为 v2 词汇（§5.1 SSE2 家族；产生端权威 mall-ai SPEC-0007 `AI-ST-01..03`，机器契约 `contracts/ai cb/` v1.1.0）：BFF 按冻结映射转发（`payload_json`→SSE `payload`），未知事件类型 skip+warn+metrics 不断流，`done`/`error` 终态唯一；v1 `tool` 退役并按未知类型降级处理。**
 
 ## 4.1 Orchestration
 
@@ -74,6 +74,25 @@ Route groups as §2; error mapping via apperr. Public auth login/register/refres
 | G11 | draft idempotent/price-stock revalidate/200 draft_closed:false |
 
 生产支付启动门禁的 canonical AC 为 [SPEC-0013](../0013-payment-core/spec.md) §3.1 的 PAYCHAN-01..05（current，由 SPEC-0037 合入）；本 Spec 既有 G1–G11 状态与范围不变。
+
+### 5.1 AI v2 事件转发/消费 AC 家族（合入自 SPEC-0042，Release `AI-STREAM-V2-01-R1`，human 2027-01-01）
+
+> 本段承接 consumer 侧行为（BFF/前端）；provider 词汇与时序权威在 mall-ai SPEC-0007 §4.3（`AI-ST-01..03`）与 `contracts/ai` C-B（schema + wire-mapping）。无旧编号 AC 被替代（v1 转发语义此前仅为 §4 叙述文本）；admin 侧交叉引用见 SPEC-0022 A10。
+
+| AC | 验收标准 |
+|---|---|
+| SSE2-AC-01 | BFF 按冻结映射转发 v2 9 类事件：`payload_json` 重封装为 SSE `payload` 对象，字段承载与 `cb/wire-mapping.md` 一致；前端不见 `payload_json` |
+| SSE2-AC-02 | 未知事件类型（词表外含 v1 `tool`）：skip 不转发 + warn 日志 + metrics 计数各恰一次，流不断、无 error 帧、后续事件照常（负例 0 副作用） |
+| SSE2-AC-03 | 流中途上游传输失败时合成 `{type:"error",error:"assistant stream interrupted",turn_id}`：turn_id 复用本流最后非空值，无值不伪造；上游正常收尾（EOF）不合成 |
+| SSE2-AC-04 | `done`/`error` 终态唯一：终态帧后本流无任何事件帧；断流合成 error 不追加 `done`（error-then-no-done） |
+| SSE2-AC-05 | gateway `/api/v1/ai/chat` 与 admin `/api/admin/v1/ai/chat` 呈现与 AC-01..04 相同的转发语义，auth/flag 差异不改变事件行为 |
+| SSE2-AC-06 | 以契约同源场景（7 yaml）驱动时，各场景的转发帧序列、降级计数与流完整性符合场景声明（转译规则见 SPEC-0042 data-model E4）；任何 consumer 输出流不出现 `interrupt` 帧 |
+| SSE2-AC-07 | storefront：v2 事件流渲染正确；未知类型/坏帧单帧忽略 + 告警，会话与终止态不受影响；`turn_id` 进入事件类型 |
+| SSE2-AC-08 | admin-web：v2 解析同 AC-07；`campaign_draft` action 判定与 HITL 入口行为与 v1 等值；断流兜底提示保持 |
+| SSE2-AC-09 | 两前端事件 TS 类型来自 C-B schema 生成链，输入版本与 go.mod contracts/ai 绑定一致，drift 可被检查捕获 |
+| SSE2-AC-10 | 切换披露：v1 `tool` 在切换后不再产生、按未知事件降级；排空窗口与新旧互读不假设写入 Release record |
+| SSE2-AC-11 | 版本闸门判定：`contracts/ai` 引用为非登记伪版本/replace → FAIL + 指引；登记草稿伪版本 → 开发模式 PASS、main-merge 模式（`--require-tag`）FAIL；正式 semver tag → 两模式均 PASS |
+| SSE2-AC-12 | 新默认 mock 剧本形态（无工具直答/单工具环/并行≥2）下，admin Chat 与 storefront 的可观察断言与新剧本一致且相对 v1 不放宽（执行口径按 SPEC-0042 Clarifications Q1） |
 
 ## 6. Known gaps
 

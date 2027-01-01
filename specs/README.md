@@ -19,6 +19,7 @@
 | SPEC-0034 | AI Ops Brief 的取消与退款异常解释 | approved change packet 1.0.0 (human 2026-12-29; AI-OPS-EXPLAIN-01-R1; merged 2026-12-29) | 1.0.0 | [specs/0034-ai-ops-brief-anomaly-explanations/spec.md](0034-ai-ops-brief-anomaly-explanations/spec.md) | lead | 无 | 无新增（ADR-0023） |
 | SPEC-0035 | 客户订单与售后上下文助手 | approved change packet 1.0.0 (human 2026-12-29; AI-CONTEXT-ASSIST-01-R1; merged 2026-12-30; live model/UAT as known limitation) | 1.0.0 | [specs/0035-order-context-assistant/spec.md](0035-order-context-assistant/spec.md) | lead | 无 | 无新增（ADR-0020 + ADR-0001） |
 | SPEC-0036 | Seckill per_user_limit 单件合同 | approved change packet 1.0.0 (human 2026-12-30; Release SECKILL-PER-USER-LIMIT-01-R1; merged 2026-12-30; target audit waived by human) | 1.0.0 | [specs/0036-seckill-per-user-limit/spec.md](0036-seckill-per-user-limit/spec.md) | lead | SPEC-0004 §3.1/AC-SECK-06/13/§9 Gap1（merged 2026-12-30） | ADR-0053（ACCEPTED） |
+| SPEC-0042 | AI BFF/前端事件协议 v2 消费切片（阶段 2 consumer） | **merged 1.0.0（human 2027-01-01；Release `AI-STREAM-V2-01-R1`）** | 1.0.0 | [specs/0042-ai-bff-event-v2/spec.md](0042-ai-bff-event-v2/spec.md) | lead | 实际回写形态（相对原计划 G12.. 的收口调整）：SSE2-AC-01..12 家族合入 SPEC-0021 §5.1（含 §4 流错误锚句替代说明，无旧编号 AC 被替代）；SPEC-0022 A10 交叉引用；§4 锚句替代注记在 0021 §5.1 引言 | 引用 mall-ai ADR-0004 |
 | SPEC-0037 | 支付通道生产校验：非 dev mock 禁用与启动 fail-fast | approved change packet 1.0.0 (human 2026-12-30; Release PAYMENT-CHANNEL-PROD-VALIDATION-01-R1; merged 2026-12-30) | 1.0.0 | [specs/0037-payment-channel-production-validation/spec.md](0037-payment-channel-production-validation/spec.md) | lead | SPEC-0013 §2/§3.1/§7/§8/§9/§11；SPEC-0021 §2/§3/§5/§6；SPEC-0004 §3.3/§8/§9/§10/§11/§14（merged 2026-12-30） | ADR-0054（ACCEPTED） |
 
 - `SPEC-0001` 为 historical reference（QC delta 已于 2026-11-28 复审并随 v1.6 关闭；v1.7 2026-11-29 只同步 §16.2 终态② 为两步）：行为/AC 定义保留；不再新增/改 AC；旧验收表已按 ADR-0055 清理，历史见 Git。
@@ -52,8 +53,8 @@
 | order-lifecycle | [SPEC-0018](0018-order-lifecycle/spec.md) | canonical | v1.2.0；order saga/过期/action policy；2026-12-20 合入 SPEC-0024 Order 侧 §13（INV44-AC-1/2/4/5） |
 | identity | [SPEC-0019](0019-identity/spec.md) | canonical | backfill baseline |
 | cart | [SPEC-0020](0020-cart/spec.md) | canonical | backfill baseline |
-| gateway | [SPEC-0021](0021-gateway/spec.md) | canonical | v1.2.0（2026-12-30 合入 SPEC-0035 + SPEC-0037；optional AI chat context，user_id 仍来自 token；非 dev gateway 生产支付启动 fail-fast）；public BFF |
-| admin | [SPEC-0022](0022-admin/spec.md) | canonical | admin BFF |
+| gateway | [SPEC-0021](0021-gateway/spec.md) | canonical | v1.3.0（2026-12-30 合入 SPEC-0035/0037；2027-01-01 合入 SPEC-0042：SSE v2 转发/降级 AC 家族 §5.1，Release `AI-STREAM-V2-01-R1`）；public BFF |
+| admin | [SPEC-0022](0022-admin/spec.md) | canonical | v1.1.0（2027-01-01 A10 合入 SPEC-0042 admin 交叉引用；Release `AI-STREAM-V2-01-R1`）；admin BFF |
 | aftersales | [SPEC-0023](0023-aftersales/spec.md) | canonical | after-sale lifecycle |
 | fulfillment | [SPEC-0030](0030-fulfillment/spec.md) | canonical | approved v1.0.0（2026-12-20 human；Release `FULFILLMENT-CANONICAL-01-R1`，as-is）；SPEC-0002 的 7 条 fulfillment-specific 旧 AC 的行为归属见 SPEC-0030 §4.1；known gaps（B1–B6/G3/G5/G9/G18 等）未关闭，owner lead / expiry 2026-12-31 |
 

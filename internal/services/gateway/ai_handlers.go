@@ -83,7 +83,10 @@ func (h *handlers) aiChat(c *gin.Context) {
 		return
 	}
 	defer func() { _ = stream.CloseSend() }()
-	bff.ProxyAIStream(c, stream)
+	bff.ProxyAIStream(c, stream,
+		bff.WithService("gateway"),
+		bff.WithWarn(h.log.Warn),
+	)
 }
 
 func unavailableAI() error {

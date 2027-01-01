@@ -138,7 +138,7 @@ func NewEngine(logger *slog.Logger, jwt *auth.Manager, clients *Clients, aiEnabl
 	if logger == nil {
 		logger = slog.Default()
 	}
-	h := &handlers{clients: clients, aiEnabled: aiEnabled, active: activecache.New(5 * time.Second)}
+	h := &handlers{clients: clients, aiEnabled: aiEnabled, active: activecache.New(5 * time.Second), log: logger}
 
 	engine := gin.New()
 	engine.Use(bff.Recovery(), httpx.RequestID(), httpx.AccessLog(logger), httpx.CORS(), httpx.MaxPage(1000), bff.Timeout(requestTimeout))
@@ -251,6 +251,7 @@ type handlers struct {
 	clients   *Clients
 	aiEnabled bool
 	active    *activecache.Cache
+	log       *slog.Logger
 }
 
 // ---------------------------------------------------------------- middleware

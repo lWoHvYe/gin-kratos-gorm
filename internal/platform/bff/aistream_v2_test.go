@@ -1,6 +1,7 @@
 package bff
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -144,5 +145,27 @@ func TestProxyAIStreamTerminalUniqueness(t *testing.T) {
 	})
 	if strings.Contains(body, "ghost") {
 		t.Fatalf("frame emitted after terminal done: %s", body)
+	}
+}
+
+func TestProxyAIStreamSynthesizedErrorNeverInventsTurnID(t *testing.T) {
+	// SSE2-AC-03 negative: with no known turn id the synthesized error omits
+	// turn_id rather than fabricating one (and the forwarded delta omits it too).
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/ai/chat", nil)
+	stream := &fakeAIEventStream{
+		events:    []*aiv1.AIChatEvent{{Type: "delta", Delta: "x"}}, // no TurnId
+		recvErrAt: 1,
+		recvErr:   errors.New("rpc error: unavailable"),
+	}
+	ProxyAIStream(ctx, stream)
+	body := recorder.Body.String()
+	if !strings.Contains(body, `"type":"error"`) || !strings.Contains(body, synthesizedInterruptError) {
+		t.Fatalf("synthesized error missing on unknown-turn stream: %s", body)
+	}
+	if strings.Contains(body, "turn_id") {
+		t.Fatalf("turn_id fabricated on a stream that never issued one: %s", body)
 	}
 }

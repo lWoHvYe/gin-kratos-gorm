@@ -15,8 +15,8 @@ go test -race ./internal/services/gateway/... ./internal/services/admin/... -run
 ## 2. 真实 seam（实现后同 head 连跑两次）
 
 ```bash
+go test ./internal/platform/bff/ -run 'CBSce|TestProxyAIStream' -count=2   # CDC+帧级 场景双跑（场景测试在 bff 包）
 go test ./internal/services/gateway/ -run TestAIChatGatewayToDraftContractGRPCSeam -count=2
-go test ./internal/services/gateway/ -run 'CBSce|V2' -count=2
 ```
 
 ## 3. 版本闸门

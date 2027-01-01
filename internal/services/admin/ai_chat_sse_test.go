@@ -61,6 +61,7 @@ func TestAdminAIChatSSEFramesAndDegradation(t *testing.T) {
 		{Type: "tool_call", TurnId: "turn-9", PayloadJson: `{"name":"ops_brief","arguments":"{}"}`},
 		{Type: "future_type", TurnId: "turn-9"},
 		{Type: "interrupt", TurnId: "turn-9", PayloadJson: `{}`},
+		{Type: "tool_call", TurnId: "turn-9", PayloadJson: `{oops`}, // provider bug: degrades as bad-payload
 		{Type: "usage", TurnId: "turn-9", PayloadJson: `{"prompt_tokens":3,"completion_tokens":4,"total_tokens":7}`},
 		{Type: "done", TurnId: "turn-9"},
 	}}
@@ -72,6 +73,7 @@ func TestAdminAIChatSSEFramesAndDegradation(t *testing.T) {
 
 	baseUnknown := testutil.ToFloat64(metrics.AIUnknownEvents.WithLabelValues("admin", "unknown-type"))
 	baseInterrupt := testutil.ToFloat64(metrics.AIUnknownEvents.WithLabelValues("admin", "interrupt-reserved"))
+	baseBad := testutil.ToFloat64(metrics.AIUnknownEvents.WithLabelValues("admin", "bad-payload"))
 
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/v1/ai/chat", strings.NewReader(`{"session_id":"s1","message":"hi"}`))
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -117,8 +119,14 @@ func TestAdminAIChatSSEFramesAndDegradation(t *testing.T) {
 	if got := testutil.ToFloat64(metrics.AIUnknownEvents.WithLabelValues("admin", "interrupt-reserved")) - baseInterrupt; got != 1 {
 		t.Fatalf("admin interrupt-reserved metric delta: got %v want 1", got)
 	}
+	if got := testutil.ToFloat64(metrics.AIUnknownEvents.WithLabelValues("admin", "bad-payload")) - baseBad; got != 1 {
+		t.Fatalf("admin bad-payload metric delta: got %v want 1", got)
+	}
 	logged := logs.String()
 	if !strings.Contains(logged, "ai stream event degraded") || !strings.Contains(logged, "service=admin") || !strings.Contains(logged, "future_type") {
 		t.Fatalf("degradation warn missing service/type: %s", logged)
+	}
+	if !strings.Contains(logged, "kind=bad-payload") {
+		t.Fatalf("bad-payload warn missing: %s", logged)
 	}
 }

@@ -200,6 +200,8 @@ github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0 h1:iR48+ukD633faob5G67qVpCGljVw
 github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0/go.mod h1:tVzZEMXxq0gv4Dk00qH3W72F4S5OXX1Hpq4F9yDalEk=
 github.com/lWoHvYe/mall-ai/contracts/ai v1.0.0 h1:S8domRAIbChutFs+Sgu4RCVMuUuc7aKj8p30gUMQXBE=
 github.com/lWoHvYe/mall-ai/contracts/ai v1.0.0/go.mod h1:UZsFj+pjpcF21DzNtALfaM0qEHCV2+7eT1ukSwZ3GH0=
+github.com/lWoHvYe/mall-ai/contracts/ai v1.0.1-0.20270101073409-e52bc1ceb10b h1:g6B/HmTf8jnBo7Tf6rKPlwub3lmDvx2JgZ1lysoM0VU=
+github.com/lWoHvYe/mall-ai/contracts/ai v1.0.1-0.20270101073409-e52bc1ceb10b/go.mod h1:UZsFj+pjpcF21DzNtALfaM0qEHCV2+7eT1ukSwZ3GH0=
 github.com/leodido/go-urn v1.4.0 h1:WT9HwE9SGECu3lg4d/dIA+jxlljEa1/ffXKmRjqdmIQ=
 github.com/leodido/go-urn v1.4.0/go.mod h1:bvxc+MVxLKB4z00jd1z+Dvzr47oO32F/QSNjSBOlFxI=
 github.com/mattn/go-isatty v0.0.20 h1:xfD0iDuEKnDkl03q4limB+vH+GxLEtL/jb4xVJSWWEY=

@@ -2,7 +2,8 @@
 
 一个 domain/capability 只有一份 canonical active Spec；SPEC-0025 等 change packet 是 change 记录，不是第二份长期权威。状态/版本以本索引为准；AC 行为以 canonical Spec 的 `AC | 验收标准` 表为准，验证判断由 Tasks/Review 承担；Release 记录在 Spec/ADR；旧 ledger 已退役。
 
-> **Spec 权威（2026-12-20，ADR-0046）**：一个 domain/capability 一份 canonical spec（长期行为权威）；`specs/<id>/` 的新 feature spec 是 change packet/delta。修改已有 domain 行为必须从 canonical spec 起步，Release 时合并回 canonical 并保留旧条款原文并写 `superseded_by` 映射；不能只在新 change 的 Release record 宣称替代。当前显式登记：**seckill canonical = SPEC-0004（v1.5.0，已合入 SPEC-0025 的 SECK-AC-1..9、SPEC-0033 的 SECK-REC-01..10、SPEC-0036 的 SECK-LIMIT-01..06、SPEC-0037 的生产支付启动门禁），SPEC-0025/SPEC-0033/SPEC-0036/SPEC-0037 是已合入的 change packet/历史记录**；**payment-core canonical = SPEC-0013（v1.2.0，已合入 SPEC-0037 的生产支付启动门禁）、gateway canonical = SPEC-0021（v1.2.0，已合入 SPEC-0037）**；**SPEC-0024 已于 2026-12-20 合入 SPEC-0018 §13、SPEC-0028 §3.4/§4 与 SPEC-0002 §3 INV-44（Order/Inventory AC 按 owner 分列），保留为 change packet/历史**；SPEC-0005..0011 等 backfill 模块 spec 继续作为各自 domain canonical 直到显式替代；**fulfillment canonical = SPEC-0030（v1.0.0，approved 2026-12-20，Release `FULFILLMENT-CANONICAL-01-R1`）**。变更前三问见 [spec-guide §6](../docs/guides/spec-guide.md)。
+> **2027-01-01 AI 域迁出（AI-2A P0 步骤 4）**：SPEC-0006..0011、SPEC-0032、SPEC-0038 的权威正文已迁入 **mall-ai** 仓 `specs/`；本仓对应目录只保留指针占位文件，不再保留正文。本仓 `specs/README.md` 对已迁条目只登记指针行；ADR 全部留本仓 `docs/adr/` 作历史，mall-ai `docs/adr/README.md` 重新起册并回链。
+> **Spec 权威（2026-12-20，ADR-0046）：一个 domain/capability 一份 canonical spec（长期行为权威）；`specs/<id>/` 的新 feature spec 是 change packet/delta。修改已有 domain 行为必须从 canonical spec 起步，Release 时合并回 canonical 并保留旧条款原文并写 `superseded_by` 映射；不能只在新 change 的 Release record 宣称替代。当前显式登记：**seckill canonical = SPEC-0004（v1.5.0，已合入 SPEC-0025 的 SECK-AC-1..9、SPEC-0033 的 SECK-REC-01..10、SPEC-0036 的 SECK-LIMIT-01..06、SPEC-0037 的生产支付启动门禁），SPEC-0025/SPEC-0033/SPEC-0036/SPEC-0037 是已合入的 change packet/历史记录**；**payment-core canonical = SPEC-0013（v1.2.0，已合入 SPEC-0037 的生产支付启动门禁）、gateway canonical = SPEC-0021（v1.2.0，已合入 SPEC-0037）**；**SPEC-0024 已于 2026-12-20 合入 SPEC-0018 §13、SPEC-0028 §3.4/§4 与 SPEC-0002 §3 INV-44（Order/Inventory AC 按 owner 分列），保留为 change packet/历史**；SPEC-0005 等 backfill 模块 spec 继续作为各自 domain canonical 直到显式替代（SPEC-0006..0011 的 ai 域权威已于 2027-01-01 迁至 mall-ai，本仓只留指针）；**fulfillment canonical = SPEC-0030（v1.0.0，approved 2026-12-20，Release `FULFILLMENT-CANONICAL-01-R1`）**。变更前三问见 [spec-guide §6](../docs/guides/spec-guide.md)。
 
 | ID | Title | Status | Version | Authority path | Owner | Supersedes | ADR |
 |---|---|---|---|---|---|---|---|
@@ -13,7 +14,7 @@
 | SPEC-0026 | Spec Kit 原生流程回归 | approved governance change 1.0.0 (GOV-SPECKIT-REALIGN-01; not product canonical) | 1.0.0 | [specs/0026-gov-speckit-realign/spec.md](0026-gov-speckit-realign/spec.md) | lead | 无 | ADR-0045 |
 | SPEC-0027 | 告警规则 Firing Coverage 完整化 | approved change packet 1.0.0 (human 2026-12-20; ALERT-COVERAGE-01-R1; merge pending) | 1.0.0 | [specs/0027-alert-firing-coverage/spec.md](0027-alert-firing-coverage/spec.md) | lead | 无 | 无 ADR |
 | SPEC-0031 | 库存操作 Replay 的仓粒度选择 | approved change packet 1.0.0 (human 2026-12-20; INV-REPLAY-WAREHOUSE-01-R1; merged 2026-12-20) | 1.0.0 | [specs/0031-inventory-replay-warehouse/spec.md](0031-inventory-replay-warehouse/spec.md) | lead | SPEC-0028 INV-AC-08 | ADR-0049（ACCEPTED） |
-| SPEC-0032 | AI Turn 与 turn-scoped Action 协议（P3-1 v1） | approved change packet 1.0.0 (human 2026-12-20; AI-TURN-ACTION-01-R1; merged 2026-12-20) | 1.0.0 | [specs/0032-ai-turn-action-protocol/spec.md](0032-ai-turn-action-protocol/spec.md) | lead | SPEC-0007 AC-AIC-10 | ADR-0050（ACCEPTED） |
+| SPEC-0032 | AI Turn 与 turn-scoped Action 协议（P3-1 v1） | approved change packet 1.0.0 (human 2026-12-20; AI-TURN-ACTION-01-R1; merged 2026-12-20; 权威已迁 mall-ai) | 1.0.0 | 权威已迁至 mall-ai 仓 `specs/0032-ai-turn-action-protocol/spec.md`（本仓仅指针） | lead | SPEC-0007 AC-AIC-10 | ADR-0050（ACCEPTED） |
 | SPEC-0033 | Seckill 资格与订单归属恢复协议 | approved change packet 1.0.0 (human 2026-12-29; SECKILL-ORDER-RECOVERY-01-R1; merged 2026-12-30; target audit waived by human) | 1.0.0 | [specs/0033-seckill-qualification-recovery/spec.md](0033-seckill-qualification-recovery/spec.md) | lead | SPEC-0004 §3.3/§3.4 + SECK-REC-01..10；SPEC-0028 §3.3/INV-AC-11 | ADR-0052（ACCEPTED） |
 | SPEC-0034 | AI Ops Brief 的取消与退款异常解释 | approved change packet 1.0.0 (human 2026-12-29; AI-OPS-EXPLAIN-01-R1; merged 2026-12-29) | 1.0.0 | [specs/0034-ai-ops-brief-anomaly-explanations/spec.md](0034-ai-ops-brief-anomaly-explanations/spec.md) | lead | 无 | 无新增（ADR-0023） |
 | SPEC-0035 | 客户订单与售后上下文助手 | approved change packet 1.0.0 (human 2026-12-29; AI-CONTEXT-ASSIST-01-R1; merged 2026-12-30; live model/UAT as known limitation) | 1.0.0 | [specs/0035-order-context-assistant/spec.md](0035-order-context-assistant/spec.md) | lead | 无 | 无新增（ADR-0020 + ADR-0001） |
@@ -37,12 +38,12 @@
 | seckill | [SPEC-0004](0004-seckill/spec.md) | canonical | v1.5.0（2026-12-30 Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`）；已合入 SPEC-0025/SPEC-0033/SPEC-0036/SPEC-0037 的生产支付启动门禁、资格恢复与 per_user_limit 合同；旧 AC 替代见 §4.2；release-target audit 的 human waiver 与 known gaps 见 spec |
 | catalog | [SPEC-0005](0005-catalog/spec.md) | canonical | backfill baseline |
 | inventory | [SPEC-0028](0028-inventory/spec.md) | canonical | approved v0.3.0（2026-12-30 Release `SECKILL-ORDER-RECOVERY-01-R1`）；G2/G3/G4 修复（G4 closed by SPEC-0031），G5 由 ADR-0048 修正；G7 closed（SPEC-0024 merge）；known gaps 与直接测试缺口见 §8；旧 AC 替代映射见 §4.1 |
-| ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | canonical | v1.2.0（2026-12-31 合入 SPEC-0038：`draft_cart` 纳入 5 秒工具预算、超时/依赖失败不发布成功草案，新增 AI-DCT-01..04；2026-12-20 已合入 SPEC-0032 turn-scoped action/Start 绑定）；`domain: ai` 只是粗分类；这是独立 capability |
-| ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | canonical | v1.2.0（2026-12-30 合入 SPEC-0035 客户订单/售后上下文）；旧 AC 未 supersede；真实模型 live/UAT/第二客户 live 未运行，见 known gaps |
-| ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | canonical | 独立 capability |
-| ai-provider | [SPEC-0009](0009-ai-provider/spec.md) | canonical | 独立 capability |
-| ai-ops-brief | [SPEC-0010](0010-ai-ops-brief/spec.md) | canonical | v1.1.0（2026-12-29 合入 SPEC-0034）；旧 AC 未 supersede |
-| ai-knowledge | [SPEC-0011](0011-ai-knowledge/spec.md) | canonical | 独立 capability |
+| ai-tools-hitl | 权威已迁至 mall-ai 仓 `specs/0006-ai-tools-hitl/spec.md`（本仓仅指针） | migrated to mall-ai | v1.2.0（2026-12-31 合入 SPEC-0038：`draft_cart` 纳入 5 秒工具预算、超时/依赖失败不发布成功草案，新增 AI-DCT-01..04；2026-12-20 已合入 SPEC-0032 turn-scoped action/Start 绑定）；`domain: ai` 只是粗分类；这是独立 capability |
+| ai-chat | 权威已迁至 mall-ai 仓 `specs/0007-ai-chat/spec.md`（本仓仅指针） | migrated to mall-ai | v1.2.0（2026-12-30 合入 SPEC-0035 客户订单/售后上下文）；旧 AC 未 supersede；真实模型 live/UAT/第二客户 live 未运行，见 known gaps |
+| ai-rag | 权威已迁至 mall-ai 仓 `specs/0008-ai-rag/spec.md`（本仓仅指针） | migrated to mall-ai | 独立 capability |
+| ai-provider | 权威已迁至 mall-ai 仓 `specs/0009-ai-provider/spec.md`（本仓仅指针） | migrated to mall-ai | 独立 capability |
+| ai-ops-brief | 权威已迁至 mall-ai 仓 `specs/0010-ai-ops-brief/spec.md`（本仓仅指针） | migrated to mall-ai | v1.1.0（2026-12-29 合入 SPEC-0034）；旧 AC 未 supersede |
+| ai-knowledge | 权威已迁至 mall-ai 仓 `specs/0011-ai-knowledge/spec.md`（本仓仅指针） | migrated to mall-ai | 独立 capability |
 | payment-core | [SPEC-0013](0013-payment-core/spec.md) | canonical | v1.2.0（2026-12-30 Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`，合入 SPEC-0037 生产支付启动门禁）；intent/callback/read/outbox；不含 refund execution |
 | payment-settlement | [SPEC-0015](0015-payment-settlement/spec.md) | canonical | task/MarkPaid/TCC |
 | refund-orchestrator | [SPEC-0016](0016-refund-orchestrator/spec.md) | canonical | 统一退款领域；0012/0014 已 historical |
@@ -65,13 +66,13 @@
 | [SPEC-0027](0027-alert-firing-coverage/spec.md) | observability/alerts（无 canonical） | **pending** | owner lead / expiry 2026-12-31；下一个 alert change 前先建立 canonical；本文件先留为 change packet |
 | [SPEC-0029](0029-inventory-canonical-fixes/spec.md) | SPEC-0028 | **merged 2026-12-20** | G2/G3/G4 修复 + G5；change record 保留 |
 | [SPEC-0031](0031-inventory-replay-warehouse/spec.md) | SPEC-0028 | **merged 2026-12-20** | Release `INV-REPLAY-WAREHOUSE-01-R1`；`INV-AC-08` → `INV-AC-20..23`；change packet 保留 |
-| [SPEC-0032](0032-ai-turn-action-protocol/spec.md) | SPEC-0007 + SPEC-0006 | **merged 2026-12-20** | Release `AI-TURN-ACTION-01-R1`；`AI-TA-01..12` 已合入；`AC-AIC-10` 由 `AI-TA-11` 替代；admin Chat UI 随 change 记录保留 |
+| [SPEC-0032（本仓指针）](0032-ai-turn-action-protocol/spec.md) | SPEC-0007 + SPEC-0006（canonical 已迁 mall-ai） | **merged 2026-12-20; authority migrated to mall-ai 2027-01-01** | Release `AI-TURN-ACTION-01-R1`；`AI-TA-01..12` 已合入；`AC-AIC-10` 由 `AI-TA-11` 替代；admin Chat UI 随 change 记录保留 |
 | [SPEC-0033](0033-seckill-qualification-recovery/spec.md) | SPEC-0004 §3.3/§3.4 + AC-SECK-08/09/10/12；SPEC-0028 §3.3/INV-AC-11 disposition | **merged 2026-12-30** | Release `SECKILL-ORDER-RECOVERY-01-R1`；CODE-REVIEW R2 PASS；human 2026-12-30 waived release-target audit；旧 AC 映射到 §4.3；INV-AC-11 的非变更旧 RPC 仍无直接测试 |
 | [SPEC-0034](0034-ai-ops-brief-anomaly-explanations/spec.md) | SPEC-0010 §3.1 / §4.1 | **merged 2026-12-29** | Release `AI-OPS-EXPLAIN-01-R1`；`AC-AIO-09..13` 已合入；旧 AC-AIO-01..08 未 supersede；admin-web status 查询随 change record 保留 |
 | [SPEC-0035](0035-order-context-assistant/spec.md) | SPEC-0007 §3.1/§3.4/§4.3 + SPEC-0021 §4 | **merged 2026-12-30** | Release `AI-CONTEXT-ASSIST-01-R1`；真实模型 live/UAT/第二客户 live 未运行；F3 eval 断言与 session-reuse 由 human 接受为 follow-up；storefront UI 随 change record 保留 |
 | [SPEC-0036](0036-seckill-per-user-limit/spec.md) | SPEC-0004 §3.1/AC-SECK-06/13/§9 Gap1 | **merged 2026-12-30** | Release `SECKILL-PER-USER-LIMIT-01-R1`；human 2026-12-30 approved Spec+ADR-0053+high-risk；PRE-REVIEW/CODE-REVIEW 记录见 SPEC-0036；human waived release-target audit；旧 AC 映射见 §4.4；admin UI change record 保留在 SPEC-0036；无 schema/proto/event/migration |
 | [SPEC-0037](0037-payment-channel-production-validation/spec.md) | SPEC-0013 payment production mode + SPEC-0021 gateway + SPEC-0004 seckill | **merged 2026-12-30** | Release `PAYMENT-CHANNEL-PROD-VALIDATION-01-R1`；human 2026-12-30 approved SPEC-0037+ADR-0054+high-risk（含生产阻断、旧实例需停排）；PRE-REVIEW/CODE-REVIEW 记录见 SPEC-0037；本 change 不接真实 SDK；非 dev payment/gateway/seckill 因无真实 provider fail-fast，dev mock 保留；无 schema/proto/event/migration |
-| [SPEC-0038](0038-ai-draft-cart-timeout/spec.md) | SPEC-0006 §3.1/§4/§9 | **merged 2026-12-31** | Release `AI-DRAFT-CART-TIMEOUT-01-R1`；`draft_cart` 同受 5 秒工具预算；超时/依赖失败不返回成功草案或发布提案；AI-DCT-01..04 合入；其他工具与 Chat 总时限不变；无 schema/proto/event/migration |
+| [SPEC-0038（本仓指针）](0038-ai-draft-cart-timeout/spec.md) | SPEC-0006 §3.1/§4/§9（canonical 已迁 mall-ai） | **merged 2026-12-31; authority migrated to mall-ai 2027-01-01** | Release `AI-DRAFT-CART-TIMEOUT-01-R1`；`draft_cart` 同受 5 秒工具预算；超时/依赖失败不返回成功草案或发布提案；AI-DCT-01..04 合入；其他工具与 Chat 总时限不变；无 schema/proto/event/migration |
 
 ### 明确缺口 / historical
 
@@ -87,12 +88,12 @@
 |---|---|---|---|---|
 | SPEC-0004 | seckill | approved v1.3.0（backfill + SPEC-0025 partial merge + 2026-12-30 SPEC-0033 recovery） | [specs/0004-seckill/spec.md](0004-seckill/spec.md) | lead |
 | SPEC-0005 | catalog | approved v1.0.0（backfill） | [specs/0005-catalog/spec.md](0005-catalog/spec.md) | lead |
-| SPEC-0006 | ai-tools-hitl | approved v1.0.0（backfill） | [specs/0006-ai-tools-hitl/spec.md](0006-ai-tools-hitl/spec.md) | lead |
-| SPEC-0007 | ai-chat | approved v1.2.0（backfill + 2026-12-20 SPEC-0032 partial merge + 2026-12-30 SPEC-0035 context assistant partial merge） | [specs/0007-ai-chat/spec.md](0007-ai-chat/spec.md) | lead |
-| SPEC-0008 | ai-rag | approved v1.0.0（backfill） | [specs/0008-ai-rag/spec.md](0008-ai-rag/spec.md) | lead |
-| SPEC-0009 | ai-provider | approved v1.0.0（backfill） | [specs/0009-ai-provider/spec.md](0009-ai-provider/spec.md) | lead |
-| SPEC-0010 | ai-ops-brief | approved v1.1.0（backfill + 2026-12-29 SPEC-0034 partial merge） | [specs/0010-ai-ops-brief/spec.md](0010-ai-ops-brief/spec.md) | lead |
-| SPEC-0011 | ai-knowledge | approved v1.0.0（backfill） | [specs/0011-ai-knowledge/spec.md](0011-ai-knowledge/spec.md) | lead |
+| SPEC-0006 | ai-tools-hitl | approved v1.0.0（backfill） | 权威已迁至 mall-ai 仓 `specs/0006-ai-tools-hitl/spec.md`（本仓仅指针） | lead |
+| SPEC-0007 | ai-chat | approved v1.2.0（backfill + 2026-12-20 SPEC-0032 partial merge + 2026-12-30 SPEC-0035 context assistant partial merge） | 权威已迁至 mall-ai 仓 `specs/0007-ai-chat/spec.md`（本仓仅指针） | lead |
+| SPEC-0008 | ai-rag | approved v1.0.0（backfill） | 权威已迁至 mall-ai 仓 `specs/0008-ai-rag/spec.md`（本仓仅指针） | lead |
+| SPEC-0009 | ai-provider | approved v1.0.0（backfill） | 权威已迁至 mall-ai 仓 `specs/0009-ai-provider/spec.md`（本仓仅指针） | lead |
+| SPEC-0010 | ai-ops-brief | approved v1.1.0（backfill + 2026-12-29 SPEC-0034 partial merge） | 权威已迁至 mall-ai 仓 `specs/0010-ai-ops-brief/spec.md`（本仓仅指针） | lead |
+| SPEC-0011 | ai-knowledge | approved v1.0.0（backfill） | 权威已迁至 mall-ai 仓 `specs/0011-ai-knowledge/spec.md`（本仓仅指针） | lead |
 
 > 回填计划、已完成 Pilot 与下一批候选见 [docs/guides/spec-backfill.md](../docs/guides/spec-backfill.md) §2/§7.1；模块行为契约仍以本索引与各 Spec 为准。
 

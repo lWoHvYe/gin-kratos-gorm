@@ -8,7 +8,7 @@
 
 ## R2 未知事件观测注入点
 
-- **Decision**: `bff.ProxyAIStream` 增加最小观测参数（接口/回调 struct：`OnUnknown(type string)`），gateway/admin 各自接线：`slog`/kratos logger warn + `metrics.AIUnknownEvents`（`internal/platform/metrics` 新 CounterVec，`service` label 区分 gateway/admin）。
+- **Decision**: `bff.ProxyAIStream` 增加最小观测参数（`OnUnknown(eventType, kind string)`，kind∈{unknown-type,bad-payload,interrupt-reserved}），gateway/admin 各自接线：logger warn + `metrics.AIUnknownEvents`（Prometheus 平铺名 `mall_ai_unknown_events_total`，labels `service`,`kind`，对齐仓内 `mall_*_total` 惯例）。
 - **Rationale**: `bff` 包保持无全局单例可测（现有测试用 gin test context + fake stream）；metrics 基建已有注册模式（`AIRequests` 等虽未消费但注册齐备，本变更成为首个真实消费点，顺带闭环死指标面）；warn 走各服务既有 logger，不引新框架。
 - **Alternatives**: 包级全局计数器——两服务 label 归属混乱且测试污染，否决；在 handler 层包一层事件过滤——复制 switch 语义、破坏单点收敛，否决。
 
@@ -16,6 +16,7 @@
 
 - **Decision**: 自写轻量生成脚本 `frontend/packages/api/scripts/gen-cb-events.mjs`（Node ≥22，无新依赖）：读模块内 `cb/events.schema.json`，按 `type` enum + `allOf[].if/then.required` 生成判别联合 `CBEvent`（9 类 + `{type: string}` 兜底支）；产物头写 `contracts/ai` 绑定版本（go.mod 行/pseudo SHA）；`scripts/check-contracts-ai.sh` 重生成字节比对（同 openapi-typescript drift 模式）。
 - **Rationale**: schema 语义核心在 `allOf if/then`——`json-schema-to-typescript` 对 if/then 收窄支持弱（生成扁平化可选字段联合，丢掉 per-type required 与 payload 细分），达不到"类型即契约"的目的；自写脚本 ~150 行、语义可控、drift 可检。生成物提交入库（评审可见、CI 可查 drift），两 app 共用 `@mall/api` 导出。
+- **模块目录解析（PRE-REVIEW N7）**: schema 输入路径 MUST 经仓库根 `go list -m -f '{{.Dir}}' github.com/lWoHvYe/mall-ai/contracts/ai` 取得（GOMODCACHE 路径含大小写转义，如 `l!wo!hv!ye`，禁止手拼）；脚本经 `execFileSync('go', ...)` 解析，drift 检查运行环境需 Go 可用（quickstart 注明）。
 - **Alternatives**: ① `json-schema-to-typescript`——per-type 收窄丢失，否决；② 手写 interface + 版本注释——即 v1 被低估的根因，否决；③ `quicktype`——重依赖且同样弱于 if/then，否决。
 
 ## R4 v2 转发帧与 `payload_json` 重封装
@@ -26,7 +27,15 @@
 
 ## R5 pre-main guard 形态
 
-- **Decision**: `scripts/check-contracts-ai.sh`：grep go.mod 的 `contracts/ai` require 行；semver tag（`vX.Y.Z`）=PASS；pseudo-version（`-0.YYYYMMDDHHMMSS-`）或 replace=FAIL+指引；接入 `make verify` 同款脚本链与 docs/contracts.md 说明。
+- **Decision**: `scripts/check-contracts-ai.sh` 双模式判定矩阵（PRE-REVIEW M2 定死）：
+
+  | go.mod 引用形态 | 默认模式（dev/verify） | `--require-tag`（main-merge 门） |
+  |---|---|---|
+  | 正式 semver tag（`vX.Y.Z`） | PASS | PASS |
+  | **登记**草稿伪版本（SHA=绑定登记值，当前 `e52bc1c`） | PASS（打印绑定披露行） | FAIL + 指引（"合 main 前锁 v1.1.0"） |
+  | 其他伪版本 / replace / 缺失 | FAIL + 指引 | FAIL + 指引 |
+
+  登记 SHA 值以脚本内常量（与 BINDING FROZEN 同步，随 T023 锁 tag 移除）；自测 fixture 两形态分别钉"默认 PASS/require-tag FAIL"与"双 FAIL"断言。接入 `make verify`（默认模式，联调分支可绿）与 main-merge 检查清单（`--require-tag`），docs/contracts.md 加一行说明。
 - **Rationale**: 与 mall-ai T019 同型（对方是 provider 侧）；本仓已有 `scripts/check-contracts.sh` openapi drift 先例；草稿 SHA 进 main 是唯一红线，判定必须机器化（AGENTS §0.1 机制优先）。
 - **Alternatives**: CI-only Go 测试——本地 `make verify` 覆盖不到时留洞，脚本更通用；两者其实同构，取 shell + make 目标。
 

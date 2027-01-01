@@ -28,7 +28,7 @@
 ## 3. 观测契约
 
 - warn 日志：未知类型每事件一次，含 type 名与 service 标签；`interrupt` 保留词单独 warn（可 grep 区分）。
-- metrics：`AIUnknownEvents` CounterVec（`service` 标签：gateway|admin），未知/非法 payload 计数；`interrupt` 计入独立标签值或独立指标（实现定，测试钉住"未知≠interrupt"）。
+- metrics：`mall_ai_unknown_events_total` CounterVec（labels：`service`∈{gateway,admin}、`kind`∈{unknown-type,bad-payload,interrupt-reserved}）；`interrupt` 独立 kind，测试钉住"unknown≠interrupt"。
 
 ## 4. 版本与降级纪律
 

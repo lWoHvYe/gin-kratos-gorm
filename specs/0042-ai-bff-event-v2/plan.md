@@ -62,12 +62,14 @@ docs/openapi/gateway.yaml  docs/openapi/admin.yaml  # SSE 事件集描述切 v2�
 frontend/packages/api/src/generated/cb-events.ts     # C-B 生成物（版本头 = go.mod 绑定 SHA）
 frontend/packages/api/scripts/gen-cb-events.mjs      # 生成脚本（读模块内 events.schema.json）
 frontend/apps/storefront-web/utils/sse.ts(+.test.ts) # v2 解析重做
+frontend/apps/storefront-web/utils/aiEvents.ts(+.test.ts) # applyEvent 纯函数化（组件外可测）
 frontend/apps/storefront-web/components/AiAssistant.vue
 frontend/apps/admin-web/src/__tests__/adminAiStream.spec.ts
 frontend/packages/api/src/client.ts          # AdminAIChatEvent/解析 → 引用生成类型
 frontend/apps/admin-web/src/views/ai/AiChatView.vue
 frontend/e2e/storefront-ai-context.spec.ts   # v1 手搓 SSE fulfill → v2 事件流/降级/断流
-frontend/e2e/admin-ai-turn-action.spec.ts    # UAT 形态断言按 Q1：route mock 化 v2 + 披露
+frontend/e2e/admin-ai-stream-v2.spec.ts      # 新增 route-mock v2 剧本（Q1 本地口径）
+frontend/e2e/admin-ai-turn-action.spec.ts    # 真 UAT 断言保持不 mock + 文件头注记（Q1：真栈执行留 T029；不得 mock 化）
 ```
 
 **Structure Decision**: 不新增顶层目录；后端改现有单点 + 测试文件内新增 harness；前端生成链挂进既有 `@mall/api` 包，复用 OpenAPI drift 检查同款模式（`scripts/check-contracts.sh`）。
@@ -75,7 +77,7 @@ frontend/e2e/admin-ai-turn-action.spec.ts    # UAT 形态断言按 Q1：route mo
 ## 设计要点（约束实现）
 
 1. **v2 帧模型**：SSE JSON = `{type,turn_id,...}`；`tool_call/tool_result/usage` 的 `payload_json`（proto string）在 BFF 解析为对象写入 `payload`；解析失败按未知事件降级路径处理（Edge Case）。`interrupt`=已知保留类型：解析+warn+**不转发**+不断流（data-model E4 裁决）。前端永不见 `payload_json`。
-2. **降级可观测注入**：`ProxyAIStream` 增加观测参数（`AIObservability{OnUnknown func(type string)}` 或等价最小接口），gateway/admin 各自接 warn 日志 + `metrics.AIUnknownEvents`；测试注入捕获件断言恰一次。不引新日志框架。
+2. **降级可观测注入**：`ProxyAIStream` 增加观测参数（`AIObservability{OnUnknown func(eventType, kind string)}`，kind∈{unknown-type,bad-payload,interrupt-reserved}），gateway/admin 各自接 warn 日志 + `metrics.AIUnknownEvents`（Prometheus 名 `mall_ai_unknown_events_total`，labels `service`,`kind`，对齐仓内 `mall_*_total` 平铺惯例）；测试注入捕获件断言恰一次，并经 handler 链用 `testutil.ToFloat64` 断真实接线（PRE-REVIEW N4）。不引新日志框架。
 3. **场景 CDC**：harness 用 `go list -m -f {{.Dir}} github.com/lWoHvYe/mall-ai/contracts/ai` 定位模块目录，读 `cb/scenarios/*.yaml`（yaml.v3），构造 fake `AIEventStream`（`direction: both/consumer` 场景进 `ProxyAIStream`，`expected_consumer_behavior`/`expected_events`/`invariants`/`forbidden_events` 逐项断言）。不复制 yaml。
 4. **TS 生成链**：`gen-cb-events.mjs` 读同一模块目录内 `cb/events.schema.json`，输出判别联合（9 类按 allOf then 的 required 收窄；`payload` 按类型细分）+ 版本头（go.mod SHA/pseudo-version）；`check-contracts-ai.sh` 重生成做字节 drift 检查（同 openapi 模式）。不引 json-schema-to-typescript（if/then 语义丢失风险，见 research R3）。
 5. **前端解析**：共享帧解析（storefront `sse.ts` 与 admin `client.ts` 收敛到 `@mall/api` 的帧解析 + 生成类型）：分帧→`JSON.parse` 容错→type 判别；词表外/坏帧 warn+skip；终态判定只认 `done|error`。v1 `tool` 分支删除（走降级路径）。

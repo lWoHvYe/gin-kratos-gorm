@@ -2,7 +2,7 @@
 id: SPEC-0042
 title: AI BFF/前端事件协议 v2 消费切片（阶段 2 consumer）
 status: draft
-version: 0.2.0
+version: 0.3.0
 updated_at: 2027-01-01
 owner: lead
 approved_by: null
@@ -18,7 +18,7 @@ adr: []
 
 **Feature Branch**: `0042-ai-bff-event-v2`
 **Created**: 2027-01-01
-**Status**: Draft 0.2.0（specify 定稿候选 + clarify Q1 已裁，待 human 批准；plan/tasks/analyze 见本目录）
+**Status**: Draft 0.3.0（specify+clarify 定稿候选 + analyze 闭环 + PRE-REVIEW PASS（BLOCKER=0，M1–M4/N 系列已修入本版），待 human 批准）
 **Risk class**: **高**（SSE 对外事件契约消费面切换 + action 判定面回归；对齐 mall-ai SPEC-0041 §Risk class 与本仓 AGENTS §4）。完整原生路径 + 实施前独立预审 + 实施后独立代码/测试审查；root 侧 T030 联合 CODE-REVIEW 不豁免本仓切片审查。
 **Input**: Human 2027-01-01 指示：从 SPEC-0042 骨架起步走原生路径（T023–T028），重点是**未知事件降级的正式 AC 化**与**两个前端的解析重做**（历史上被低估的那块）。骨架来源：mall-ai `specs/0041-ai-stream-v2/`（SPEC-0041 approved 1.0.0；T011 冻结契约 SHA `e52bc1c`，BINDING 见 mall-ai `contracts/ai/cb/BINDING.md`）。
 
@@ -28,12 +28,12 @@ adr: []
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| MODIFIED | [SPEC-0021](../0021-gateway/spec.md) §4/§5/§6 | BFF SSE 转发事件集 → v2（9 类 + `payload_json`→SSE `payload` 映射，权威在 mall-ai `contracts/ai/cb/` @e52bc1c）；**未知事件类型降级正式 AC 化：skip + warn/metrics + 不断流**；mid-stream error 合成复用 last known turn_id（AI-TA-01 回归保持）；§4 "既有流错误语义不变"锚点改写为 v2 终态/降级语义 | pending |
-| MODIFIED | [SPEC-0022](../0022-admin/spec.md) §2/§5 | admin Chat 路由事件显示对 `tool_call`/`tool_result`/`usage` 的断言更新；HITL/action 判定面（`campaign_draft` 等）不放宽（AC ID 保留，属断言措辞/测试更新，非语义替代——对齐 mall-ai SPEC-0041 TA-07/12 分类） | pending |
+| MODIFIED | [SPEC-0021](../0021-gateway/spec.md) §4/§5 | BFF SSE 转发事件集 → v2（9 类 + `payload_json`→SSE `payload` 映射，权威在 mall-ai `contracts/ai/cb/` @e52bc1c）；**未知事件类型降级正式 AC 化：skip + warn/metrics + 不断流**；mid-stream error 合成复用 last known turn_id（AI-TA-01 回归保持）；§4 "既有……流错误语义不变"锚句的流错误部分由 v2 条款替代（原句保留 historical），§5 追加 AC 行 `G12..` | pending |
+| ADDED | [SPEC-0022](../0022-admin/spec.md) §2/§5/§6 | 现文无事件显示条款，本次**新增** admin Chat 事件集/显示行为条款与 §5 AC 行 `A10`（既有 A1..A9 ID 不 supersede；对齐 mall-ai SPEC-0041 TA-07/12 的"回归+断言更新"分类——该分类指 mall-ai 仓 TA AC，与本仓 A 系列无关）；§6 "remaining AI/SSE" known gap 随 OpenAPI 描述更新收敛 | pending |
 | ADDED | storefront/admin-web 消费行为 | 事件解析按 v2 重做（v1 `tool`→`tool_call`/`tool_result`、usage 展示、未知类型/坏帧降级容忍）+ TS 事件类型经生成链绑定契约版本（提案 §11 风险 2；验收 typecheck/vitest/E2E 同 head×2） | pending |
 | UNCHANGED | C-C api、业务服务、AI 域 canonical | 不触碰；引用 mall-ai 权威 | pending |
 
-> 映射位注：SPEC-0021/0022 现无 §4.1 history 节；本包定稿裁决 = **Release 时在 0021/0022 §5 AC 表追加新 AC 行 + §4/§2 条款就地改写，不新建 §4.1 节**（两 spec 均为紧凑 backfill canonical，映射关系以本包 delta 表与本节为准，避免第二权威；对齐 ADR-0046 与 SPEC-0037 合入先例）。
+> 映射位注（PRE-REVIEW M3 修订，ADR-0046 决策 3/4 + spec-guide §6）：SPEC-0021 现有 §4.1 是 Orchestration、非 history 映射节；两 canonical 均不新建 §4.1。**Release 时 canonical 侧留 dated pointer**：① 0021 §4 锚句原句保留并注"流错误语义部分自 SPEC-0042 Release 起 historical，由本包 v2 条款替代（quota/限流语义仍现行）"；② §5 新增行 `G12..`（0022 `A10`）承载行为，行注回指本包 `SSE2-AC-*` 登记 ID（映射表在本包 delta 表，canonical 不复述验证内容）；③ 0022 §2 新条款同样带 dated pointer 回指本包。不产生第二长期权威。
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -81,7 +81,7 @@ storefront（Nuxt）与 admin-web（Vite）的 SSE 解析从 v1 手写类型重�
 **Acceptance Scenarios**:
 
 1. **Given** 7 个场景 yaml，**When** 本仓 consumer CDC 测试运行，**Then** 7/7 通过；`interrupt-reserved-negative` 断言转发流永不出现 `interrupt`（阶段 2 产生端缺席）；`turn-identity` 断言含 BFF 合成 error 的全事件 turn_id 同值。
-2. **Given** go.mod 引用 contracts/ai 为 pseudo-version/非 tag，**When** 运行 pre-main guard 检查，**Then** 检查失败并给出可执行指引；正式 tag 时通过。
+2. **Given** go.mod 引用 contracts/ai 为非登记伪版本/replace，**When** 运行版本闸门（任一模式），**Then** FAIL 并给出可执行指引；引用登记草稿伪版本时开发模式通过、main-merge 模式（`--require-tag`）FAIL；正式 tag 两模式均通过。
 3. **Given** UAT 栈以新默认 mock 剧本运行（mall-ai T015 形态：无工具直答 / 单工具环 / 并行≥2），**When** admin Chat/storefront UAT E2E 执行，**Then** 断言更新到新剧本且**不放宽**；执行时点依赖 mall-ai Phase 4 可用构建（见 Clarifications Q1）。
 
 ### Edge Cases
@@ -158,13 +158,13 @@ storefront（Nuxt）与 admin-web（Vite）的 SSE 解析从 v1 手写类型重�
 |---|---|
 | SSE2-AC-01 | BFF 按冻结映射转发 v2 9 类事件：`payload_json` 重封装为 SSE `payload` 对象，字段承载与 `cb/wire-mapping.md` 一致；前端不见 `payload_json` |
 | SSE2-AC-02 | 未知事件类型（词表外含 v1 `tool`）：skip 不转发 + warn 日志 + metrics 计数各恰一次，流不断、无 error 帧、后续事件照常（负例 0 副作用） |
-| SSE2-AC-03 | mid-stream `Recv` 错误合成 `{type:"error",error:"assistant stream interrupted",turn_id}`：turn_id 复用最后非空值，无值不伪造；EOF 正常收尾不合成 |
+| SSE2-AC-03 | 流中途上游传输失败时合成 `{type:"error",error:"assistant stream interrupted",turn_id}`：turn_id 复用本流最后非空值，无值不伪造；上游正常收尾（EOF）不合成 |
 | SSE2-AC-04 | `done`/`error` 终态唯一：终态帧后本流无任何事件帧；断流合成 error 不追加 `done`（error-then-no-done） |
-| SSE2-AC-05 | gateway `/api/v1/ai/chat` 与 admin `/api/admin/v1/ai/chat` 共享 v2 转发语义（AC-01..04），auth/flag 差异不改变事件行为；admin 链路帧级断言独立存在 |
-| SSE2-AC-06 | consumer CDC：7 场景 yaml 断言全过且同源；`interrupt` 在阶段 2 任何转发流中不出现 |
+| SSE2-AC-05 | gateway `/api/v1/ai/chat` 与 admin `/api/admin/v1/ai/chat` 呈现与 AC-01..04 相同的转发语义，auth/flag 差异不改变事件行为 |
+| SSE2-AC-06 | 以契约同源场景（7 yaml）驱动时，各场景的转发帧序列、降级计数与流完整性符合场景声明（转译规则见 data-model E4）；任何 consumer 输出流不出现 `interrupt` 帧 |
 | SSE2-AC-07 | storefront：v2 事件流渲染正确；未知类型/坏帧单帧忽略 + 告警，会话与终止态不受影响；`turn_id` 进入事件类型 |
 | SSE2-AC-08 | admin-web：v2 解析同 AC-07；`campaign_draft` action 判定与 HITL 入口行为与 v1 等值；断流兜底提示保持 |
 | SSE2-AC-09 | 两前端事件 TS 类型来自 C-B schema 生成链，输入版本与 go.mod contracts/ai 绑定一致，drift 可被检查捕获 |
 | SSE2-AC-10 | 切换披露：v1 `tool` 在切换后不再产生、按未知事件降级；排空窗口与新旧互读不假设写入 Release record |
-| SSE2-AC-11 | pre-main guard：非正式 tag 的 contracts/ai 引用被判 FAIL 并给出指引，正式 tag 判 PASS；均有测试证明 |
-| SSE2-AC-12 | UAT 新默认 mock 剧本下 admin Chat/storefront 断言重定且不放宽；重定后的 E2E 同 head 两次通过（执行时点按 Q1） |
+| SSE2-AC-11 | 版本闸门判定：`contracts/ai` 引用为非登记伪版本/replace → FAIL + 指引；登记草稿伪版本 → 开发模式 PASS、main-merge 模式（`--require-tag`）FAIL；正式 semver tag → 两模式均 PASS |
+| SSE2-AC-12 | 新默认 mock 剧本形态（无工具直答/单工具环/并行≥2）下，admin Chat 与 storefront 的可观察断言与新剧本一致且相对 v1 不放宽（执行口径按 Clarifications Q1） |

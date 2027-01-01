@@ -22,11 +22,11 @@ go test ./internal/services/gateway/ -run 'CBSce|V2' -count=2
 ## 3. 版本闸门
 
 ```bash
-scripts/check-contracts-ai.sh            # 联调分支（pseudo-version）应 PASS-on-feature-branch/FAIL-on-main 判定并给出指引
-scripts/check-contracts-ai.sh --require-tag   # 模拟 pre-main：当前 pseudo-version → FAIL + 指引（SSE2-AC-11 测试形态）
+scripts/check-contracts-ai.sh                 # 默认模式：登记伪版本 e52bc1c → PASS + 披露行（联调分支可绿）
+scripts/check-contracts-ai.sh --require-tag   # main-merge 口径：当前伪版本 → FAIL + "合 main 前锁 v1.1.0" 指引（SSE2-AC-11）
 ```
 
-预期：guard 对 `-0.` pseudo-version/replace FAIL；对 `v1.1.0` 形态 PASS（脚本自测用例）。
+判定矩阵（research R5）：tag=两模式 PASS；登记伪版本=默认 PASS/require-tag FAIL；其他形态=双 FAIL。脚本自测 fixture 覆盖两形态。
 
 ## 4. 前端
 
@@ -35,7 +35,7 @@ cd frontend
 pnpm typecheck && pnpm test          # 两 app + @mall/api：解析/降级/坏帧用例绿
 pnpm exec playwright test --config=e2e/playwright.config.ts storefront-ai-context  # v2 route mock 同 head×2
 pnpm exec playwright test --config=e2e/playwright.config.ts admin-ai-              # admin v2 剧本
-node packages/api/scripts/gen-cb-events.mjs && git diff --exit-code packages/api/src/generated/cb-events.ts  # drift=0
+node packages/api/scripts/gen-cb-events.mjs && git diff --exit-code packages/api/src/generated/cb-events.ts  # drift=0（脚本经仓库根 go list 解析模块目录，环境需 Go，N7）
 ```
 
 预期：typecheck/vitest/build 全绿；E2E 覆盖 v2 工具环、未知类型/坏帧降级 UI、断流提示；生成物与绑定 schema 无 drift。

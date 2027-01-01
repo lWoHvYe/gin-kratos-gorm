@@ -30,9 +30,19 @@
 `Recv io.EOF → 静默收尾（不合成）`
 `lastKnown 为空 → turn_id 字段省略（不伪造）`
 
-## E4 场景夹具（测试态）
+## E4 场景夹具（测试态）与逐场景转译表
 
-场景 yaml 字段：`id`、`direction(consumer|both|provider)`、`input_events`（consumer 向：BFF 入参）、`expected_events`、`expected_consumer_behavior{forwarded,dropped_with_warn,stream_broken}`、`invariants[]`、`forbidden_events[]`。harness 将 `input_events` 映射为 `*aiv1.AIChatEvent` 序列（`payload`→`payload_json` 字符串），断言 SSE 输出帧序列与观测计数。`direction: provider`（`interrupt-reserved-negative`）是产生端负例守卫，consumer 侧转译为：本仓任何 consumer 测试输出流中不出现 `interrupt` 帧。BFF 对 `interrupt` 的裁决（对齐 wire-mapping"按已知类型解析占位、warn、不断流"+ 阶段 2 产生端缺席 + SSE2-AC-06）：**已知类型、解析并 warn（独立于 unknown 计数），不转发、不断流**——不向 UI 传播无渲染语义的占位帧；产生端保证由 mall-ai T018 场景 conformance 承担。
+场景 yaml 字段：`id`、`direction(consumer|both|provider)`、`traces[]`、`notes`、`input_events`、`expected_events`、`expected_consumer_behavior{forwarded,dropped_with_warn,stream_broken}`、`invariants[]`、`forbidden_events[]`。harness 将事件映射为 `*aiv1.AIChatEvent` 序列（对象 `payload` → `PayloadJson` 字符串），断言 SSE 输出帧序列与观测计数。**同源≠透传直通**：consumer 侧按此表转译，防"透传即通过"假绿（PRE-REVIEW M1）。
+
+**转译通则**
+1. 有 `input_events`（仅 consumer 向）：直接作 BFF 输入；`expected_consumer_behavior`/`expected_events` 作输出断言。
+2. `direction: both` 无 `input_events`：`expected_events` 兼作输入与期望输出（BFF 应 1:1 转发；输出=输入帧逐字段等值即契约成立）。
+3. **合成 error 事件**（`x-source: bff-mid-stream-synthesis`，或 error 文本恰为合成文案且上游终态为断流）：从输入序列**剔除**，改为在该位置注入非 EOF `Recv` 失败——必须命中合成分支（AGENTS §4 目标分支断言）。
+4. 输入缺 `turn_id`：注入固定 `t-<scenario>`（turn-identity 用 `t-fixed`），满足"服务端签发"前提；输出断言含 turn_id 等值。
+5. 产生端不变量 consumer 侧判定表：`usage-before-done`/`error-terminal-no-done`/`turn_id-equal-all-events`/`result-pairs-match-calls-by-name`/`at-most-one-action-event-per-turn`/`draft-requires-action-identity` = consumer 可断言；`no-aggregation-before-first-delta` = **N/A（consumer 无从判定聚合；由 mall-ai provider conformance 承担），理由记录于测试注释**。
+6. `direction: provider`（interrupt-reserved-negative）：consumer 转译=全局输出负例守卫——本包所有场景测试输出流中不得出现 `interrupt` 帧；另加注入用例（输入含 interrupt → 不转发、warn kind=interrupt-reserved、不断流）。
+
+**逐场景表**：`unknown-type-degradation` 规则1+4；`single-tool-roundtrip` 规则2+4+5；`parallel-tool-calls` 规则2+4+5；`draft-action` 规则2+4+5；`turn-identity` 规则2+3+4（t-fixed 全事件等值，含合成帧）；`error-then-no-done` 规则2+3+4（合成 error 文本恰为合成文案，命中规则3）；`interrupt-reserved-negative` 规则6。
 
 ## E5 前端事件模型（生成物）
 

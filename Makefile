@@ -21,6 +21,7 @@ COMPOSE := docker compose $(COMPOSE_ENV_ARG) \
 	-f $(COMPOSE_DIR)/services.yml
 
 SERVICES := gateway admin identity catalog inventory cart pricing order payment fulfillment aftersales seckill
+AI_REPO ?= ../mall-ai
 INFRA_SERVICES := mysql redis nats dtm
 OBS_SERVICES := prometheus alertmanager grafana
 K8S_DIR := deploy/k8s
@@ -152,9 +153,9 @@ run-service:
 		echo "services: $(SERVICES)"; \
 		exit 1; \
 	fi
-	@case " $(SERVICES) " in \
+	@case " $(SERVICES) ai " in \
 		*" $(SERVICE) "*) ;; \
-		*) echo "unknown SERVICE=$(SERVICE)"; echo "services: $(SERVICES)"; exit 1 ;; \
+		*) echo "unknown SERVICE=$(SERVICE)"; echo "services: $(SERVICES) ai"; exit 1 ;; \
 	esac
 	$(COMPOSE) up -d --build $(SERVICE)
 
@@ -336,10 +337,12 @@ k8s-images:
 		echo ">> docker build --build-arg SERVICE=$$svc --build-arg GOPROXY=$(GOPROXY) $(DOCKER_BUILD_PROXY_ARGS) -t $(IMAGE_REGISTRY)/$$svc:$(IMAGE_TAG) ."; \
 		docker build --build-arg SERVICE=$$svc --build-arg GOPROXY=$(GOPROXY) $(DOCKER_BUILD_PROXY_ARGS) -t $(IMAGE_REGISTRY)/$$svc:$(IMAGE_TAG) .; \
 	done
+	@echo ">> docker build ai ($(AI_REPO))"
+	docker build $(DOCKER_BUILD_PROXY_ARGS) -t $(IMAGE_REGISTRY)/ai:$(IMAGE_TAG) $(AI_REPO)
 	docker build $(DOCKER_BUILD_PROXY_ARGS) -f $(K8S_DIR)/images/migrate/Dockerfile -t $(IMAGE_REGISTRY)/migrate:$(IMAGE_TAG) .
 
 k8s-import:
-	@set -e; for image in $(addprefix $(IMAGE_REGISTRY)/,$(SERVICES)) $(IMAGE_REGISTRY)/migrate; do \
+	@set -e; for image in $(addprefix $(IMAGE_REGISTRY)/,$(SERVICES) ai) $(IMAGE_REGISTRY)/migrate; do \
 		echo ">> import $$image:$(IMAGE_TAG)"; \
 		docker save "$$image:$(IMAGE_TAG)" | ssh $(K8S_REMOTE) "k3s ctr -n k8s.io images import -"; \
 	done

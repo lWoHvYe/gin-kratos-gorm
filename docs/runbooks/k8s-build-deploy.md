@@ -58,7 +58,7 @@ To keep the Makefile flow and build only selected Go services, override
 `SERVICES` on the command line (the target also builds the migrate image once):
 
 ```bash
-make k8s-images SERVICES="admin ai gateway"
+make k8s-images SERVICES="admin gateway"   # gin services; the ai image is built from sibling ../mall-ai (override AI_REPO=...)
 make frontend-images   # admin-web + storefront-web; or build just the changed frontend Dockerfile
 ```
 

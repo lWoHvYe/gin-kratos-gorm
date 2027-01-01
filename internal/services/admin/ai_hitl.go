@@ -69,10 +69,11 @@ func (h *handlers) confirmCampaignDraft(c *gin.Context) {
 		httpx.Error(c, apperr.Invalid("confirm=true is required to save a draft"))
 		return
 	}
+	campaignDraft, ruleDraft := aiDraftPayload(in.Campaign, in.Rule)
 	if _, err := h.clients.AI.CheckCampaignDraft(c.Request.Context(), &aiv1.ResumeCampaignDraftRequest{
 		UserId: uid, CheckpointId: checkpoint,
 		CampaignCode: in.Campaign.GetCode(), RuleCode: in.Rule.GetCode(),
-		Campaign: in.Campaign, Rule: in.Rule,
+		Campaign: campaignDraft, Rule: ruleDraft,
 	}); err != nil {
 		httpx.Error(c, bff.RemoteError(err))
 		return
@@ -89,7 +90,7 @@ func (h *handlers) confirmCampaignDraft(c *gin.Context) {
 	if _, err := h.clients.AI.ResumeCampaignDraft(c.Request.Context(), &aiv1.ResumeCampaignDraftRequest{
 		UserId: uid, CheckpointId: checkpoint,
 		CampaignCode: in.Campaign.GetCode(), RuleCode: in.Rule.GetCode(),
-		Campaign: in.Campaign, Rule: in.Rule,
+		Campaign: campaignDraft, Rule: ruleDraft,
 	}); err != nil {
 		// The business write is committed; do not hide it. The checkpoint
 		// remains open so an operator can inspect/close it separately.
@@ -120,4 +121,23 @@ func (h *handlers) abortCampaignDraft(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, gin.H{"state": "FAILED"})
+}
+
+// aiDraftPayload maps the business Campaign/PromotionRule shown in the admin UI
+// to the AI-owned reviewed-draft snapshot (Q1-B1 C-A contract, mall.ai.v1).
+// The field set mirrors requestDraftHash in the AI service, so the reviewed
+// draft hash binding keeps the same semantics.
+func aiDraftPayload(c *pb.Campaign, r *pb.PromotionRule) (*aiv1.AICampaignDraft, *aiv1.AIPromotionRuleDraft) {
+	return &aiv1.AICampaignDraft{
+		Code: c.GetCode(), Name: c.GetName(), Type: c.GetType(), Status: c.GetStatus(),
+		StartAtUnix: c.GetStartAtUnix(), EndAtUnix: c.GetEndAtUnix(), Priority: c.GetPriority(),
+		BudgetCent: c.GetBudgetCent(), PerUserLimit: c.GetPerUserLimit(), StackMode: c.GetStackMode(),
+	}, &aiv1.AIPromotionRuleDraft{
+		Code: r.GetCode(), Name: r.GetName(), Type: r.GetType(), Status: r.GetStatus(),
+		Priority: r.GetPriority(), Exclusive: r.GetExclusive(), StackGroup: r.GetStackGroup(),
+		ScopeJson: r.GetScopeJson(), ConditionExpr: r.GetConditionExpr(), EffectJson: r.GetEffectJson(),
+		MaxDiscountCent: r.GetMaxDiscountCent(), BudgetCent: r.GetBudgetCent(),
+		PerUserLimit: r.GetPerUserLimit(), AllowWithCoupon: r.GetAllowWithCoupon(),
+		StartAtUnix: r.GetStartAtUnix(), EndAtUnix: r.GetEndAtUnix(),
+	}
 }

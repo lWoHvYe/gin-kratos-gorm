@@ -24,15 +24,18 @@ import (
 // and binding.
 type fakeHitlAI struct {
 	aiv1.AIServiceClient
-	state     string
-	aborts    int
-	checks    int
-	resumes   int
-	reasons   []string
-	lastStart *aiv1.StartCampaignDraftRequest
+	state      string
+	aborts     int
+	checks     int
+	resumes    int
+	reasons    []string
+	lastStart  *aiv1.StartCampaignDraftRequest
+	lastCheck  *aiv1.ResumeCampaignDraftRequest
+	lastResume *aiv1.ResumeCampaignDraftRequest
 }
 
-func (f *fakeHitlAI) CheckCampaignDraft(context.Context, *aiv1.ResumeCampaignDraftRequest, ...grpc.CallOption) (*aiv1.Empty, error) {
+func (f *fakeHitlAI) CheckCampaignDraft(_ context.Context, in *aiv1.ResumeCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
+	f.lastCheck = in
 	f.checks++
 	if f.state == "INTERRUPTED" || f.state == "FAILED" || f.state == "CONFIRMING" {
 		f.state = "CONFIRMING"
@@ -40,7 +43,8 @@ func (f *fakeHitlAI) CheckCampaignDraft(context.Context, *aiv1.ResumeCampaignDra
 	return &aiv1.Empty{}, nil
 }
 
-func (f *fakeHitlAI) ResumeCampaignDraft(context.Context, *aiv1.ResumeCampaignDraftRequest, ...grpc.CallOption) (*aiv1.Empty, error) {
+func (f *fakeHitlAI) ResumeCampaignDraft(_ context.Context, in *aiv1.ResumeCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
+	f.lastResume = in
 	f.resumes++
 	f.state = "SAVED"
 	return &aiv1.Empty{}, nil
@@ -105,6 +109,11 @@ func TestConfirmCampaignDraftAbortsWhenSaveFailsAndRetries(t *testing.T) {
 	}
 	if ai.state != "SAVED" || ai.checks != 2 || ai.resumes != 1 || ai.aborts != 1 {
 		t.Fatalf("retry call flow = state:%q checks:%d resumes:%d aborts:%d", ai.state, ai.checks, ai.resumes, ai.aborts)
+	}
+	if ai.lastCheck == nil || ai.lastResume == nil ||
+		ai.lastResume.GetCampaign().GetCode() != "C-HITL" || ai.lastResume.GetRule().GetCode() != "R-HITL" ||
+		ai.lastCheck.GetRule().GetName() != ai.lastResume.GetRule().GetName() {
+		t.Fatalf("AI draft payload mapping missing: check=%+v resume=%+v", ai.lastCheck, ai.lastResume)
 	}
 	if !strings.Contains(second.Body.String(), `"checkpoint_state":"SAVED"`) ||
 		!strings.Contains(second.Body.String(), `"checkpoint_closed":true`) {
@@ -217,5 +226,38 @@ func TestStartCampaignDraftAdminToGRPCActualSeam(t *testing.T) {
 		if rec := post(); rec.Code != tc.want {
 			t.Fatalf("%v mapped to %d, want %d: %s", tc.err, rec.Code, tc.want, rec.Body.String())
 		}
+	}
+}
+
+func TestAIDraftPayloadMappingPreservesReviewedFields(t *testing.T) {
+	c := &pb.Campaign{
+		Code: "C-1", Name: "活动", Type: "PROMOTION", Status: "DRAFT",
+		StartAtUnix: 11, EndAtUnix: 22, Priority: 3, BudgetCent: 4400,
+		PerUserLimit: 2, StackMode: "PRIORITY",
+	}
+	r := &pb.PromotionRule{
+		Code: "R-1", Name: "规则", Type: "THRESHOLD", Status: "DRAFT",
+		Priority: 4, Exclusive: true, StackGroup: "g", ScopeJson: `{"all":true}`,
+		ConditionExpr: "subtotal_cent >= 100", EffectJson: `{"type":"THRESHOLD"}`,
+		MaxDiscountCent: 500, BudgetCent: 600, PerUserLimit: 5, AllowWithCoupon: true,
+		StartAtUnix: 33, EndAtUnix: 44,
+	}
+	gotC, gotR := aiDraftPayload(c, r)
+	if gotC.GetCode() != c.GetCode() || gotC.GetName() != c.GetName() || gotC.GetType() != c.GetType() ||
+		gotC.GetStatus() != c.GetStatus() || gotC.GetStartAtUnix() != c.GetStartAtUnix() ||
+		gotC.GetEndAtUnix() != c.GetEndAtUnix() || gotC.GetPriority() != c.GetPriority() ||
+		gotC.GetBudgetCent() != c.GetBudgetCent() || gotC.GetPerUserLimit() != c.GetPerUserLimit() ||
+		gotC.GetStackMode() != c.GetStackMode() {
+		t.Fatalf("campaign mapping mismatch: got %+v", gotC)
+	}
+	if gotR.GetCode() != r.GetCode() || gotR.GetName() != r.GetName() || gotR.GetType() != r.GetType() ||
+		gotR.GetStatus() != r.GetStatus() || gotR.GetPriority() != r.GetPriority() ||
+		gotR.GetExclusive() != r.GetExclusive() || gotR.GetStackGroup() != r.GetStackGroup() ||
+		gotR.GetScopeJson() != r.GetScopeJson() || gotR.GetConditionExpr() != r.GetConditionExpr() ||
+		gotR.GetEffectJson() != r.GetEffectJson() || gotR.GetMaxDiscountCent() != r.GetMaxDiscountCent() ||
+		gotR.GetBudgetCent() != r.GetBudgetCent() || gotR.GetPerUserLimit() != r.GetPerUserLimit() ||
+		gotR.GetAllowWithCoupon() != r.GetAllowWithCoupon() || gotR.GetStartAtUnix() != r.GetStartAtUnix() ||
+		gotR.GetEndAtUnix() != r.GetEndAtUnix() {
+		t.Fatalf("rule mapping mismatch: got %+v", gotR)
 	}
 }

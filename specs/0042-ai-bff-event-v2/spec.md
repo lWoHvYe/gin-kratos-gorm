@@ -42,4 +42,5 @@ adr: []
 
 不改 C-C/api 契约；不改业务服务；不改 AI 域 canonical（引用即可）。SPEC-0021/0022 现无 §4.1 history 节——本 packet 定稿时决定映射位（新增节或条款行注记），Release 时回写。
 
-**下一步**：本仓工作区会话按 gin AGENTS 原生路径细化（clarify 若需→ plan → tasks → analyze → implement → converge），批准后进入 T023+ 实现。
+**会话起点（live §4 起点声明）**：分支 `0042-ai-bff-event-v2`，起点 `5b63abf5`；开工先 `git fetch` 核对远端 ≥ 该点，随后**驻留本分支至合门**（main checkout 看不到本 packet 属正常）。绑定契约冻结点：mall-ai `0041-ai-stream-v2` 上的 `e52bc1c`（`contracts/ai/cb/BINDING.md` FROZEN 行）。
+**下一步**：本仓工作区会话按 gin AGENTS 原生路径细化（clarify 若需→ plan → tasks → analyze → implement → converge），批准后进入 mall-ai tasks 的 T023+ 实现；合 main 前 `contracts/ai` 必须锁正式 tag（v1.1.0，T031 后）。

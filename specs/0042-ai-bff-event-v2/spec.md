@@ -1,12 +1,12 @@
 ---
 id: SPEC-0042
 title: AI BFF/前端事件协议 v2 消费切片（阶段 2 consumer）
-status: draft
-version: 0.3.0
+status: approved
+version: 1.0.0
 updated_at: 2027-01-01
 owner: lead
-approved_by: null
-approved_at: null
+approved_by: human
+approved_at: 2027-01-01
 change_id: AI-STREAM-V2-01-consumer
 domain: gateway-admin
 supersedes: []
@@ -168,3 +168,15 @@ storefront（Nuxt）与 admin-web（Vite）的 SSE 解析从 v1 手写类型重�
 | SSE2-AC-10 | 切换披露：v1 `tool` 在切换后不再产生、按未知事件降级；排空窗口与新旧互读不假设写入 Release record |
 | SSE2-AC-11 | 版本闸门判定：`contracts/ai` 引用为非登记伪版本/replace → FAIL + 指引；登记草稿伪版本 → 开发模式 PASS、main-merge 模式（`--require-tag`）FAIL；正式 semver tag → 两模式均 PASS |
 | SSE2-AC-12 | 新默认 mock 剧本形态（无工具直答/单工具环/并行≥2）下，admin Chat 与 storefront 的可观察断言与新剧本一致且相对 v1 不放宽（执行口径按 Clarifications Q1） |
+
+## Release record — `AI-STREAM-V2-01-R1`（consumer 侧）
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-STREAM-V2-01-R1`（与 mall-ai SPEC-0041 同一阶段 Release，本仓记录消费侧） |
+| approved_by | human（2027-01-01 会话授权：批准两仓独立合入并授权作者记录批准，同阶段 1 模式） |
+| approved_at | 2027-01-01 |
+| scope | BFF/gateway/admin AI SSE 转发 v2（SSE2-AC-01..12 家族合入 SPEC-0021 §5.1；SPEC-0022 A10 交叉引用）；降级可观测（skip+warn+metrics，含 v1 `tool`/坏 payload/保留 interrupt 三类，N2 不转发已登记 mall-ai BINDING）；storefront/admin-web v2 解析重做 + TS 生成链入漂移门；`contracts/ai` 绑定正式 v1.1.0（`93947330` 换绑，`--require-tag` main-merge 闸实测 PASS） |
+| verification | 本仓 PRE-REVIEW PASS（session 记录）+ 联合 CODE-REVIEW APPROVE WITH COMMENTS（code-reviewer-0041c，F3 语义更正后补档 CB_MODULE_DIR 漂移负例）；consumer CDC 7/7；gateway 真 gRPC seam count=2；全仓 race；bff/gateway/admin 定向复绿（root T029 + 换绑后）；admin route-mock E2E×3（session）+ storefront 自包含 E2E 同 head ×2（root，本地 v2 bundle，VM 栈 503 未起——如实记录）；make verify 合 main 后复跑 |
+| known_limitation | 真 UAT 栈（VM）全链断言重定为部署观察项（含非 AI 旧 spec 回归），本地自包含证据为当前口径（SSE2-AC-12 按 SPEC-0042 Clarify Q1 判定）；live provider 数字延续 §12-4 A；N2 不转发为 consumer 策略非契约文本 |
+| rollback | 整版本回退（BFF 回旧镜像后不再产生 v2 帧；前端 bundle 随站点版本回退）；无数据迁移；SSE 新旧互读不假设（排空披露见 mall-ai runbook/SPEC-0041 record） |

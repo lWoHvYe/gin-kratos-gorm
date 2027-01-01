@@ -2,10 +2,10 @@
 
 | 项 | 值 |
 |---|---|
-| status | **approved 1.0.0（backfill；human 2026-12-13；AC 保守）** |
+| status | **approved 1.1.0（backfill；human 2026-12-13；2027-01-01 SPEC-0042 partial merge）** |
 | owner | lead |
 | approved_by | human 2026-12-13 |
-| version/base | 1.0.0 / `3ec50e5` |
+| version/base | 1.1.0 / `3ec50e5` + SPEC-0042 |
 | scope | `/api/admin/v1` auth/role/strict active/audit; operator derivation; downstream calls/error/timeouts; replay/AI HITL |
 | non-goals | admin UI; domain AC; new approval workflow |
 | ADR | ADR-0001 (BFF trust), ADR-0035 (identity auth) |
@@ -50,12 +50,13 @@
 | A7 | OpenAPI routes/security/no duplicate params |
 | A8 | AI routes gated by flag; nil AI 503 (incl abort) |
 | A9 | OpenAPI response-code drift |
+| A10 | admin AI chat/SSE 与 admin-web 消费遵循 SPEC-0021 §5.1 `SSE2-AC-01..12` 家族中 admin 相关条款（AC-05/08/10/11/12）；`campaign_draft` 入口与 HITL 行为对 v1 等值不放宽 |
 
 ## 6. Known gaps
 
 | Gap | owner/expiry |
 |---|---|
-| OpenAPI response-code drift (remaining AI/SSE not in table) | Admin, 2026-12-31 |
+| OpenAPI response-code drift (AI/SSE v2 部分已随 SPEC-0021 §5.1/SPEC-0042 落地并接入漂移门；其余操作符仍随发布校验) | Admin, 2026-12-31/2027-01-01 |
 | Audit lacks entity/action payload | Admin/ops, 2026-12-31 |
 | No full error/timeout matrix | Admin, 2026-12-31 |
 | Shared JWT/ADR-0001 residual | admin/architect, accepted |

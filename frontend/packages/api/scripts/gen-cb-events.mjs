@@ -55,7 +55,7 @@ function objectInterface(name, schema, lines) {
 }
 
 function main() {
-  const moduleDir = goListModuleDir()
+  const moduleDir = process.env.CB_MODULE_DIR || goListModuleDir() // CB_MODULE_DIR: drift-probe/test override (SPEC-0042 T030 F3)
   if (!moduleDir) throw new Error('empty module dir')
   const schemaPath = path.join(moduleDir, 'cb', 'events.schema.json')
   const schema = JSON.parse(readFileSync(schemaPath, 'utf8'))

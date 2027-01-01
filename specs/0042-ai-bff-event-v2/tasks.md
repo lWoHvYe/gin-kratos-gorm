@@ -46,9 +46,9 @@
 
 ## Phase 6: Polish & 收口（含跨切面验证）
 
-- [ ] T019 全量回归：`go vet ./...` + `go test -race ./internal/... -count=1` + `go test ./internal/services/gateway/ -run 'AIChat|CBSce' -count=2`（实现后同 head 双跑）+ 前端双跑记录；附 origin/main 无草稿引用核验行（SC-004）；证据 `.tmp/review/AI-STREAM-V2-01-consumer/`
-- [ ] T020 [P] BINDING consumer 行状态更新回报：写交接文本（本仓分支/SHA/绑定 pseudo-version/验证结论）入 `.tmp/.../BINDING-CONSUMER-HANDOFF.md`——**不直接写 mall-ai 仓**（单写会话规则），交 root/mall-ai 会话落行；**含 interrupt"已知类型、warn、不转发、不断流"从严裁决一条供契约 owner 认可**（N2，跨仓可见行为）
-- [ ] T021 [P] `specs/README.md` 0042 行状态随本包推进更新（draft→待审），Change delta 映射位注保持
+- [x] T019 全量回归：`go vet ./...` + `go test -race ./internal/... -count=1` + `go test ./internal/services/gateway/ -run 'AIChat|CBSce' -count=2`（实现后同 head 双跑）+ 前端双跑记录；附 origin/main 无草稿引用核验行（SC-004）；证据 `.tmp/review/AI-STREAM-V2-01-consumer/`
+- [x] T020 [P] BINDING consumer 行状态更新回报：写交接文本（本仓分支/SHA/绑定 pseudo-version/验证结论）入 `.tmp/.../BINDING-CONSUMER-HANDOFF.md`——**不直接写 mall-ai 仓**（单写会话规则），交 root/mall-ai 会话落行；**含 interrupt"已知类型、warn、不转发、不断流"从严裁决一条供契约 owner 认可**（N2，跨仓可见行为）
+- [x] T021 [P] `specs/README.md` 0042 行状态随本包推进更新（draft→待审），Change delta 映射位注保持
 - [ ] T022 `/speckit-converge` 闭环：残余缺口回写 tasks 或声明 Converged；作者交接声明（含 T027 真 UAT 栈、T028 锁 v1.1.0 重测、SPEC-0021/0022 canonical 回写三项已知延后项与依赖；**并为 Release record 备妥披露输入**：排空切换窗口、新旧互读不假设、v1 `tool` 降级容忍面——SSE2-AC-10）
 - [ ] T023（延后，依赖 T031 tag）锁 `contracts/ai v1.1.0` 重测全链（guard 登记伪版本随锁 tag 移除）+ Release 时 canonical 回写按 spec 映射位注执行：SPEC-0021 §4 锚句原句保留+historical 注（流错误部分 superseded，quota/限流仍现行）+ §5 新增 `G12..` 行回指 SSE2-AC ID；SPEC-0022 §2 新条款 + §5 `A10` 行 + §6 gap 收敛，均带 dated pointer；本会话不执行，交接披露
 

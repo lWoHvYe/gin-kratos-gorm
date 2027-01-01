@@ -6,8 +6,8 @@
 split in P-1 of the AI 2A pilot, 2027-01-01; v2 released after the D4 AIService
 cutout, 2027-01-01; governance pointer: mall-governance repo
 `pilots/ai-2a/ai-2a-pilot-plan.md`). The main module consumes it via `require`
-plus a temporary `replace => ./api` until the v2 tag is reachable; external
-consumers (mall-ai) lock published tags instead — see mall-governance
+(published tag `v2.0.0`, no local replace); external consumers (mall-ai) lock
+published tags instead — see mall-governance
 `governance/ownership-matrix.md` (C-C). Release tags: `api/v1.0.0` (first formal
 version, pre-D4 content with old AIService) and `api/v2.0.0` (current major:
 `mall.v1.AIService` removed; C-A lives in mall-ai `contracts/ai v1.0.0`).

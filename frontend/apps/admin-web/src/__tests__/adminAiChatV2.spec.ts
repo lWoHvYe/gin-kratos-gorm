@@ -103,7 +103,7 @@ describe('admin Chat HITL Start gate', () => {
     mockState.frames = []
   })
 
-  it('keeps Start disabled while the turn is still streaming, then enables it on done', async () => {
+  it('keeps Start disabled while the turn is still streaming (no done yet)', async () => {
     const wrapper = await sendTurn([
       { type: 'delta', turn_id: 't-race', delta: '草案生成中' },
       draftFrame,

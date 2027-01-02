@@ -74,10 +74,14 @@ func (f *fakeHitlAI) AbortCampaignDraft(ctx context.Context, in *aiv1.AbortCampa
 // record FAILED and allow a retry.
 type fakePromotionClient struct {
 	pb.PromotionServiceClient
-	calls int
+	calls         int
+	saveDeadlines []time.Time
 }
 
-func (f *fakePromotionClient) CreateCampaignWithRule(_ context.Context, in *pb.CreateCampaignWithRuleRequest, _ ...grpc.CallOption) (*pb.CampaignWithRule, error) {
+func (f *fakePromotionClient) CreateCampaignWithRule(ctx context.Context, in *pb.CreateCampaignWithRuleRequest, _ ...grpc.CallOption) (*pb.CampaignWithRule, error) {
+	if dl, ok := ctx.Deadline(); ok {
+		f.saveDeadlines = append(f.saveDeadlines, dl)
+	}
 	f.calls++
 	if f.calls == 1 {
 		return nil, status.Error(codes.Unavailable, "promotion write failed")
@@ -172,12 +176,16 @@ type startAIGRPCServer struct {
 	delay    time.Duration
 	deadline time.Time
 	hasDL    bool
+	entered  chan struct{} // closed on first handler entry (arrival sync)
 }
 
 func (s *startAIGRPCServer) StartCampaignDraft(ctx context.Context, in *aiv1.StartCampaignDraftRequest) (*aiv1.CampaignDraftReply, error) {
 	s.got = in
 	if dl, ok := ctx.Deadline(); ok {
 		s.deadline, s.hasDL = dl, true
+	}
+	if s.entered != nil {
+		close(s.entered) // read-only field; the test holds its own channel ref
 	}
 	if s.delay > 0 {
 		time.Sleep(s.delay)
@@ -330,7 +338,12 @@ func TestHITLCallsUseDetachedBudget(t *testing.T) {
 	if len(ai.hitlDeadlines) != 5 {
 		t.Fatalf("recorded deadlines = %d, want 5", len(ai.hitlDeadlines))
 	}
-	for i, dl := range ai.hitlDeadlines {
+	// The business save (CreateCampaignWithRule, both attempts) joins the same
+	// detached budget (CODE-REVIEW bff-ai-timeout residual fix).
+	if len(promo.saveDeadlines) != 2 {
+		t.Fatalf("promotion save deadlines = %d, want 2", len(promo.saveDeadlines))
+	}
+	for i, dl := range append(ai.hitlDeadlines, promo.saveDeadlines...) {
 		remaining := time.Until(dl)
 		if remaining < 20*time.Second || remaining > aiHitlTimeout+2*time.Second {
 			t.Fatalf("call %d deadline remaining = %v, want ~%v (> engine 15s)", i, remaining, aiHitlTimeout)
@@ -346,7 +359,8 @@ func TestHITLCallsUseDetachedBudget(t *testing.T) {
 func TestStartCampaignDraftSurvivesClientDisconnect(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	manager := testManager(t)
-	srv := &startAIGRPCServer{delay: 250 * time.Millisecond}
+	entered := make(chan struct{})
+	srv := &startAIGRPCServer{delay: 300 * time.Millisecond, entered: entered}
 	client := startAIGRPCServerForTest(t, srv)
 	engine := NewEngine(nil, manager, &Clients{AI: client, Promotion: &fakePromotionClient{},
 		Identity: &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}}}, true)
@@ -362,8 +376,8 @@ func TestStartCampaignDraftSurvivesClientDisconnect(t *testing.T) {
 	rec := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() { engine.ServeHTTP(rec, req); close(done) }()
-	time.Sleep(50 * time.Millisecond)
-	cancel() // browser/tab goes away mid-review
+	<-entered // the call has arrived and the review is running
+	cancel()  // browser/tab goes away mid-review
 	<-done
 	if rec.Code != http.StatusOK {
 		t.Fatalf("HITL start after client disconnect = %d body=%s (must complete on detached budget)", rec.Code, rec.Body.String())

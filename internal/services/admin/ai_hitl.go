@@ -100,7 +100,13 @@ func (h *handlers) confirmCampaignDraft(c *gin.Context) {
 		httpx.Error(c, bff.RemoteError(err))
 		return
 	}
-	created, saved, err := h.saveDraft(c.Request.Context(), in.Campaign, in.Rule)
+	// The business save joins the same detached budget: after Check consumed
+	// part of the window, inheriting the engine's 15s here would fail the
+	// already-approved write for time reasons and burn the checkpoint via the
+	// fallback abort (CODE-REVIEW bff-ai-timeout residual).
+	saveCtx, saveCancel := hitlContext(c)
+	created, saved, err := h.saveDraft(saveCtx, in.Campaign, in.Rule)
+	saveCancel()
 	if err != nil {
 		abortCtx, abortCancel := hitlContext(c)
 		_, _ = h.clients.AI.AbortCampaignDraft(abortCtx, &aiv1.AbortCampaignDraftRequest{

@@ -146,3 +146,4 @@ git log -1 --oneline; git status --short; git log --oneline origin/main..HEAD
 
 - **BFF 客户端超时对齐**（brief 在 mall-ai `specs/0045-hitl-v2/cross-repo/bff-ai-timeout.md`）：服务端已修 120s，本仓 gateway/admin→ai 客户端 1s 默认待核修；走本仓 bug extension（assess→fix→test），owner lead / expiry 阶段 5 出口前。
 - **storefront-ai-context SSR fetch route-mock 绕过**：测试环境债，随上项一并评估。
+- **`contracts/ai v1.4.0` 换绑联调收尾（2027-01-02 登记，root）**：5b 已发布载体（optional `agent` 字段，纯 additive；冻结场景/loader 零触碰）——本仓需：正式 require 换 v1.4.0、consumer CDC 复跑、BFF/前端可选透传 `agent`（观测面，非必须改动，降级策略兜底）。brief：mall-ai `specs/0047-agent-split-01b/cross-repo/carrier-notice.md`；与超时 bug 的联调收尾并为一次会话。

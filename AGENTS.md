@@ -27,6 +27,7 @@
 - **本仓责任**：C-C/`api/`、gateway/admin BFF、frontend 及其契约/测试。阶段 2（C-B/SSE v2）中 gin 是消费/BFF/frontend 适配方；SSE 行为涉及 mall-ai SPEC-0007 + `contracts/ai/` + 本仓 SPEC-0021/0022 多权威点，brief 须列全同步清单与合入顺序（契约 tag 先行、消费方锁版重测在后），并按其在本仓执行；不得假设未冻结的跨仓接口。
 - **协作方式**：默认 lead 直接连续实现/调试/验证；subagent 仅用于独立审查、只读高输出调查或边界冻结、低耦合、自包含的任务；不设常驻多角色/六角色流水线。并发协调：同一时刻一个仓至多一个写会话，交接声明所有权；写前查 `git status`；别仓状态现查远端；跨仓 brief 必须持久化（本仓 change packet/PR，不接受仅会话内文本）。
 - **机制优先与分级**：L-A 跨仓兼容安全主要由机制承接（mall-ai `contracts/ai/` C-B schema/scenarios、Draft SHA 绑定登记、本仓对 `contracts/ai` 的锁版 `cross-check`）；brief 承重 = 冻结版本 + 合入顺序 + 同步清单。L-B（指针/文档同步）走本仓纯文档通道，不进控制面、不需要 brief。
+- **G1–G5 本地摘要（派生自 live §3/§5/§7；冲突以 live 为准）**：G1 宣称-证据绑定（"已完成/已验证/已修"须附命令+exit/工件路径/测试名；commit message 前核 `git show --stat`，脚本失败同批中止）；G2a 触及传输/框架/代理/认证边界的 change 在 packet/RUNBOOK 记层间默认值清单；G2b 排障连续两个修复假设失败即停转表计取证（排障止损阈值，不是普通任务的机械次数）；G3 fix 后检查同一事实定义点，>1 即收敛；G4 运维/联调开工先盘点权威信息源与权限足迹，跨界动作工作区化；G5 闸内修复的产品缺陷出闸前须在 Release record 定性 addendum 并在接收仓入账，缺一不得记 DONE。
 
 ## 1. 角色
 

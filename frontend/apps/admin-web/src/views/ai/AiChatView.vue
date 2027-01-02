@@ -25,6 +25,8 @@ interface ChatMessage {
   usage?: string
   action?: CampaignAction
   error?: string
+  /** Set only by a successful `done` terminal frame (bug bff-ai-timeout / F-1). */
+  turnSucceeded?: boolean
 }
 
 const input = ref('')
@@ -56,6 +58,10 @@ function applyEvent(message: ChatMessage, event: AdminAIChatEvent): void {
     message.usage = `tokens ${event.payload.total_tokens}（prompt ${event.payload.prompt_tokens}/completion ${event.payload.completion_tokens}）${cost}`
   }
   if (isCBEvent(event, 'error')) message.error = event.error || '助手暂时不可用，请稍后再试。'
+  // Only a successful done frame finalizes the turn; mall-ai writes the done
+  // marker on successful commit only, so an error/stream-cut turn's Start is
+  // always a 409. Keep the action button disabled and guide regeneration.
+  if (event.type === 'done') message.turnSucceeded = true
   if (isCBEvent(event, 'draft') && event.draft_json && event.action_type === 'campaign_draft') {
     const draft = parseDraft(event.draft_json)
     if (draft && event.turn_id && event.action_id) message.action = reactive({
@@ -85,8 +91,8 @@ async function send(): Promise<void> {
   } finally { sending.value = false }
 }
 
-async function startReview(action: CampaignAction): Promise<void> {
-  if (action.confirming || action.checkpointId) return
+async function startReview(action: CampaignAction, message: ChatMessage): Promise<void> {
+  if (!message.turnSucceeded || action.confirming || action.checkpointId) return
   action.confirming = true; action.notice = ''
   try {
     const reply = await adminApi.ai.startCampaignDraft({ turn_id: action.turnId, action_id: action.actionId })
@@ -150,8 +156,9 @@ function show(value: unknown): string { return JSON.stringify(value, null, 2) }
                 :type="message.action.notice.includes('未关闭') ? 'warning' : 'info'" :title="message.action.notice" />
               <div class="action-buttons">
                 <el-button type="primary" :loading="message.action.confirming"
-                  :disabled="Boolean(message.action.checkpointId) || message.action.confirming"
-                  @click="startReview(message.action)">发起审核</el-button>
+                  :disabled="!message.turnSucceeded || Boolean(message.action.checkpointId) || message.action.confirming"
+                  @click="startReview(message.action, message)">发起审核</el-button>
+                <span v-if="!message.turnSucceeded" class="turn-wait">回复未完整结束，请重新生成草案后再发起审核。</span>
                 <span v-if="message.action.state" class="state">state: {{ message.action.state }}</span>
               </div>
               <div v-if="message.action.checkpointId" class="confirm">
@@ -188,6 +195,7 @@ function show(value: unknown): string { return JSON.stringify(value, null, 2) }
 .message.user .bubble { background: #eff6ff; }
 .tools { color: var(--mall-muted); font-size: 12px; }
 .usage { color: var(--mall-muted); font-size: 12px; }
+.turn-wait { color: var(--mall-muted); font-size: 12px; }
 .text { white-space: pre-wrap; }
 .error { color: #b91c1c; white-space: pre-wrap; }
 .action { border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px; display: grid; gap: 8px; }

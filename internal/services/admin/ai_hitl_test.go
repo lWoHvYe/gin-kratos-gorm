@@ -32,9 +32,16 @@ type fakeHitlAI struct {
 	lastStart  *aiv1.StartCampaignDraftRequest
 	lastCheck  *aiv1.ResumeCampaignDraftRequest
 	lastResume *aiv1.ResumeCampaignDraftRequest
+	// hitlDeadlines records the inbound per-call deadline of each HITL unary
+	// call (bug bff-ai-timeout: must be the detached ~30s budget, never the
+	// engine's 15s requestTimeout).
+	hitlDeadlines []time.Time
 }
 
-func (f *fakeHitlAI) CheckCampaignDraft(_ context.Context, in *aiv1.ResumeCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
+func (f *fakeHitlAI) CheckCampaignDraft(ctx context.Context, in *aiv1.ResumeCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
+	if dl, ok := ctx.Deadline(); ok {
+		f.hitlDeadlines = append(f.hitlDeadlines, dl)
+	}
 	f.lastCheck = in
 	f.checks++
 	if f.state == "INTERRUPTED" || f.state == "FAILED" || f.state == "CONFIRMING" {
@@ -43,14 +50,20 @@ func (f *fakeHitlAI) CheckCampaignDraft(_ context.Context, in *aiv1.ResumeCampai
 	return &aiv1.Empty{}, nil
 }
 
-func (f *fakeHitlAI) ResumeCampaignDraft(_ context.Context, in *aiv1.ResumeCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
+func (f *fakeHitlAI) ResumeCampaignDraft(ctx context.Context, in *aiv1.ResumeCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
+	if dl, ok := ctx.Deadline(); ok {
+		f.hitlDeadlines = append(f.hitlDeadlines, dl)
+	}
 	f.lastResume = in
 	f.resumes++
 	f.state = "SAVED"
 	return &aiv1.Empty{}, nil
 }
 
-func (f *fakeHitlAI) AbortCampaignDraft(_ context.Context, in *aiv1.AbortCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
+func (f *fakeHitlAI) AbortCampaignDraft(ctx context.Context, in *aiv1.AbortCampaignDraftRequest, _ ...grpc.CallOption) (*aiv1.Empty, error) {
+	if dl, ok := ctx.Deadline(); ok {
+		f.hitlDeadlines = append(f.hitlDeadlines, dl)
+	}
 	f.aborts++
 	f.state = "FAILED"
 	f.reasons = append(f.reasons, in.GetReason())
@@ -61,10 +74,14 @@ func (f *fakeHitlAI) AbortCampaignDraft(_ context.Context, in *aiv1.AbortCampaig
 // record FAILED and allow a retry.
 type fakePromotionClient struct {
 	pb.PromotionServiceClient
-	calls int
+	calls         int
+	saveDeadlines []time.Time
 }
 
-func (f *fakePromotionClient) CreateCampaignWithRule(_ context.Context, in *pb.CreateCampaignWithRuleRequest, _ ...grpc.CallOption) (*pb.CampaignWithRule, error) {
+func (f *fakePromotionClient) CreateCampaignWithRule(ctx context.Context, in *pb.CreateCampaignWithRuleRequest, _ ...grpc.CallOption) (*pb.CampaignWithRule, error) {
+	if dl, ok := ctx.Deadline(); ok {
+		f.saveDeadlines = append(f.saveDeadlines, dl)
+	}
 	f.calls++
 	if f.calls == 1 {
 		return nil, status.Error(codes.Unavailable, "promotion write failed")
@@ -154,12 +171,25 @@ func TestStartCampaignDraftForwardsTurnAndActionOnly(t *testing.T) {
 
 type startAIGRPCServer struct {
 	aiv1.UnimplementedAIServiceServer
-	got *aiv1.StartCampaignDraftRequest
-	err error
+	got      *aiv1.StartCampaignDraftRequest
+	err      error
+	delay    time.Duration
+	deadline time.Time
+	hasDL    bool
+	entered  chan struct{} // closed on first handler entry (arrival sync)
 }
 
-func (s *startAIGRPCServer) StartCampaignDraft(_ context.Context, in *aiv1.StartCampaignDraftRequest) (*aiv1.CampaignDraftReply, error) {
+func (s *startAIGRPCServer) StartCampaignDraft(ctx context.Context, in *aiv1.StartCampaignDraftRequest) (*aiv1.CampaignDraftReply, error) {
 	s.got = in
+	if dl, ok := ctx.Deadline(); ok {
+		s.deadline, s.hasDL = dl, true
+	}
+	if s.entered != nil {
+		close(s.entered) // read-only field; the test holds its own channel ref
+	}
+	if s.delay > 0 {
+		time.Sleep(s.delay)
+	}
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -214,6 +244,13 @@ func TestStartCampaignDraftAdminToGRPCActualSeam(t *testing.T) {
 	if srv.got.GetTurnId() != "turn-grpc" || srv.got.GetActionId() != "action-grpc" || srv.got.GetUserId() != 1 {
 		t.Fatalf("gRPC server got = %+v", srv.got)
 	}
+	// bug bff-ai-timeout: the HITL call must carry the detached ~30s budget,
+	// strictly above the engine-wide 15s requestTimeout (which the middleware
+	// installed on the incoming request context).
+	remaining := time.Until(srv.deadline)
+	if !srv.hasDL || remaining < 20*time.Second || remaining > aiHitlTimeout+2*time.Second {
+		t.Fatalf("HITL inbound deadline remaining = %v (has=%v), want ~%v (> engine 15s)", remaining, srv.hasDL, aiHitlTimeout)
+	}
 	for _, tc := range []struct {
 		err  error
 		want int
@@ -259,5 +296,93 @@ func TestAIDraftPayloadMappingPreservesReviewedFields(t *testing.T) {
 		gotR.GetAllowWithCoupon() != r.GetAllowWithCoupon() || gotR.GetStartAtUnix() != r.GetStartAtUnix() ||
 		gotR.GetEndAtUnix() != r.GetEndAtUnix() {
 		t.Fatalf("rule mapping mismatch: got %+v", gotR)
+	}
+}
+
+// TestHITLCallsUseDetachedBudget pins the per-call context for every admin
+// HITL unary call (Start/Check/Resume/Abort + the save-failure fallback abort):
+// deadline must be the detached ~30s budget, never the engine's 15s.
+// Bug: bff-ai-timeout (brief 0045-hitl-v2/cross-repo/bff-ai-timeout.md).
+func TestHITLCallsUseDetachedBudget(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	manager := testManager(t)
+	ai := &fakeHitlAI{state: "CONFIRMING"}
+	promo := &fakePromotionClient{}
+	engine := NewEngine(nil, manager, &Clients{AI: ai, Promotion: promo, Identity: &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}}}, true)
+	token, _, err := manager.Generate(1, []string{"admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func(path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := post("/api/admin/v1/ai/campaign-draft", `{"turn_id":"t1","action_id":"a1"}`); rec.Code != http.StatusOK {
+		t.Fatalf("start = %d %s", rec.Code, rec.Body.String())
+	}
+	confirmBody := `{"confirm":true,"campaign":{"code":"C-HITL","name":"活动","type":"THRESHOLD","status":"DRAFT"},"rule":{"code":"R-HITL","name":"规则","type":"THRESHOLD","status":"DRAFT"}}`
+	if rec := post("/api/admin/v1/ai/campaign-draft/cp-1/confirm", confirmBody); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("first confirm (save fails -> fallback abort) = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := post("/api/admin/v1/ai/campaign-draft/cp-1/confirm", confirmBody); rec.Code != http.StatusOK {
+		t.Fatalf("retry confirm = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := post("/api/admin/v1/ai/campaign-draft/cp-1/abort", `{}`); rec.Code != http.StatusOK {
+		t.Fatalf("abort = %d %s", rec.Code, rec.Body.String())
+	}
+	// Start is covered by the real gRPC seam test; here we see check(2)+fallback abort(1)+resume(1)+abort(1).
+	if len(ai.hitlDeadlines) != 5 {
+		t.Fatalf("recorded deadlines = %d, want 5", len(ai.hitlDeadlines))
+	}
+	// The business save (CreateCampaignWithRule, both attempts) joins the same
+	// detached budget (CODE-REVIEW bff-ai-timeout residual fix).
+	if len(promo.saveDeadlines) != 2 {
+		t.Fatalf("promotion save deadlines = %d, want 2", len(promo.saveDeadlines))
+	}
+	for i, dl := range append(ai.hitlDeadlines, promo.saveDeadlines...) {
+		remaining := time.Until(dl)
+		if remaining < 20*time.Second || remaining > aiHitlTimeout+2*time.Second {
+			t.Fatalf("call %d deadline remaining = %v, want ~%v (> engine 15s)", i, remaining, aiHitlTimeout)
+		}
+	}
+}
+
+// TestStartCampaignDraftSurvivesClientDisconnect pins WithoutCancel: the admin
+// request context is cancelled mid-flight, yet the HITL Start keeps running on
+// its own 30s budget and completes. (mall-ai claim-before-create keeps retries
+// idempotent: same action -> 409, draft regeneration works — 409 semantics
+// unchanged.)
+func TestStartCampaignDraftSurvivesClientDisconnect(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	manager := testManager(t)
+	entered := make(chan struct{})
+	srv := &startAIGRPCServer{delay: 300 * time.Millisecond, entered: entered}
+	client := startAIGRPCServerForTest(t, srv)
+	engine := NewEngine(nil, manager, &Clients{AI: client, Promotion: &fakePromotionClient{},
+		Identity: &fakeIdentity{user: &pb.User{Id: 1, Status: "ACTIVE", TokenVersion: 0}}}, true)
+	token, _, err := manager.Generate(1, []string{"admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reqCtx, cancel := context.WithCancel(context.Background())
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/v1/ai/campaign-draft",
+		strings.NewReader(`{"turn_id":"turn-dr","action_id":"act-dr"}`)).WithContext(reqCtx)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() { engine.ServeHTTP(rec, req); close(done) }()
+	<-entered // the call has arrived and the review is running
+	cancel()  // browser/tab goes away mid-review
+	<-done
+	if rec.Code != http.StatusOK {
+		t.Fatalf("HITL start after client disconnect = %d body=%s (must complete on detached budget)", rec.Code, rec.Body.String())
+	}
+	if srv.got == nil || srv.got.GetTurnId() != "turn-dr" {
+		t.Fatalf("server did not receive the call after disconnect: %+v", srv.got)
 	}
 }

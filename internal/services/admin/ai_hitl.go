@@ -1,6 +1,9 @@
 package admin
 
 import (
+	"context"
+	"time"
+
 	"github.com/gin-gonic/gin"
 
 	"gin-kratos-gorm/internal/platform/apperr"
@@ -10,6 +13,20 @@ import (
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 )
+
+// aiHitlTimeout is the per-call budget for admin HITL unary RPCs on the AI
+// client. The engine-wide 15s requestTimeout is too short for model-driven
+// review; the server allows 120s (AI_GRPC_REQUEST_TIMEOUT) and claim-before-
+// create makes an aborted call consume its action. Detaching from the global
+// deadline via WithoutCancel mirrors the 120s Chat stream path (SPEC-0022 §3;
+// bug bff-ai-timeout, mall-ai brief 0045-hitl-v2/cross-repo/bff-ai-timeout.md).
+const aiHitlTimeout = 30 * time.Second
+
+// hitlContext returns a detached context (values kept, short engine deadline
+// dropped) with the AI HITL budget. Callers must always cancel.
+func hitlContext(c *gin.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(c.Request.Context()), aiHitlTimeout)
+}
 
 func adminUserID(c *gin.Context) (int64, error) {
 	claims, ok := auth.FromContext(c.Request.Context())
@@ -35,7 +52,9 @@ func (h *handlers) startCampaignDraft(c *gin.Context) {
 		return
 	}
 	in.UserId = uid
-	reply, err := h.clients.AI.StartCampaignDraft(c.Request.Context(), &in)
+	ctx, cancel := hitlContext(c)
+	defer cancel()
+	reply, err := h.clients.AI.StartCampaignDraft(ctx, &in)
 	if err != nil {
 		httpx.Error(c, bff.RemoteError(err))
 		return
@@ -70,28 +89,42 @@ func (h *handlers) confirmCampaignDraft(c *gin.Context) {
 		return
 	}
 	campaignDraft, ruleDraft := aiDraftPayload(in.Campaign, in.Rule)
-	if _, err := h.clients.AI.CheckCampaignDraft(c.Request.Context(), &aiv1.ResumeCampaignDraftRequest{
+	checkCtx, checkCancel := hitlContext(c)
+	_, err = h.clients.AI.CheckCampaignDraft(checkCtx, &aiv1.ResumeCampaignDraftRequest{
 		UserId: uid, CheckpointId: checkpoint,
 		CampaignCode: in.Campaign.GetCode(), RuleCode: in.Rule.GetCode(),
 		Campaign: campaignDraft, Rule: ruleDraft,
-	}); err != nil {
+	})
+	checkCancel()
+	if err != nil {
 		httpx.Error(c, bff.RemoteError(err))
 		return
 	}
-	created, saved, err := h.saveDraft(c.Request.Context(), in.Campaign, in.Rule)
+	// The business save joins the same detached budget: after Check consumed
+	// part of the window, inheriting the engine's 15s here would fail the
+	// already-approved write for time reasons and burn the checkpoint via the
+	// fallback abort (CODE-REVIEW bff-ai-timeout residual).
+	saveCtx, saveCancel := hitlContext(c)
+	created, saved, err := h.saveDraft(saveCtx, in.Campaign, in.Rule)
+	saveCancel()
 	if err != nil {
-		_, _ = h.clients.AI.AbortCampaignDraft(c.Request.Context(), &aiv1.AbortCampaignDraftRequest{
+		abortCtx, abortCancel := hitlContext(c)
+		_, _ = h.clients.AI.AbortCampaignDraft(abortCtx, &aiv1.AbortCampaignDraftRequest{
 			UserId: uid, CheckpointId: checkpoint, Reason: "draft save failed",
 		})
+		abortCancel()
 		httpx.Error(c, bff.RemoteError(err))
 		return
 	}
 	closed := true
-	if _, err := h.clients.AI.ResumeCampaignDraft(c.Request.Context(), &aiv1.ResumeCampaignDraftRequest{
+	resumeCtx, resumeCancel := hitlContext(c)
+	_, err = h.clients.AI.ResumeCampaignDraft(resumeCtx, &aiv1.ResumeCampaignDraftRequest{
 		UserId: uid, CheckpointId: checkpoint,
 		CampaignCode: in.Campaign.GetCode(), RuleCode: in.Rule.GetCode(),
 		Campaign: campaignDraft, Rule: ruleDraft,
-	}); err != nil {
+	})
+	resumeCancel()
+	if err != nil {
 		// The business write is committed; do not hide it. The checkpoint
 		// remains open so an operator can inspect/close it separately.
 		closed = false
@@ -114,7 +147,9 @@ func (h *handlers) abortCampaignDraft(c *gin.Context) {
 		return
 	}
 	checkpoint := c.Param("checkpoint")
-	if _, err := h.clients.AI.AbortCampaignDraft(c.Request.Context(), &aiv1.AbortCampaignDraftRequest{
+	ctx, cancel := hitlContext(c)
+	defer cancel()
+	if _, err := h.clients.AI.AbortCampaignDraft(ctx, &aiv1.AbortCampaignDraftRequest{
 		UserId: uid, CheckpointId: checkpoint, Reason: c.Query("reason"),
 	}); err != nil {
 		httpx.Error(c, bff.RemoteError(err))

@@ -31,7 +31,7 @@
 - `adminUserID` claims-only; no body/query operator.
 - Audit logs uid/method/path/status/request id for non-GET.
 - Downstream errors map through `bff.RemoteError`; no silent 200.
-- timeouts: 15s BFF; AI stream 120s `WithoutCancel`.
+- timeouts: 15s BFF; AI stream 120s `WithoutCancel`; AI HITL unary calls（Start/Check/Resume/Abort，含 confirm 链内业务保存）30s `WithoutCancel`（2027-01-02 起，经本仓 bug extension `bff-ai-timeout` 修正；流式/HITL 以外的 15s 及流式 120s 语义不变；brief：mall-ai `specs/0045-hitl-v2/cross-repo/bff-ai-timeout.md`）。
 
 ## 4. APIs/errors
 

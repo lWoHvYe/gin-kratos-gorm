@@ -72,11 +72,4 @@
 | [`0055-ac-verification-governance.md`](0055-ac-verification-governance.md) | 0055 — AC 回归行为契约，验证责任回到 Tasks 与 Review | **ACCEPTED 2026-12-31（human 批准；替代 ADR-0031/0045/0046/0047/0051 的 AC 验证台账部分；旧 Spec 验证表已清理）** |
 | [`0056-ai-context-session-binding.md`](0056-ai-context-session-binding.md) | 0056 — AI Chat 上下文会话绑定与历史隔离 | **ACCEPTED 2026-12-31；v1.1.0 B1 修订 2027-01-01；2027-01-01 由 mall-ai ADR-0002 supersede（SPEC-0039 stopped；实现/Release 从未完成；本行保留历史与回链）** |
 
-## 当前治理决策（人工提示）
-
-- 治理 v7 基础：ADR-0016、ADR-0030
-- GOV-HEALTH 系列：ADR-0031、ADR-0036、ADR-0039、ADR-0040
-- GOV-SDD 补记：ADR-0038
-- skill policy：ADR-0037
-- Spec Kit 原生流程回归：ADR-0045（supersede ADR-0041 部分决策与 ADR-0043 的过程校验决策；测试真实性规则保留）；其 [2026-12-29 Addendum](0045-governance-speckit-realign.md#addendum2026-12-29) 记录 ADR-0039 决策 3、ADR-0040 决策 3 的操作条款，以及 ADR-0043 的 `author_preventable` 停止条件与诊断字段系有意退役，不恢复。
-- AC 验证治理：ADR-0055（ACCEPTED 2026-12-31；AC 只定义行为，验证由 Tasks/Review 承担；旧 Spec 的 AC 验证表已清理，保留行为、known gaps 与三列 supersession 映射）。
+现行规范以 [Constitution](../../.specify/memory/constitution.md) 和 [AGENTS](../../AGENTS.md) 为准；本索引只负责决策历史与状态导航。

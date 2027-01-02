@@ -1,8 +1,6 @@
 # File ownership
 
-This file records path ownership for changes; it is **not** a permanent agent-role assignment. The default working model is one lead/active writer per change, with subagents used only for independent review, read-only investigation, or truly self-contained low-coupling tasks. Do not create standing "platform agent", "service agent", or other fixed role pipelines merely to parallelize work.
-
-When parallel writing is genuinely needed, use explicit disjoint paths and worktrees/branches, one writer per repo/worktree, and one integrator. Contract or authority ambiguity must be raised to the lead/human instead of being resolved silently.
+This file records path ownership for changes. The working model, concurrency rules, and cross-repo collaboration rules are in [AGENTS.md](../AGENTS.md) and mall-governance `governance/ai-2a-workspace-collaboration.md`.
 
 ## Platform/shared paths
 

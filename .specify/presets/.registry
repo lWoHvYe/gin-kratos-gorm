@@ -1,9 +1,9 @@
 {
   "presets": {
     "gin-kratos-spec": {
-      "version": "0.6.0",
+      "version": "0.6.1",
       "source": "local",
-      "manifest_hash": "sha256:d13063343e49421d6944e0c6fa42c290d63b02ddf85653621681cb1036883543",
+      "manifest_hash": "sha256:e3beb88e1c6dd2bc4d8ea498daeb712fb361f52b7b825b48e7e359852a2953bc",
       "enabled": true,
       "priority": 10,
       "registered_commands": {},

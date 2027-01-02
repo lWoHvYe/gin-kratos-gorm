@@ -31,6 +31,7 @@
 - `specs/<id>/` 是唯一作者工作区。`spec.md`、`plan.md`、`tasks.md` 是正式 SDD 产物；`research.md`、`data-model.md`、`contracts/`、`quickstart.md`、`checklists/` 按需要生成，可提交并保留结构。不要为了目录整齐硬造空文件。
 - **Spec 要短而可执行**：一个 change/outcome 一个 change packet；一个 domain/capability 一份 canonical spec。普通 change 的 spec 以 1–2 页为目标，只写行为、边界、AC 和关键约束，不写代码 walkthrough、不把 plan/ADR 原文复制进来。生成内容有冗余时先删，再 review；不要把超长 spec 当质量信号。
 - `spec.md` 的项目追加部分只有 `AC | 验收标准` 验收表、状态所有权/ADR/INV 链接和最小测试要求；审查报告、逐轮批准记录和澄清摘要不写进 spec。
+- spec 头部 `**Status**` 与 frontmatter `status` 反映终态（`Released — <release_id>`；`Approved` 仅用于未 Release 的 spec）；Release 时两处同步更新，与文末 Release record 一致，不留与终态相反的过程状态。
 - AC 表只写目标行为，不写验证状态、检查类型、检查引用、审查者或日期。测试函数/路径、命令、commit SHA、CI 和运行结果留在测试代码、CI、PR 或 Review，不反向复制进 Spec。
 - `plan.md` 是设计文档，不是交付管理表。Spec Kit 原生的 Summary / Technical Context / Constitution Check / Project Structure / tests / complexity 等按需使用。复杂、高风险或跨服务变更可按需说明验证策略；不要求每条 AC 在 plan 有验证矩阵行。
 - `tasks.md` 保持官方依赖/阶段/并行标记；每条任务引用相关 AC/ADR/INV。行为变更必须有测试和验证任务，写清动作与预期结果；验证任务完成前不得勾选。
@@ -78,7 +79,7 @@
 - **Release 时执行 delta merge**：把批准后的行为/AC 合入 canonical spec；被替换的旧条款/AC 保留旧原文和明确的 `superseded by <spec/AC>` 映射。AC 表不增加验证状态/检查引用；旧验证细节只在 Git 历史。新 change packet 写 `supersedes`，被部分替代的 canonical spec 写明确指针，`specs/README.md` 的当前权威映射同步更新；不能只在 Release record 里声称替代。
 - **change packet 的最小 delta 表（修改/替代既有 canonical 行为时强制）**（不是普通行为全文的重写，也不是 DSL）：在 change spec 开头写 `## Change delta`，逐行给 `operation ∈ ADDED/MODIFIED/REMOVED | canonical reference | 变化 | 结果`；Release 后把结果标为 `merged <release>` 并指向 canonical 的当前条款。修改、替代既有 canonical 行为且需要 canonical merge 的 change（典型为声明非空 `supersedes`）必须提供；纯新增 capability、不触既有 canonical 行为时不强制创建空表。`governance_check.py` 当前只对非空 `supersedes` 强制检查该表；其余 change 是否发生 canonical merge 及 delta 是否充分由 reviewer/human 判断。
 - **partial AC supersession 必须有历史映射**：在 canonical 的 AC 表后面维护 `### AC supersession history`，映射统一为 `| 被替代 AC | superseded_by | release |`；`superseded_by` 指向当前 AC/条款，旧 AC 编号与行为归属保留，已存在的 AC 行为原文不因清理删除。新的 `supersedes: ["SPEC-0004 AC-SECK-11"]` 必须与这张表互为指针，不能只写在任一侧。`supersedes` 仅支持单行 JSON-ish 列表（如示例），不要用 YAML block list。
-- 现有 `scripts/governance_check.py` 做轻量结构检查：`supersedes` 的目标 spec/AC 存在、存在对应 AC history 映射、change packet 有 `## Change delta` 小节、canonical inventory 链接存在、pending merge 有 owner/expiry。检查不再校验 AC 的检查引用/类型/状态；历史映射只接受 3 列，`superseded_by` 只校验非空，语义仍由 reviewer/human 判断。仓库测试禁止旧 5 列 AC/映射回归；检查只认这些表/字段，不解析自然语言。
+- 现有 `scripts/governance_check.py` 做轻量结构检查：`supersedes` 的目标 spec/AC 存在、存在对应 AC history 映射、非空 `supersedes` 的 change packet 有 `## Change delta` 小节、canonical inventory 链接存在、pending merge 有 owner/expiry。检查不再校验 AC 的检查引用/类型/状态；历史映射只接受 3 列，`superseded_by` 只校验非空，语义仍由 reviewer/human 判断。仓库测试禁止旧 5 列 AC/映射回归；检查只认这些表/字段，不解析自然语言。
 - **change packet 保留为可审计历史**，plan/tasks 是它的派生品；不要用多个 feature spec 当当前行为真相。partial supersede 也必须显式关联。
 - **结构可自动检查，语义仍需 reviewer/human**：ADR-0047 的结构检查保留并适配 ADR-0055；不新增 workflow/角色/状态，canonical merge 正确性仍由 review/Release 核对。Docs CI 通过不代表验证发生或流程有效。
 
